@@ -588,16 +588,47 @@ impl P2PConnection {
         caps.has(feature) && caps.get_boolean(feature)
     }
 
-    pub fn send_command(&self, method: &str, payload: &[u8]) -> io::Result<()> {
+    /// Encrypts one plaintext message and writes it as a single legacy frame,
+    /// under the connection's send lock. EVERY message frame on a connection
+    /// must go through here (handshake bytes excepted), so the cipher in use
+    /// can change between frames but never in the middle of one.
+    pub fn send_frame(&self, plaintext: &[u8]) -> io::Result<usize> {
+        let _tx = self.tx_lock.lock().unwrap();
+        let frame = legacy_frame(&self.cipher, plaintext)?;
         let mut stream = self.stream.clone();
+        match stream.write(&frame, self.sessionid.clone()) {
+            Ok(n) if n == frame.len() => Ok(n),
+            Ok(_) => Err(io::Error::new(io::ErrorKind::WriteZero, "Incomplete P2P frame write")),
+            Err(e) => Err(e),
+        }
+    }
+
+    pub fn send_command(&self, method: &str, payload: &[u8]) -> io::Result<()> {
         if (self.stream.is_tcp() || self.stream.is_relay()) && self.supports("xfrm") && payload.len() + 4 > CHUNK_WIRE {
             let mut message = method.as_bytes().to_vec();
             message.extend_from_slice(payload);
-            return send_chunked(&mut stream, &self.cipher, &message, self.sessionid.clone());
+            if message.len() > MAX_CHUNK_MESSAGE {
+                return Err(io::Error::new(io::ErrorKind::InvalidData, "P2P message exceeds the 16 MiB safety limit"));
+            }
+            let id = rand_i64();
+            let total = ((message.len() + CHUNK_WIRE - 1) / CHUNK_WIRE) as i64;
+            for i in 0..total {
+                let start = i as usize * CHUNK_WIRE;
+                let end = (start + CHUNK_WIRE).min(message.len());
+                let mut p = Vec::with_capacity(32 + end - start);
+                p.extend_from_slice(b"xfr ");
+                p.extend_from_slice(&id.to_be_bytes());
+                p.extend_from_slice(&i.to_be_bytes());
+                p.extend_from_slice(&total.to_be_bytes());
+                p.extend_from_slice(&((end - start) as u32).to_be_bytes());
+                p.extend_from_slice(&message[start..end]);
+                self.send_frame(&p)?;
+            }
+            return Ok(());
         }
         let mut bytes = method.as_bytes().to_vec();
         bytes.extend_from_slice(payload);
-        send_legacy_frame(&mut stream, &self.cipher, &bytes, self.sessionid.clone()).map(|_| ())
+        self.send_frame(&bytes).map(|_| ())
     }
 
     pub fn begin_stream(&mut self) -> i64 {
@@ -645,7 +676,7 @@ impl P2PConnection {
                     if was_paused && backlog < 1024 * 1024 {
                         let mut message = b"s_6 ".to_vec();
                         message.extend_from_slice(&new_downstream_id.to_be_bytes());
-                        let _ = send_legacy_frame(&mut monitor.stream, &monitor.cipher, &message, monitor.sessionid.clone());
+                        let _ = monitor.send_frame(&message);
                         *control.0.lock().unwrap() = false;
                         was_paused = false;
                     } else if backlog > 4 * 1024 * 1024 { was_paused = true; }
@@ -659,13 +690,7 @@ impl P2PConnection {
         message_bytes.extend_from_slice(&stream_to_join_id.to_be_bytes());
         message_bytes.extend_from_slice(&new_downstream_id.to_be_bytes());
 
-        let encrypted_message = encrypt(&self.cipher, &message_bytes);
-        let len = encrypted_message.len() as i16;
-
-        let mut final_bytes_to_send = len.to_be_bytes().to_vec();
-        final_bytes_to_send.extend_from_slice(&encrypted_message);
-
-        let _write_result = self.stream.write(&final_bytes_to_send, self.sessionid.clone());
+        let _write_result = self.send_frame(&message_bytes);
 
         new_databytes_for_reader
     }
@@ -715,13 +740,7 @@ impl P2PConnection {
         message_bytes.extend_from_slice(&data_len.to_be_bytes());
         message_bytes.extend_from_slice(data_to_write);
 
-        let encrypted_message = encrypt(&self.cipher, &message_bytes);
-        let final_len = encrypted_message.len() as i16;
-
-        let mut final_bytes_to_send = final_len.to_be_bytes().to_vec();
-        final_bytes_to_send.extend_from_slice(&encrypted_message);
-
-        let write_result = self.stream.write(&final_bytes_to_send, self.sessionid.clone());
+        let write_result = self.send_frame(&message_bytes);
         write_result.is_ok()
     }
 
@@ -739,13 +758,7 @@ impl P2PConnection {
                 let mut message_bytes = "s_3 ".as_bytes().to_vec();
                 message_bytes.extend_from_slice(&downstream_id.to_be_bytes());
 
-                let encrypted_message = encrypt(&self.cipher, &message_bytes);
-                let len = encrypted_message.len() as i16;
-
-                let mut final_bytes_to_send = len.to_be_bytes().to_vec();
-                final_bytes_to_send.extend_from_slice(&encrypted_message);
-
-                let _write_result = self.stream.write(&final_bytes_to_send, self.sessionid.clone());
+                let _write_result = self.send_frame(&message_bytes);
             }
         }
     }
@@ -886,8 +899,7 @@ pub fn relay(from_uuid: &str, to_uuid: &str, connected: bool) -> Option<P2PConne
         let mut caps = DataObject::new();
         caps.put_boolean("xfrm", true);
         caps.put_int("max_message", MAX_CHUNK_MESSAGE as i64);
-        let mut cap_stream = new_conn.stream.clone();
-        let _ = send_legacy_frame(&mut cap_stream, &new_conn.cipher, ("cap ".to_string() + &caps.to_string()).as_bytes(), new_conn.sessionid.clone());
+        let _ = new_conn.send_frame(("cap ".to_string() + &caps.to_string()).as_bytes());
         return Some(new_conn);
     }
     None
@@ -1012,8 +1024,7 @@ pub fn handshake(stream: &mut P2PStream, peer: Option<String>) -> Option<(i64, P
       capabilities.put_boolean("xfrm", true);
       capabilities.put_boolean("flow", true);
       capabilities.put_int("max_message", MAX_CHUNK_MESSAGE as i64);
-      let mut advertised = con.duplicate();
-      let _ = send_legacy_frame(&mut advertised.stream, &advertised.cipher, ("cap ".to_string()+&capabilities.to_string()).as_bytes(), advertised.sessionid.clone());
+      let _ = con.send_frame(("cap ".to_string()+&capabilities.to_string()).as_bytes());
       return Some((conid, con));
     }
   }
@@ -1065,8 +1076,7 @@ fn do_listen(ipaddr: String, port: i64) -> i64 {
                             caps.put_boolean("xfrm", true);
                             caps.put_boolean("flow", true);
                             caps.put_int("max_message", MAX_CHUNK_MESSAGE as i64);
-                            let mut advertised = p2p_connection.duplicate();
-                            let _ = send_legacy_frame(&mut advertised.stream, &advertised.cipher, ("cap ".to_string()+&caps.to_string()).as_bytes(), advertised.sessionid.clone());
+                            let _ = p2p_connection.send_frame(("cap ".to_string()+&caps.to_string()).as_bytes());
                             handle_connection(conid, p2p_connection);
                         } else {
                             let _ = p2p_stream.shutdown();
@@ -1209,7 +1219,7 @@ pub fn handle_frame(conn: &mut P2PConnection, encrypted_payload_bytes: Vec<u8>) 
                     *paused = true;
                     let mut message = b"s_5 ".to_vec();
                     message.extend_from_slice(&reader_downstream_id.to_be_bytes());
-                    let _ = send_legacy_frame(&mut conn.stream, &conn.cipher, &message, conn.sessionid.clone());
+                    let _ = conn.send_frame(&message);
                 }
                 // Resume is emitted by join_stream's drain monitor only after
                 // the consumer has actually reduced the queue below low water.
@@ -1222,12 +1232,7 @@ pub fn handle_frame(conn: &mut P2PConnection, encrypted_payload_bytes: Vec<u8>) 
             }
             let mut message_bytes = "s_4 ".as_bytes().to_vec();
             message_bytes.extend_from_slice(&reader_downstream_id.to_be_bytes());
-            let encrypted_message = encrypt(&conn.cipher, &message_bytes);
-            let len = encrypted_message.len() as i16;
-            let mut final_bytes_to_send = len.to_be_bytes().to_vec();
-            final_bytes_to_send.extend_from_slice(&encrypted_message);
-            let session_id_for_write = conn.sessionid.clone();
-            let _x = conn.stream.write(&final_bytes_to_send, session_id_for_write);
+            let _x = conn.send_frame(&message_bytes);
         }
 
     } else if method_str == "s_4 " {
@@ -1305,35 +1310,21 @@ pub fn handle_frame(conn: &mut P2PConnection, encrypted_payload_bytes: Vec<u8>) 
                 message_for_target.extend_from_slice(&(sub_packet_len as i16).to_be_bytes());
                 message_for_target.extend_from_slice(actual_payload_to_forward);
 
-                let encrypted_for_target = encrypt(&tcp_conn_to_target.cipher, &message_for_target);
-                let len_for_target = encrypted_for_target.len() as i16;
-
-                let mut final_bytes_for_target = len_for_target.to_be_bytes().to_vec();
-                final_bytes_for_target.extend_from_slice(&encrypted_for_target);
-
-                let _ = tcp_conn_to_target.stream.write(&final_bytes_for_target, tcp_conn_to_target.sessionid.clone());
+                let _ = tcp_conn_to_target.send_frame(&message_for_target);
             } else {
                 let error_message_str = format!("err fwd {}", target_uuid);
                 let mut error_payload_bytes = error_message_str.as_bytes().to_vec();
                 error_payload_bytes.extend_from_slice(&(actual_payload_to_forward.len() as i16).to_be_bytes());
                 error_payload_bytes.extend_from_slice(actual_payload_to_forward);
 
-                let encrypted_error = encrypt(&conn.cipher, &error_payload_bytes);
-                let error_len = encrypted_error.len() as i16;
-                let mut final_error_bytes = error_len.to_be_bytes().to_vec();
-                final_error_bytes.extend_from_slice(&encrypted_error);
-                let _ = conn.stream.write(&final_error_bytes, conn.sessionid.clone());
+                let _ = conn.send_frame(&error_payload_bytes);
             }
         } else {
              let error_message_str = format!("err fwd {}", target_uuid);
              let mut error_payload_bytes = error_message_str.as_bytes().to_vec();
              error_payload_bytes.extend_from_slice(&(actual_payload_to_forward.len() as i16).to_be_bytes());
              error_payload_bytes.extend_from_slice(actual_payload_to_forward);
-             let encrypted_error = encrypt(&conn.cipher, &error_payload_bytes);
-             let error_len = encrypted_error.len() as i16;
-             let mut final_error_bytes = error_len.to_be_bytes().to_vec();
-             final_error_bytes.extend_from_slice(&encrypted_error);
-             let _ = conn.stream.write(&final_error_bytes, conn.sessionid.clone());
+             let _ = conn.send_frame(&error_payload_bytes);
         }
 
     } else if method_str == "err " {
