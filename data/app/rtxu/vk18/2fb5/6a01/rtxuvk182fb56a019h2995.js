@@ -13,7 +13,8 @@ me.ready = function() {
   ME.querySelector('.appinfo-libraries').textContent = data.libraries;
   ME.querySelector('.appinfo-author-name').textContent = data.authorname;
   ME.querySelector('.appinfo-author-id').textContent = data.author;
-  ME.querySelector('.appinfo-desc').innerHTML = data.desc;
+  // X-1: an Available app's record comes from a peer - its desc is text, never markup.
+  ME.querySelector('.appinfo-desc').textContent = data.desc == null ? '' : String(data.desc);
 
   if (data.active) {
     ME.querySelector('.app-edit-button').style.display = "inline-block";

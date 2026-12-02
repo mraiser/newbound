@@ -265,7 +265,9 @@ impl P2PStream {
                 let mut final_bytes = len.to_be_bytes().to_vec();
                 final_bytes.extend_from_slice(&encrypted_buf);
 
-                final_result = con.stream.write(&final_bytes, con.sessionid.clone());
+                // Report the caller's frame as written, not the larger wrapped
+                // fwd frame - send_legacy_frame requires n == frame.len().
+                final_result = con.stream.write(&final_bytes, con.sessionid.clone()).map(|_| buf.len());
             }
             P2PStream::Udp(stream_udp) => {
                 final_result = stream_udp.write(buf);
@@ -859,6 +861,11 @@ pub fn relay(from_uuid: &str, to_uuid: &str, connected: bool) -> Option<P2PConne
     }
 
     if connected {
+        // begin() derives the relay cipher from the target's static key and
+        // panics without one; a keyless peer simply gets no relay.
+        let key_ok = user_to.has("publickey")
+            && decode_hex(&Data::as_string(user_to.get_property("publickey"))).map(|k| k.len() == 32).unwrap_or(false);
+        if !key_ok { return None; }
         let new_relay_stream = RelayStream::new(from_uuid.to_string(), to_uuid.to_string());
         let p2p_stream = P2PStream::Relay(new_relay_stream, Arc::new(Mutex::new(())));
         let (_conid, new_conn) = P2PConnection::begin(to_uuid.to_string(), p2p_stream);
@@ -1068,15 +1075,19 @@ pub fn handle_connection(conid: i64, p2p_conn: P2PConnection) {
 }
 
 pub fn handle_next_message(conn: &mut P2PConnection) -> bool {
-    let system_globals = DataStore::globals().get_object("system");
-    let sessions_map = system_globals.get_object("sessions");
-    let mut current_session = sessions_map.get_object(&conn.sessionid);
-
     let encrypted_payload_bytes = match read_frame(conn) {
         Ok(Some(frame)) => frame,
         Ok(None) => return true,
         Err(_) => return false,
     };
+    handle_frame(conn, encrypted_payload_bytes)
+}
+
+pub fn handle_frame(conn: &mut P2PConnection, encrypted_payload_bytes: Vec<u8>) -> bool {
+    let system_globals = DataStore::globals().get_object("system");
+    let sessions_map = system_globals.get_object("sessions");
+    if !sessions_map.has(&conn.sessionid) { return false; }
+    let mut current_session = sessions_map.get_object(&conn.sessionid);
 
     let decrypted_payload = decrypt(&conn.cipher, &encrypted_payload_bytes);
     if decrypted_payload.is_empty() && !encrypted_payload_bytes.is_empty() { return false; }
@@ -1245,17 +1256,20 @@ pub fn handle_next_message(conn: &mut P2PConnection) -> bool {
         let original_payload_with_len_prefix = &decrypted_payload[42 .. 42 + sub_packet_len];
 
         if let Some(mut relay_conn_to_sender) = relay(&conn.uuid, &from_uuid, true) {
-            if let P2PStream::Relay(ref mut relay_stream_to_sender, _) = relay_conn_to_sender.stream {
-                let (lock, cvar) = &*relay_stream_to_sender.buf;
-                lock.lock().unwrap().push_back(original_payload_with_len_prefix.to_vec());
-                cvar.notify_all();
-                relay_stream_to_sender.last_contact.store(time(), AtomicOrdering::Relaxed);
-
-                thread::spawn(move || {
-                    let mut cl_conn = relay_conn_to_sender;
-                    handle_next_message(&mut cl_conn);
-                });
-            }
+            // The forwarded payload is one whole legacy frame: [len:2][ciphertext].
+            // Handle it here, in arrival order - no queue, no reader thread.
+            let inner = original_payload_with_len_prefix;
+            let ok = inner.len() >= 2 && {
+                let inner_len = u16::from_be_bytes([inner[0], inner[1]]) as usize;
+                inner_len > 0 && inner_len <= MAX_LEGACY_FRAME && inner.len() >= 2 + inner_len && {
+                    if let P2PStream::Relay(ref relay_stream_to_sender, _) = relay_conn_to_sender.stream {
+                        relay_stream_to_sender.last_contact.store(time(), AtomicOrdering::Relaxed);
+                    }
+                    let frame = inner[2 .. 2 + inner_len].to_vec();
+                    handle_frame(&mut relay_conn_to_sender, frame)
+                }
+            };
+            if !ok { relay(&conn.uuid, &from_uuid, false); }
         }
 
     } else if method_str == "fwd " {
@@ -1326,20 +1340,32 @@ pub fn handle_next_message(conn: &mut P2PConnection) -> bool {
                 let shared_secret_to_failed = x25519(my_private_arr, peer_public_arr);
                 let cipher_to_failed = Aes256::new(&shared_secret_to_failed);
 
-                let command_object_encrypted_bytes = &decrypted_payload[46 .. 46 + original_payload_len];
+                let returned_frame = &decrypted_payload[46 .. 46 + original_payload_len];
+                // The returned payload is the whole legacy frame [len:2][ciphertext].
+                let command_object_encrypted_bytes: &[u8] = if returned_frame.len() >= 2 { &returned_frame[2..] } else { returned_frame };
                 let command_object_decrypted_bytes = decrypt(&cipher_to_failed, command_object_encrypted_bytes);
                 let command_object_str = String::from_utf8_lossy(&command_object_decrypted_bytes).trim_matches('\0').to_string();
 
                 if command_object_str.starts_with("cmd ") {
                     let command_json_str = &command_object_str[4..];
-                    let command_data_obj = match DataObject::try_from_string(command_json_str) { Ok(d) => d, Err(_) => return false };
-                    let pid = command_data_obj.get_int("pid");
-
-                    let mut err_response = DataObject::new();
-                    err_response.put_string("status", "err");
-                    let msg_string = format!("No route to host: {}", failed_target_uuid);
-                    err_response.put_string("msg", &msg_string);
-                    conn.res.put_object(&pid.to_string(), err_response);
+                    let command_data_obj = match DataObject::try_from_string(command_json_str) { Ok(d) => d, Err(_) => return true };
+                    if command_data_obj.has("pid") {
+                        let pid = command_data_obj.get_int("pid");
+                        let mut err_response = DataObject::new();
+                        err_response.put_string("status", "err");
+                        let msg_string = format!("No route to host: {}", failed_target_uuid);
+                        err_response.put_string("msg", &msg_string);
+                        err_response.put_int("pid", pid);
+                        // The request waits on the relay connection's res, not on
+                        // this TCP link to the relaying peer.
+                        let mut target_res = conn.res.clone();
+                        if let Some(relay_conn) = get_relay(failed_user.clone()) {
+                            if let P2PStream::Relay(ref rs, _) = relay_conn.stream {
+                                if rs.from == conn.uuid { target_res = relay_conn.res.clone(); }
+                            }
+                        }
+                        target_res.put_object(&pid.to_string(), err_response);
+                    }
                 }
             }
             relay(&conn.uuid, &failed_target_uuid, false);
@@ -1406,6 +1432,9 @@ pub fn handle_next_message(conn: &mut P2PConnection) -> bool {
         let msg_str = String::from_utf8_lossy(&decrypted_payload[4..]).trim_matches('\0').to_string();
         let response_data_obj = match DataObject::try_from_string(&msg_str) { Ok(d) => d, Err(_) => return false };
         let pid_val = response_data_obj.get_int("pid");
+        // First response per pid wins: older peers follow a delivered relay
+        // response with a spurious error for the same pid.
+        if conn.res.has(&pid_val.to_string()) && conn.pending.clone().objects().iter().any(|p| matches!(p, Data::DInt(x) if *x == pid_val)) { return true; }
         conn.res.put_object(&pid_val.to_string(), response_data_obj);
     } 
 
