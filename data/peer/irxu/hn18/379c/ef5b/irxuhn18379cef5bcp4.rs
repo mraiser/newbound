@@ -792,7 +792,10 @@ impl P2PConnection {
     }
 
     pub fn send_command(&self, method: &str, payload: &[u8]) -> io::Result<()> {
-        if (self.stream.is_tcp() || self.stream.is_relay()) && self.supports("xfrm") && payload.len() + 4 > CHUNK_WIRE {
+        // Chunk whenever the far end announced xfrm on THIS connection (TCP
+        // handshake, relay creation, or UDP connect); peers that never
+        // announce it get one legacy frame, exactly as before.
+        if self.supports("xfrm") && payload.len() + 4 > CHUNK_WIRE {
             let mut message = method.as_bytes().to_vec();
             message.extend_from_slice(payload);
             if message.len() > MAX_CHUNK_MESSAGE {
