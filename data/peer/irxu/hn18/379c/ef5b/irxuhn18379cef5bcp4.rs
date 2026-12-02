@@ -411,6 +411,9 @@ pub struct P2PConnection {
     // Partial TCP reads survive an idle timeout; a new frame header is never
     // parsed from the middle of the previous frame.
     pub inbox: Arc<Mutex<VecDeque<u8>>>,
+    // Serializes encrypt+write for every message frame on this connection
+    // (send_frame). Shared by all duplicates of the connection.
+    pub tx_lock: Arc<Mutex<()>>,
 }
 
 impl P2PConnection {
@@ -446,6 +449,7 @@ impl P2PConnection {
             chunks: self.chunks.clone(),
             capabilities: self.capabilities.clone(),
             inbox: self.inbox.clone(),
+            tx_lock: self.tx_lock.clone(),
         }
     }
 
@@ -481,6 +485,7 @@ impl P2PConnection {
             chunks: Arc::new(Mutex::new(HashMap::new())),
             capabilities: Arc::new(Mutex::new(DataObject::new())),
             inbox: Arc::new(Mutex::new(VecDeque::new())),
+            tx_lock: Arc::new(Mutex::new(())),
         };
 
         let sessiontimeoutmillis = system.get_object("config").get_int("sessiontimeoutmillis");
@@ -1614,6 +1619,7 @@ mod tests {
             chunks: Arc::new(Mutex::new(HashMap::new())),
             capabilities: Arc::new(Mutex::new(DataObject::new())),
             inbox: Arc::new(Mutex::new(VecDeque::new())),
+            tx_lock: Arc::new(Mutex::new(())),
         };
         (con, server)
     }
