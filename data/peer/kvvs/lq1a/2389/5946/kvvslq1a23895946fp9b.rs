@@ -1,0 +1,25 @@
+let users = DataStore::globals().get_object("system").get_object("users");
+let mut out = DataArray::new();
+for id in P2PConnection::list() {
+  let con = match P2PConnection::try_get(id) { Some(c) => c, None => continue };
+  if uuid != "" && con.uuid != uuid { continue; }
+  let mut o = DataObject::new();
+  o.put_int("conid", id);
+  o.put_string("uuid", &con.uuid);
+  if users.has(&con.uuid) {
+    let u = users.get_object(&con.uuid);
+    if u.has("displayname") { o.put_string("name", &Data::as_string(u.get_property("displayname"))); }
+  }
+  o.put_string("mode", &con.stream.mode());
+  o.put_string("route", &con.stream.describe());
+  o.put_boolean("alive", con.is_alive());
+  o.put_int("idle_ms", time() - con.last_contact());
+  o.put_object("capabilities", con.capabilities.lock().unwrap().deep_copy());
+  // Cipher state only - never key material.
+  let st = con.aead.lock().unwrap();
+  o.put_string("tx", &match st.tx { Some((_, n)) => format!("aead (next counter {})", n), None => "legacy".to_string() });
+  o.put_string("rx", &match st.rx { Some((_, n)) => format!("aead (next counter {})", n), None => "legacy".to_string() });
+  o.put_boolean("exchange_pending", st.my_eph.is_some() || st.rx_key_pending.is_some());
+  out.push_object(o);
+}
+out
