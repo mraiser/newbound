@@ -895,14 +895,23 @@ pub fn relay(from_uuid: &str, to_uuid: &str, connected: bool) -> Option<P2PConne
         let p2p_stream = P2PStream::Relay(new_relay_stream, Arc::new(Mutex::new(())));
         let (_conid, new_conn) = P2PConnection::begin(to_uuid.to_string(), p2p_stream);
         // Relays have no handshake, so advertise chunking support on creation.
-        // Each side does this when it creates its end of the relay.
-        let mut caps = DataObject::new();
-        caps.put_boolean("xfrm", true);
-        caps.put_int("max_message", MAX_CHUNK_MESSAGE as i64);
+        // Either end can be recreated alone (one side restarts), so a fresh
+        // end also asks the far end to announce back ("ask"). Older peers
+        // store the extra key and never answer - the same as before.
+        let mut caps = relay_capabilities();
+        caps.put_boolean("ask", true);
         let _ = new_conn.send_frame(("cap ".to_string() + &caps.to_string()).as_bytes());
         return Some(new_conn);
     }
     None
+}
+
+/// What this side supports on a relay connection.
+fn relay_capabilities() -> DataObject {
+    let mut caps = DataObject::new();
+    caps.put_boolean("xfrm", true);
+    caps.put_int("max_message", MAX_CHUNK_MESSAGE as i64);
+    caps
 }
 
 pub fn handshake(stream: &mut P2PStream, peer: Option<String>) -> Option<(i64, P2PConnection)> {
@@ -1133,13 +1142,21 @@ pub fn handle_frame(conn: &mut P2PConnection, encrypted_payload_bytes: Vec<u8>) 
     current_session.put_int("count", new_count);
 
     if method_str == "cap " {
+        let mut answer = false;
         if let Ok(text) = std::str::from_utf8(&decrypted_payload[4..]) {
             let wrapped = format!("{{\"cap\":{}}}", text.trim_matches('\0'));
             if let Ok(parsed) = DataObject::try_from_string(&wrapped) {
-                let mut caps = conn.capabilities.lock().unwrap();
-                *caps = parsed.get_object("cap").deep_copy();
+                if parsed.get_property("cap").is_object() {
+                    let received = parsed.get_object("cap").deep_copy();
+                    answer = conn.stream.is_relay() && received.has("ask") && Data::as_string(received.get_property("ask")) == "true";
+                    let mut caps = conn.capabilities.lock().unwrap();
+                    *caps = received;
+                }
             }
         }
+        // A freshly created far end asked what we support. The reply never
+        // carries "ask", so two ends can never answer each other in a loop.
+        if answer { let _ = conn.send_frame(("cap ".to_string() + &relay_capabilities().to_string()).as_bytes()); }
         return true;
     }
 
