@@ -93,10 +93,11 @@ static STREAMCONTROL: GlobalSharedMutex<HashMap<i64, Arc<(Mutex<bool>, Condvar)>
 pub const MAX_LEGACY_FRAME: usize = 16400;
 pub const MAX_STREAM_PAYLOAD: usize = 16000;
 const CHUNK_WIRE: usize = 15000;
-// A relayed frame travels inside a 'fwd '/'rcv ' envelope: 4 + 36 + 2 bytes
-// plus the inner frame's own 2-byte length, re-encrypted (16-byte padding).
-// The envelope must stay within MAX_LEGACY_FRAME for every hop to accept it.
-pub const MAX_RELAY_FRAME: usize = MAX_LEGACY_FRAME - 48;
+// A relayed frame travels inside a 'fwd '/'rcv ' envelope, and may come back
+// inside an 'err fwd' reply: up to 46 bytes plus the inner frame (2-byte
+// length + body). A sealed envelope adds 24 more (counter + tag). The largest
+// envelope must stay within MAX_LEGACY_FRAME for every hop to accept it.
+pub const MAX_RELAY_FRAME: usize = MAX_LEGACY_FRAME - 72;
 const MAX_CHUNK_MESSAGE: usize = 16 * 1024 * 1024;
 
 pub fn legacy_frame(cipher: &Aes256, plaintext: &[u8]) -> io::Result<Vec<u8>> {
@@ -258,23 +259,17 @@ impl P2PStream {
                      return Err(io::Error::new(io::ErrorKind::NotConnected, format!("No TCP route to relay {}", from)));
                 }
 
-                let mut con = con_opt.unwrap();
-                let cipher = con.cipher.clone();
+                let con = con_opt.unwrap();
 
                 let mut bytes_to_send = ("fwd ".to_string() + &to).as_bytes().to_vec();
                 let buf_len = buf.len() as i16;
                 bytes_to_send.extend_from_slice(&buf_len.to_be_bytes());
                 bytes_to_send.extend_from_slice(buf);
 
-                let encrypted_buf = encrypt(&cipher, &bytes_to_send);
-                let len = encrypted_buf.len() as i16;
-
-                let mut final_bytes = len.to_be_bytes().to_vec();
-                final_bytes.extend_from_slice(&encrypted_buf);
-
-                // Report the caller's frame as written, not the larger wrapped
-                // fwd frame - send_legacy_frame requires n == frame.len().
-                final_result = con.stream.write(&final_bytes, con.sessionid.clone()).map(|_| buf.len());
+                // The fwd envelope is one ordinary frame on the TCP link to the
+                // relaying peer, sealed by that link's own send_frame (which may
+                // itself have upgraded). Report the caller's frame as written.
+                final_result = con.send_frame(&bytes_to_send).map(|_| buf.len());
             }
             P2PStream::Udp(stream_udp) => {
                 final_result = stream_udp.write(buf);
@@ -473,6 +468,8 @@ pub struct P2PConnection {
     // Serializes encrypt+write for every message frame on this connection
     // (send_frame). Shared by all duplicates of the connection.
     pub tx_lock: Arc<Mutex<()>>,
+    // The AEAD upgrade's keys and counters (see AeadState).
+    pub aead: Arc<Mutex<AeadState>>,
 }
 
 impl P2PConnection {
@@ -509,6 +506,7 @@ impl P2PConnection {
             capabilities: self.capabilities.clone(),
             inbox: self.inbox.clone(),
             tx_lock: self.tx_lock.clone(),
+            aead: self.aead.clone(),
         }
     }
 
@@ -545,6 +543,7 @@ impl P2PConnection {
             capabilities: Arc::new(Mutex::new(DataObject::new())),
             inbox: Arc::new(Mutex::new(VecDeque::new())),
             tx_lock: Arc::new(Mutex::new(())),
+            aead: Arc::new(Mutex::new(AeadState::default())),
         };
 
         let sessiontimeoutmillis = system.get_object("config").get_int("sessiontimeoutmillis");
@@ -647,19 +646,149 @@ impl P2PConnection {
         caps.has(feature) && caps.get_boolean(feature)
     }
 
-    /// Encrypts one plaintext message and writes it as a single legacy frame,
-    /// under the connection's send lock. EVERY message frame on a connection
-    /// must go through here (handshake bytes excepted), so the cipher in use
-    /// can change between frames but never in the middle of one.
+    /// Encrypts one plaintext message and writes it as a single frame, under
+    /// the connection's send lock. EVERY message frame on a connection must go
+    /// through here (handshake bytes excepted), so the cipher in use can change
+    /// between frames but never in the middle of one.
     pub fn send_frame(&self, plaintext: &[u8]) -> io::Result<usize> {
         let _tx = self.tx_lock.lock().unwrap();
-        let frame = legacy_frame(&self.cipher, plaintext)?;
+        self.write_frame_locked(plaintext)
+    }
+
+    /// send_frame's body; the caller holds tx_lock.
+    fn write_frame_locked(&self, plaintext: &[u8]) -> io::Result<usize> {
+        let body = self.seal_body(plaintext);
+        if body.is_empty() || body.len() > MAX_LEGACY_FRAME {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "P2P frame exceeds the legacy 16400-byte limit"));
+        }
+        let mut frame = (body.len() as u16).to_be_bytes().to_vec();
+        frame.extend_from_slice(&body);
         let mut stream = self.stream.clone();
         match stream.write(&frame, self.sessionid.clone()) {
             Ok(n) if n == frame.len() => Ok(n),
             Ok(_) => Err(io::Error::new(io::ErrorKind::WriteZero, "Incomplete P2P frame write")),
             Err(e) => Err(e),
         }
+    }
+
+    /// One frame body under the current send state: sealed after our switch
+    /// marker, legacy AES before it.
+    fn seal_body(&self, plaintext: &[u8]) -> Vec<u8> {
+        let mut st = self.aead.lock().unwrap();
+        if let Some((key, ctr)) = st.tx.as_mut() {
+            let n = *ctr;
+            *ctr += 1;
+            let mut body = n.to_be_bytes().to_vec();
+            body.extend_from_slice(&chacha20poly1305::seal(&*key, &aead_nonce(n), b"", plaintext));
+            return body;
+        }
+        drop(st);
+        encrypt(&self.cipher, plaintext)
+    }
+
+    /// One received frame body under the current receive state. None rejects
+    /// it: a failed tag, a replayed or out-of-order counter, or bad legacy
+    /// ciphertext.
+    pub fn open_body(&self, body: &[u8]) -> Option<Vec<u8>> {
+        let mut st = self.aead.lock().unwrap();
+        if let Some((key, next)) = st.rx.as_mut() {
+            if body.len() < AEAD_HDR + chacha20poly1305::TAG_LEN { return None; }
+            let ctr = u64::from_be_bytes(body[..AEAD_HDR].try_into().unwrap());
+            if ctr < *next { return None; }
+            let pt = chacha20poly1305::open(&*key, &aead_nonce(ctr), b"", &body[AEAD_HDR..])?;
+            *next = ctr + 1;
+            return Some(pt);
+        }
+        drop(st);
+        let pt = decrypt(&self.cipher, body);
+        if pt.is_empty() && !body.is_empty() { return None; }
+        Some(pt)
+    }
+
+    /// Opens a frame body this side sealed itself (a relay frame returned
+    /// undeliverable in 'err fwd'), using our send key and the frame's counter.
+    fn open_own(&self, body: &[u8]) -> Option<Vec<u8>> {
+        let st = self.aead.lock().unwrap();
+        let (key, _) = st.tx.as_ref()?;
+        if body.len() < AEAD_HDR + chacha20poly1305::TAG_LEN { return None; }
+        let ctr = u64::from_be_bytes(body[..AEAD_HDR].try_into().unwrap());
+        chacha20poly1305::open(key, &aead_nonce(ctr), b"", &body[AEAD_HDR..])
+    }
+
+    /// AEAD upgrade, step 1 (both peers announced "aead"): make our ephemeral
+    /// key and send its public half, once, under the current cipher.
+    fn aead_start(&self) {
+        let public = {
+            let mut st = self.aead.lock().unwrap();
+            if st.my_eph.is_some() || st.tx.is_some() { return; }
+            let (private, public) = generate_x25519_keypair();
+            st.my_eph = Some((private, public));
+            public
+        };
+        let mut m = b"kx1 ".to_vec();
+        m.extend_from_slice(&public);
+        let _ = self.send_frame(&m);
+    }
+
+    /// AEAD upgrade, step 2: the peer's ephemeral key arrived. Derive both
+    /// keys, send the switch marker under the old cipher, and seal every later
+    /// frame with the new key - all under the send lock, so no frame straddles
+    /// the switch. false = the exchange cannot complete.
+    fn aead_accept(&self, peer_eph: &[u8; 32]) -> bool {
+        self.aead_start();
+        let _tx = self.tx_lock.lock().unwrap();
+        let (my_priv, my_pub) = {
+            let st = self.aead.lock().unwrap();
+            if st.tx.is_some() { return true; } // already switched; a duplicate
+            match st.my_eph { Some(k) => k, None => return false }
+        };
+        let (tx_key, rx_key) = match derive_aead_keys(&self.uuid, &my_priv, &my_pub, peer_eph) {
+            Some(k) => k,
+            None => return false,
+        };
+        self.aead.lock().unwrap().rx_key_pending = Some(rx_key);
+        if self.write_frame_locked(b"kx2 ").is_err() { return false; }
+        let mut st = self.aead.lock().unwrap();
+        st.tx = Some((tx_key, 0));
+        st.my_eph = None; // the ephemeral private key is no longer needed
+        true
+    }
+
+    /// AEAD upgrade, step 3: the peer's switch marker arrived; every later
+    /// frame from the peer is sealed. false = no key was waiting for it.
+    fn aead_switch_rx(&self) -> bool {
+        let mut st = self.aead.lock().unwrap();
+        match st.rx_key_pending.take() {
+            Some(k) => { st.rx = Some((k, 0)); true }
+            None => false,
+        }
+    }
+
+    /// Back to the legacy cipher in both directions (relay only: the far end
+    /// was recreated and starts from legacy).
+    fn aead_reset(&self) {
+        let _tx = self.tx_lock.lock().unwrap();
+        let mut st = self.aead.lock().unwrap();
+        let last = st.last_resync;
+        *st = AeadState::default();
+        st.last_resync = last;
+    }
+
+    /// Relay only: the far end's frames cannot be read (an end was recreated
+    /// mid-exchange). Reset here and send a capability request, which makes
+    /// the far end reset and re-key too. At most once every 5 seconds.
+    fn aead_resync(&self) {
+        {
+            let _tx = self.tx_lock.lock().unwrap();
+            let mut st = self.aead.lock().unwrap();
+            let now = time();
+            if now - st.last_resync < 5000 { return; }
+            *st = AeadState::default();
+            st.last_resync = now;
+        }
+        let mut caps = relay_capabilities();
+        caps.put_boolean("ask", true);
+        let _ = self.send_frame(("cap ".to_string() + &caps.to_string()).as_bytes());
     }
 
     pub fn send_command(&self, method: &str, payload: &[u8]) -> io::Result<()> {
@@ -969,6 +1098,7 @@ pub fn relay(from_uuid: &str, to_uuid: &str, connected: bool) -> Option<P2PConne
 fn relay_capabilities() -> DataObject {
     let mut caps = DataObject::new();
     caps.put_boolean("xfrm", true);
+    caps.put_boolean("aead", true);
     caps.put_int("max_message", MAX_CHUNK_MESSAGE as i64);
     caps
 }
@@ -1091,6 +1221,7 @@ pub fn handshake(stream: &mut P2PStream, peer: Option<String>) -> Option<(i64, P
       let mut capabilities = DataObject::new();
       capabilities.put_boolean("xfrm", true);
       capabilities.put_boolean("flow", true);
+      capabilities.put_boolean("aead", true);
       capabilities.put_int("max_message", MAX_CHUNK_MESSAGE as i64);
       let _ = con.send_frame(("cap ".to_string()+&capabilities.to_string()).as_bytes());
       return Some((conid, con));
@@ -1143,6 +1274,7 @@ fn do_listen(ipaddr: String, port: i64) -> i64 {
                             let mut caps = DataObject::new();
                             caps.put_boolean("xfrm", true);
                             caps.put_boolean("flow", true);
+                            caps.put_boolean("aead", true);
                             caps.put_int("max_message", MAX_CHUNK_MESSAGE as i64);
                             let _ = p2p_connection.send_frame(("cap ".to_string()+&caps.to_string()).as_bytes());
                             handle_connection(conid, p2p_connection);
@@ -1186,8 +1318,17 @@ pub fn handle_frame(conn: &mut P2PConnection, encrypted_payload_bytes: Vec<u8>) 
     if !sessions_map.has(&conn.sessionid) { return false; }
     let mut current_session = sessions_map.get_object(&conn.sessionid);
 
-    let decrypted_payload = decrypt(&conn.cipher, &encrypted_payload_bytes);
-    if decrypted_payload.is_empty() && !encrypted_payload_bytes.is_empty() { return false; }
+    let decrypted_payload = match conn.open_body(&encrypted_payload_bytes) {
+        Some(p) => p,
+        None => {
+            if !conn.stream.is_relay() { return false; }
+            // A relay end can be recreated alone and then speaks the legacy
+            // cipher; its capability request is the one legacy frame accepted
+            // here (it resets this end). Anything else: re-key both ends.
+            let p = decrypt(&conn.cipher, &encrypted_payload_bytes);
+            if p.starts_with(b"cap ") { p } else { conn.aead_resync(); return true; }
+        }
+    };
     if decrypted_payload.len() < 4 { return false; }
 
     let method_str = match String::from_utf8(decrypted_payload[0..4].to_vec()) {
@@ -1213,10 +1354,31 @@ pub fn handle_frame(conn: &mut P2PConnection, encrypted_payload_bytes: Vec<u8>) 
                 }
             }
         }
-        // A freshly created far end asked what we support. The reply never
-        // carries "ask", so two ends can never answer each other in a loop.
-        if answer { let _ = conn.send_frame(("cap ".to_string() + &relay_capabilities().to_string()).as_bytes()); }
+        // A freshly created far end asked what we support. It speaks the
+        // legacy cipher, so this end starts over too. The reply never carries
+        // "ask", so two ends can never answer each other in a loop.
+        if answer {
+            conn.aead_reset();
+            let _ = conn.send_frame(("cap ".to_string() + &relay_capabilities().to_string()).as_bytes());
+        }
+        // Both sides support the per-connection AEAD upgrade: start it. Peers
+        // that never announce "aead" stay on the legacy cipher.
+        if conn.supports("aead") { conn.aead_start(); }
         return true;
+    }
+
+    if method_str == "kx1 " {
+        if decrypted_payload.len() < 36 || !conn.supports("aead") { return true; }
+        let peer_eph: [u8; 32] = decrypted_payload[4..36].try_into().unwrap();
+        if conn.aead_accept(&peer_eph) { return true; }
+        if conn.stream.is_relay() { conn.aead_resync(); return true; }
+        return false;
+    }
+
+    if method_str == "kx2 " {
+        if conn.aead_switch_rx() { return true; }
+        if conn.stream.is_relay() { conn.aead_resync(); return true; }
+        return false;
     }
 
     if method_str == "xfr " {
@@ -1429,7 +1591,8 @@ pub fn handle_frame(conn: &mut P2PConnection, encrypted_payload_bytes: Vec<u8>) 
                 let returned_frame = &decrypted_payload[46 .. 46 + original_payload_len];
                 // The returned payload is the whole legacy frame [len:2][ciphertext].
                 let command_object_encrypted_bytes: &[u8] = if returned_frame.len() >= 2 { &returned_frame[2..] } else { returned_frame };
-                let command_object_decrypted_bytes = decrypt(&cipher_to_failed, command_object_encrypted_bytes);
+                let own = get_relay(failed_user.clone()).and_then(|rc| rc.open_own(command_object_encrypted_bytes));
+                let command_object_decrypted_bytes = own.unwrap_or_else(|| decrypt(&cipher_to_failed, command_object_encrypted_bytes));
                 let command_object_str = String::from_utf8_lossy(&command_object_decrypted_bytes).trim_matches('\0').to_string();
 
                 if command_object_str.starts_with("cmd ") {
@@ -1687,6 +1850,7 @@ mod tests {
             capabilities: Arc::new(Mutex::new(DataObject::new())),
             inbox: Arc::new(Mutex::new(VecDeque::new())),
             tx_lock: Arc::new(Mutex::new(())),
+            aead: Arc::new(Mutex::new(AeadState::default())),
         };
         (con, server)
     }
@@ -1868,6 +2032,45 @@ mod tests {
         assert!(get_best(user.clone()).is_none());
         assert!(get_tcp(user).is_none());
         P2PCONS.get().lock().remove(&stale_id);P2PCONS.get().lock().remove(&fresh_id);
+    }
+
+    #[test]
+    fn aead_frames_seal_open_and_reject_replay() {
+        let (con, mut server) = fixture();
+        let key = [5u8; 32];
+        let mut hdr = [0u8; 2];
+        // Legacy until the send side switches.
+        con.send_frame(b"cmd legacy").unwrap();
+        server.read_exact(&mut hdr).unwrap();
+        let mut body = vec![0u8; u16::from_be_bytes(hdr) as usize];
+        server.read_exact(&mut body).unwrap();
+        assert_eq!(&decrypt(&con.cipher, &body)[..10], b"cmd legacy");
+        // Sealed after the switch: [counter:8][ciphertext||tag:16].
+        con.aead.lock().unwrap().tx = Some((key, 0));
+        con.send_frame(b"cmd sealed").unwrap();
+        server.read_exact(&mut hdr).unwrap();
+        let mut body = vec![0u8; u16::from_be_bytes(hdr) as usize];
+        server.read_exact(&mut body).unwrap();
+        assert_eq!(body.len(), 8 + 10 + 16);
+        assert_eq!(u64::from_be_bytes(body[..8].try_into().unwrap()), 0);
+        // The receive side opens it once; replay, tamper and truncation fail.
+        con.aead.lock().unwrap().rx = Some((key, 0));
+        assert_eq!(con.open_body(&body).unwrap(), b"cmd sealed".to_vec());
+        assert!(con.open_body(&body).is_none(), "replay must be rejected");
+        con.aead.lock().unwrap().rx = Some((key, 0));
+        let mut t = body.clone();
+        t[12] ^= 1;
+        assert!(con.open_body(&t).is_none(), "tamper must be rejected");
+        assert!(con.open_body(&body[..20]).is_none(), "truncation must be rejected");
+        // Wrong key fails too.
+        con.aead.lock().unwrap().rx = Some(([6u8; 32], 0));
+        assert!(con.open_body(&body).is_none());
+        // The counter advances per frame.
+        con.send_frame(b"x").unwrap();
+        server.read_exact(&mut hdr).unwrap();
+        let mut body2 = vec![0u8; u16::from_be_bytes(hdr) as usize];
+        server.read_exact(&mut body2).unwrap();
+        assert_eq!(u64::from_be_bytes(body2[..8].try_into().unwrap()), 1);
     }
 
     #[test]
