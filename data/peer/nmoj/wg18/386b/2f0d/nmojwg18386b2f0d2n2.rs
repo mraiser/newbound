@@ -20,19 +20,25 @@ if user.get_array("connections").len() == 0 {
   let mut o = DataObject::new(); o.put_string("status", "err"); o.put_string("msg", "No route to peer"); return o;
 }
 
-let pid;
-#[allow(static_mut_refs)]
-unsafe { pid = NEXT_CMD.fetch_add(1, Ordering::SeqCst) as i64; }
-let mut d = DataObject::new();
-d.put_string("bot", &app);
-d.put_string("cmd", &cmd);
-d.put_int("pid", pid);
-d.put_object("params", params);
-
 let con = match get_best(user.clone()) {
   Some(con) => con,
   None => { let mut o = DataObject::new(); o.put_string("status", "err"); o.put_string("msg", "No live route to peer"); return o; },
 };
+exec_over(con, &user, &uuid, &app, &cmd, params)
+}
+
+/// Sends one command to a peer over the given connection and waits for its
+/// response. exec() passes the best connection; peer.service.exec_via picks
+/// one by transport.
+pub fn exec_over(con: P2PConnection, user: &DataObject, uuid: &str, app: &str, cmd: &str, params: DataObject) -> DataObject {
+let pid;
+#[allow(static_mut_refs)]
+unsafe { pid = NEXT_CMD.fetch_add(1, Ordering::SeqCst) as i64; }
+let mut d = DataObject::new();
+d.put_string("bot", app);
+d.put_string("cmd", cmd);
+d.put_int("pid", pid);
+d.put_object("params", params);
 let conid = P2PConnection::list().into_iter().find(|id| {
   P2PConnection::try_get(*id).map(|other| other.sessionid == con.sessionid).unwrap_or(false)
 }).unwrap_or(-1);
