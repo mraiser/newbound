@@ -396,6 +396,65 @@ impl P2PStream {
     }
 }
 
+/// Per-connection state of the AEAD upgrade (ChaCha20-Poly1305 under keys
+/// from a fresh ephemeral exchange). Each direction switches independently:
+/// tx at our "kx2 " marker, rx at the peer's. None = legacy static-key AES.
+#[derive(Debug, Default)]
+pub struct AeadState {
+    /// Our ephemeral X25519 keypair (private, public) while the exchange runs.
+    pub my_eph: Option<([u8; 32], [u8; 32])>,
+    /// Receive key derived, waiting for the peer's switch marker.
+    pub rx_key_pending: Option<[u8; 32]>,
+    /// Send key and the next frame counter.
+    pub tx: Option<([u8; 32], u64)>,
+    /// Receive key and the lowest acceptable frame counter.
+    pub rx: Option<([u8; 32], u64)>,
+    /// Last relay resync (rate limit).
+    pub last_resync: i64,
+}
+
+/// Sealed frame body = [counter:8 BE][ciphertext || tag:16].
+const AEAD_HDR: usize = 8;
+
+fn aead_nonce(ctr: u64) -> [u8; 12] {
+    let mut n = [0u8; 12];
+    n[4..].copy_from_slice(&ctr.to_be_bytes());
+    n
+}
+
+fn aead_kdf(parts: &[&[u8]]) -> [u8; 32] {
+    let mut h = Blake2b::new(32);
+    for p in parts { h.update(p); }
+    let r = h.finalize();
+    let mut k = [0u8; 32];
+    k.copy_from_slice(&r[..32]);
+    k
+}
+
+/// Both directional keys for a connection to `peer_uuid`: (tx, rx). The base
+/// key binds the ephemeral secret, the static-key secret (so a party that
+/// swaps ephemerals in transit still cannot compute it), both ids and both
+/// ephemeral publics. Each side's tx equals the other side's rx.
+fn derive_aead_keys(peer_uuid: &str, my_priv: &[u8; 32], my_pub: &[u8; 32], peer_pub: &[u8; 32]) -> Option<([u8; 32], [u8; 32])> {
+    let runtime = DataStore::globals().get_object("system").get_object("apps").get_object("app").get_object("runtime");
+    let my_uuid = runtime.get_string("uuid");
+    let my_static: [u8; 32] = decode_hex(&runtime.get_string("privatekey")).ok()?.try_into().ok()?;
+    let user = get_user(peer_uuid)?;
+    if !user.has("publickey") { return None; }
+    let peer_static: [u8; 32] = decode_hex(&Data::as_string(user.get_property("publickey"))).ok()?.try_into().ok()?;
+    let eph = x25519(*my_priv, *peer_pub);
+    if eph.iter().all(|b| *b == 0) { return None; } // low-order point
+    let stat = x25519(my_static, peer_static);
+    let mine_low = my_uuid.as_str() < peer_uuid;
+    let (lo_u, hi_u) = if mine_low { (my_uuid.as_str(), peer_uuid) } else { (peer_uuid, my_uuid.as_str()) };
+    let (lo_e, hi_e) = if mine_low { (my_pub, peer_pub) } else { (peer_pub, my_pub) };
+    let parts: [&[u8]; 7] = [b"newbound-p2p-aead-v1", &eph, &stat, lo_u.as_bytes(), hi_u.as_bytes(), lo_e, hi_e];
+    let base = aead_kdf(&parts);
+    let tx = aead_kdf(&[&base, b"dir", my_uuid.as_bytes()]);
+    let rx = aead_kdf(&[&base, b"dir", peer_uuid.as_bytes()]);
+    Some((tx, rx))
+}
+
 #[derive(Clone, Debug)]
 pub struct P2PConnection {
     pub stream: P2PStream,
