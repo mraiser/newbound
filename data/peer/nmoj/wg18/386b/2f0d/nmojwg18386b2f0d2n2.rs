@@ -40,11 +40,19 @@ let mut res = con.res.clone();
 let mut pending = con.pending.clone();
 pending.push_int(pid);
 
-if con.send_command("cmd ", d.to_string().as_bytes()).is_err() {
+if let Err(e) = con.send_command("cmd ", d.to_string().as_bytes()) {
   pending.remove_data(Data::DInt(pid));
-  con.alive.store(false, Ordering::SeqCst);
-  if conid >= 0 { let _ = con.shutdown(&con.uuid, conid); }
-  let mut o = DataObject::new(); o.put_string("status", "err"); o.put_string("msg", "P2P request could not be sent within the legacy frame limit or its connection failed"); return o;
+  // InvalidData = the message was refused for size before anything was
+  // written; the connection is intact and must stay up.
+  let oversized = e.kind() == std::io::ErrorKind::InvalidData;
+  if !oversized {
+    con.alive.store(false, Ordering::SeqCst);
+    if conid >= 0 { let _ = con.shutdown(&con.uuid, conid); }
+  }
+  let mut o = DataObject::new(); o.put_string("status", "err");
+  if oversized { o.put_string("msg", &format!("P2P request too large for this connection: {}", e)); }
+  else { o.put_string("msg", "P2P request could not be sent within the legacy frame limit or its connection failed"); }
+  return o;
 }
 
 let pidstr = pid.to_string();
