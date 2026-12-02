@@ -93,6 +93,10 @@ static STREAMCONTROL: GlobalSharedMutex<HashMap<i64, Arc<(Mutex<bool>, Condvar)>
 pub const MAX_LEGACY_FRAME: usize = 16400;
 pub const MAX_STREAM_PAYLOAD: usize = 16000;
 const CHUNK_WIRE: usize = 15000;
+// A relayed frame travels inside a 'fwd '/'rcv ' envelope: 4 + 36 + 2 bytes
+// plus the inner frame's own 2-byte length, re-encrypted (16-byte padding).
+// The envelope must stay within MAX_LEGACY_FRAME for every hop to accept it.
+pub const MAX_RELAY_FRAME: usize = MAX_LEGACY_FRAME - 48;
 const MAX_CHUNK_MESSAGE: usize = 16 * 1024 * 1024;
 
 pub fn legacy_frame(cipher: &Aes256, plaintext: &[u8]) -> io::Result<Vec<u8>> {
@@ -239,6 +243,9 @@ impl P2PStream {
                 let _guard = lock.lock().unwrap(); // Lock acquired inside the branch!
                 let from = &stream_relay.from.clone();
                 let to = &stream_relay.to;
+                if buf.len() < 2 || buf.len() - 2 > MAX_RELAY_FRAME {
+                    return Err(io::Error::new(io::ErrorKind::InvalidData, "P2P frame exceeds the relay frame limit"));
+                }
 
                 let user_opt = get_user(&from);
                 if user_opt.is_none() {
@@ -578,7 +585,7 @@ impl P2PConnection {
 
     pub fn send_command(&self, method: &str, payload: &[u8]) -> io::Result<()> {
         let mut stream = self.stream.clone();
-        if self.stream.is_tcp() && self.supports("xfrm") && payload.len() + 4 > CHUNK_WIRE {
+        if (self.stream.is_tcp() || self.stream.is_relay()) && self.supports("xfrm") && payload.len() + 4 > CHUNK_WIRE {
             let mut message = method.as_bytes().to_vec();
             message.extend_from_slice(payload);
             return send_chunked(&mut stream, &self.cipher, &message, self.sessionid.clone());
@@ -869,6 +876,13 @@ pub fn relay(from_uuid: &str, to_uuid: &str, connected: bool) -> Option<P2PConne
         let new_relay_stream = RelayStream::new(from_uuid.to_string(), to_uuid.to_string());
         let p2p_stream = P2PStream::Relay(new_relay_stream, Arc::new(Mutex::new(())));
         let (_conid, new_conn) = P2PConnection::begin(to_uuid.to_string(), p2p_stream);
+        // Relays have no handshake, so advertise chunking support on creation.
+        // Each side does this when it creates its end of the relay.
+        let mut caps = DataObject::new();
+        caps.put_boolean("xfrm", true);
+        caps.put_int("max_message", MAX_CHUNK_MESSAGE as i64);
+        let mut cap_stream = new_conn.stream.clone();
+        let _ = send_legacy_frame(&mut cap_stream, &new_conn.cipher, ("cap ".to_string() + &caps.to_string()).as_bytes(), new_conn.sessionid.clone());
         return Some(new_conn);
     }
     None
