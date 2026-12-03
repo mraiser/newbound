@@ -115,7 +115,11 @@ pub fn attempt_direct(uuid: &str, candidates: &[String], port: i64, udp_extra: &
   let mut targets: Vec<(String, i64)> = udp_extra.to_vec();
   if port_ok { for ip in candidates { if !targets.contains(&(ip.clone(), port)) { targets.push((ip.clone(), port)); } } }
   if targets.is_empty() { return has_direct(uuid); }
+  // Only targets our UDP socket can reach: an IPv4-bound socket cannot send
+  // to IPv6 (EAFNOSUPPORT). TCP below still tries every candidate.
+  targets.retain(|(ip, _)| udp_can_reach(ip));
   for waits in [2, 2, 4, 6] {
+    if targets.is_empty() { break; }
     for (ip, p) in &targets {
       let t = if ip.contains(':') { format!("[{}]", ip) } else { ip.clone() };
       let _ = udp_connect(t, *p);
