@@ -396,6 +396,14 @@ impl P2PStream {
 /// tx at our "kx2 " marker, rx at the peer's. None = legacy static-key AES.
 #[derive(Debug, Default)]
 pub struct AeadState {
+    /// This end's round id (random, nonzero; new on every reset). Every
+    /// exchange message names both ends' epochs, so a message from an
+    /// earlier round can never be paired with a later one.
+    pub my_epoch: u64,
+    /// The far end's round id, learned from its "cap"; 0 = unknown.
+    pub peer_epoch: u64,
+    /// Relay only: we sent a capability request ("ask") and await its answer.
+    pub asked: bool,
     /// Our ephemeral X25519 keypair (private, public) while the exchange runs.
     pub my_eph: Option<([u8; 32], [u8; 32])>,
     /// Receive key derived, waiting for the peer's switch marker.
@@ -406,6 +414,17 @@ pub struct AeadState {
     pub rx: Option<([u8; 32], u64)>,
     /// Last relay resync (rate limit).
     pub last_resync: i64,
+}
+
+fn new_epoch() -> u64 {
+    loop { let e = secure_u64(); if e != 0 { return e; } }
+}
+
+fn epoch_hex(e: u64) -> String { format!("{:016x}", e) }
+
+fn parse_epoch(caps: &DataObject, key: &str) -> u64 {
+    if !caps.has(key) { return 0; }
+    u64::from_str_radix(&Data::as_string(caps.get_property(key)), 16).unwrap_or(0)
 }
 
 /// Sealed frame body = [counter:8 BE][ciphertext || tag:16].
@@ -430,7 +449,7 @@ fn aead_kdf(parts: &[&[u8]]) -> [u8; 32] {
 /// key binds the ephemeral secret, the static-key secret (so a party that
 /// swaps ephemerals in transit still cannot compute it), both ids and both
 /// ephemeral publics. Each side's tx equals the other side's rx.
-fn derive_aead_keys(peer_uuid: &str, my_priv: &[u8; 32], my_pub: &[u8; 32], peer_pub: &[u8; 32]) -> Option<([u8; 32], [u8; 32])> {
+fn derive_aead_keys(peer_uuid: &str, my_priv: &[u8; 32], my_pub: &[u8; 32], peer_pub: &[u8; 32], my_epoch: u64, peer_epoch: u64) -> Option<([u8; 32], [u8; 32])> {
     let runtime = DataStore::globals().get_object("system").get_object("apps").get_object("app").get_object("runtime");
     let my_uuid = runtime.get_string("uuid");
     let my_static: [u8; 32] = decode_hex(&runtime.get_string("privatekey")).ok()?.try_into().ok()?;
@@ -443,7 +462,9 @@ fn derive_aead_keys(peer_uuid: &str, my_priv: &[u8; 32], my_pub: &[u8; 32], peer
     let mine_low = my_uuid.as_str() < peer_uuid;
     let (lo_u, hi_u) = if mine_low { (my_uuid.as_str(), peer_uuid) } else { (peer_uuid, my_uuid.as_str()) };
     let (lo_e, hi_e) = if mine_low { (my_pub, peer_pub) } else { (peer_pub, my_pub) };
-    let parts: [&[u8]; 7] = [b"newbound-p2p-aead-v1", &eph, &stat, lo_u.as_bytes(), hi_u.as_bytes(), lo_e, hi_e];
+    let (lo_x, hi_x) = if mine_low { (my_epoch, peer_epoch) } else { (peer_epoch, my_epoch) };
+    let (lo_x, hi_x) = (lo_x.to_be_bytes(), hi_x.to_be_bytes());
+    let parts: [&[u8]; 9] = [b"newbound-p2p-aead-v2", &eph, &stat, lo_u.as_bytes(), hi_u.as_bytes(), lo_e, hi_e, &lo_x, &hi_x];
     let base = aead_kdf(&parts);
     let tx = aead_kdf(&[&base, b"dir", my_uuid.as_bytes()]);
     let rx = aead_kdf(&[&base, b"dir", peer_uuid.as_bytes()]);
