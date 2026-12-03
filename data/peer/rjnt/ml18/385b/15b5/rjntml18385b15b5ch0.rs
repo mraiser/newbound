@@ -14,6 +14,32 @@ let mut live = Vec::new();
   }
 }
 
+// Duplicate direct links: when both ends fire at once (the relay-to-direct
+// upgrade), two links of the same kind can complete. Both ends rank them by
+// link_key - the two round ids ordered by peer id, which each end sees
+// identically - and keep the lowest, so they close the same ones without
+// exchanging anything. Links whose round ids are not known yet are skipped.
+{
+  let me = my_uuid();
+  let mut groups: HashMap<(String, String), Vec<((u64, u64), i64, P2PConnection)>> = HashMap::new();
+  for id in P2PConnection::list() {
+    let con = match P2PConnection::try_get(id) { Some(c) => c, None => continue };
+    if !con.is_alive() || con.stream.is_relay() { continue; }
+    let (mine, theirs) = { let st = con.aead.lock().unwrap(); (st.my_epoch, st.peer_epoch) };
+    if let Some(k) = link_key(&me, &con.uuid, mine, theirs) {
+      groups.entry((con.uuid.clone(), con.stream.mode())).or_insert_with(Vec::new).push((k, id, con));
+    }
+  }
+  for (_, mut links) in groups {
+    if links.len() < 2 { continue; }
+    links.sort_by(|a, b| a.0.cmp(&b.0));
+    for (_, id, con) in links.into_iter().skip(1) {
+      let uuid = con.uuid.clone();
+      let _ = con.shutdown(&uuid, id);
+    }
+  }
+}
+
 // Ping every connected user and update user data
 // If keepalive but no live connection, connect TCP
 // Upgrade relay to UDP
