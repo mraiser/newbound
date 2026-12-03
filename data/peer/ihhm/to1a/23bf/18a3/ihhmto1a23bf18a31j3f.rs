@@ -30,7 +30,25 @@ if port < 1 || port > 65535 {
   o.put_string("reason", "bad port");
   return o;
 }
-let (cands, udp) = parse_targets(&addresses);
+let (cands, mut udp) = parse_targets(&addresses);
+// Learn where our relaying peer sees both of us over UDP (the real NAT
+// mappings), aim at the caller's, and hand ours back in the answer.
+if let Some(user) = get_user(&uuid) {
+  if let Some(rc) = get_relay(user) {
+    if let P2PStream::Relay(ref rs, _) = rc.stream { learn_mappings(&rs.from, &uuid); }
+  }
+}
+for m in udp_mappings(&uuid) {
+  if !udp.contains(&m) && cands.len() + udp.len() < MAX_TARGETS { udp.push(m); }
+}
+let mut mine = DataArray::new();
+for (ip, p) in udp_mappings(&my_uuid()).into_iter().take(4) {
+  let mut e = DataObject::new();
+  e.put_string("ip", &ip);
+  e.put_int("udp_port", p);
+  mine.push_object(e);
+}
+o.put_array("mapping", mine);
 let total = cands.len() + udp.len();
 o.put_int("candidates", total as i64);
 o.put_boolean("started", total > 0);
@@ -107,6 +125,94 @@ pub fn udp_can_reach(ip: &str) -> bool {
   }
 }
 
+/// A key for one connection that both of its ends compute identically: the
+/// round id (epoch) of the end with the lower peer id, then the other's.
+/// Used to agree which duplicate direct link to keep. None until both
+/// epochs are known (both ends announced aead2 on this connection).
+pub fn link_key(me: &str, peer: &str, my_epoch: u64, peer_epoch: u64) -> Option<(u64, u64)> {
+  if my_epoch == 0 || peer_epoch == 0 || me == peer { return None; }
+  Some(if me < peer { (my_epoch, peer_epoch) } else { (peer_epoch, my_epoch) })
+}
+
+/// This instance's peer id.
+pub fn my_uuid() -> String {
+  DataStore::globals().get_object("system").get_object("apps").get_object("app").get_object("runtime").get_string("uuid")
+}
+
+/// A public (internet-routable) IP: routable_ip minus private, shared
+/// (CGNAT 100.64/10), benchmarking, reserved and IPv6 ULA ranges. A UDP
+/// mapping only helps a peer behind another NAT if it is public.
+pub fn is_global(ip: &str) -> bool {
+  use std::net::IpAddr;
+  let ip: IpAddr = match routable_ip(ip).and_then(|s| s.parse().ok()) { Some(i) => i, None => return false };
+  match ip {
+    IpAddr::V4(v4) => {
+      let o = v4.octets();
+      !(v4.is_private() || (o[0] == 100 && (o[1] & 0xc0) == 64) || (o[0] == 198 && (o[1] & 0xfe) == 18) || o[0] == 0 || o[0] >= 240)
+    }
+    IpAddr::V6(v6) => (v6.segments()[0] & 0xfe00) != 0xfc00,
+  }
+}
+
+/// Public UDP mappings reported for a peer (or ourselves), newest first.
+pub fn udp_mappings(target: &str) -> Vec<(String, i64)> {
+  seen_for(target).into_iter().filter_map(|(ip, up)| match up { Some(p) if is_global(&ip) => Some((ip, p)), _ => None }).collect()
+}
+
+/// Asks `via` (over our best link to it) where it sees the given peers, and
+/// records the answer (record_seen).
+fn ask_seen(via: &str, ids: &[String]) {
+  let salt = flowlang::rand::secure_id();
+  let mut arr = DataArray::new();
+  for id in ids {
+    let mut h = Blake2b::new(10);
+    h.update(salt.as_bytes());
+    h.update(id.as_bytes());
+    arr.push_string(&to_hex(&h.finalize()));
+  }
+  let mut p = DataObject::new();
+  p.put_array("uuid", arr);
+  p.put_string("salt", &salt);
+  let r = exec(via.to_string(), "peer".to_string(), "info".to_string(), p);
+  if r.has("status") && r.get_string("status") == "ok" && r.has("data") && r.get_property("data").is_object() {
+    let d = r.get_object("data");
+    if d.has("seen") && d.get_property("seen").is_object() { record_seen(via, &d.get_object("seen")); }
+  }
+}
+
+/// Before a direct attempt through NATs: learn where the relaying peer `via`
+/// sees us and `target`. When no public UDP mapping is known for us yet,
+/// first open UDP to via's public address so it can observe one (the STUN
+/// step; our router may rewrite the UDP source port, so our own port is not
+/// a usable target). Bounded to a few seconds.
+pub fn learn_mappings(via: &str, target: &str) {
+  let me = my_uuid();
+  let ids = [me.clone(), target.to_string()];
+  ask_seen(via, &ids);
+  if !udp_mappings(&me).is_empty() { return; }
+  let user = match get_user(via) { Some(u) => u, None => return };
+  let mut port = -1;
+  for k in ["p2p_port", "p2pport", "port"] {
+    if port < 1 && user.has(k) { port = Data::as_string(user.get_property(k)).parse::<i64>().unwrap_or(-1); }
+  }
+  if port < 1 || port > 65535 { return; }
+  let addrs = if user.has("addresses") && user.get_property("addresses").is_array() { user.get_array("addresses") } else { DataArray::new() };
+  let mut extra: Vec<String> = seen_for(via).into_iter().map(|(ip, _)| ip).collect();
+  if user.has("address") { extra.push(Data::as_string(user.get_property("address"))); }
+  let targets: Vec<String> = direct_candidates(&addrs, &extra).into_iter().filter(|ip| is_global(ip) && udp_can_reach(ip)).take(3).collect();
+  if targets.is_empty() { return; }
+  for ip in &targets {
+    let t = if ip.contains(':') { format!("[{}]", ip) } else { ip.clone() };
+    let _ = udp_connect(t, port);
+  }
+  for _ in 0..12 {
+    thread::sleep(Duration::from_millis(250));
+    if get_udp(user.clone()).map(|c| c.is_alive()).unwrap_or(false) { break; }
+  }
+  thread::sleep(Duration::from_millis(500));
+  ask_seen(via, &ids);
+}
+
 /// True when the peer has a live TCP or UDP connection.
 pub fn has_direct(uuid: &str) -> bool {
   match get_user(uuid) {
@@ -129,7 +235,7 @@ pub fn attempt_direct(uuid: &str, candidates: &[String], port: i64, udp_extra: &
   // Only targets our UDP socket can reach: an IPv4-bound socket cannot send
   // to IPv6 (EAFNOSUPPORT). TCP below still tries every candidate.
   targets.retain(|(ip, _)| udp_can_reach(ip));
-  for waits in [2, 2, 4, 6] {
+  for waits in [2, 2, 4, 4, 6, 6, 8, 8] {
     if targets.is_empty() { break; }
     for (ip, p) in &targets {
       let t = if ip.contains(':') { format!("[{}]", ip) } else { ip.clone() };

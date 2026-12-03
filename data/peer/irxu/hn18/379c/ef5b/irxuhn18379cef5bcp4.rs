@@ -636,7 +636,10 @@ impl P2PConnection {
         if let Some(removed_con) = removed_con_opt {
             let shutdown_result = removed_con.stream.shutdown(); 
 
-            if removed_con.stream.is_tcp() {
+            // Relays through this peer ride whichever TCP link to it is live;
+            // only tear them down when none is left.
+            let still_tcp = get_user(uuid_str).and_then(|u| get_tcp(u)).is_some();
+            if removed_con.stream.is_tcp() && !still_tcp {
                 let users_map = DataStore::globals().get_object("system").get_object("users");
                 for (uuid2, _u_val) in users_map.objects() {
                     if uuid2.len() == 36 && uuid_str != uuid2 {
@@ -2241,6 +2244,35 @@ mod tests {
         assert_eq!(ips.len() + udp.len(), 8);
         assert_eq!(ips[0], "198.51.100.1");
         assert_eq!(ips[7], "198.51.100.8");
+    }
+
+    #[test]
+    fn is_global_rejects_private_ranges() {
+        use crate::peer::peer::connect_back::is_global;
+        for ip in ["192.82.0.130", "5.30.100.165", "3.139.62.5", "2001:db8::7", "::ffff:203.0.113.9"] { assert!(is_global(ip), "{}", ip); }
+        for ip in ["192.168.106.3", "10.8.0.1", "172.17.0.1", "172.31.30.172", "100.121.81.104", "198.18.0.1",
+                   "127.0.0.1", "0.0.0.0", "240.0.0.1", "169.254.1.1", "fd7a:115c:a1e0::c733:5169", "fe80::1", "::1", "not-an-ip"] {
+            assert!(!is_global(ip), "{}", ip);
+        }
+    }
+
+    #[test]
+    fn link_key_agrees_from_both_ends() {
+        use crate::peer::peer::connect_back::link_key;
+        let (a, b) = ("3ef9632a-6b6a-4aab-b408-1c55a34cd2a5", "63f340aa-c8ad-4112-8810-4bd31ecaac71");
+        // Link X: A's epoch 7, B's epoch 9. Link Y: A's epoch 3, B's epoch 20.
+        let x_a = link_key(a, b, 7, 9).unwrap();
+        let x_b = link_key(b, a, 9, 7).unwrap();
+        assert_eq!(x_a, x_b);
+        let y_a = link_key(a, b, 3, 20).unwrap();
+        let y_b = link_key(b, a, 20, 3).unwrap();
+        assert_eq!(y_a, y_b);
+        // Both ends rank the two links identically, so they keep the same one.
+        assert_eq!(x_a < y_a, x_b < y_b);
+        // Unknown round ids, or a link to ourselves, give no key.
+        assert!(link_key(a, b, 0, 9).is_none());
+        assert!(link_key(a, b, 7, 0).is_none());
+        assert!(link_key(a, a, 7, 9).is_none());
     }
 
     #[test]
