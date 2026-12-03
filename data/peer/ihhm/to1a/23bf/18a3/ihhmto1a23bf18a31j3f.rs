@@ -96,6 +96,17 @@ pub fn parse_targets(addresses: &DataArray) -> (Vec<String>, Vec<(String, i64)>)
   (ips, udp)
 }
 
+/// Whether our P2P UDP socket can send to this IP: an IPv4-bound socket
+/// reaches IPv4 only; an IPv6 socket may be dual-stack, so it tries both
+/// (a failed send is harmless).
+pub fn udp_can_reach(ip: &str) -> bool {
+  let target_v4 = !ip.contains(':');
+  match UDPCON.lock().local_addr() {
+    Ok(local) => if local.is_ipv4() { target_v4 } else { true },
+    Err(_) => false,
+  }
+}
+
 /// True when the peer has a live TCP or UDP connection.
 pub fn has_direct(uuid: &str) -> bool {
   match get_user(uuid) {
