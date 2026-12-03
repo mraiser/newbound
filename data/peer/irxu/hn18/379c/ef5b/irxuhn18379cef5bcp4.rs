@@ -2198,6 +2198,52 @@ mod tests {
     }
 
     #[test]
+    fn direct_candidates_keep_only_routable_literals() {
+        use crate::peer::peer::connect_back::direct_candidates;
+        static INIT_TEST_DATA: Once = Once::new();
+        INIT_TEST_DATA.call_once(|| { DataObject::init(); DataArray::init(); DataBytes::init(); });
+        let mut a = DataArray::new();
+        for s in ["192.168.68.109", "172.17.0.1", "100.121.81.104", "fe80::615a:330f:9b37:edd9",
+                  "fd7a:115c:a1e0::c733:5169", "127.0.0.1", "::1", "0.0.0.0", "169.254.3.4",
+                  "224.0.0.1", "255.255.255.255", "newbound.io", "[2001:db8::7]", "192.168.68.109"] {
+            a.push_string(s);
+        }
+        let got = direct_candidates(&a, &["192.168.106.88".to_string()]);
+        assert_eq!(got, vec!["192.168.106.88", "192.168.68.109", "172.17.0.1", "100.121.81.104",
+                             "fd7a:115c:a1e0::c733:5169", "2001:db8::7"]);
+    }
+
+    #[test]
+    fn connect_back_targets_parse_and_cap() {
+        use crate::peer::peer::connect_back::{parse_targets, routable_ip};
+        static INIT_TEST_DATA: Once = Once::new();
+        INIT_TEST_DATA.call_once(|| { DataObject::init(); DataArray::init(); DataBytes::init(); });
+        assert_eq!(routable_ip("::ffff:203.0.113.9"), Some("203.0.113.9".to_string()));
+        assert_eq!(routable_ip("[2001:db8::7]"), Some("2001:db8::7".to_string()));
+        assert_eq!(routable_ip("::ffff:127.0.0.1"), None);
+        let obj = |ip: &str, p: i64| { let mut e = DataObject::new(); e.put_string("ip", ip); e.put_int("udp_port", p); e };
+        let mut a = DataArray::new();
+        a.push_object(obj("203.0.113.9", 51820));
+        a.push_object(obj("203.0.113.9", 51820)); // duplicate
+        a.push_object(obj("203.0.113.9", 0));     // bad port
+        a.push_object(obj("127.0.0.1", 4000));    // loopback
+        a.push_string("192.168.1.206");
+        a.push_string("192.168.1.206");           // duplicate
+        a.push_string("not-an-ip");
+        a.push_string("fe80::1");                 // link-local
+        let (ips, udp) = parse_targets(&a);
+        assert_eq!(ips, vec!["192.168.1.206"]);
+        assert_eq!(udp, vec![("203.0.113.9".to_string(), 51820)]);
+        // At most 8 targets, kept in order.
+        let mut b = DataArray::new();
+        for i in 1..=12 { b.push_string(&format!("198.51.100.{}", i)); }
+        let (ips, udp) = parse_targets(&b);
+        assert_eq!(ips.len() + udp.len(), 8);
+        assert_eq!(ips[0], "198.51.100.1");
+        assert_eq!(ips[7], "198.51.100.8");
+    }
+
+    #[test]
     fn newest_live_connection_is_selected() {
         let (a, _sa) = fixture();
         let (b, _sb) = fixture();
