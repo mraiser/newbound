@@ -2198,6 +2198,22 @@ mod tests {
     }
 
     #[test]
+    fn direct_candidates_keep_only_routable_literals() {
+        use crate::peer::peer::connect_back::direct_candidates;
+        static INIT_TEST_DATA: Once = Once::new();
+        INIT_TEST_DATA.call_once(|| { DataObject::init(); DataArray::init(); DataBytes::init(); });
+        let mut a = DataArray::new();
+        for s in ["192.168.68.109", "172.17.0.1", "100.121.81.104", "fe80::615a:330f:9b37:edd9",
+                  "fd7a:115c:a1e0::c733:5169", "127.0.0.1", "::1", "0.0.0.0", "169.254.3.4",
+                  "224.0.0.1", "255.255.255.255", "newbound.io", "[2001:db8::7]", "192.168.68.109"] {
+            a.push_string(s);
+        }
+        let got = direct_candidates(&a, &["192.168.106.88".to_string()]);
+        assert_eq!(got, vec!["192.168.106.88", "192.168.68.109", "172.17.0.1", "100.121.81.104",
+                             "fd7a:115c:a1e0::c733:5169", "2001:db8::7"]);
+    }
+
+    #[test]
     fn newest_live_connection_is_selected() {
         let (a, _sa) = fixture();
         let (b, _sb) = fixture();
