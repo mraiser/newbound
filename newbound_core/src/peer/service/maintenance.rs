@@ -11,10 +11,12 @@ use crate::peer::peer::peers::user_to_peer;
 use flowlang::datastore::DataStore;
 use crate::peer::service::listen::relay;
 use crate::peer::service::listen::get_tcp;
+use crate::peer::service::listen::get_udp;
 use flowlang::blake2b::Blake2b;
 use flowlang::flowlang::system::unique_session_id::unique_session_id;
 use crate::peer::service::listen::to_hex;
 use crate::peer::service::listen::P2PConnection;
+use crate::peer::service::listen::P2PStream;
 
 pub fn execute(_: DataObject) -> DataObject {
     use std::panic;
@@ -105,6 +107,58 @@ for (uuid, user) in users.objects(){
   }
 }
 
+// Relay selection: at most one relay per peer, decided here in one thread so
+// a pass can never open duplicates. Uses each TCP peer's reported links
+// (user.peers) from the previous pass.
+{
+  let mut vias: Vec<String> = Vec::new();
+  for (uuid, user) in users.objects() {
+    if uuid.len() == 36 && get_tcp(user.object()).is_some() { vias.push(uuid.to_string()); }
+  }
+  let reaches = |via: &str, target: &str| -> bool {
+    if via == target || !users.has(via) { return false; }
+    let vu = users.get_object(via);
+    if !(vu.has("peers") && vu.get_property("peers").is_object()) { return false; }
+    let p = vu.get_object("peers");
+    p.has(target) && Data::as_string(p.get_property(target)).starts_with("tcp#")
+  };
+  for (uuid2, user2) in users.objects() {
+    if uuid2.len() != 36 { continue; }
+    let user2 = user2.object();
+    let mut existing: Vec<String> = Vec::new();
+    for c in user2.get_array("connections").objects() {
+      if let Data::DInt(conid) = c {
+        if let Some(con) = P2PConnection::try_get(conid) {
+          if let P2PStream::Relay(ref rs, _) = con.stream {
+            if con.is_alive() { existing.push(rs.from.clone()); }
+          }
+        }
+      }
+    }
+    // A direct link makes every relay redundant.
+    if get_tcp(user2.clone()).is_some() || get_udp(user2.clone()).is_some() {
+      for via in existing { relay(&via, &uuid2, false); }
+      continue;
+    }
+    // Keep one existing relay (prefer one whose via still reports a TCP link);
+    // dead routes clean themselves up via err fwd or the via's TCP shutdown.
+    if !existing.is_empty() {
+      let keep = existing.iter().find(|v| reaches(v, &uuid2)).cloned().unwrap_or(existing[0].clone());
+      for via in existing { if via != keep { relay(&via, &uuid2, false); } }
+      continue;
+    }
+    // Otherwise open one via the lowest-latency qualifying peer.
+    let mut best: Option<(i64, String)> = None;
+    for via in &vias {
+      if !reaches(via, &uuid2) { continue; }
+      let vu = users.get_object(via);
+      let lat = if vu.has("latency") { Data::as_string(vu.get_property("latency")).parse::<i64>().unwrap_or(i64::MAX) } else { i64::MAX };
+      if best.as_ref().map(|(l, _)| lat < *l).unwrap_or(true) { best = Some((lat, via.clone())); }
+    }
+    if let Some((_, via)) = best { let _ = relay(&via, &uuid2, true); }
+  }
+}
+
 let adr = ask.data_ref;
 for (uuid, user) in users.objects(){
   if uuid.len() == 36 {
@@ -148,20 +202,9 @@ for (uuid, user) in users.objects(){
             let _ = crate::peer::peer::peer_key::apply_vouch(&uuid, &o.get_object("keys"));
           }
           
-          /**
-          * Disabled relay
-          *
-          if get_tcp(user.clone()).is_some() {
-            let users = system.get_object("users");
-            for (uuid2,u) in users.objects() {
-              let b = u.object().has("connected") && Data::as_string(u.object().get_property("connected")).parse::<bool>().unwrap();
-              if uuid2.len() == 36 && uuid != uuid2 && !b {
-                let b = cons.has(&uuid2) && cons.get_string(&uuid2).starts_with("tcp#");
-                if b { relay(&uuid, &uuid2, b); }
-              }
-            }
-          }
-          */
+          // Relay selection happens once per pass in the main maintenance
+          // thread (see "Relay selection" above), never per info thread.
+          let _ = &system;
           
           // Fixme - notify if something changes (latency?)
           fire_event("peer", "UPDATE", user_to_peer(user, uuid));
