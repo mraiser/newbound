@@ -142,21 +142,35 @@ for (uuid, user) in users.objects(){
             if port < 1 && user.has(k) { port = Data::as_string(user.get_property(k)).parse::<i64>().unwrap_or(-1); }
           }
           let addrs = if user.has("addresses") && user.get_property("addresses").is_array() { user.get_array("addresses") } else { DataArray::new() };
-          let extra: Vec<String> = if user.has("address") { vec![Data::as_string(user.get_property("address"))] } else { vec![] };
-          let cands = direct_candidates(&addrs, &extra);
-          // Ask the far end to try us while we try it.
+          // Where other peers see it first (public address, NAT-mapped UDP
+          // port), then its stored and advertised addresses. All are hints:
+          // the handshake has to prove the key.
+          let seen = seen_for(&uuid2);
+          let mut extra: Vec<String> = seen.iter().map(|(ip, _)| ip.clone()).collect();
+          if user.has("address") { extra.push(Data::as_string(user.get_property("address"))); }
+          let mut cands = direct_candidates(&addrs, &extra);
+          cands.truncate(8);
+          let udp_extra: Vec<(String, i64)> = seen.iter().filter_map(|(ip, up)| up.map(|p| (ip.clone(), p))).collect();
+          // Ask the far end to try us while we try it: where peers see us
+          // first, then our own interfaces.
           let me = crate::peer::peer::info::info("".to_string(), Data::DNull, Data::DNull);
           if me.has("addresses") && me.has("p2p_port") {
-            let mut p = DataObject::new();
-            let mine = direct_candidates(&me.get_array("addresses"), &[]);
+            let my_uuid = DataStore::globals().get_object("system").get_object("apps").get_object("app").get_object("runtime").get_string("uuid");
+            let mine_seen = seen_for(&my_uuid);
             let mut arr = DataArray::new();
-            for a in mine.iter().take(8) { arr.push_string(a); }
+            let mut n = 0;
+            for (ip, up) in &mine_seen {
+              if let Some(p) = up { if n < 8 { let mut e = DataObject::new(); e.put_string("ip", ip); e.put_int("udp_port", *p); arr.push_object(e); n += 1; } }
+            }
+            let seen_ips: Vec<String> = mine_seen.iter().map(|(ip, _)| ip.clone()).collect();
+            for ip in direct_candidates(&me.get_array("addresses"), &seen_ips) { if n < 8 { arr.push_string(&ip); n += 1; } }
+            let mut p = DataObject::new();
             p.put_array("addresses", arr);
             p.put_int("port", Data::as_string(me.get_property("p2p_port")).parse::<i64>().unwrap_or(-1));
             let (u3, user3) = (uuid2.clone(), user.clone());
             thread::spawn(move || { let _ = exec_over(relay_con, &user3, &u3, "peer", "connect_back", p); });
           }
-          attempt_direct(&uuid2, &cands, port)
+          attempt_direct(&uuid2, &cands, port, &udp_extra)
         }
       };
       let fails = if ok { 0 } else { st.get_int("fails") + 1 };
@@ -166,6 +180,17 @@ for (uuid, user) in users.objects(){
       st.put_boolean("busy", false);
     });
   }
+}
+
+// Ask about ourselves too: updated peers then report where they see us
+// (our public address and UDP mapping) under "seen". Older peers just find
+// no match for the hash.
+{
+  let my_uuid = DataStore::globals().get_object("system").get_object("apps").get_object("app").get_object("runtime").get_string("uuid");
+  let mut hasher = Blake2b::new(10);
+  hasher.update(salt.as_bytes());
+  hasher.update(my_uuid.as_bytes());
+  ask.push_string(&to_hex(&hasher.finalize()));
 }
 
 let adr = ask.data_ref;
@@ -204,6 +229,9 @@ for (uuid, user) in users.objects(){
           
           let cons = o.get_object("connections");
           user.put_object("peers", cons.clone());
+          // Where this peer sees us and the peers we share: hints for direct
+          // connection attempts only (see peer.peer.connect_back).
+          if o.has("seen") && o.get_property("seen").is_object() { record_seen(&uuid, &o.get_object("seen")); }
 
           // P-2: a connected, trusted peer vouches for keys we lack. Keyless
           // records get the key pinned; a differing first-contact key is flagged.
