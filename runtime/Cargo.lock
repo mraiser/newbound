@@ -4,9 +4,9 @@ version = 4
 
 [[package]]
 name = "flowlang"
-version = "0.3.47"
+version = "0.3.49"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f6c79f0f76c97c2ac3fd116f2ede422b6adc73df9aef06003c8b2778911e090c"
+checksum = "5ef083827c88ef6eea3bbd193ecf04bd6998e0b0bc7b57b865a163dd48ef4fa5"
 dependencies = [
  "libc",
  "ndata",
