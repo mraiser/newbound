@@ -134,7 +134,9 @@ for (uuid, user) in users.objects(){
     let state2 = state.clone();
     thread::spawn(move || {
       let mut st = state2.get_object(&uuid2);
-      let ok = match get_user(&uuid2) {
+      // Any panic inside the attempt still clears "busy" below; otherwise
+      // this peer would never be retried until restart.
+      let ok = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match get_user(&uuid2) {
         None => false,
         Some(user) => {
           let mut port = -1;
@@ -172,7 +174,7 @@ for (uuid, user) in users.objects(){
           }
           attempt_direct(&uuid2, &cands, port, &udp_extra)
         }
-      };
+      })).unwrap_or(false);
       let fails = if ok { 0 } else { st.get_int("fails") + 1 };
       let delay = if ok { 0 } else { std::cmp::min(60000i64 << std::cmp::min(fails - 1, 5), 1_800_000) };
       st.put_int("fails", fails);
