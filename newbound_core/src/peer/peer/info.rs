@@ -7,6 +7,7 @@ use crate::peer::peer::peers::user_to_peer;
 use crate::security::security::users::users;
 use flowlang::blake2b::Blake2b;
 use crate::peer::service::listen::to_hex;
+use crate::peer::service::listen::{get_tcp, get_udp};
 use std::collections::HashMap;
 use flowlang::flowlang::system::time::time;
 use flowlang::flowlang::system::system_call::system_call;
@@ -226,6 +227,11 @@ ip -o -6 addr list | awk '{print $4}' | cut -d/ -f1 | grep -v -E '^::1$'
     // already trusts us can pin them instead of trusting first contact.
     let mut keys = DataObject::new();
     o.put_object("keys", keys.clone());
+    // Where we see each asked-about peer on our live direct links: {ip,
+    // udp_port?, age_ms}. A hint for the caller's direct-connection attempts
+    // (the handshake still has to prove the key); same gate as above.
+    let mut seen = DataObject::new();
+    o.put_object("seen", seen.clone());
 
     if uuid.is_array() || (uuid.is_string() && uuid.string().starts_with("[")) {
       let salt = salt.string();
@@ -257,6 +263,23 @@ ip -o -6 addr list | awk '{print $4}' | cut -d/ -f1 | grep -v -E '^::1$'
           if p.has("p2p_port") && p.has("address") && p.get_boolean("tcp") { cons.put_string(&current_uuid, &("tcp#".to_string()+&p.get_string("address")+"#"+&Data::as_string(p.get_property("p2p_port")))); }
           else if p.has("p2p_port") && p.has("address") && p.get_boolean("udp") { cons.put_string(&current_uuid, &("udp#".to_string()+&p.get_string("address")+"#"+&Data::as_string(p.get_property("p2p_port")))); }
           else if p.get_boolean("relay") { cons.put_string(&current_uuid, "relay#"); }
+          let now = time();
+          let mut sv = DataObject::new();
+          if let Some(c) = get_tcp(u.clone()) {
+            if c.is_alive() && now - c.last_contact() < 120000 {
+              if let Ok(a) = c.stream.peer_addr() { sv.put_string("ip", &a.ip().to_string()); sv.put_int("age_ms", now - c.last_contact()); }
+            }
+          }
+          if let Some(c) = get_udp(u.clone()) {
+            if c.is_alive() && now - c.last_contact() < 120000 {
+              if let Ok(a) = c.stream.peer_addr() {
+                sv.put_string("ip", &a.ip().to_string());
+                sv.put_int("udp_port", a.port() as i64);
+                sv.put_int("age_ms", now - c.last_contact());
+              }
+            }
+          }
+          if sv.has("ip") { seen.put_object(&current_uuid, sv); }
         }
       }
     }
