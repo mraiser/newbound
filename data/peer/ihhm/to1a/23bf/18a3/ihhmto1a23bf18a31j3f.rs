@@ -125,6 +125,15 @@ pub fn udp_can_reach(ip: &str) -> bool {
   }
 }
 
+/// A key for one connection that both of its ends compute identically: the
+/// round id (epoch) of the end with the lower peer id, then the other's.
+/// Used to agree which duplicate direct link to keep. None until both
+/// epochs are known (both ends announced aead2 on this connection).
+pub fn link_key(me: &str, peer: &str, my_epoch: u64, peer_epoch: u64) -> Option<(u64, u64)> {
+  if my_epoch == 0 || peer_epoch == 0 || me == peer { return None; }
+  Some(if me < peer { (my_epoch, peer_epoch) } else { (peer_epoch, my_epoch) })
+}
+
 /// This instance's peer id.
 pub fn my_uuid() -> String {
   DataStore::globals().get_object("system").get_object("apps").get_object("app").get_object("runtime").get_string("uuid")
