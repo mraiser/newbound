@@ -446,6 +446,12 @@ fn do_listen() {
 
                                 let con_clone_handler = con_obj.duplicate();
                                 thread::spawn(move || { handle_connection(conid, con_clone_handler); });
+
+                                let mut caps = DataObject::new();
+                                caps.put_boolean("aead", true);
+                                caps.put_boolean("xfrm", true);
+                                caps.put_int("max_message", 16 * 1024 * 1024);
+                                let _ = con_obj.send_frame(("cap ".to_string() + &caps.to_string()).as_bytes());
                                 
                                 let stream_clone_mtu = stream.duplicate();
                                 thread::spawn(move || { stream_clone_mtu.upgrade_mtu(); });
@@ -473,6 +479,12 @@ fn do_listen() {
 
                                     let con_clone_handler = con_obj.duplicate();
                                     thread::spawn(move || { handle_connection(id, con_clone_handler); });
+
+                                    let mut caps = DataObject::new();
+                                    caps.put_boolean("aead", true);
+                                    caps.put_boolean("xfrm", true);
+                                    caps.put_int("max_message", 16 * 1024 * 1024);
+                                    let _ = con_obj.send_frame(("cap ".to_string() + &caps.to_string()).as_bytes());
 
                                     let stream_clone_mtu = stream_mut.duplicate();
                                     thread::spawn(move || { stream_clone_mtu.upgrade_mtu(); });

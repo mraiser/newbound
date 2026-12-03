@@ -306,23 +306,11 @@ pub fn load_users() {
 }
 
 // Audit C3: session ids, generated passwords and other secrets must not come
-// from flowlang's unique_session_id() - that is 7 chars of xorshift64 % 20 plus
-// a timestamp and a counter, and the generator's whole state is recoverable
-// from a handful of ids. secure_id() is 128 bits straight from the OS CSPRNG,
-// as 32 hex chars. It fails closed: on unix an unreadable /dev/urandom panics
-// rather than falling back to a predictable generator. (Elsewhere flowlang's
-// fill_bytes is used: BCryptGenRandom on Windows.)
+// from flowlang's unique_session_id() - that is a short id built for
+// uniqueness (and the store's record-id shape), not secrecy. secure_id() is
+// 128 bits straight from the OS CSPRNG, as 32 hex chars, fail-closed. The
+// implementation lives in flowlang (>= 0.3.49) so the peer crypto and every
+// library share one generator; this name stays for existing callers.
 pub fn secure_id() -> String {
-  let mut b = [0u8; 16];
-  #[cfg(unix)]
-  {
-    use std::io::Read;
-    let mut f = fs::File::open("/dev/urandom").expect("secure_id: cannot open /dev/urandom");
-    f.read_exact(&mut b).expect("secure_id: cannot read /dev/urandom");
-  }
-  #[cfg(not(unix))]
-  { flowlang::rand::fill_bytes(&mut b); }
-  let mut s = String::with_capacity(32);
-  for x in b.iter() { s += &format!("{:02x}", x); }
-  s
+  flowlang::rand::secure_id()
 }
