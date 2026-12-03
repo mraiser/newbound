@@ -2244,6 +2244,16 @@ mod tests {
     }
 
     #[test]
+    fn is_global_rejects_private_ranges() {
+        use crate::peer::peer::connect_back::is_global;
+        for ip in ["192.82.0.130", "5.30.100.165", "3.139.62.5", "2001:db8::7", "::ffff:203.0.113.9"] { assert!(is_global(ip), "{}", ip); }
+        for ip in ["192.168.106.3", "10.8.0.1", "172.17.0.1", "172.31.30.172", "100.121.81.104", "198.18.0.1",
+                   "127.0.0.1", "0.0.0.0", "240.0.0.1", "169.254.1.1", "fd7a:115c:a1e0::c733:5169", "fe80::1", "::1", "not-an-ip"] {
+            assert!(!is_global(ip), "{}", ip);
+        }
+    }
+
+    #[test]
     fn newest_live_connection_is_selected() {
         let (a, _sa) = fixture();
         let (b, _sb) = fixture();
