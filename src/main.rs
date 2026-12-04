@@ -45,7 +45,7 @@ fn main() {
       if x == "mcp" {
         init_globals();
         let sid = newbound_core::security::security::init::secure_id();
-        mcp_session(&sid);
+        newbound_core::security::security::init::admin_session(&sid);
         mcp_run(&sid);
         return;
       }
@@ -109,11 +109,11 @@ fn main() {
 
     #[cfg(feature = "webview")]
     {
-      use crate::security::security::init::get_user;
-      use flowlang::flowlang::system::unique_session_id::unique_session_id;
-      use ndata::dataobject::DataObject;
+      use newbound_core::security::security::init::admin_session;
+      use newbound_core::security::security::init::get_user;
+      use newbound_core::security::security::init::secure_id;
       use flowlang::datastore::DataStore;
-      use crate::security::security::init::log_in;
+      use newbound_core::security::security::init::log_in;
       use core::time::Duration;
       use std::thread;
       use wry::{
@@ -135,18 +135,10 @@ fn main() {
       let system = globals.get_object("system");
       while !system.has("http_ready") { thread::sleep(beat); }
 
-      // FIXME - Make session creation a function
       let config = system.get_object("config");
       let user = get_user("admin").unwrap();
-      let session_id = unique_session_id();
-      let mut session = DataObject::new();
-      session.put_int("count", 0);
-      session.put_string("id", &session_id);
-      session.put_string("username", "admin");
-      session.put_object("user", user.clone());
-      session.put_int("expire", i64::MAX);
-      let mut sessions = system.get_object("sessions");
-      sessions.put_object(&session_id, session.clone());
+      let session_id = secure_id(); // audit C3
+      admin_session(&session_id);
 
       let pass = user.get_string("password");
       if log_in(&session_id, "admin", &pass){
@@ -232,60 +224,21 @@ fn recompile(only: Option<String>) {
   if !failed.is_empty() { std::process::exit(1); }
 }
 
-// The MCP server's own session. Commands called over MCP are not gated
-// (no check_security: stdio is local, admin trust), but many of them pass
-// their nn_sessionid on to check_auth or read the session's user, and with no
-// session behind it those answered as an anonymous caller: filtered search
-// results, UNAUTHORIZED reads and writes, "Key '' not found". This makes one
-// admin session for the process, under the given id, in THIS process's
-// system.sessions only - the HTTP instance never sees it. The user is a copy
-// of the admin record without its password, so no command can hand the
-// password back through nn_session. Safe to call again: it only acts when the
-// session is gone (app.app.login retires the id it logs in).
-fn mcp_session(sid: &str) {
-  use flowlang::datastore::DataStore;
-  use ndata::dataarray::DataArray;
-  use newbound_core::security::security::init::{get_user, load_users};
-
-  let mut system = DataStore::globals().get_object("system");
-  if !system.has("sessions") { system.put_object("sessions", DataObject::new()); }
-  let mut sessions = system.get_object("sessions");
-  if sessions.has(sid) { return; }
-
-  // security.security.init is what loads the users in the server; nothing
-  // has run it here. With security off there are no users: a stand-in admin.
-  if !system.has("users") { load_users(); }
-  let mut user = match get_user("admin") {
-    Some(u) => u.deep_copy(),
-    None => {
-      let mut u = DataObject::new();
-      u.put_string("id", "admin");
-      u.put_string("displayname", "System Administrator");
-      let mut groups = DataArray::new();
-      groups.push_string("admin");
-      u.put_array("groups", groups);
-      u.put_array("connections", DataArray::new());
-      u
-    }
-  };
-  if user.has("password") { user.remove_property("password"); }
-
-  let mut session = DataObject::new();
-  session.put_int("count", 0);
-  session.put_string("id", sid);
-  session.put_string("username", "admin");
-  session.put_object("user", user);
-  session.put_int("expire", i64::MAX);
-  sessions.put_object(sid, session);
-}
-
-// flowlang::mcp::mcp::mcp::run, plus the session: every tools/call gets
-// nn_sessionid and nn_session set to the MCP session before it is dispatched,
-// replacing whatever the client sent - as app.service.init does for an HTTP
-// request. Tool schemas still list nn_sessionid; any placeholder will do.
+// flowlang::mcp::mcp::mcp::run, plus the session. Commands called over MCP
+// are not gated (no check_security: stdio is local, admin trust), but many of
+// them pass their nn_sessionid on to check_auth or read the session's user,
+// and with no session behind it those answered as an anonymous caller:
+// filtered search results, UNAUTHORIZED reads and writes, "Key '' not found".
+// Here every tools/call gets nn_sessionid and nn_session set to the process's
+// own admin session (security.security.init admin_session; it lives in THIS
+// process's system.sessions only - the HTTP instance never sees it) before it
+// is dispatched, replacing whatever the client sent - as app.service.init
+// does for an HTTP request. Tool schemas still list nn_sessionid; any
+// placeholder will do.
+// A copy of flowlang's loop until its run() takes a pre-dispatch hook.
 fn mcp_run(sid: &str) {
   use std::io::{self, BufRead, Write};
-  use flowlang::datastore::DataStore;
+  use newbound_core::security::security::init::admin_session;
 
   eprintln!("[flow] MCP flow started - expecting JSON-RPC over stdin/stdout");
   // stdout is the JSON-RPC channel: a Python command's print() goes to stderr.
@@ -316,11 +269,11 @@ fn mcp_run(sid: &str) {
           if !params.has("arguments") || !params.get_property("arguments").is_object() {
             params.put_object("arguments", DataObject::new());
           }
-          mcp_session(sid);
-          let sessions = DataStore::globals().get_object("system").get_object("sessions");
+          // Made again if a command (app.app.login) retired it.
+          let session = admin_session(sid);
           let mut arguments = params.get_object("arguments");
           arguments.put_string("nn_sessionid", sid);
-          arguments.put_object("nn_session", sessions.get_object(sid));
+          arguments.put_object("nn_session", session);
         }
 
         let response = flowlang::mcp::mcp::mcp::mcp(query);

@@ -414,6 +414,253 @@ pub struct AeadState {
     pub rx: Option<([u8; 32], u64)>,
     /// Last relay resync (rate limit).
     pub last_resync: i64,
+    /// aead3 only: our ML-KEM key pair (decapsulation key, encapsulation key)
+    /// while the exchange runs.
+    pub my_kem: Option<(Vec<u8>, Vec<u8>)>,
+    /// aead3 only: the far end's "ky3 " and our answer to it: (its X25519
+    /// ephemeral, its ML-KEM key, our ciphertext to that key, that secret).
+    pub peer_kem: Option<([u8; 32], Vec<u8>, Vec<u8>, [u8; 32])>,
+    /// The current keys came from the hybrid (aead3) exchange.
+    pub pq: bool,
+    /// When the first application frame of this round asked to be sent
+    /// (0 = none yet): the start of the hold and floor timeouts.
+    pub hold_from: i64,
+}
+
+/// aead3 = the aead2 exchange plus ML-KEM in both directions (hybrid: the
+/// keys are at least as strong as aead2's even if the ML-KEM part fails).
+const KEM: flowlang::mlkem::Params = flowlang::mlkem::MLKEM1024;
+/// "ky3 " = [sender epoch:8][receiver epoch:8][X25519 ephemeral:32][ML-KEM key].
+const KY3_LEN: usize = 52 + KEM.ek_len();
+/// "kc3 " = [sender epoch:8][receiver epoch:8][ML-KEM ciphertext].
+const KC3_LEN: usize = 20 + KEM.ct_len();
+
+/// The aead3 directional keys (tx, rx) for the end `me`: the aead2 pair
+/// (which binds the X25519 ephemeral and static secrets, both ids, both
+/// ephemerals and both epochs) mixed with both ML-KEM secrets and the ML-KEM
+/// keys and ciphertexts they came from. "in" = addressed to this end (our key,
+/// the ciphertext we received), "out" = addressed to the far end. Everything
+/// is ordered by peer id, so both ends hash the same bytes.
+fn aead3_mix(me: &str, peer: &str, v2: &([u8; 32], [u8; 32]), ek_in: &[u8], ek_out: &[u8], ct_in: &[u8], ct_out: &[u8], ss_in: &[u8; 32], ss_out: &[u8; 32]) -> ([u8; 32], [u8; 32]) {
+    let low = me < peer;
+    let (k_lo, k_hi) = if low { (&v2.0, &v2.1) } else { (&v2.1, &v2.0) };
+    let (ss_lo, ss_hi) = if low { (ss_in, ss_out) } else { (ss_out, ss_in) };
+    let (ek_lo, ek_hi) = if low { (ek_in, ek_out) } else { (ek_out, ek_in) };
+    let (ct_lo, ct_hi) = if low { (ct_in, ct_out) } else { (ct_out, ct_in) };
+    let base = aead_kdf(&[b"newbound-p2p-aead-v3", k_lo, k_hi, ss_lo, ss_hi, ek_lo, ek_hi, ct_lo, ct_hi]);
+    (aead_kdf(&[&base, b"dir", me.as_bytes()]), aead_kdf(&[&base, b"dir", peer.as_bytes()]))
+}
+
+impl P2PConnection {
+    /// The cipher level of each direction (send, receive): 0 legacy,
+    /// 1 aead2, 2 aead3.
+    pub fn cipher_levels(&self) -> (u8, u8) {
+        let st = self.aead.lock().unwrap();
+        let l = if st.pq { 2 } else { 1 };
+        (if st.tx.is_some() { l } else { 0 }, if st.rx.is_some() { l } else { 0 })
+    }
+
+    /// Gate for application frames (see await_cipher_at), at this peer's floor.
+    fn await_cipher(&self) -> io::Result<()> {
+        self.await_cipher_at(cipher_floor(&self.uuid))
+    }
+
+    /// Holds an application frame until this connection's send side has
+    /// upgraded, so nothing but the upgrade itself travels under the legacy
+    /// cipher to a far end that can do better. With the floor met the hold
+    /// ends when frames are sealed, when the far end announced that it cannot
+    /// upgrade, or after HOLD_GRACE_MS (a far end that never announces).
+    /// Below the floor the send fails - at once when the far end cannot reach
+    /// it, else after CIPHER_WAIT_MS - and the connection is closed (a relay
+    /// re-keys). A send from the reader thread never waits.
+    fn await_cipher_at(&self, floor: u8) -> io::Result<()> {
+        let reader = IN_READER.with(|r| r.get());
+        loop {
+            let (level, started) = {
+                let mut st = self.aead.lock().unwrap();
+                if st.hold_from == 0 { st.hold_from = time(); }
+                (if st.tx.is_none() { 0u8 } else if st.pq { 2 } else { 1 }, st.hold_from)
+            };
+            // What the far end offered: None = no announcement yet.
+            let offered: Option<u8> = {
+                let caps = self.capabilities.lock().unwrap();
+                if caps.clone().keys().len() == 0 { None }
+                else {
+                    let has = |k: &str| caps.has(k) && Data::as_string(caps.get_property(k)) == "true";
+                    Some(if has("aead3") { 2 } else if has("aead2") { 1 } else { 0 })
+                }
+            };
+            let waited = time() - started;
+            if level >= floor {
+                if level > 0 || offered == Some(0) || reader || waited >= HOLD_GRACE_MS { return Ok(()); }
+            }
+            else {
+                let hopeless = level > 0 || match offered { Some(o) => o < floor, None => false };
+                if reader || hopeless || waited >= CIPHER_WAIT_MS {
+                    let msg = format!("P2P peer {} is at cipher {} but min_cipher requires {}", &self.uuid, cipher_name(level), cipher_name(floor));
+                    if !reader {
+                        println!("{}; closing the connection", &msg);
+                        if self.stream.is_relay() { self.aead_resync(); }
+                        else { self.alive.store(false, AtomicOrdering::SeqCst); let _ = self.stream.shutdown(); }
+                    }
+                    return Err(io::Error::new(io::ErrorKind::PermissionDenied, msg));
+                }
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    /// aead3, step 1 (both ends offered aead3 and know each other's epoch):
+    /// make our X25519 ephemeral and ML-KEM key pair and send the public
+    /// halves, once per round.
+    fn aead3_start(&self) {
+        let (mine, peer, public, ek) = {
+            let mut st = self.aead.lock().unwrap();
+            if st.my_epoch == 0 || st.peer_epoch == 0 || st.my_eph.is_some() || st.tx.is_some() { return; }
+            let (private, public) = generate_x25519_keypair();
+            let (ek, dk) = flowlang::mlkem::keygen(&KEM);
+            st.my_eph = Some((private, public));
+            st.my_kem = Some((dk, ek.clone()));
+            (st.my_epoch, st.peer_epoch, public, ek)
+        };
+        let mut m = b"ky3 ".to_vec();
+        m.extend_from_slice(&mine.to_be_bytes());
+        m.extend_from_slice(&peer.to_be_bytes());
+        m.extend_from_slice(&public);
+        m.extend_from_slice(&ek);
+        let _ = self.send_frame(&m);
+    }
+
+    /// aead3, step 2: the far end's public halves for round (sender, receiver)
+    /// arrived. Encapsulate to its ML-KEM key and send the ciphertext.
+    /// Stale rounds are ignored. false = this round cannot complete.
+    fn aead3_offer(&self, sender: u64, receiver: u64, peer_eph: &[u8; 32], peer_ek: &[u8]) -> bool {
+        {
+            let st = self.aead.lock().unwrap();
+            if receiver != st.my_epoch || sender != st.peer_epoch { return true; } // stale round
+            if st.tx.is_some() || st.peer_kem.is_some() { return true; } // duplicate
+        }
+        self.aead3_start();
+        let (ct, ss) = match flowlang::mlkem::encaps(&KEM, peer_ek) { Ok(x) => x, Err(_) => return false };
+        let (mine, peer) = {
+            let mut st = self.aead.lock().unwrap();
+            if receiver != st.my_epoch || sender != st.peer_epoch || st.tx.is_some() || st.peer_kem.is_some() { return true; }
+            st.peer_kem = Some((*peer_eph, peer_ek.to_vec(), ct.clone(), ss));
+            (st.my_epoch, st.peer_epoch)
+        };
+        let mut m = b"kc3 ".to_vec();
+        m.extend_from_slice(&mine.to_be_bytes());
+        m.extend_from_slice(&peer.to_be_bytes());
+        m.extend_from_slice(&ct);
+        self.send_frame(&m).is_ok()
+    }
+
+    /// aead3, step 3: the far end's ciphertext for our ML-KEM key arrived
+    /// (always after its "ky3 "). Derive both keys, send the switch marker
+    /// ("ky2 ", as in aead2) under the old cipher and seal every later frame
+    /// with the new key - all under the send lock. A tampered ciphertext
+    /// gives keys the far end does not share, so its first sealed frame fails.
+    /// false = this round cannot complete.
+    fn aead3_accept(&self, sender: u64, receiver: u64, ct_in: &[u8]) -> bool {
+        let _tx = self.tx_lock.lock().unwrap();
+        let (eph, kem, far, mine, peer) = {
+            let st = self.aead.lock().unwrap();
+            if receiver != st.my_epoch || sender != st.peer_epoch || st.tx.is_some() { return true; }
+            match (&st.my_eph, &st.my_kem, &st.peer_kem) {
+                (Some(e), Some(k), Some(p)) => (*e, k.clone(), p.clone(), st.my_epoch, st.peer_epoch),
+                _ => return false,
+            }
+        };
+        let ss_in = match flowlang::mlkem::decaps(&KEM, &kem.0, ct_in) { Ok(s) => s, Err(_) => return false };
+        let v2 = match derive_aead_keys(&self.uuid, &eph.0, &eph.1, &far.0, mine, peer) { Some(k) => k, None => return false };
+        let me = DataStore::globals().get_object("system").get_object("apps").get_object("app").get_object("runtime").get_string("uuid");
+        let (tx_key, rx_key) = aead3_mix(&me, &self.uuid, &v2, &kem.1, &far.1, ct_in, &far.2, &ss_in, &far.3);
+        self.aead.lock().unwrap().rx_key_pending = Some(rx_key);
+        let mut m = b"ky2 ".to_vec();
+        m.extend_from_slice(&mine.to_be_bytes());
+        m.extend_from_slice(&peer.to_be_bytes());
+        if self.write_frame_locked(&m).is_err() { return false; }
+        let mut st = self.aead.lock().unwrap();
+        st.tx = Some((tx_key, 0));
+        st.pq = true;
+        st.my_eph = None; // the private halves are no longer needed
+        st.my_kem = None;
+        st.peer_kem = None;
+        true
+    }
+}
+
+/// Cipher levels for the floor: 0 = legacy static-key AES, 1 = aead2,
+/// 2 = aead3. An unrecognized name fails closed (aead3): a typo must not
+/// silently mean legacy.
+pub fn cipher_level(name: &str) -> u8 {
+    match name.trim().to_ascii_lowercase().as_str() {
+        "" | "legacy" => 0,
+        "aead2" => 1,
+        _ => 2,
+    }
+}
+
+pub fn cipher_name(level: u8) -> &'static str {
+    match level { 0 => "legacy", 1 => "aead2", _ => "aead3" }
+}
+
+static FLOOR_CACHE: Mutex<(i64, u8)> = Mutex::new((0, 0));
+
+/// The instance floor: min_cipher in runtime/peer/botd.properties (absent =
+/// legacy). The file is re-read at most every 5 seconds, so a change takes
+/// effect without a restart.
+fn instance_floor() -> u8 {
+    let now = time();
+    let mut c = match FLOOR_CACHE.lock() { Ok(c) => c, Err(p) => p.into_inner() };
+    if c.0 != 0 && now - c.0 < 5000 { return c.1; }
+    let mut level = 0;
+    if let Ok(text) = fs::read_to_string(Path::new("runtime").join("peer").join("botd.properties")) {
+        for line in text.lines() {
+            let line = line.trim();
+            if line.starts_with('#') { continue; }
+            if let Some((k, v)) = line.split_once('=') {
+                if k.trim() == "min_cipher" { level = cipher_level(v); }
+            }
+        }
+    }
+    *c = (now, level);
+    level
+}
+
+/// The lowest cipher accepted on connections to this peer: the stricter of
+/// the instance floor and a min_cipher field on the peer's user record.
+pub fn cipher_floor(uuid: &str) -> u8 {
+    let mut level = instance_floor();
+    if cfg!(test) { return level; }
+    if let Some(u) = get_user(uuid) {
+        if u.has("min_cipher") { level = level.max(cipher_level(&Data::as_string(u.get_property("min_cipher")))); }
+    }
+    level
+}
+
+/// Frames of the upgrade itself; the only ones that may travel below the floor.
+fn is_kex_frame(p: &[u8]) -> bool {
+    p.len() >= 4 && matches!(&p[..4], b"cap " | b"ky1 " | b"ky2 " | b"ky3 " | b"kc3 ")
+}
+
+/// How long an application frame waits for the upgrade on a connection whose
+/// far end has not said (yet) whether it can upgrade.
+const HOLD_GRACE_MS: i64 = if cfg!(test) { 0 } else { 2000 };
+/// How long a far end may take to reach the floor before the send fails.
+const CIPHER_WAIT_MS: i64 = 10000;
+
+thread_local! { static IN_READER: std::cell::Cell<bool> = std::cell::Cell::new(false); }
+
+/// Marks the current thread as a connection's reader while it handles a
+/// frame: the reader is the thread that completes the upgrade, so a send made
+/// from it must never wait for the upgrade.
+struct ReaderMark(bool);
+impl ReaderMark {
+    fn enter() -> ReaderMark { ReaderMark(IN_READER.with(|r| r.replace(true))) }
+}
+impl Drop for ReaderMark {
+    fn drop(&mut self) { let was = self.0; IN_READER.with(|r| r.set(was)); }
 }
 
 fn new_epoch() -> u64 {
@@ -675,6 +922,8 @@ impl P2PConnection {
     /// through here (handshake bytes excepted), so the cipher in use can change
     /// between frames but never in the middle of one.
     pub fn send_frame(&self, plaintext: &[u8]) -> io::Result<usize> {
+        // Only the upgrade's own frames may precede the upgrade (cipher floor).
+        if !is_kex_frame(plaintext) { self.await_cipher()?; }
         let _tx = self.tx_lock.lock().unwrap();
         self.write_frame_locked(plaintext)
     }
@@ -753,6 +1002,7 @@ impl P2PConnection {
     pub fn announce(&self, mut caps: DataObject, ask: bool, re: u64) {
         let (mine, _) = self.epochs();
         caps.put_boolean("aead2", true);
+        caps.put_boolean("aead3", true);
         caps.put_string("epoch", &epoch_hex(mine));
         if ask { caps.put_boolean("ask", true); self.aead.lock().unwrap().asked = true; }
         if re != 0 { caps.put_string("re", &epoch_hex(re)); }
@@ -763,6 +1013,8 @@ impl P2PConnection {
     /// epoch): make our ephemeral key and send its public half, once per
     /// round, naming the round (our epoch, theirs).
     fn aead_start(&self) {
+        // The far end offered aead3 too: run the hybrid exchange instead.
+        if self.supports("aead3") { self.aead3_start(); return; }
         let (mine, peer, public) = {
             let mut st = self.aead.lock().unwrap();
             if st.my_epoch == 0 || st.peer_epoch == 0 || st.my_eph.is_some() || st.tx.is_some() { return; }
@@ -1406,6 +1658,24 @@ pub fn handle_frame(conn: &mut P2PConnection, encrypted_payload_bytes: Vec<u8>) 
         }
     };
 
+    // Cipher floor, receive side: below the peer's floor only the upgrade's
+    // own frames are read; anything else closes the connection (a relay
+    // re-keys instead).
+    if !is_kex_frame(&decrypted_payload) {
+        let floor = cipher_floor(&conn.uuid);
+        if floor > 0 {
+            let level = conn.cipher_levels().1;
+            if level < floor {
+                println!("P2P peer {} sent a frame at cipher {} but min_cipher requires {}", &conn.uuid, cipher_name(level), cipher_name(floor));
+                if conn.stream.is_relay() { conn.aead_resync(); return true; }
+                return false;
+            }
+        }
+    }
+    // Sends made while this frame is handled never wait for the upgrade:
+    // this thread is the one that completes it.
+    let _reader = ReaderMark::enter();
+
     let session_timeout_millis = system_globals.get_object("config").get_int("sessiontimeoutmillis");
     current_session.put_int("expire", time() + session_timeout_millis);
     let new_count = current_session.get_int("count") + 1;
@@ -1457,7 +1727,25 @@ pub fn handle_frame(conn: &mut P2PConnection, encrypted_payload_bytes: Vec<u8>) 
         let sender = u64::from_be_bytes(decrypted_payload[4..12].try_into().unwrap());
         let receiver = u64::from_be_bytes(decrypted_payload[12..20].try_into().unwrap());
         let peer_eph: [u8; 32] = decrypted_payload[20..52].try_into().unwrap();
-        if conn.aead_accept(sender, receiver, &peer_eph) { return true; }
+        // Both ends offered aead3, so an aead2 key here means the offer was
+        // altered in transit: never complete the weaker exchange.
+        if !conn.supports("aead3") && conn.aead_accept(sender, receiver, &peer_eph) { return true; }
+        if conn.stream.is_relay() { conn.aead_resync(); return true; }
+        return false;
+    }
+
+    if method_str == "ky3 " || method_str == "kc3 " {
+        let key = method_str == "ky3 ";
+        if decrypted_payload.len() < (if key { KY3_LEN } else { KC3_LEN }) { return true; }
+        let sender = u64::from_be_bytes(decrypted_payload[4..12].try_into().unwrap());
+        let receiver = u64::from_be_bytes(decrypted_payload[12..20].try_into().unwrap());
+        let ok = if !conn.supports("aead3") { false }
+            else if key {
+                let peer_eph: [u8; 32] = decrypted_payload[20..52].try_into().unwrap();
+                conn.aead3_offer(sender, receiver, &peer_eph, &decrypted_payload[52..KY3_LEN])
+            }
+            else { conn.aead3_accept(sender, receiver, &decrypted_payload[20..KC3_LEN]) };
+        if ok { return true; }
         if conn.stream.is_relay() { conn.aead_resync(); return true; }
         return false;
     }
@@ -2012,6 +2300,56 @@ mod tests {
     }
 
     #[test]
+    fn cipher_floor_names_and_gate() {
+        assert_eq!(cipher_level(""), 0);
+        assert_eq!(cipher_level(" Legacy "), 0);
+        assert_eq!(cipher_level("aead2"), 1);
+        assert_eq!(cipher_level("AEAD3"), 2);
+        assert_eq!(cipher_level("aed2"), 2); // a typo fails closed
+        assert_eq!(cipher_name(0), "legacy");
+        assert_eq!(cipher_name(1), "aead2");
+        assert_eq!(cipher_name(2), "aead3");
+        assert!(is_kex_frame(b"cap {}") && is_kex_frame(b"ky3 x") && is_kex_frame(b"ky2 "));
+        assert!(!is_kex_frame(b"cmd {}") && !is_kex_frame(b"ca"));
+
+        // A far end that announced no upgrade: legacy passes a legacy floor
+        // and is refused, at once, by any higher one.
+        let (con, _server) = fixture();
+        con.capabilities.lock().unwrap().put_boolean("xfrm", true);
+        assert_eq!(con.cipher_levels(), (0, 0));
+        assert!(con.await_cipher_at(0).is_ok());
+        assert!(con.await_cipher_at(1).is_err());
+        assert!(!con.is_alive()); // the refusal closed the connection
+
+        // aead2 keys: meets an aead2 floor, refused by an aead3 floor.
+        let (con, _server) = fixture();
+        con.capabilities.lock().unwrap().put_boolean("aead2", true);
+        { let mut st = con.aead.lock().unwrap(); st.tx = Some(([1u8; 32], 0)); st.rx = Some(([2u8; 32], 0)); }
+        assert_eq!(con.cipher_levels(), (1, 1));
+        assert!(con.await_cipher_at(0).is_ok());
+        assert!(con.await_cipher_at(1).is_ok());
+        assert!(con.is_alive());
+        assert!(con.await_cipher_at(2).is_err());
+
+        // Hybrid keys meet every floor.
+        let (con, _server) = fixture();
+        { let mut st = con.aead.lock().unwrap(); st.tx = Some(([1u8; 32], 0)); st.rx = Some(([2u8; 32], 0)); st.pq = true; }
+        assert_eq!(con.cipher_levels(), (2, 2));
+        assert!(con.await_cipher_at(2).is_ok());
+
+        // On the reader thread a send below the floor fails without waiting
+        // and without closing: the exchange may still be running.
+        let (con, _server) = fixture();
+        {
+            let _mark = ReaderMark::enter();
+            assert!(con.await_cipher_at(1).is_err());
+            assert!(con.is_alive());
+            assert!(con.await_cipher_at(0).is_ok());
+        }
+        assert!(!IN_READER.with(|r| r.get()));
+    }
+
+    #[test]
     fn no_capability_means_legacy_fallback() {
         let (con, _server) = fixture();
         let mut c = con.duplicate();
@@ -2254,6 +2592,71 @@ mod tests {
                    "127.0.0.1", "0.0.0.0", "240.0.0.1", "169.254.1.1", "fd7a:115c:a1e0::c733:5169", "fe80::1", "::1", "not-an-ip"] {
             assert!(!is_global(ip), "{}", ip);
         }
+    }
+
+    #[test]
+    fn aead3_keys_agree_from_both_ends() {
+        use flowlang::mlkem::{keygen, encaps, decaps};
+        let (a, b) = ("3ef9632a-6b6a-4aab-b408-1c55a34cd2a5", "63f340aa-c8ad-4112-8810-4bd31ecaac71");
+        assert_eq!(KY3_LEN, 52 + 1568);
+        assert_eq!(KC3_LEN, 20 + 1568);
+        // Each end makes a key pair and encapsulates to the other's key.
+        let (ek_a, dk_a) = keygen(&KEM);
+        let (ek_b, dk_b) = keygen(&KEM);
+        let (ct_to_b, ss_a_out) = encaps(&KEM, &ek_b).unwrap();
+        let (ct_to_a, ss_b_out) = encaps(&KEM, &ek_a).unwrap();
+        let ss_a_in = decaps(&KEM, &dk_a, &ct_to_a).unwrap();
+        let ss_b_in = decaps(&KEM, &dk_b, &ct_to_b).unwrap();
+        // The aead2 pair as each end holds it: A's tx is B's rx.
+        let (v2_a, v2_b) = (([1u8; 32], [2u8; 32]), ([2u8; 32], [1u8; 32]));
+        let (tx_a, rx_a) = aead3_mix(a, b, &v2_a, &ek_a, &ek_b, &ct_to_a, &ct_to_b, &ss_a_in, &ss_a_out);
+        let (tx_b, rx_b) = aead3_mix(b, a, &v2_b, &ek_b, &ek_a, &ct_to_b, &ct_to_a, &ss_b_in, &ss_b_out);
+        assert_eq!(tx_a, rx_b);
+        assert_eq!(rx_a, tx_b);
+        assert_ne!(tx_a, rx_a);
+        assert_ne!(tx_a, v2_a.0, "the ML-KEM secrets change the key");
+        // A ciphertext altered in transit leaves the two ends with different keys.
+        let mut bad = ct_to_b.clone();
+        bad[0] ^= 1;
+        let ss_bad = decaps(&KEM, &dk_b, &bad).unwrap();
+        let (tx_b2, rx_b2) = aead3_mix(b, a, &v2_b, &ek_b, &ek_a, &bad, &ct_to_a, &ss_bad, &ss_b_out);
+        assert_ne!(tx_a, rx_b2);
+        assert_ne!(rx_a, tx_b2);
+        // A malformed key is refused, not encapsulated to.
+        assert!(encaps(&KEM, &vec![0xffu8; KEM.ek_len()]).is_err());
+        assert!(encaps(&KEM, &ek_a[..100]).is_err());
+    }
+
+    #[test]
+    fn aead3_rounds_ignore_stale_messages_and_need_the_offer() {
+        let (con, _server) = fixture();
+        {
+            let mut st = con.aead.lock().unwrap();
+            st.my_epoch = 11;
+            st.peer_epoch = 22;
+        }
+        let (ek, _dk) = flowlang::mlkem::keygen(&KEM);
+        // Stale rounds change nothing and send nothing.
+        assert!(con.aead3_offer(21, 11, &[9u8; 32], &ek));
+        assert!(con.aead3_accept(22, 10, &vec![0u8; KEM.ct_len()]));
+        assert!(con.aead.lock().unwrap().my_eph.is_none());
+        // A ciphertext before the far end's key cannot complete the round.
+        assert!(!con.aead3_accept(22, 11, &vec![0u8; KEM.ct_len()]));
+        // A malformed ML-KEM key fails the round.
+        assert!(!con.aead3_offer(22, 11, &[9u8; 32], &vec![0xffu8; KEM.ek_len()]));
+        // A good offer: our own keys are made, the answer is recorded once.
+        assert!(con.aead3_offer(22, 11, &[9u8; 32], &ek));
+        {
+            let st = con.aead.lock().unwrap();
+            assert!(st.my_eph.is_some() && st.my_kem.is_some() && st.peer_kem.is_some());
+            assert!(st.tx.is_none() && !st.pq);
+        }
+        let first = con.aead.lock().unwrap().peer_kem.clone().unwrap().2;
+        assert!(con.aead3_offer(22, 11, &[9u8; 32], &ek));
+        assert_eq!(con.aead.lock().unwrap().peer_kem.clone().unwrap().2, first, "a repeated offer is ignored");
+        con.aead_reset();
+        let st = con.aead.lock().unwrap();
+        assert!(st.my_kem.is_none() && st.peer_kem.is_none() && !st.pq);
     }
 
     #[test]

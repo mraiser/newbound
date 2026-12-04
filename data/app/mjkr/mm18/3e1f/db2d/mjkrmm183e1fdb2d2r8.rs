@@ -278,7 +278,10 @@ pub fn http_listen() {
 //      let mut keepalivecount = 0;
       loop {
 //        if keepalivecount > 0 { println!("keepalivecount {}", keepalivecount); }
-        let mut line = read_line(&mut stream);
+        let mut line = match read_line_capped(&mut stream, MAX_REQUEST_LINE) {
+          Ok(l) => l,
+          Err(_) => { refuse_head(&mut stream, "414 URI Too Long"); return; }
+        };
         let count = line.len();
 //        println!("line len {}", count);
         if count == 0 { break; }
@@ -298,11 +301,23 @@ pub fn http_listen() {
 
         let mut headers = DataObject::new();
         let mut last = "".to_string();
+        let mut header_count = 0usize;
+        let mut header_bytes = 0usize;
         loop {
-          let line_header = read_line(&mut stream); // Renamed line to line_header
+          let line_header = match read_line_capped(&mut stream, MAX_HEADER_LINE) {
+            Ok(l) => l,
+            Err(_) => { refuse_head(&mut stream, "431 Request Header Fields Too Large"); return; }
+          };
           let mut count_header = line_header.len(); // Renamed count to count_header
           if count_header <= 2 {
             break;
+          }
+          // Folded continuation lines count too.
+          header_count += 1;
+          header_bytes += count_header;
+          if header_count > MAX_HEADER_COUNT || header_bytes > MAX_HEADER_BYTES {
+            refuse_head(&mut stream, "431 Request Header Fields Too Large");
+            return;
           }
           if (&line_header[0..1]).to_string() != " ".to_string(){
             count_header = line_header.find(":").unwrap();
@@ -414,6 +429,21 @@ pub fn http_listen() {
           }
 
           let s = ctstr.to_lowercase();
+          // Form bodies (multipart and urlencoded) are read whole, exactly
+          // Content-Length bytes (already capped at MAX_RAW_BODY), and parsed
+          // from this buffer. The parsers never read the socket, so they cannot
+          // grow past the declared length, wait for the read timeout on the
+          // last value, or eat a pipelined next request.
+          let mut form_buf: Vec<u8> = Vec::new();
+          if request_error.is_empty() && !s.contains("application/json") && max > 0 {
+            form_buf = vec![0; max];
+            if let Err(e) = stream.read_exact(&mut form_buf) {
+              request_error = format!("Error reading form body: {}", e);
+              ka_force_close = true;
+              form_buf = Vec::new();
+            }
+          }
+          let mut form: &[u8] = &form_buf[..];
           if request_error.is_empty() && s.contains("application/json") {
             if max > 0 {
                 let mut body_buf = vec![0; max];
@@ -447,14 +477,14 @@ pub fn http_listen() {
 
                 // Read until first boundary
                 loop {
-                    let line = read_line(&mut stream);
-                    if line.is_empty() { break; } // Stream error
+                    let line = read_line(&mut form);
+                    if line.is_empty() { break; } // End of body
                     if line.trim() == boundary_sep { break; } // Found start
                 }
 
                 // Loop over parts
                 loop {
-                    let part_headers = parse_mime_headers(&mut stream);
+                    let part_headers = parse_mime_headers(&mut form);
                     if !part_headers.has("CONTENT-DISPOSITION") {
                         // Invalid part, probably end of stream
                         break;
@@ -468,7 +498,7 @@ pub fn http_listen() {
 
                     // Read part body
                     loop {
-                        let line_bytes_res = read_line_as_bytes(&mut stream);
+                        let line_bytes_res = read_line_as_bytes(&mut form);
                         if line_bytes_res.is_err() { 
                             is_end = true; // Stream ended unexpectedly
                             break; 
@@ -539,7 +569,7 @@ pub fn http_listen() {
             while max_i64 > 0 {
               let mut b_post = false; // Renamed b to b_post
               let mut buf = vec![];
-              let n = read_until(&mut stream, b'=', &mut buf);
+              let n = read_until(&mut form, b'=', &mut buf);
               max_i64 -= n as i64;
               let mut key = String::from_utf8_lossy(&buf).to_string();
               if key.ends_with("=") {
@@ -547,7 +577,7 @@ pub fn http_listen() {
               }
 
               buf = vec![];
-              let n_val = read_until(&mut stream, b'&', &mut buf); // Renamed n to n_val
+              let n_val = read_until(&mut form, b'&', &mut buf); // Renamed n to n_val
               max_i64 -= n_val as i64;
               let mut value = String::from_utf8_lossy(&buf).to_string();
               if value.ends_with("&") {
@@ -1728,7 +1758,46 @@ pub fn handle_command(d: DataObject, sid: String) -> DataObject {
   o_result
 }
 
-fn read_line(reader: &mut TcpStream) -> String {
+// Caps on the request head, which is read before any authentication.
+pub const MAX_REQUEST_LINE: usize = 1024 * 1024;
+pub const MAX_HEADER_LINE: usize = 16 * 1024;
+pub const MAX_HEADER_COUNT: usize = 100;
+pub const MAX_HEADER_BYTES: usize = 128 * 1024;
+
+// read_line with a cap: Err once `limit` bytes have been read without the
+// line ending. Used for the request line and the request headers, the only
+// lines read straight off the socket; form bodies are read by Content-Length
+// into a buffer first and parsed from that.
+fn read_line_capped<R: Read>(reader: &mut R, limit: usize) -> Result<String, ()> {
+  let mut buf = [0];
+  let mut line: String = "".to_string();
+  let mut n = 0usize;
+  loop {
+    if n >= limit { return Err(()); }
+    let res = reader.read_exact(&mut buf);
+    if res.is_err() { break; }
+    n += 1;
+    line.push(buf[0] as char);
+    if buf[0] == b'\r' {
+      let res_lf = reader.read_exact(&mut buf);
+      if res_lf.is_err() { break; }
+      n += 1;
+      line.push(buf[0] as char);
+      if buf[0] == b'\n' {
+        break;
+      }
+    }
+  }
+  Ok(line)
+}
+
+// Answer a request whose head was refused and leave the connection to be closed.
+fn refuse_head(stream: &mut TcpStream, status: &str) {
+  let reply = format!("HTTP/1.1 {}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", status);
+  let _ = stream.write_all(reply.as_bytes());
+}
+
+fn read_line<R: Read>(reader: &mut R) -> String {
   let mut buf = [0];
   let mut line: String = "".to_string();
   loop {
@@ -1747,7 +1816,7 @@ fn read_line(reader: &mut TcpStream) -> String {
   line
 }
 
-fn read_until(reader: &mut TcpStream, c: u8, bufout: &mut Vec<u8>) -> usize {
+fn read_until<R: Read>(reader: &mut R, c: u8, bufout: &mut Vec<u8>) -> usize {
   let mut buf = [0];
   let mut i = 0;
   loop {
@@ -1763,7 +1832,7 @@ fn read_until(reader: &mut TcpStream, c: u8, bufout: &mut Vec<u8>) -> usize {
 }
 
 // Helper function to read a line as raw bytes (including \r\n)
-fn read_line_as_bytes(reader: &mut TcpStream) -> std::io::Result<Vec<u8>> {
+fn read_line_as_bytes<R: Read>(reader: &mut R) -> std::io::Result<Vec<u8>> {
     let mut buf = [0];
     let mut line: Vec<u8> = Vec::new();
     loop {
@@ -1821,7 +1890,7 @@ pub fn format_result(command:Command, o:DataObject) -> DataObject {
 }
 
 // Helper to parse MIME part headers
-fn parse_mime_headers(stream: &mut TcpStream) -> DataObject {
+fn parse_mime_headers<R: Read>(stream: &mut R) -> DataObject {
     let mut headers = DataObject::new();
     let mut last_key = "".to_string();
     loop {
