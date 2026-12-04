@@ -25,13 +25,6 @@ By default, Newbound's support for JSON is limited. For full JSON support, enabl
 cargo run --features=serde_support
 ```
 
-If you are writing commands in Rust, your changes will take effect when Newbound is restarted by default. To enable 
-hot-swap of Rust commands, enable the "reload" feature:
-
-```
-cargo run --features=reload
-```
-
 If you are deploying an app (rather than developing one), you probably want to target release instead of debug 
 (*MUCH faster*):
 ```
