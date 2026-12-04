@@ -198,7 +198,10 @@ function focusStage(){
 function focusCamera(id){
   if (!focusStage()) return;
   if (camFocus) { camFocus.id = id; return; }   // switching peers: just retarget
-  camFocus = { id: id, raf: 0, last: performance.now() };
+  // remember how far the camera is from 0,0,0 now: closing restores it
+  var c0 = camPos(focusStage().getPose());
+  camFocus = { id: id, raf: 0, last: performance.now(),
+               back: Math.sqrt(c0.x * c0.x + c0.y * c0.y + c0.z * c0.z) };
   function step(now){
     if (!camFocus) return;
     var st = focusStage();
@@ -255,16 +258,33 @@ function focusCamera(id){
 function releaseCamera(){
   if (!camFocus) return;
   cancelAnimationFrame(camFocus.raf);
+  var f = camFocus;
   camFocus = null;
+  var back = f.back;
   var st = focusStage();
-  if (!st || !st.frameAll) return;
-  // frameAll jumps; read where it lands, jump back, and fly there instead
-  // (all inside one task, so the jump is never drawn).
+  if (!st) return;
+  // Pull straight back along the line the camera is on (origin -> camera)
+  // until it is as far from 0,0,0 as it was before the peer was selected,
+  // looking at the origin again.
   var here = st.getPose();
-  st.frameAll();
-  var all = st.getPose();
-  st.flyTo({ target: here.target, dist: here.dist }, 0);
-  st.flyTo({ target: all.target, dist: all.dist }, 500);
+  var c = camPos(here);
+  var cl = Math.sqrt(c.x * c.x + c.y * c.y + c.z * c.z);
+  var th = here.theta, ph = here.phi;
+  if (cl > 0.05) {
+    th = Math.atan2(c.x, c.z);
+    ph = Math.max(0.1, Math.min(Math.PI - 0.1, Math.acos(c.y / cl)));
+  }
+  var dth = th - here.theta;
+  dth = Math.atan2(Math.sin(dth), Math.cos(dth));   // shortest way round
+  st.flyTo({ target: { x: 0, y: 0, z: 0 }, dist: back > 0.05 ? back : here.dist,
+             theta: here.theta + dth, phi: ph }, 500);
+}
+// where the camera is, from an orbit pose (target + dist along theta/phi)
+function camPos(p){
+  var s = Math.sin(p.phi);
+  return { x: p.target.x + p.dist * s * Math.sin(p.theta),
+           y: p.target.y + p.dist * Math.cos(p.phi),
+           z: p.target.z + p.dist * s * Math.cos(p.theta) };
 }
 
 // focus flows back from the scene (tap toggles): open/close the headsup panel
