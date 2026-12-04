@@ -393,9 +393,17 @@ impl P2PStream {
 
 /// Per-connection state of the AEAD upgrade (ChaCha20-Poly1305 under keys
 /// from a fresh ephemeral exchange). Each direction switches independently:
-/// tx at our "kx2 " marker, rx at the peer's. None = legacy static-key AES.
+/// tx at our "ky2 " marker, rx at the peer's. None = legacy static-key AES.
 #[derive(Debug, Default)]
 pub struct AeadState {
+    /// This end's round id (random, nonzero; new on every reset). Every
+    /// exchange message names both ends' epochs, so a message from an
+    /// earlier round can never be paired with a later one.
+    pub my_epoch: u64,
+    /// The far end's round id, learned from its "cap"; 0 = unknown.
+    pub peer_epoch: u64,
+    /// Relay only: we sent a capability request ("ask") and await its answer.
+    pub asked: bool,
     /// Our ephemeral X25519 keypair (private, public) while the exchange runs.
     pub my_eph: Option<([u8; 32], [u8; 32])>,
     /// Receive key derived, waiting for the peer's switch marker.
@@ -406,6 +414,17 @@ pub struct AeadState {
     pub rx: Option<([u8; 32], u64)>,
     /// Last relay resync (rate limit).
     pub last_resync: i64,
+}
+
+fn new_epoch() -> u64 {
+    loop { let e = secure_u64(); if e != 0 { return e; } }
+}
+
+fn epoch_hex(e: u64) -> String { format!("{:016x}", e) }
+
+fn parse_epoch(caps: &DataObject, key: &str) -> u64 {
+    if !caps.has(key) { return 0; }
+    u64::from_str_radix(&Data::as_string(caps.get_property(key)), 16).unwrap_or(0)
 }
 
 /// Sealed frame body = [counter:8 BE][ciphertext || tag:16].
@@ -430,7 +449,7 @@ fn aead_kdf(parts: &[&[u8]]) -> [u8; 32] {
 /// key binds the ephemeral secret, the static-key secret (so a party that
 /// swaps ephemerals in transit still cannot compute it), both ids and both
 /// ephemeral publics. Each side's tx equals the other side's rx.
-fn derive_aead_keys(peer_uuid: &str, my_priv: &[u8; 32], my_pub: &[u8; 32], peer_pub: &[u8; 32]) -> Option<([u8; 32], [u8; 32])> {
+fn derive_aead_keys(peer_uuid: &str, my_priv: &[u8; 32], my_pub: &[u8; 32], peer_pub: &[u8; 32], my_epoch: u64, peer_epoch: u64) -> Option<([u8; 32], [u8; 32])> {
     let runtime = DataStore::globals().get_object("system").get_object("apps").get_object("app").get_object("runtime");
     let my_uuid = runtime.get_string("uuid");
     let my_static: [u8; 32] = decode_hex(&runtime.get_string("privatekey")).ok()?.try_into().ok()?;
@@ -443,7 +462,9 @@ fn derive_aead_keys(peer_uuid: &str, my_priv: &[u8; 32], my_pub: &[u8; 32], peer
     let mine_low = my_uuid.as_str() < peer_uuid;
     let (lo_u, hi_u) = if mine_low { (my_uuid.as_str(), peer_uuid) } else { (peer_uuid, my_uuid.as_str()) };
     let (lo_e, hi_e) = if mine_low { (my_pub, peer_pub) } else { (peer_pub, my_pub) };
-    let parts: [&[u8]; 7] = [b"newbound-p2p-aead-v1", &eph, &stat, lo_u.as_bytes(), hi_u.as_bytes(), lo_e, hi_e];
+    let (lo_x, hi_x) = if mine_low { (my_epoch, peer_epoch) } else { (peer_epoch, my_epoch) };
+    let (lo_x, hi_x) = (lo_x.to_be_bytes(), hi_x.to_be_bytes());
+    let parts: [&[u8]; 9] = [b"newbound-p2p-aead-v2", &eph, &stat, lo_u.as_bytes(), hi_u.as_bytes(), lo_e, hi_e, &lo_x, &hi_x];
     let base = aead_kdf(&parts);
     let tx = aead_kdf(&[&base, b"dir", my_uuid.as_bytes()]);
     let rx = aead_kdf(&[&base, b"dir", peer_uuid.as_bytes()]);
@@ -615,7 +636,10 @@ impl P2PConnection {
         if let Some(removed_con) = removed_con_opt {
             let shutdown_result = removed_con.stream.shutdown(); 
 
-            if removed_con.stream.is_tcp() {
+            // Relays through this peer ride whichever TCP link to it is live;
+            // only tear them down when none is left.
+            let still_tcp = get_user(uuid_str).and_then(|u| get_tcp(u)).is_some();
+            if removed_con.stream.is_tcp() && !still_tcp {
                 let users_map = DataStore::globals().get_object("system").get_object("users");
                 for (uuid2, _u_val) in users_map.objects() {
                     if uuid2.len() == 36 && uuid_str != uuid2 {
@@ -715,80 +739,123 @@ impl P2PConnection {
         chacha20poly1305::open(key, &aead_nonce(ctr), b"", &body[AEAD_HDR..])
     }
 
-    /// AEAD upgrade, step 1 (both peers announced "aead"): make our ephemeral
-    /// key and send its public half, once, under the current cipher.
+    /// This end's epoch, created on first use, and the far end's (0 = unknown).
+    fn epochs(&self) -> (u64, u64) {
+        let mut st = self.aead.lock().unwrap();
+        if st.my_epoch == 0 { st.my_epoch = new_epoch(); }
+        (st.my_epoch, st.peer_epoch)
+    }
+
+    /// Sends a capability announcement carrying the AEAD v2 offer ("aead2")
+    /// and this end's epoch. ask = relay capability request (the far end
+    /// starts a new round and answers); re = the asker's epoch this
+    /// announcement answers. Older peers store the extra keys and ignore them.
+    pub fn announce(&self, mut caps: DataObject, ask: bool, re: u64) {
+        let (mine, _) = self.epochs();
+        caps.put_boolean("aead2", true);
+        caps.put_string("epoch", &epoch_hex(mine));
+        if ask { caps.put_boolean("ask", true); self.aead.lock().unwrap().asked = true; }
+        if re != 0 { caps.put_string("re", &epoch_hex(re)); }
+        let _ = self.send_frame(("cap ".to_string() + &caps.to_string()).as_bytes());
+    }
+
+    /// AEAD upgrade, step 1 (both ends offered aead2 and know each other's
+    /// epoch): make our ephemeral key and send its public half, once per
+    /// round, naming the round (our epoch, theirs).
     fn aead_start(&self) {
-        let public = {
+        let (mine, peer, public) = {
             let mut st = self.aead.lock().unwrap();
-            if st.my_eph.is_some() || st.tx.is_some() { return; }
+            if st.my_epoch == 0 || st.peer_epoch == 0 || st.my_eph.is_some() || st.tx.is_some() { return; }
             let (private, public) = generate_x25519_keypair();
             st.my_eph = Some((private, public));
-            public
+            (st.my_epoch, st.peer_epoch, public)
         };
-        let mut m = b"kx1 ".to_vec();
+        let mut m = b"ky1 ".to_vec();
+        m.extend_from_slice(&mine.to_be_bytes());
+        m.extend_from_slice(&peer.to_be_bytes());
         m.extend_from_slice(&public);
         let _ = self.send_frame(&m);
     }
 
-    /// AEAD upgrade, step 2: the peer's ephemeral key arrived. Derive both
-    /// keys, send the switch marker under the old cipher, and seal every later
-    /// frame with the new key - all under the send lock, so no frame straddles
-    /// the switch. false = the exchange cannot complete.
-    fn aead_accept(&self, peer_eph: &[u8; 32]) -> bool {
+    /// AEAD upgrade, step 2: the far end's ephemeral key for round
+    /// (sender, receiver) arrived. A message from any other round is stale and
+    /// ignored. Derive both keys, send the switch marker under the old cipher,
+    /// and seal every later frame with the new key - all under the send lock,
+    /// so no frame straddles the switch and no reset can interleave.
+    /// false = this round cannot complete.
+    fn aead_accept(&self, sender: u64, receiver: u64, peer_eph: &[u8; 32]) -> bool {
+        {
+            let st = self.aead.lock().unwrap();
+            if receiver != st.my_epoch || sender != st.peer_epoch { return true; } // stale round
+            if st.tx.is_some() { return true; } // duplicate
+        }
         self.aead_start();
         let _tx = self.tx_lock.lock().unwrap();
-        let (my_priv, my_pub) = {
+        let (my_priv, my_pub, mine, peer) = {
             let st = self.aead.lock().unwrap();
-            if st.tx.is_some() { return true; } // already switched; a duplicate
-            match st.my_eph { Some(k) => k, None => return false }
+            if receiver != st.my_epoch || sender != st.peer_epoch || st.tx.is_some() { return true; }
+            match st.my_eph { Some((a, b)) => (a, b, st.my_epoch, st.peer_epoch), None => return false }
         };
-        let (tx_key, rx_key) = match derive_aead_keys(&self.uuid, &my_priv, &my_pub, peer_eph) {
+        let (tx_key, rx_key) = match derive_aead_keys(&self.uuid, &my_priv, &my_pub, peer_eph, mine, peer) {
             Some(k) => k,
             None => return false,
         };
         self.aead.lock().unwrap().rx_key_pending = Some(rx_key);
-        if self.write_frame_locked(b"kx2 ").is_err() { return false; }
+        let mut m = b"ky2 ".to_vec();
+        m.extend_from_slice(&mine.to_be_bytes());
+        m.extend_from_slice(&peer.to_be_bytes());
+        if self.write_frame_locked(&m).is_err() { return false; }
         let mut st = self.aead.lock().unwrap();
         st.tx = Some((tx_key, 0));
         st.my_eph = None; // the ephemeral private key is no longer needed
         true
     }
 
-    /// AEAD upgrade, step 3: the peer's switch marker arrived; every later
-    /// frame from the peer is sealed. false = no key was waiting for it.
-    fn aead_switch_rx(&self) -> bool {
+    /// AEAD upgrade, step 3: the far end's switch marker for round
+    /// (sender, receiver) arrived; every later frame from it is sealed.
+    /// Stale rounds are ignored. false = no key was waiting for this round.
+    fn aead_switch_rx(&self, sender: u64, receiver: u64) -> bool {
         let mut st = self.aead.lock().unwrap();
+        if receiver != st.my_epoch || sender != st.peer_epoch { return true; } // stale round
         match st.rx_key_pending.take() {
             Some(k) => { st.rx = Some((k, 0)); true }
             None => false,
         }
     }
 
-    /// Back to the legacy cipher in both directions (relay only: the far end
-    /// was recreated and starts from legacy).
+    /// Relay: an answer to our capability request. Accepted only when it
+    /// answers our current round; records the far end's epoch.
+    fn aead_answered(&self, re: u64, peer: u64) -> bool {
+        let mut st = self.aead.lock().unwrap();
+        if !st.asked || re != st.my_epoch || peer == 0 { return false; }
+        st.asked = false;
+        st.peer_epoch = peer;
+        true
+    }
+
+    /// Starts a new round: legacy cipher both ways, fresh epoch, far end
+    /// unknown (relay only: the far end was recreated or lost sync).
     fn aead_reset(&self) {
         let _tx = self.tx_lock.lock().unwrap();
         let mut st = self.aead.lock().unwrap();
         let last = st.last_resync;
         *st = AeadState::default();
         st.last_resync = last;
+        st.my_epoch = new_epoch();
     }
 
-    /// Relay only: the far end's frames cannot be read (an end was recreated
-    /// mid-exchange). Reset here and send a capability request, which makes
-    /// the far end reset and re-key too. At most once every 5 seconds.
+    /// Relay only: the far end's frames cannot be read. Start a new round and
+    /// send a capability request, which makes the far end start one too.
+    /// At most once every 5 seconds.
     fn aead_resync(&self) {
         {
-            let _tx = self.tx_lock.lock().unwrap();
             let mut st = self.aead.lock().unwrap();
             let now = time();
             if now - st.last_resync < 5000 { return; }
-            *st = AeadState::default();
             st.last_resync = now;
         }
-        let mut caps = relay_capabilities();
-        caps.put_boolean("ask", true);
-        let _ = self.send_frame(("cap ".to_string() + &caps.to_string()).as_bytes());
+        self.aead_reset();
+        self.announce(relay_capabilities(), true, 0);
     }
 
     pub fn send_command(&self, method: &str, payload: &[u8]) -> io::Result<()> {
@@ -1089,9 +1156,7 @@ pub fn relay(from_uuid: &str, to_uuid: &str, connected: bool) -> Option<P2PConne
         // Either end can be recreated alone (one side restarts), so a fresh
         // end also asks the far end to announce back ("ask"). Older peers
         // store the extra key and never answer - the same as before.
-        let mut caps = relay_capabilities();
-        caps.put_boolean("ask", true);
-        let _ = new_conn.send_frame(("cap ".to_string() + &caps.to_string()).as_bytes());
+        new_conn.announce(relay_capabilities(), true, 0);
         return Some(new_conn);
     }
     None
@@ -1101,7 +1166,6 @@ pub fn relay(from_uuid: &str, to_uuid: &str, connected: bool) -> Option<P2PConne
 fn relay_capabilities() -> DataObject {
     let mut caps = DataObject::new();
     caps.put_boolean("xfrm", true);
-    caps.put_boolean("aead", true);
     caps.put_int("max_message", MAX_CHUNK_MESSAGE as i64);
     caps
 }
@@ -1224,9 +1288,8 @@ pub fn handshake(stream: &mut P2PStream, peer: Option<String>) -> Option<(i64, P
       let mut capabilities = DataObject::new();
       capabilities.put_boolean("xfrm", true);
       capabilities.put_boolean("flow", true);
-      capabilities.put_boolean("aead", true);
       capabilities.put_int("max_message", MAX_CHUNK_MESSAGE as i64);
-      let _ = con.send_frame(("cap ".to_string()+&capabilities.to_string()).as_bytes());
+      con.announce(capabilities, false, 0);
       return Some((conid, con));
     }
   }
@@ -1277,9 +1340,8 @@ fn do_listen(ipaddr: String, port: i64) -> i64 {
                             let mut caps = DataObject::new();
                             caps.put_boolean("xfrm", true);
                             caps.put_boolean("flow", true);
-                            caps.put_boolean("aead", true);
                             caps.put_int("max_message", MAX_CHUNK_MESSAGE as i64);
-                            let _ = p2p_connection.send_frame(("cap ".to_string()+&caps.to_string()).as_bytes());
+                            p2p_connection.announce(caps, false, 0);
                             handle_connection(conid, p2p_connection);
                         } else {
                             let _ = p2p_stream.shutdown();
@@ -1336,7 +1398,12 @@ pub fn handle_frame(conn: &mut P2PConnection, encrypted_payload_bytes: Vec<u8>) 
 
     let method_str = match String::from_utf8(decrypted_payload[0..4].to_vec()) {
         Ok(s) => s,
-        Err(_) => return false,
+        Err(_) => {
+            // Relay: a sealed frame read by a freshly recreated end decrypts
+            // to garbage under the legacy cipher. Re-key; don't close.
+            if conn.stream.is_relay() { conn.aead_resync(); return true; }
+            return false;
+        }
     };
 
     let session_timeout_millis = system_globals.get_object("config").get_int("sessiontimeoutmillis");
@@ -1345,41 +1412,61 @@ pub fn handle_frame(conn: &mut P2PConnection, encrypted_payload_bytes: Vec<u8>) 
     current_session.put_int("count", new_count);
 
     if method_str == "cap " {
-        let mut answer = false;
+        let mut received: Option<DataObject> = None;
         if let Ok(text) = std::str::from_utf8(&decrypted_payload[4..]) {
             let wrapped = format!("{{\"cap\":{}}}", text.trim_matches('\0'));
             if let Ok(parsed) = DataObject::try_from_string(&wrapped) {
-                if parsed.get_property("cap").is_object() {
-                    let received = parsed.get_object("cap").deep_copy();
-                    answer = conn.stream.is_relay() && received.has("ask") && Data::as_string(received.get_property("ask")) == "true";
-                    let mut caps = conn.capabilities.lock().unwrap();
-                    *caps = received;
-                }
+                if parsed.get_property("cap").is_object() { received = Some(parsed.get_object("cap").deep_copy()); }
             }
         }
-        // A freshly created far end asked what we support. It speaks the
-        // legacy cipher, so this end starts over too. The reply never carries
-        // "ask", so two ends can never answer each other in a loop.
-        if answer {
-            conn.aead_reset();
-            let _ = conn.send_frame(("cap ".to_string() + &relay_capabilities().to_string()).as_bytes());
+        let received = match received { Some(r) => r, None => return true };
+        let flag = |k: &str| received.has(k) && Data::as_string(received.get_property(k)) == "true";
+        let ask = flag("ask");
+        let v2 = flag("aead2");
+        let their_epoch = if v2 { parse_epoch(&received, "epoch") } else { 0 };
+        let re = parse_epoch(&received, "re");
+        *conn.capabilities.lock().unwrap() = received.deep_copy();
+        if conn.stream.is_relay() {
+            if ask {
+                // Both ends asked at once (both recreated): the lower peer id
+                // keeps its own request outstanding and ignores the other's.
+                if v2 && conn.aead.lock().unwrap().asked {
+                    let my_uuid = DataStore::globals().get_object("system").get_object("apps").get_object("app").get_object("runtime").get_string("uuid");
+                    if my_uuid.as_str() < conn.uuid.as_str() { return true; }
+                }
+                // A freshly created far end speaks the legacy cipher: start a
+                // new round here and answer its request. The answer never
+                // carries "ask", so two ends can never answer in a loop.
+                conn.aead_reset();
+                if their_epoch != 0 { conn.aead.lock().unwrap().peer_epoch = their_epoch; }
+                conn.announce(relay_capabilities(), false, their_epoch);
+                conn.aead_start();
+            } else if their_epoch != 0 && conn.aead_answered(re, their_epoch) {
+                conn.aead_start();
+            }
+        } else if their_epoch != 0 {
+            // TCP/UDP: each side announces once, right after connecting.
+            { let mut st = conn.aead.lock().unwrap(); if st.peer_epoch == 0 { st.peer_epoch = their_epoch; } }
+            conn.aead_start();
         }
-        // Both sides support the per-connection AEAD upgrade: start it. Peers
-        // that never announce "aead" stay on the legacy cipher.
-        if conn.supports("aead") { conn.aead_start(); }
         return true;
     }
 
-    if method_str == "kx1 " {
-        if decrypted_payload.len() < 36 || !conn.supports("aead") { return true; }
-        let peer_eph: [u8; 32] = decrypted_payload[4..36].try_into().unwrap();
-        if conn.aead_accept(&peer_eph) { return true; }
+    if method_str == "ky1 " {
+        if decrypted_payload.len() < 52 { return true; }
+        let sender = u64::from_be_bytes(decrypted_payload[4..12].try_into().unwrap());
+        let receiver = u64::from_be_bytes(decrypted_payload[12..20].try_into().unwrap());
+        let peer_eph: [u8; 32] = decrypted_payload[20..52].try_into().unwrap();
+        if conn.aead_accept(sender, receiver, &peer_eph) { return true; }
         if conn.stream.is_relay() { conn.aead_resync(); return true; }
         return false;
     }
 
-    if method_str == "kx2 " {
-        if conn.aead_switch_rx() { return true; }
+    if method_str == "ky2 " {
+        if decrypted_payload.len() < 20 { return true; }
+        let sender = u64::from_be_bytes(decrypted_payload[4..12].try_into().unwrap());
+        let receiver = u64::from_be_bytes(decrypted_payload[12..20].try_into().unwrap());
+        if conn.aead_switch_rx(sender, receiver) { return true; }
         if conn.stream.is_relay() { conn.aead_resync(); return true; }
         return false;
     }
@@ -2074,6 +2161,118 @@ mod tests {
         let mut body2 = vec![0u8; u16::from_be_bytes(hdr) as usize];
         server.read_exact(&mut body2).unwrap();
         assert_eq!(u64::from_be_bytes(body2[..8].try_into().unwrap()), 1);
+    }
+
+    #[test]
+    fn aead_rounds_ignore_stale_messages() {
+        let (con, _server) = fixture();
+        {
+            let mut st = con.aead.lock().unwrap();
+            st.my_epoch = 11; st.peer_epoch = 22;
+            st.rx_key_pending = Some([3u8; 32]);
+        }
+        // A switch marker from an earlier round (either epoch wrong) is ignored.
+        assert!(con.aead_switch_rx(21, 11));
+        assert!(con.aead_switch_rx(22, 10));
+        assert!(con.aead.lock().unwrap().rx.is_none());
+        assert!(con.aead.lock().unwrap().rx_key_pending.is_some());
+        // The current round's marker switches the receive side.
+        assert!(con.aead_switch_rx(22, 11));
+        assert!(con.aead.lock().unwrap().rx.is_some());
+        // A marker for the current round with no key waiting is an error.
+        assert!(!con.aead_switch_rx(22, 11));
+        // Relay answers: only an answer to our outstanding request counts.
+        {
+            let mut st = con.aead.lock().unwrap();
+            *st = AeadState::default();
+            st.my_epoch = 5; st.asked = true;
+        }
+        assert!(!con.aead_answered(4, 9), "answer to an older request");
+        assert!(!con.aead_answered(5, 0), "answer without an epoch");
+        assert!(con.aead_answered(5, 9));
+        assert_eq!(con.aead.lock().unwrap().peer_epoch, 9);
+        assert!(!con.aead_answered(5, 9), "answered only once");
+        // A reset starts a new round with a fresh, nonzero epoch.
+        con.aead_reset();
+        let st = con.aead.lock().unwrap();
+        assert!(st.my_epoch != 0 && st.my_epoch != 5);
+        assert_eq!(st.peer_epoch, 0);
+        assert!(st.tx.is_none() && st.rx.is_none() && !st.asked);
+    }
+
+    #[test]
+    fn direct_candidates_keep_only_routable_literals() {
+        use crate::peer::peer::connect_back::direct_candidates;
+        static INIT_TEST_DATA: Once = Once::new();
+        INIT_TEST_DATA.call_once(|| { DataObject::init(); DataArray::init(); DataBytes::init(); });
+        let mut a = DataArray::new();
+        for s in ["192.168.68.109", "172.17.0.1", "100.121.81.104", "fe80::615a:330f:9b37:edd9",
+                  "fd7a:115c:a1e0::c733:5169", "127.0.0.1", "::1", "0.0.0.0", "169.254.3.4",
+                  "224.0.0.1", "255.255.255.255", "newbound.io", "[2001:db8::7]", "192.168.68.109"] {
+            a.push_string(s);
+        }
+        let got = direct_candidates(&a, &["192.168.106.88".to_string()]);
+        assert_eq!(got, vec!["192.168.106.88", "192.168.68.109", "172.17.0.1", "100.121.81.104",
+                             "fd7a:115c:a1e0::c733:5169", "2001:db8::7"]);
+    }
+
+    #[test]
+    fn connect_back_targets_parse_and_cap() {
+        use crate::peer::peer::connect_back::{parse_targets, routable_ip};
+        static INIT_TEST_DATA: Once = Once::new();
+        INIT_TEST_DATA.call_once(|| { DataObject::init(); DataArray::init(); DataBytes::init(); });
+        assert_eq!(routable_ip("::ffff:203.0.113.9"), Some("203.0.113.9".to_string()));
+        assert_eq!(routable_ip("[2001:db8::7]"), Some("2001:db8::7".to_string()));
+        assert_eq!(routable_ip("::ffff:127.0.0.1"), None);
+        let obj = |ip: &str, p: i64| { let mut e = DataObject::new(); e.put_string("ip", ip); e.put_int("udp_port", p); e };
+        let mut a = DataArray::new();
+        a.push_object(obj("203.0.113.9", 51820));
+        a.push_object(obj("203.0.113.9", 51820)); // duplicate
+        a.push_object(obj("203.0.113.9", 0));     // bad port
+        a.push_object(obj("127.0.0.1", 4000));    // loopback
+        a.push_string("192.168.1.206");
+        a.push_string("192.168.1.206");           // duplicate
+        a.push_string("not-an-ip");
+        a.push_string("fe80::1");                 // link-local
+        let (ips, udp) = parse_targets(&a);
+        assert_eq!(ips, vec!["192.168.1.206"]);
+        assert_eq!(udp, vec![("203.0.113.9".to_string(), 51820)]);
+        // At most 8 targets, kept in order.
+        let mut b = DataArray::new();
+        for i in 1..=12 { b.push_string(&format!("198.51.100.{}", i)); }
+        let (ips, udp) = parse_targets(&b);
+        assert_eq!(ips.len() + udp.len(), 8);
+        assert_eq!(ips[0], "198.51.100.1");
+        assert_eq!(ips[7], "198.51.100.8");
+    }
+
+    #[test]
+    fn is_global_rejects_private_ranges() {
+        use crate::peer::peer::connect_back::is_global;
+        for ip in ["192.82.0.130", "5.30.100.165", "3.139.62.5", "2001:db8::7", "::ffff:203.0.113.9"] { assert!(is_global(ip), "{}", ip); }
+        for ip in ["192.168.106.3", "10.8.0.1", "172.17.0.1", "172.31.30.172", "100.121.81.104", "198.18.0.1",
+                   "127.0.0.1", "0.0.0.0", "240.0.0.1", "169.254.1.1", "fd7a:115c:a1e0::c733:5169", "fe80::1", "::1", "not-an-ip"] {
+            assert!(!is_global(ip), "{}", ip);
+        }
+    }
+
+    #[test]
+    fn link_key_agrees_from_both_ends() {
+        use crate::peer::peer::connect_back::link_key;
+        let (a, b) = ("3ef9632a-6b6a-4aab-b408-1c55a34cd2a5", "63f340aa-c8ad-4112-8810-4bd31ecaac71");
+        // Link X: A's epoch 7, B's epoch 9. Link Y: A's epoch 3, B's epoch 20.
+        let x_a = link_key(a, b, 7, 9).unwrap();
+        let x_b = link_key(b, a, 9, 7).unwrap();
+        assert_eq!(x_a, x_b);
+        let y_a = link_key(a, b, 3, 20).unwrap();
+        let y_b = link_key(b, a, 20, 3).unwrap();
+        assert_eq!(y_a, y_b);
+        // Both ends rank the two links identically, so they keep the same one.
+        assert_eq!(x_a < y_a, x_b < y_b);
+        // Unknown round ids, or a link to ourselves, give no key.
+        assert!(link_key(a, b, 0, 9).is_none());
+        assert!(link_key(a, b, 7, 0).is_none());
+        assert!(link_key(a, a, 7, 9).is_none());
     }
 
     #[test]
