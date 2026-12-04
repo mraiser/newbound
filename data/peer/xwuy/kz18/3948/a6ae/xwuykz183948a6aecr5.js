@@ -607,8 +607,10 @@ function renderKey(){
   // the Peer ID row above the key: the full UUID (the only place it is shown)
   ME.querySelector('.hud_uuid').textContent = (ME.DATA || {}).id || '—';
   var d = ME.DATA || {};
-  var badge = ME.querySelector('.hudkey-badge');
-  var note = ME.querySelector('.hudkey-note');
+  // Scoped to the Public Key row: the Encryption row above it reuses the
+  // badge and note styles, and an unscoped lookup found those first.
+  var badge = ME.querySelector('.hudkey > .hudkey-badge');
+  var note = ME.querySelector('.hudkey-note:not(.hudcipher-note)');
   var key = d.publickey ? String(d.publickey) : '';
   var src = d.key_source ? String(d.key_source) : '';
   var text, cls = '', n = '', bad = false;
