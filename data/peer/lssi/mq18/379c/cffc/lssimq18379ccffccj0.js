@@ -167,12 +167,113 @@ function hideResizer(){
   });
 })();
 
+// CAMERA FOCUS: while the HUD is open the camera belongs to the selected
+// peer — it flies in, keeps following the orb (orbs never stop drifting),
+// and the viewer's orbit / pan / zoom are off. Closing the HUD by any path
+// flies back out to the whole network and hands the controls back.
+// The stage (app, not ours to edit) has no "controls off" switch, so the
+// lock is a capture-phase filter on .viewer: drags and the wheel never reach
+// the canvas, while pointerdown/up still do — so tapping another orb still
+// switches peers. The camera is driven through the stage's public
+// getPose / flyTo / frameAll only.
+var FOCUS_DIST = 5;        // how close the camera sits to the selected orb
+var camFocus = null;       // { id, raf, last } while a peer is focused
+function camLocked(ev){
+  return !!camFocus && ev.target && ev.target.tagName == 'CANVAS';
+}
+(function(){
+  var v = ME.querySelector('.viewer');
+  if (!v) return;
+  v.addEventListener('pointermove', function(ev){
+    if (camLocked(ev) && ev.buttons) ev.stopPropagation();
+  }, true);
+  v.addEventListener('wheel', function(ev){
+    if (camLocked(ev)) { ev.stopPropagation(); ev.preventDefault(); }
+  }, { capture: true, passive: false });
+})();
+function focusStage(){
+  var st = me.host && me.host.stage;
+  return st && !st.headless && st.flyTo && st.getPose ? st : null;
+}
+function focusCamera(id){
+  if (!focusStage()) return;
+  if (camFocus) { camFocus.id = id; return; }   // switching peers: just retarget
+  camFocus = { id: id, raf: 0, last: performance.now() };
+  function step(now){
+    if (!camFocus) return;
+    var st = focusStage();
+    if (!st || !ME.isConnected) { camFocus = null; return; }
+    var dt = Math.min(0.1, (now - camFocus.last) / 1000);
+    camFocus.last = now;
+    var inst = me.host.byId && me.host.byId(camFocus.id);
+    if (inst && inst.rig) {
+      var pose = st.getPose();
+      var k = 1 - Math.exp(-dt * 6);   // frame-rate independent ease
+      var dist = pose.dist + (FOCUS_DIST - pose.dist) * k;
+      // The panel covers the right edge: aim a little to the orb's right so
+      // the orb sits in the middle of the part of the canvas still visible.
+      // The camera also swings round so it sits on the line from the origin
+      // (0,0,0) out through the orb: the orb is directly between the two.
+      // To keep the orb clear of the panel the camera stays on that line and
+      // only turns its head (yaws) to the right, pivoting about itself.
+      var px = inst.rig.pos.x, py = inst.rig.pos.y, pz = inst.rig.pos.z;
+      var pl = Math.sqrt(px * px + py * py + pz * pz);
+      var th0 = pose.theta, ph0 = pose.phi;   // an orb at the origin has no line: keep the angle
+      if (pl > 0.05) {
+        th0 = Math.atan2(px, pz);
+        ph0 = Math.max(0.1, Math.min(Math.PI - 0.1, Math.acos(py / pl)));
+      }
+      var th = th0, ph = ph0;
+      var hud = document.getElementById('headsupdisplay');
+      var cv = st.canvas || ME.querySelector('.viewer canvas');
+      var cw = cv ? cv.clientWidth : 0, ch = cv ? cv.clientHeight : 0;
+      var hw = hud && getComputedStyle(hud).display != 'none' ? hud.offsetWidth : 0;
+      if (cw > 0 && ch > 0 && hw > 0 && hw < cw * 0.7) {
+        var fov = (st.persp && st.persp.fov) || 50;
+        var wpp = 2 * FOCUS_DIST * Math.tan(fov * Math.PI / 360) / ch;   // world units per px
+        var off = (hw / 2) * wpp;
+        th -= Math.atan(off / FOCUS_DIST) / Math.max(0.3, Math.sin(ph0));
+      }
+      // camera = orb + FOCUS_DIST along the origin->orb direction; the orbit
+      // target is FOCUS_DIST in front of the camera along its (yawed) view.
+      var s0 = Math.sin(ph0), s1 = Math.sin(ph);
+      var tx = px + FOCUS_DIST * (s0 * Math.sin(th0) - s1 * Math.sin(th));
+      var ty = py + FOCUS_DIST * (Math.cos(ph0) - Math.cos(ph));
+      var tz = pz + FOCUS_DIST * (s0 * Math.cos(th0) - s1 * Math.cos(th));
+      var dth = th - pose.theta;
+      dth = Math.atan2(Math.sin(dth), Math.cos(dth));   // shortest way round
+      st.flyTo({ target: {
+        x: pose.target.x + (tx - pose.target.x) * k,
+        y: pose.target.y + (ty - pose.target.y) * k,
+        z: pose.target.z + (tz - pose.target.z) * k
+      }, dist: dist, theta: pose.theta + dth * k, phi: pose.phi + (ph - pose.phi) * k }, 0);
+    }
+    camFocus.raf = requestAnimationFrame(step);
+  }
+  camFocus.raf = requestAnimationFrame(step);
+}
+function releaseCamera(){
+  if (!camFocus) return;
+  cancelAnimationFrame(camFocus.raf);
+  camFocus = null;
+  var st = focusStage();
+  if (!st || !st.frameAll) return;
+  // frameAll jumps; read where it lands, jump back, and fly there instead
+  // (all inside one task, so the jump is never drawn).
+  var here = st.getPose();
+  st.frameAll();
+  var all = st.getPose();
+  st.flyTo({ target: here.target, dist: here.dist }, 0);
+  st.flyTo({ target: all.target, dist: all.dist }, 500);
+}
+
 // focus flows back from the scene (tap toggles): open/close the headsup panel
 function onSceneFocus(value){
   var el = document.getElementById('headsupdisplay');
   if (!value) {
     stopHudWatch();
     hideResizer();
+    releaseCamera();
     animateWidth(el, 0, 300, function(){ el.style.display = 'none'; });
     return;
   }
@@ -180,6 +281,7 @@ function onSceneFocus(value){
   var list = peerList();
   for (var i in list) if (list[i].id == value) p = list[i];
   if (!p) return;
+  focusCamera(value);
   el.style.width = '0px';
   el.style.display = 'block';
   // 7b: the open animation goes to the viewer's stored width, not 680
@@ -205,6 +307,7 @@ function watchHud(){
     if (getComputedStyle(el).display == 'none' || el.offsetWidth < 40) {
       hideResizer();   // 7b: headsup's own ✕ closes without telling anyone too
       stopHudWatch();
+      releaseCamera(); // the panel's own ✕ also gives the camera back
     }
   }, 150);
 }
@@ -582,8 +685,9 @@ document.body.peerReplyError = peerReplyError;
 
 // U2: what can this machine actually SEND? An update makes the peer call
 // back here for runtime/dev/libraries/<lib>.json (dev.lib_info) and the
-// matching zip — and those exist only where the library was PUBLISHED. A
-// version number that arrived through git has no package behind it, so the
+// matching zip. Publish writes those; for a version that arrived through
+// git, lib_info builds them from data/<lib> on first ask (built_from:
+// 'local'). A library never published anywhere still has no package, so the
 // chips must check. One lib_info per lib, cached for the page's life;
 // cb(null) = no package here (the read failed, or version/hash is missing).
 var pkgCache = {}, pkgWaiting = {};

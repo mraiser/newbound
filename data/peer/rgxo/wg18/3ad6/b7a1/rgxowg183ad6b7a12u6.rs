@@ -10,6 +10,21 @@
 static START: Once = Once::new();
 pub static UDPCON: GlobalSharedMutex<UdpSocket> = GlobalSharedMutex::new();
 
+// Every UDP send goes through here. A failed send is treated as a lost
+// packet (the RESEND/ACK machinery already recovers from loss) instead of
+// panicking the caller - which was the single receive thread, or a writer
+// holding a stream's state lock (poisoning it for everyone).
+fn udp_send(bytes: &[u8], dst: SocketAddr) -> bool {
+    match UDPCON.lock().send_to(bytes, dst) {
+        Ok(_) => true,
+        Err(e) => { println!("P2P UDP send to {} failed: {}", dst, e); false }
+    }
+}
+
+// Most packets one RESEND request may trigger. The reader never asks for
+// more than 51 (request_resend), so this only bounds a hostile range.
+const MAXRESENDCOUNT: usize = 64;
+
 const HELO: u8 = 0;
 const WELCOME: u8 = 1;
 const YO: u8 = 2;
@@ -119,7 +134,7 @@ impl UdpStream {
                 bytes_payload.extend_from_slice(chunk_buf);
                 
                 state.out_buffer.insert(msgid, bytes_payload.clone());
-                UDPCON.lock().send_to(&bytes_payload, self.src).unwrap();
+                udp_send(&bytes_payload, self.src);
                 msgid += 1;
             }
             state.next = msgid;
@@ -189,7 +204,7 @@ impl UdpStream {
         bytes_to_send.extend_from_slice(&msgid.to_be_bytes());
         bytes_to_send.extend_from_slice(&last.to_be_bytes());
         
-        UDPCON.lock().send_to(&bytes_to_send, self.src).unwrap();
+        udp_send(&bytes_to_send, self.src);
     }
 
     pub fn last_contact(&self) -> i64 {
@@ -213,7 +228,9 @@ impl UdpStream {
             fill_bytes(&mut vec);
             bytes_to_send.extend_from_slice(&vec);
             
-            UDPCON.lock().send_to(&bytes_to_send, self.src).unwrap();
+            // A probe larger than the path allows fails with EMSGSIZE on some
+            // systems; larger ones cannot pass either, so stop probing.
+            if !udp_send(&bytes_to_send, self.src) { break; }
             thread::sleep(beat);
         }
     }
@@ -260,7 +277,9 @@ fn do_listen() {
         let remote_uuid_encrypted: [u8; 48] = data_buf[33..81].try_into().unwrap();
         let mut remote_uuid_decrypted = decrypt(&session_cipher, &remote_uuid_encrypted);
         remote_uuid_decrypted.resize(36, 0);
-        let remote_uuid_str = String::from_utf8(remote_uuid_decrypted).unwrap();
+        // The bytes come from an unauthenticated packet: anything that does
+        // not decrypt to text is simply not a handshake.
+        let remote_uuid_str = match String::from_utf8(remote_uuid_decrypted) { Ok(s) => s, Err(_) => return None };
         
         let mut ok = true;
         if let Some(mut user_data) = get_user(&remote_uuid_str) {
@@ -269,7 +288,9 @@ fn do_listen() {
             let peer_public_key_arr: [u8; 32];
             
             if user_data.has("publickey") {
-                peer_public_key_arr = decode_hex(&user_data.get_string("publickey")).unwrap().try_into().unwrap();
+                // A malformed key on the peer's record fails this handshake
+                // instead of panicking the receive thread.
+                peer_public_key_arr = match decode_hex(&user_data.get_string("publickey")).ok().and_then(|v| v.try_into().ok()) { Some(a) => a, None => return None };
                 if peer_public_key_arr.to_vec() != remote_public_key_decrypted { ok = false; }
             } else {
                 // P-2: keyless record - use the offered key for this handshake only.
@@ -311,9 +332,30 @@ fn do_listen() {
     };
 
     while system.get_boolean("running") {
-        let (amt, src) = sock.recv_from(&mut recv_buf).unwrap();
+        // A receive error (e.g. ICMP port-unreachable surfacing as ECONNRESET)
+        // must not take the listener down: log, pause briefly, carry on.
+        let (amt, src) = match sock.recv_from(&mut recv_buf) {
+            Ok(x) => x,
+            Err(e) => {
+                println!("P2P UDP receive error: {}", e);
+                thread::sleep(Duration::from_millis(50));
+                continue;
+            }
+        };
+        // Nothing in a packet is trusted before this point: drop empty
+        // datagrams and any packet shorter than its command's fixed header,
+        // so no handler below can slice out of bounds. The handshake commands
+        // check their exact length themselves.
+        if amt == 0 { continue; }
         let current_packet_buf = &mut recv_buf[..amt];
         let cmd = current_packet_buf[0];
+        let min_len: usize = match cmd {
+            CMD | ACK => 17,
+            RESEND => 25,
+            EXTEND_MTU => 9,
+            _ => 1,
+        };
+        if amt < min_len { continue; }
         
         match cmd {
             HELO => {
@@ -323,7 +365,7 @@ fn do_listen() {
                 fire_event("peer", "UDP_REQUEST_RECEIVED", d);
                 if amt == 33 {
                     let (_cipher, helo_response_buf) = helo(WELCOME, current_packet_buf, my_session_public, my_session_private.to_owned(), my_uuid.to_owned(), my_public.to_owned());
-                    UDPCON.lock().send_to(&helo_response_buf, src).unwrap();
+                    udp_send(&helo_response_buf, src);
                 }
             },
             WELCOME => {
@@ -331,7 +373,7 @@ fn do_listen() {
                     if let Some((_uuid, _user, cipher, mut welcome_response_buf, _offered)) = welcome(YO, current_packet_buf, my_session_public, my_session_private.to_owned(), my_uuid.to_owned(), my_public.to_owned(), my_private_arr.to_owned()) {
                         let encrypted_proof = encrypt(&cipher, b"What's good, yo?");
                         welcome_response_buf.extend_from_slice(&encrypted_proof);
-                        UDPCON.lock().send_to(&welcome_response_buf, src).unwrap();
+                        udp_send(&welcome_response_buf, src);
                     }
                 }
             },
@@ -347,7 +389,7 @@ fn do_listen() {
 
                                 let (conid, _con) = P2PConnection::begin(uuid, P2PStream::Udp(UdpStream::blank(src)));
                                 final_yo_response_buf.extend_from_slice(&conid.to_be_bytes());
-                                UDPCON.lock().send_to(&final_yo_response_buf, src).unwrap();
+                                udp_send(&final_yo_response_buf, src);
                             }
                         }
                     }
@@ -368,10 +410,15 @@ fn do_listen() {
                                 let mut final_sup_response_buf = sup_response_buf;
                                 final_sup_response_buf.extend_from_slice(&remote_id.to_be_bytes());
                                 final_sup_response_buf.extend_from_slice(&conid.to_be_bytes());
-                                UDPCON.lock().send_to(&final_sup_response_buf, src).unwrap();
+                                udp_send(&final_sup_response_buf, src);
 
                                 let con_clone_handler = con_obj.duplicate();
                                 thread::spawn(move || { handle_connection(conid, con_clone_handler); });
+
+                                let mut caps = DataObject::new();
+                                caps.put_boolean("xfrm", true);
+                                caps.put_int("max_message", 16 * 1024 * 1024);
+                                con_obj.announce(caps, false, 0);
                                 
                                 let stream_clone_mtu = stream.duplicate();
                                 thread::spawn(move || { stream_clone_mtu.upgrade_mtu(); });
@@ -399,6 +446,11 @@ fn do_listen() {
 
                                     let con_clone_handler = con_obj.duplicate();
                                     thread::spawn(move || { handle_connection(id, con_clone_handler); });
+
+                                    let mut caps = DataObject::new();
+                                    caps.put_boolean("xfrm", true);
+                                    caps.put_int("max_message", 16 * 1024 * 1024);
+                                    con_obj.announce(caps, false, 0);
 
                                     let stream_clone_mtu = stream_mut.duplicate();
                                     thread::spawn(move || { stream_clone_mtu.upgrade_mtu(); });
@@ -448,7 +500,7 @@ fn do_listen() {
                                     ack_bytes.push(ACK);
                                     ack_bytes.extend_from_slice(&state.id.to_be_bytes());
                                     ack_bytes.extend_from_slice(&ack_msg_id.to_be_bytes());
-                                    UDPCON.lock().send_to(&ack_bytes, src).unwrap();
+                                    udp_send(&ack_bytes, src);
                                 }
                             }
                         }
@@ -467,16 +519,21 @@ fn do_listen() {
                             let (lock, _) = &*stream_mut_ref.state;
                             let mut state = lock.lock().unwrap();
 
-                            // Cleanup contiguous out_buffer packets now that they're ACKed
-                            let keys_to_remove: Vec<i64> = state.out_buffer.keys()
-                                .filter(|&&k| k <= msg_id)
-                                .copied()
-                                .collect();
-                            
-                            for k in keys_to_remove {
-                                state.out_buffer.remove(&k);
+                            // An ACK can only cover packets that were sent: one at
+                            // or past `next` is bogus (and msg_id + 1 could overflow),
+                            // and acting on it would drop packets still needed for resend.
+                            if msg_id < state.next {
+                                // Cleanup contiguous out_buffer packets now that they're ACKed
+                                let keys_to_remove: Vec<i64> = state.out_buffer.keys()
+                                    .filter(|&&k| k <= msg_id)
+                                    .copied()
+                                    .collect();
+                                
+                                for k in keys_to_remove {
+                                    state.out_buffer.remove(&k);
+                                }
+                                state.out_off = std::cmp::max(state.out_off, msg_id + 1);
                             }
-                            state.out_off = std::cmp::max(state.out_off, msg_id + 1);
                         }
                     }
                 }
@@ -495,9 +552,14 @@ fn do_listen() {
                             let (lock, _) = &*stream_ref.state;
                             let state = lock.lock().unwrap();
 
-                            for n in msg_id..=last {
-                                if let Some(bytes_to_resend) = state.out_buffer.get(&n) {
-                                    UDPCON.lock().send_to(bytes_to_resend, src).unwrap();
+                            // msg_id and last come from the packet. Walk only the
+                            // packets actually held for resend inside that range
+                            // (never the numeric range itself), and cap the count,
+                            // so the work is bounded whatever the peer asks for.
+                            // A reversed range is ignored (BTreeMap::range panics on it).
+                            if msg_id <= last {
+                                for (_n, bytes_to_resend) in state.out_buffer.range(msg_id..=last).take(MAXRESENDCOUNT) {
+                                    if !udp_send(bytes_to_resend, src) { break; }
                                 }
                             }
                         }

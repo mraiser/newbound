@@ -305,24 +305,53 @@ pub fn load_users() {
   }
 }
 
+// A never-expiring admin session for a caller that is local by construction:
+// the MCP server on stdio (newbound mcp) and the desktop webview. Made under
+// the given id in THIS process's system.sessions; returns the session. The
+// user is a copy of the admin record WITHOUT its password, so nothing that
+// hands back nn_session can leak it. With security off there are no users:
+// a stand-in admin. Safe to call again - it only acts when the id has no
+// session (app.app.login retires the id it logs in).
+pub fn admin_session(session_id:&str) -> DataObject {
+  let mut system = DataStore::globals().get_object("system");
+  if !system.has("sessions") { system.put_object("sessions", DataObject::new()); }
+  let mut sessions = system.get_object("sessions");
+  if sessions.has(session_id) { return sessions.get_object(session_id); }
+
+  // security.security.init loads the users in the server; a process that
+  // never ran it (newbound mcp) has none yet.
+  if !system.has("users") { load_users(); }
+  let mut user = match get_user("admin") {
+    Some(u) => u.deep_copy(),
+    None => {
+      let mut u = DataObject::new();
+      u.put_string("id", "admin");
+      u.put_string("displayname", "System Administrator");
+      let mut groups = DataArray::new();
+      groups.push_string("admin");
+      u.put_array("groups", groups);
+      u.put_array("connections", DataArray::new());
+      u
+    }
+  };
+  if user.has("password") { user.remove_property("password"); }
+
+  let mut session = DataObject::new();
+  session.put_int("count", 0);
+  session.put_string("id", session_id);
+  session.put_string("username", "admin");
+  session.put_object("user", user);
+  session.put_int("expire", i64::MAX);
+  sessions.put_object(session_id, session.clone());
+  session
+}
+
 // Audit C3: session ids, generated passwords and other secrets must not come
-// from flowlang's unique_session_id() - that is 7 chars of xorshift64 % 20 plus
-// a timestamp and a counter, and the generator's whole state is recoverable
-// from a handful of ids. secure_id() is 128 bits straight from the OS CSPRNG,
-// as 32 hex chars. It fails closed: on unix an unreadable /dev/urandom panics
-// rather than falling back to a predictable generator. (Elsewhere flowlang's
-// fill_bytes is used: BCryptGenRandom on Windows.)
+// from flowlang's unique_session_id() - that is a short id built for
+// uniqueness (and the store's record-id shape), not secrecy. secure_id() is
+// 128 bits straight from the OS CSPRNG, as 32 hex chars, fail-closed. The
+// implementation lives in flowlang (>= 0.3.49) so the peer crypto and every
+// library share one generator; this name stays for existing callers.
 pub fn secure_id() -> String {
-  let mut b = [0u8; 16];
-  #[cfg(unix)]
-  {
-    use std::io::Read;
-    let mut f = fs::File::open("/dev/urandom").expect("secure_id: cannot open /dev/urandom");
-    f.read_exact(&mut b).expect("secure_id: cannot read /dev/urandom");
-  }
-  #[cfg(not(unix))]
-  { flowlang::rand::fill_bytes(&mut b); }
-  let mut s = String::with_capacity(32);
-  for x in b.iter() { s += &format!("{:02x}", x); }
-  s
+  flowlang::rand::secure_id()
 }
