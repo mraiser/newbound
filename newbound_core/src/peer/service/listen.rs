@@ -503,6 +503,119 @@ pub struct AeadState {
     pub rx: Option<([u8; 32], u64)>,
     /// Last relay resync (rate limit).
     pub last_resync: i64,
+    /// aead3 only: our ML-KEM key pair (decapsulation key, encapsulation key)
+    /// while the exchange runs.
+    pub my_kem: Option<(Vec<u8>, Vec<u8>)>,
+    /// aead3 only: the far end's "ky3 " and our answer to it: (its X25519
+    /// ephemeral, its ML-KEM key, our ciphertext to that key, that secret).
+    pub peer_kem: Option<([u8; 32], Vec<u8>, Vec<u8>, [u8; 32])>,
+    /// The current keys came from the hybrid (aead3) exchange.
+    pub pq: bool,
+}
+
+/// aead3 = the aead2 exchange plus ML-KEM in both directions (hybrid: the
+/// keys are at least as strong as aead2's even if the ML-KEM part fails).
+const KEM: flowlang::mlkem::Params = flowlang::mlkem::MLKEM1024;
+/// "ky3 " = [sender epoch:8][receiver epoch:8][X25519 ephemeral:32][ML-KEM key].
+const KY3_LEN: usize = 52 + KEM.ek_len();
+/// "kc3 " = [sender epoch:8][receiver epoch:8][ML-KEM ciphertext].
+const KC3_LEN: usize = 20 + KEM.ct_len();
+
+/// The aead3 directional keys (tx, rx) for the end `me`: the aead2 pair
+/// (which binds the X25519 ephemeral and static secrets, both ids, both
+/// ephemerals and both epochs) mixed with both ML-KEM secrets and the ML-KEM
+/// keys and ciphertexts they came from. "in" = addressed to this end (our key,
+/// the ciphertext we received), "out" = addressed to the far end. Everything
+/// is ordered by peer id, so both ends hash the same bytes.
+fn aead3_mix(me: &str, peer: &str, v2: &([u8; 32], [u8; 32]), ek_in: &[u8], ek_out: &[u8], ct_in: &[u8], ct_out: &[u8], ss_in: &[u8; 32], ss_out: &[u8; 32]) -> ([u8; 32], [u8; 32]) {
+    let low = me < peer;
+    let (k_lo, k_hi) = if low { (&v2.0, &v2.1) } else { (&v2.1, &v2.0) };
+    let (ss_lo, ss_hi) = if low { (ss_in, ss_out) } else { (ss_out, ss_in) };
+    let (ek_lo, ek_hi) = if low { (ek_in, ek_out) } else { (ek_out, ek_in) };
+    let (ct_lo, ct_hi) = if low { (ct_in, ct_out) } else { (ct_out, ct_in) };
+    let base = aead_kdf(&[b"newbound-p2p-aead-v3", k_lo, k_hi, ss_lo, ss_hi, ek_lo, ek_hi, ct_lo, ct_hi]);
+    (aead_kdf(&[&base, b"dir", me.as_bytes()]), aead_kdf(&[&base, b"dir", peer.as_bytes()]))
+}
+
+impl P2PConnection {
+    /// aead3, step 1 (both ends offered aead3 and know each other's epoch):
+    /// make our X25519 ephemeral and ML-KEM key pair and send the public
+    /// halves, once per round.
+    fn aead3_start(&self) {
+        let (mine, peer, public, ek) = {
+            let mut st = self.aead.lock().unwrap();
+            if st.my_epoch == 0 || st.peer_epoch == 0 || st.my_eph.is_some() || st.tx.is_some() { return; }
+            let (private, public) = generate_x25519_keypair();
+            let (ek, dk) = flowlang::mlkem::keygen(&KEM);
+            st.my_eph = Some((private, public));
+            st.my_kem = Some((dk, ek.clone()));
+            (st.my_epoch, st.peer_epoch, public, ek)
+        };
+        let mut m = b"ky3 ".to_vec();
+        m.extend_from_slice(&mine.to_be_bytes());
+        m.extend_from_slice(&peer.to_be_bytes());
+        m.extend_from_slice(&public);
+        m.extend_from_slice(&ek);
+        let _ = self.send_frame(&m);
+    }
+
+    /// aead3, step 2: the far end's public halves for round (sender, receiver)
+    /// arrived. Encapsulate to its ML-KEM key and send the ciphertext.
+    /// Stale rounds are ignored. false = this round cannot complete.
+    fn aead3_offer(&self, sender: u64, receiver: u64, peer_eph: &[u8; 32], peer_ek: &[u8]) -> bool {
+        {
+            let st = self.aead.lock().unwrap();
+            if receiver != st.my_epoch || sender != st.peer_epoch { return true; } // stale round
+            if st.tx.is_some() || st.peer_kem.is_some() { return true; } // duplicate
+        }
+        self.aead3_start();
+        let (ct, ss) = match flowlang::mlkem::encaps(&KEM, peer_ek) { Ok(x) => x, Err(_) => return false };
+        let (mine, peer) = {
+            let mut st = self.aead.lock().unwrap();
+            if receiver != st.my_epoch || sender != st.peer_epoch || st.tx.is_some() || st.peer_kem.is_some() { return true; }
+            st.peer_kem = Some((*peer_eph, peer_ek.to_vec(), ct.clone(), ss));
+            (st.my_epoch, st.peer_epoch)
+        };
+        let mut m = b"kc3 ".to_vec();
+        m.extend_from_slice(&mine.to_be_bytes());
+        m.extend_from_slice(&peer.to_be_bytes());
+        m.extend_from_slice(&ct);
+        self.send_frame(&m).is_ok()
+    }
+
+    /// aead3, step 3: the far end's ciphertext for our ML-KEM key arrived
+    /// (always after its "ky3 "). Derive both keys, send the switch marker
+    /// ("ky2 ", as in aead2) under the old cipher and seal every later frame
+    /// with the new key - all under the send lock. A tampered ciphertext
+    /// gives keys the far end does not share, so its first sealed frame fails.
+    /// false = this round cannot complete.
+    fn aead3_accept(&self, sender: u64, receiver: u64, ct_in: &[u8]) -> bool {
+        let _tx = self.tx_lock.lock().unwrap();
+        let (eph, kem, far, mine, peer) = {
+            let st = self.aead.lock().unwrap();
+            if receiver != st.my_epoch || sender != st.peer_epoch || st.tx.is_some() { return true; }
+            match (&st.my_eph, &st.my_kem, &st.peer_kem) {
+                (Some(e), Some(k), Some(p)) => (*e, k.clone(), p.clone(), st.my_epoch, st.peer_epoch),
+                _ => return false,
+            }
+        };
+        let ss_in = match flowlang::mlkem::decaps(&KEM, &kem.0, ct_in) { Ok(s) => s, Err(_) => return false };
+        let v2 = match derive_aead_keys(&self.uuid, &eph.0, &eph.1, &far.0, mine, peer) { Some(k) => k, None => return false };
+        let me = DataStore::globals().get_object("system").get_object("apps").get_object("app").get_object("runtime").get_string("uuid");
+        let (tx_key, rx_key) = aead3_mix(&me, &self.uuid, &v2, &kem.1, &far.1, ct_in, &far.2, &ss_in, &far.3);
+        self.aead.lock().unwrap().rx_key_pending = Some(rx_key);
+        let mut m = b"ky2 ".to_vec();
+        m.extend_from_slice(&mine.to_be_bytes());
+        m.extend_from_slice(&peer.to_be_bytes());
+        if self.write_frame_locked(&m).is_err() { return false; }
+        let mut st = self.aead.lock().unwrap();
+        st.tx = Some((tx_key, 0));
+        st.pq = true;
+        st.my_eph = None; // the private halves are no longer needed
+        st.my_kem = None;
+        st.peer_kem = None;
+        true
+    }
 }
 
 fn new_epoch() -> u64 {
@@ -842,6 +955,7 @@ impl P2PConnection {
     pub fn announce(&self, mut caps: DataObject, ask: bool, re: u64) {
         let (mine, _) = self.epochs();
         caps.put_boolean("aead2", true);
+        caps.put_boolean("aead3", true);
         caps.put_string("epoch", &epoch_hex(mine));
         if ask { caps.put_boolean("ask", true); self.aead.lock().unwrap().asked = true; }
         if re != 0 { caps.put_string("re", &epoch_hex(re)); }
@@ -852,6 +966,8 @@ impl P2PConnection {
     /// epoch): make our ephemeral key and send its public half, once per
     /// round, naming the round (our epoch, theirs).
     fn aead_start(&self) {
+        // The far end offered aead3 too: run the hybrid exchange instead.
+        if self.supports("aead3") { self.aead3_start(); return; }
         let (mine, peer, public) = {
             let mut st = self.aead.lock().unwrap();
             if st.my_epoch == 0 || st.peer_epoch == 0 || st.my_eph.is_some() || st.tx.is_some() { return; }
@@ -1546,7 +1662,25 @@ pub fn handle_frame(conn: &mut P2PConnection, encrypted_payload_bytes: Vec<u8>) 
         let sender = u64::from_be_bytes(decrypted_payload[4..12].try_into().unwrap());
         let receiver = u64::from_be_bytes(decrypted_payload[12..20].try_into().unwrap());
         let peer_eph: [u8; 32] = decrypted_payload[20..52].try_into().unwrap();
-        if conn.aead_accept(sender, receiver, &peer_eph) { return true; }
+        // Both ends offered aead3, so an aead2 key here means the offer was
+        // altered in transit: never complete the weaker exchange.
+        if !conn.supports("aead3") && conn.aead_accept(sender, receiver, &peer_eph) { return true; }
+        if conn.stream.is_relay() { conn.aead_resync(); return true; }
+        return false;
+    }
+
+    if method_str == "ky3 " || method_str == "kc3 " {
+        let key = method_str == "ky3 ";
+        if decrypted_payload.len() < (if key { KY3_LEN } else { KC3_LEN }) { return true; }
+        let sender = u64::from_be_bytes(decrypted_payload[4..12].try_into().unwrap());
+        let receiver = u64::from_be_bytes(decrypted_payload[12..20].try_into().unwrap());
+        let ok = if !conn.supports("aead3") { false }
+            else if key {
+                let peer_eph: [u8; 32] = decrypted_payload[20..52].try_into().unwrap();
+                conn.aead3_offer(sender, receiver, &peer_eph, &decrypted_payload[52..KY3_LEN])
+            }
+            else { conn.aead3_accept(sender, receiver, &decrypted_payload[20..KC3_LEN]) };
+        if ok { return true; }
         if conn.stream.is_relay() { conn.aead_resync(); return true; }
         return false;
     }
@@ -2343,6 +2477,71 @@ mod tests {
                    "127.0.0.1", "0.0.0.0", "240.0.0.1", "169.254.1.1", "fd7a:115c:a1e0::c733:5169", "fe80::1", "::1", "not-an-ip"] {
             assert!(!is_global(ip), "{}", ip);
         }
+    }
+
+    #[test]
+    fn aead3_keys_agree_from_both_ends() {
+        use flowlang::mlkem::{keygen, encaps, decaps};
+        let (a, b) = ("3ef9632a-6b6a-4aab-b408-1c55a34cd2a5", "63f340aa-c8ad-4112-8810-4bd31ecaac71");
+        assert_eq!(KY3_LEN, 52 + 1568);
+        assert_eq!(KC3_LEN, 20 + 1568);
+        // Each end makes a key pair and encapsulates to the other's key.
+        let (ek_a, dk_a) = keygen(&KEM);
+        let (ek_b, dk_b) = keygen(&KEM);
+        let (ct_to_b, ss_a_out) = encaps(&KEM, &ek_b).unwrap();
+        let (ct_to_a, ss_b_out) = encaps(&KEM, &ek_a).unwrap();
+        let ss_a_in = decaps(&KEM, &dk_a, &ct_to_a).unwrap();
+        let ss_b_in = decaps(&KEM, &dk_b, &ct_to_b).unwrap();
+        // The aead2 pair as each end holds it: A's tx is B's rx.
+        let (v2_a, v2_b) = (([1u8; 32], [2u8; 32]), ([2u8; 32], [1u8; 32]));
+        let (tx_a, rx_a) = aead3_mix(a, b, &v2_a, &ek_a, &ek_b, &ct_to_a, &ct_to_b, &ss_a_in, &ss_a_out);
+        let (tx_b, rx_b) = aead3_mix(b, a, &v2_b, &ek_b, &ek_a, &ct_to_b, &ct_to_a, &ss_b_in, &ss_b_out);
+        assert_eq!(tx_a, rx_b);
+        assert_eq!(rx_a, tx_b);
+        assert_ne!(tx_a, rx_a);
+        assert_ne!(tx_a, v2_a.0, "the ML-KEM secrets change the key");
+        // A ciphertext altered in transit leaves the two ends with different keys.
+        let mut bad = ct_to_b.clone();
+        bad[0] ^= 1;
+        let ss_bad = decaps(&KEM, &dk_b, &bad).unwrap();
+        let (tx_b2, rx_b2) = aead3_mix(b, a, &v2_b, &ek_b, &ek_a, &bad, &ct_to_a, &ss_bad, &ss_b_out);
+        assert_ne!(tx_a, rx_b2);
+        assert_ne!(rx_a, tx_b2);
+        // A malformed key is refused, not encapsulated to.
+        assert!(encaps(&KEM, &vec![0xffu8; KEM.ek_len()]).is_err());
+        assert!(encaps(&KEM, &ek_a[..100]).is_err());
+    }
+
+    #[test]
+    fn aead3_rounds_ignore_stale_messages_and_need_the_offer() {
+        let (con, _server) = fixture();
+        {
+            let mut st = con.aead.lock().unwrap();
+            st.my_epoch = 11;
+            st.peer_epoch = 22;
+        }
+        let (ek, _dk) = flowlang::mlkem::keygen(&KEM);
+        // Stale rounds change nothing and send nothing.
+        assert!(con.aead3_offer(21, 11, &[9u8; 32], &ek));
+        assert!(con.aead3_accept(22, 10, &vec![0u8; KEM.ct_len()]));
+        assert!(con.aead.lock().unwrap().my_eph.is_none());
+        // A ciphertext before the far end's key cannot complete the round.
+        assert!(!con.aead3_accept(22, 11, &vec![0u8; KEM.ct_len()]));
+        // A malformed ML-KEM key fails the round.
+        assert!(!con.aead3_offer(22, 11, &[9u8; 32], &vec![0xffu8; KEM.ek_len()]));
+        // A good offer: our own keys are made, the answer is recorded once.
+        assert!(con.aead3_offer(22, 11, &[9u8; 32], &ek));
+        {
+            let st = con.aead.lock().unwrap();
+            assert!(st.my_eph.is_some() && st.my_kem.is_some() && st.peer_kem.is_some());
+            assert!(st.tx.is_none() && !st.pq);
+        }
+        let first = con.aead.lock().unwrap().peer_kem.clone().unwrap().2;
+        assert!(con.aead3_offer(22, 11, &[9u8; 32], &ek));
+        assert_eq!(con.aead.lock().unwrap().peer_kem.clone().unwrap().2, first, "a repeated offer is ignored");
+        con.aead_reset();
+        let st = con.aead.lock().unwrap();
+        assert!(st.my_kem.is_none() && st.peer_kem.is_none() && !st.pq);
     }
 
     #[test]

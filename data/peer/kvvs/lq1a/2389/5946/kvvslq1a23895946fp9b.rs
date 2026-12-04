@@ -19,6 +19,7 @@ for id in P2PConnection::list() {
   let st = con.aead.lock().unwrap();
   o.put_string("tx", &match st.tx { Some((_, n)) => format!("aead (next counter {})", n), None => "legacy".to_string() });
   o.put_string("rx", &match st.rx { Some((_, n)) => format!("aead (next counter {})", n), None => "legacy".to_string() });
+  o.put_string("kex", if st.tx.is_none() { "static x25519" } else if st.pq { "x25519+mlkem1024" } else { "x25519" });
   o.put_boolean("exchange_pending", st.my_eph.is_some() || st.rx_key_pending.is_some());
   o.put_boolean("request_outstanding", st.asked);
   o.put_boolean("peer_round_known", st.peer_epoch != 0);
