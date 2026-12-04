@@ -582,8 +582,9 @@ document.body.peerReplyError = peerReplyError;
 
 // U2: what can this machine actually SEND? An update makes the peer call
 // back here for runtime/dev/libraries/<lib>.json (dev.lib_info) and the
-// matching zip — and those exist only where the library was PUBLISHED. A
-// version number that arrived through git has no package behind it, so the
+// matching zip. Publish writes those; for a version that arrived through
+// git, lib_info builds them from data/<lib> on first ask (built_from:
+// 'local'). A library never published anywhere still has no package, so the
 // chips must check. One lib_info per lib, cached for the page's life;
 // cb(null) = no package here (the read failed, or version/hash is missing).
 var pkgCache = {}, pkgWaiting = {};
