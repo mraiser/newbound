@@ -10,6 +10,21 @@
 static START: Once = Once::new();
 pub static UDPCON: GlobalSharedMutex<UdpSocket> = GlobalSharedMutex::new();
 
+// Every UDP send goes through here. A failed send is treated as a lost
+// packet (the RESEND/ACK machinery already recovers from loss) instead of
+// panicking the caller - which was the single receive thread, or a writer
+// holding a stream's state lock (poisoning it for everyone).
+fn udp_send(bytes: &[u8], dst: SocketAddr) -> bool {
+    match UDPCON.lock().send_to(bytes, dst) {
+        Ok(_) => true,
+        Err(e) => { println!("P2P UDP send to {} failed: {}", dst, e); false }
+    }
+}
+
+// Most packets one RESEND request may trigger. The reader never asks for
+// more than 51 (request_resend), so this only bounds a hostile range.
+const MAXRESENDCOUNT: usize = 64;
+
 const HELO: u8 = 0;
 const WELCOME: u8 = 1;
 const YO: u8 = 2;
@@ -119,7 +134,7 @@ impl UdpStream {
                 bytes_payload.extend_from_slice(chunk_buf);
                 
                 state.out_buffer.insert(msgid, bytes_payload.clone());
-                UDPCON.lock().send_to(&bytes_payload, self.src).unwrap();
+                udp_send(&bytes_payload, self.src);
                 msgid += 1;
             }
             state.next = msgid;
@@ -189,7 +204,7 @@ impl UdpStream {
         bytes_to_send.extend_from_slice(&msgid.to_be_bytes());
         bytes_to_send.extend_from_slice(&last.to_be_bytes());
         
-        UDPCON.lock().send_to(&bytes_to_send, self.src).unwrap();
+        udp_send(&bytes_to_send, self.src);
     }
 
     pub fn last_contact(&self) -> i64 {
@@ -213,7 +228,9 @@ impl UdpStream {
             fill_bytes(&mut vec);
             bytes_to_send.extend_from_slice(&vec);
             
-            UDPCON.lock().send_to(&bytes_to_send, self.src).unwrap();
+            // A probe larger than the path allows fails with EMSGSIZE on some
+            // systems; larger ones cannot pass either, so stop probing.
+            if !udp_send(&bytes_to_send, self.src) { break; }
             thread::sleep(beat);
         }
     }
@@ -311,9 +328,30 @@ fn do_listen() {
     };
 
     while system.get_boolean("running") {
-        let (amt, src) = sock.recv_from(&mut recv_buf).unwrap();
+        // A receive error (e.g. ICMP port-unreachable surfacing as ECONNRESET)
+        // must not take the listener down: log, pause briefly, carry on.
+        let (amt, src) = match sock.recv_from(&mut recv_buf) {
+            Ok(x) => x,
+            Err(e) => {
+                println!("P2P UDP receive error: {}", e);
+                thread::sleep(Duration::from_millis(50));
+                continue;
+            }
+        };
+        // Nothing in a packet is trusted before this point: drop empty
+        // datagrams and any packet shorter than its command's fixed header,
+        // so no handler below can slice out of bounds. The handshake commands
+        // check their exact length themselves.
+        if amt == 0 { continue; }
         let current_packet_buf = &mut recv_buf[..amt];
         let cmd = current_packet_buf[0];
+        let min_len: usize = match cmd {
+            CMD | ACK => 17,
+            RESEND => 25,
+            EXTEND_MTU => 9,
+            _ => 1,
+        };
+        if amt < min_len { continue; }
         
         match cmd {
             HELO => {
@@ -323,7 +361,7 @@ fn do_listen() {
                 fire_event("peer", "UDP_REQUEST_RECEIVED", d);
                 if amt == 33 {
                     let (_cipher, helo_response_buf) = helo(WELCOME, current_packet_buf, my_session_public, my_session_private.to_owned(), my_uuid.to_owned(), my_public.to_owned());
-                    UDPCON.lock().send_to(&helo_response_buf, src).unwrap();
+                    udp_send(&helo_response_buf, src);
                 }
             },
             WELCOME => {
@@ -331,7 +369,7 @@ fn do_listen() {
                     if let Some((_uuid, _user, cipher, mut welcome_response_buf, _offered)) = welcome(YO, current_packet_buf, my_session_public, my_session_private.to_owned(), my_uuid.to_owned(), my_public.to_owned(), my_private_arr.to_owned()) {
                         let encrypted_proof = encrypt(&cipher, b"What's good, yo?");
                         welcome_response_buf.extend_from_slice(&encrypted_proof);
-                        UDPCON.lock().send_to(&welcome_response_buf, src).unwrap();
+                        udp_send(&welcome_response_buf, src);
                     }
                 }
             },
@@ -347,7 +385,7 @@ fn do_listen() {
 
                                 let (conid, _con) = P2PConnection::begin(uuid, P2PStream::Udp(UdpStream::blank(src)));
                                 final_yo_response_buf.extend_from_slice(&conid.to_be_bytes());
-                                UDPCON.lock().send_to(&final_yo_response_buf, src).unwrap();
+                                udp_send(&final_yo_response_buf, src);
                             }
                         }
                     }
