@@ -67,8 +67,9 @@
         <input type='text' class='textinput sec-ctl usercard-displayname' placeholder='Display name'>
       </label>
       <label class='sec-field usercard-pwfield'>
-        <span class='textinputlabel'>Password</span>
-        <input type='text' class='textinput sec-ctl usercard-password' placeholder='Password'>
+        <span class='textinputlabel'>New password</span>
+        <input type='password' class='textinput sec-ctl usercard-password' placeholder='Leave empty to keep the current one' autocomplete='new-password' aria-describedby='sec-pwnote'>
+        <span class='card-description usercard-pwnote' id='sec-pwnote'></span>
       </label>
       <div class='sec-field'>
         <span class='textinputlabel'>Groups</span>

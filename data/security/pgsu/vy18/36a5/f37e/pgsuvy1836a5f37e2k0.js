@@ -142,7 +142,10 @@ function openUser(e) {
   ME.querySelector('.usercard-title').textContent = dev ? 'Edit device' : 'Edit user';
   ME.querySelector('.usercard-header-text').textContent = id;
   ME.querySelector('.usercard-displayname').value = user.displayname;
-  ME.querySelector('.usercard-password').value = user.password;
+  // Passwords never reach the browser. The box starts empty (empty = keep the
+  // current one) and the note says where the current one can be read.
+  ME.querySelector('.usercard-password').value = '';
+  ME.querySelector('.usercard-pwnote').textContent = 'The current password is not shown here. To read it, look on disk: users/' + id + '.properties in the Newbound folder.';
   ME.querySelector('.usercard-newgroupname').value = '';
   document.body.api.ui.clearFieldError(ME.querySelector('.usercard-newgroupname'));
   me.newgroups = [];
@@ -212,9 +215,11 @@ ME.querySelector('.usercard-save').addEventListener('click', function() {
   var user = me.users[id];
   user.groups = checkedGroups();
   user.displayname = ME.querySelector('.usercard-displayname').value;
-  user.password = ME.querySelector('.usercard-password').value;
+  // Empty = keep the current password (setuser's rule).
+  var password = ME.querySelector('.usercard-password').value;
+  ME.querySelector('.usercard-password').value = '';
   // keepalive, address, port: null leaves a peer's stored values unchanged.
-  send_setuser(id, user.displayname, user.password, user.groups, null, null, null, function(result) {
+  send_setuser(id, user.displayname, password, user.groups, null, null, null, function(result) {
     me.loadGroups(function() { me.buildUsers(); });
   });
 });
@@ -262,19 +267,14 @@ function addUser() {
     }
     else {
       ui.clearFieldError(input);
-      json('../app/unique_session_id', null, function(result) {
-        var user = {
-          displayname: name,
-          password: result.msg,
-          groups: []
-        };
-        send_setuser(name, user.displayname, user.password, user.groups, null, null, null, function(result) {
-          input.value = '';
-          ME.querySelector('#userfilterselect').value = '';
-          me.buildUsers(function() {
-            var row = ME.querySelector('.userrow[data-id="' + name + '"]');
-            if (row) row.click();
-          });
+      // An empty password makes setuser give the new account a random one; the
+      // dialog that opens next is where a real one is set.
+      send_setuser(name, name, '', [], null, null, null, function(result) {
+        input.value = '';
+        ME.querySelector('#userfilterselect').value = '';
+        me.buildUsers(function() {
+          var row = ME.querySelector('.userrow[data-id="' + name + '"]');
+          if (row) row.click();
         });
       });
     }
