@@ -108,7 +108,7 @@ fn main() {
     #[cfg(feature = "webview")]
     {
       use crate::security::security::init::get_user;
-      use flowlang::flowlang::system::unique_session_id::unique_session_id;
+      use crate::security::security::init::secure_id;
       use ndata::dataobject::DataObject;
       use flowlang::datastore::DataStore;
       use crate::security::security::init::log_in;
@@ -136,7 +136,7 @@ fn main() {
       // FIXME - Make session creation a function
       let config = system.get_object("config");
       let user = get_user("admin").unwrap();
-      let session_id = unique_session_id();
+      let session_id = secure_id(); // audit C3
       let mut session = DataObject::new();
       session.put_int("count", 0);
       session.put_string("id", &session_id);
