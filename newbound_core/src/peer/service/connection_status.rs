@@ -73,6 +73,8 @@ for id in P2PConnection::list() {
   o.put_string("tx", &match st.tx { Some((_, n)) => format!("aead (next counter {})", n), None => "legacy".to_string() });
   o.put_string("rx", &match st.rx { Some((_, n)) => format!("aead (next counter {})", n), None => "legacy".to_string() });
   o.put_boolean("exchange_pending", st.my_eph.is_some() || st.rx_key_pending.is_some());
+  o.put_boolean("request_outstanding", st.asked);
+  o.put_boolean("peer_round_known", st.peer_epoch != 0);
   out.push_object(o);
 }
 out
