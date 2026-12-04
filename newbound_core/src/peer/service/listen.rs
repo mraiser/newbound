@@ -511,6 +511,9 @@ pub struct AeadState {
     pub peer_kem: Option<([u8; 32], Vec<u8>, Vec<u8>, [u8; 32])>,
     /// The current keys came from the hybrid (aead3) exchange.
     pub pq: bool,
+    /// When the first application frame of this round asked to be sent
+    /// (0 = none yet): the start of the hold and floor timeouts.
+    pub hold_from: i64,
 }
 
 /// aead3 = the aead2 exchange plus ML-KEM in both directions (hybrid: the
@@ -538,6 +541,64 @@ fn aead3_mix(me: &str, peer: &str, v2: &([u8; 32], [u8; 32]), ek_in: &[u8], ek_o
 }
 
 impl P2PConnection {
+    /// The cipher level of each direction (send, receive): 0 legacy,
+    /// 1 aead2, 2 aead3.
+    pub fn cipher_levels(&self) -> (u8, u8) {
+        let st = self.aead.lock().unwrap();
+        let l = if st.pq { 2 } else { 1 };
+        (if st.tx.is_some() { l } else { 0 }, if st.rx.is_some() { l } else { 0 })
+    }
+
+    /// Gate for application frames (see await_cipher_at), at this peer's floor.
+    fn await_cipher(&self) -> io::Result<()> {
+        self.await_cipher_at(cipher_floor(&self.uuid))
+    }
+
+    /// Holds an application frame until this connection's send side has
+    /// upgraded, so nothing but the upgrade itself travels under the legacy
+    /// cipher to a far end that can do better. With the floor met the hold
+    /// ends when frames are sealed, when the far end announced that it cannot
+    /// upgrade, or after HOLD_GRACE_MS (a far end that never announces).
+    /// Below the floor the send fails - at once when the far end cannot reach
+    /// it, else after CIPHER_WAIT_MS - and the connection is closed (a relay
+    /// re-keys). A send from the reader thread never waits.
+    fn await_cipher_at(&self, floor: u8) -> io::Result<()> {
+        let reader = IN_READER.with(|r| r.get());
+        loop {
+            let (level, started) = {
+                let mut st = self.aead.lock().unwrap();
+                if st.hold_from == 0 { st.hold_from = time(); }
+                (if st.tx.is_none() { 0u8 } else if st.pq { 2 } else { 1 }, st.hold_from)
+            };
+            // What the far end offered: None = no announcement yet.
+            let offered: Option<u8> = {
+                let caps = self.capabilities.lock().unwrap();
+                if caps.clone().keys().len() == 0 { None }
+                else {
+                    let has = |k: &str| caps.has(k) && Data::as_string(caps.get_property(k)) == "true";
+                    Some(if has("aead3") { 2 } else if has("aead2") { 1 } else { 0 })
+                }
+            };
+            let waited = time() - started;
+            if level >= floor {
+                if level > 0 || offered == Some(0) || reader || waited >= HOLD_GRACE_MS { return Ok(()); }
+            }
+            else {
+                let hopeless = level > 0 || match offered { Some(o) => o < floor, None => false };
+                if reader || hopeless || waited >= CIPHER_WAIT_MS {
+                    let msg = format!("P2P peer {} is at cipher {} but min_cipher requires {}", &self.uuid, cipher_name(level), cipher_name(floor));
+                    if !reader {
+                        println!("{}; closing the connection", &msg);
+                        if self.stream.is_relay() { self.aead_resync(); }
+                        else { self.alive.store(false, AtomicOrdering::SeqCst); let _ = self.stream.shutdown(); }
+                    }
+                    return Err(io::Error::new(io::ErrorKind::PermissionDenied, msg));
+                }
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+    }
+
     /// aead3, step 1 (both ends offered aead3 and know each other's epoch):
     /// make our X25519 ephemeral and ML-KEM key pair and send the public
     /// halves, once per round.
@@ -616,6 +677,79 @@ impl P2PConnection {
         st.peer_kem = None;
         true
     }
+}
+
+/// Cipher levels for the floor: 0 = legacy static-key AES, 1 = aead2,
+/// 2 = aead3. An unrecognized name fails closed (aead3): a typo must not
+/// silently mean legacy.
+pub fn cipher_level(name: &str) -> u8 {
+    match name.trim().to_ascii_lowercase().as_str() {
+        "" | "legacy" => 0,
+        "aead2" => 1,
+        _ => 2,
+    }
+}
+
+pub fn cipher_name(level: u8) -> &'static str {
+    match level { 0 => "legacy", 1 => "aead2", _ => "aead3" }
+}
+
+static FLOOR_CACHE: Mutex<(i64, u8)> = Mutex::new((0, 0));
+
+/// The instance floor: min_cipher in runtime/peer/botd.properties (absent =
+/// legacy). The file is re-read at most every 5 seconds, so a change takes
+/// effect without a restart.
+fn instance_floor() -> u8 {
+    let now = time();
+    let mut c = match FLOOR_CACHE.lock() { Ok(c) => c, Err(p) => p.into_inner() };
+    if c.0 != 0 && now - c.0 < 5000 { return c.1; }
+    let mut level = 0;
+    if let Ok(text) = fs::read_to_string(Path::new("runtime").join("peer").join("botd.properties")) {
+        for line in text.lines() {
+            let line = line.trim();
+            if line.starts_with('#') { continue; }
+            if let Some((k, v)) = line.split_once('=') {
+                if k.trim() == "min_cipher" { level = cipher_level(v); }
+            }
+        }
+    }
+    *c = (now, level);
+    level
+}
+
+/// The lowest cipher accepted on connections to this peer: the stricter of
+/// the instance floor and a min_cipher field on the peer's user record.
+pub fn cipher_floor(uuid: &str) -> u8 {
+    let mut level = instance_floor();
+    if cfg!(test) { return level; }
+    if let Some(u) = get_user(uuid) {
+        if u.has("min_cipher") { level = level.max(cipher_level(&Data::as_string(u.get_property("min_cipher")))); }
+    }
+    level
+}
+
+/// Frames of the upgrade itself; the only ones that may travel below the floor.
+fn is_kex_frame(p: &[u8]) -> bool {
+    p.len() >= 4 && matches!(&p[..4], b"cap " | b"ky1 " | b"ky2 " | b"ky3 " | b"kc3 ")
+}
+
+/// How long an application frame waits for the upgrade on a connection whose
+/// far end has not said (yet) whether it can upgrade.
+const HOLD_GRACE_MS: i64 = if cfg!(test) { 0 } else { 2000 };
+/// How long a far end may take to reach the floor before the send fails.
+const CIPHER_WAIT_MS: i64 = 10000;
+
+thread_local! { static IN_READER: std::cell::Cell<bool> = std::cell::Cell::new(false); }
+
+/// Marks the current thread as a connection's reader while it handles a
+/// frame: the reader is the thread that completes the upgrade, so a send made
+/// from it must never wait for the upgrade.
+struct ReaderMark(bool);
+impl ReaderMark {
+    fn enter() -> ReaderMark { ReaderMark(IN_READER.with(|r| r.replace(true))) }
+}
+impl Drop for ReaderMark {
+    fn drop(&mut self) { let was = self.0; IN_READER.with(|r| r.set(was)); }
 }
 
 fn new_epoch() -> u64 {
@@ -877,6 +1011,8 @@ impl P2PConnection {
     /// through here (handshake bytes excepted), so the cipher in use can change
     /// between frames but never in the middle of one.
     pub fn send_frame(&self, plaintext: &[u8]) -> io::Result<usize> {
+        // Only the upgrade's own frames may precede the upgrade (cipher floor).
+        if !is_kex_frame(plaintext) { self.await_cipher()?; }
         let _tx = self.tx_lock.lock().unwrap();
         self.write_frame_locked(plaintext)
     }
@@ -1611,6 +1747,24 @@ pub fn handle_frame(conn: &mut P2PConnection, encrypted_payload_bytes: Vec<u8>) 
         }
     };
 
+    // Cipher floor, receive side: below the peer's floor only the upgrade's
+    // own frames are read; anything else closes the connection (a relay
+    // re-keys instead).
+    if !is_kex_frame(&decrypted_payload) {
+        let floor = cipher_floor(&conn.uuid);
+        if floor > 0 {
+            let level = conn.cipher_levels().1;
+            if level < floor {
+                println!("P2P peer {} sent a frame at cipher {} but min_cipher requires {}", &conn.uuid, cipher_name(level), cipher_name(floor));
+                if conn.stream.is_relay() { conn.aead_resync(); return true; }
+                return false;
+            }
+        }
+    }
+    // Sends made while this frame is handled never wait for the upgrade:
+    // this thread is the one that completes it.
+    let _reader = ReaderMark::enter();
+
     let session_timeout_millis = system_globals.get_object("config").get_int("sessiontimeoutmillis");
     current_session.put_int("expire", time() + session_timeout_millis);
     let new_count = current_session.get_int("count") + 1;
@@ -2232,6 +2386,56 @@ mod tests {
         assert_eq!(&first[..],&encrypted[..]);
         let second = read_frame(&mut con).unwrap().unwrap();
         assert_eq!(decrypt(&con.cipher,&second)[..6],b"res {}"[..]);
+    }
+
+    #[test]
+    fn cipher_floor_names_and_gate() {
+        assert_eq!(cipher_level(""), 0);
+        assert_eq!(cipher_level(" Legacy "), 0);
+        assert_eq!(cipher_level("aead2"), 1);
+        assert_eq!(cipher_level("AEAD3"), 2);
+        assert_eq!(cipher_level("aed2"), 2); // a typo fails closed
+        assert_eq!(cipher_name(0), "legacy");
+        assert_eq!(cipher_name(1), "aead2");
+        assert_eq!(cipher_name(2), "aead3");
+        assert!(is_kex_frame(b"cap {}") && is_kex_frame(b"ky3 x") && is_kex_frame(b"ky2 "));
+        assert!(!is_kex_frame(b"cmd {}") && !is_kex_frame(b"ca"));
+
+        // A far end that announced no upgrade: legacy passes a legacy floor
+        // and is refused, at once, by any higher one.
+        let (con, _server) = fixture();
+        con.capabilities.lock().unwrap().put_boolean("xfrm", true);
+        assert_eq!(con.cipher_levels(), (0, 0));
+        assert!(con.await_cipher_at(0).is_ok());
+        assert!(con.await_cipher_at(1).is_err());
+        assert!(!con.is_alive()); // the refusal closed the connection
+
+        // aead2 keys: meets an aead2 floor, refused by an aead3 floor.
+        let (con, _server) = fixture();
+        con.capabilities.lock().unwrap().put_boolean("aead2", true);
+        { let mut st = con.aead.lock().unwrap(); st.tx = Some(([1u8; 32], 0)); st.rx = Some(([2u8; 32], 0)); }
+        assert_eq!(con.cipher_levels(), (1, 1));
+        assert!(con.await_cipher_at(0).is_ok());
+        assert!(con.await_cipher_at(1).is_ok());
+        assert!(con.is_alive());
+        assert!(con.await_cipher_at(2).is_err());
+
+        // Hybrid keys meet every floor.
+        let (con, _server) = fixture();
+        { let mut st = con.aead.lock().unwrap(); st.tx = Some(([1u8; 32], 0)); st.rx = Some(([2u8; 32], 0)); st.pq = true; }
+        assert_eq!(con.cipher_levels(), (2, 2));
+        assert!(con.await_cipher_at(2).is_ok());
+
+        // On the reader thread a send below the floor fails without waiting
+        // and without closing: the exchange may still be running.
+        let (con, _server) = fixture();
+        {
+            let _mark = ReaderMark::enter();
+            assert!(con.await_cipher_at(1).is_err());
+            assert!(con.is_alive());
+            assert!(con.await_cipher_at(0).is_ok());
+        }
+        assert!(!IN_READER.with(|r| r.get()));
     }
 
     #[test]
