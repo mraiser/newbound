@@ -44,7 +44,9 @@ fn main() {
 
       if x == "mcp" {
         init_globals();
-        flowlang::mcp::mcp::mcp::run();
+        let sid = newbound_core::security::security::init::secure_id();
+        newbound_core::security::security::init::admin_session(&sid);
+        mcp_run(&sid);
         return;
       }
 
@@ -107,11 +109,11 @@ fn main() {
 
     #[cfg(feature = "webview")]
     {
-      use crate::security::security::init::get_user;
-      use crate::security::security::init::secure_id;
-      use ndata::dataobject::DataObject;
+      use newbound_core::security::security::init::admin_session;
+      use newbound_core::security::security::init::get_user;
+      use newbound_core::security::security::init::secure_id;
       use flowlang::datastore::DataStore;
-      use crate::security::security::init::log_in;
+      use newbound_core::security::security::init::log_in;
       use core::time::Duration;
       use std::thread;
       use wry::{
@@ -133,18 +135,10 @@ fn main() {
       let system = globals.get_object("system");
       while !system.has("http_ready") { thread::sleep(beat); }
 
-      // FIXME - Make session creation a function
       let config = system.get_object("config");
       let user = get_user("admin").unwrap();
       let session_id = secure_id(); // audit C3
-      let mut session = DataObject::new();
-      session.put_int("count", 0);
-      session.put_string("id", &session_id);
-      session.put_string("username", "admin");
-      session.put_object("user", user.clone());
-      session.put_int("expire", i64::MAX);
-      let mut sessions = system.get_object("sessions");
-      sessions.put_object(&session_id, session.clone());
+      admin_session(&session_id);
 
       let pass = user.get_string("password");
       if log_in(&session_id, "admin", &pass){
@@ -228,4 +222,78 @@ fn recompile(only: Option<String>) {
   println!("{} compiled, {} failed{}", libs.len() - failed.len(), failed.len(),
     if failed.is_empty() { String::new() } else { format!(" ({})", failed.join(", ")) });
   if !failed.is_empty() { std::process::exit(1); }
+}
+
+// flowlang::mcp::mcp::mcp::run, plus the session. Commands called over MCP
+// are not gated (no check_security: stdio is local, admin trust), but many of
+// them pass their nn_sessionid on to check_auth or read the session's user,
+// and with no session behind it those answered as an anonymous caller:
+// filtered search results, UNAUTHORIZED reads and writes, "Key '' not found".
+// Here every tools/call gets nn_sessionid and nn_session set to the process's
+// own admin session (security.security.init admin_session; it lives in THIS
+// process's system.sessions only - the HTTP instance never sees it) before it
+// is dispatched, replacing whatever the client sent - as app.service.init
+// does for an HTTP request. Tool schemas still list nn_sessionid; any
+// placeholder will do.
+// A copy of flowlang's loop until its run() takes a pre-dispatch hook.
+fn mcp_run(sid: &str) {
+  use std::io::{self, BufRead, Write};
+  use newbound_core::security::security::init::admin_session;
+
+  eprintln!("[flow] MCP flow started - expecting JSON-RPC over stdin/stdout");
+  // stdout is the JSON-RPC channel: a Python command's print() goes to stderr.
+  flowlang::pycmd::stdout_is_protocol();
+
+  let stdin = io::stdin();
+  let stdout = io::stdout();
+  let mut stdout_lock = stdout.lock();
+
+  for line in stdin.lock().lines() {
+    let line = match line {
+      Ok(line) => line,
+      Err(err) => { eprintln!("[flow] Error reading stdin: {}", err); break; }
+    };
+    if line.trim().is_empty() { continue; }
+
+    match DataObject::try_from_string(&line) {
+      Ok(query) => {
+        if !query.has("id") || !query.get_property("id").is_number() {
+          eprintln!("[flow] Ignoring message without a numeric id: {}", line);
+          continue;
+        }
+
+        if query.has("method") && query.get_property("method").is_string()
+          && query.get_string("method") == "tools/call"
+          && query.has("params") && query.get_property("params").is_object() {
+          let mut params = query.get_object("params");
+          if !params.has("arguments") || !params.get_property("arguments").is_object() {
+            params.put_object("arguments", DataObject::new());
+          }
+          // Made again if a command (app.app.login) retired it.
+          let session = admin_session(sid);
+          let mut arguments = params.get_object("arguments");
+          arguments.put_string("nn_sessionid", sid);
+          arguments.put_object("nn_session", session);
+        }
+
+        let response = flowlang::mcp::mcp::mcp::mcp(query);
+        writeln!(stdout_lock, "{}", response.to_string()).unwrap();
+        stdout_lock.flush().unwrap();
+      }
+      Err(err) => {
+        eprintln!("[flow] Error during request: {}", err);
+        let mut error = DataObject::new();
+        error.put_int("code", -32603);
+        error.put_string("message", &format!("Internal error: {}", err));
+        let mut fallback = DataObject::new();
+        fallback.put_string("jsonrpc", "2.0");
+        fallback.put_null("id");
+        fallback.put_object("error", error);
+        writeln!(stdout_lock, "{}", fallback.to_string()).unwrap();
+        stdout_lock.flush().unwrap();
+      }
+    }
+  }
+
+  eprintln!("[flow] Stream closed. Exiting MCP flow.");
 }
