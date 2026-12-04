@@ -55,11 +55,23 @@
     let mut d = DataObject::new();
     d.put_string("lib", &lib);
     let o = exec(uuid.to_owned(), "dev".to_string(), "lib_info".to_string(), d.clone());
-    let meta = o.get_object("data");
+    // A peer can list an app without having published its libraries: only
+    // Publish (dev.editcontrol.publishapp) writes the runtime/dev/libraries
+    // <lib>.json (version, hash) and the zip downloaded below. Without them
+    // lib_info answers an error - as status 'err', or as 'ok' with data
+    // {status: 'err', msg} - so say that, not "Key 'version' not found".
+    let meta = if o.try_get_string("status").unwrap_or_default() == "ok" { o.try_get_object("data").unwrap_or_else(|_| DataObject::new()) } else { DataObject::new() };
+    if meta.try_get_string("status").unwrap_or_default() == "err" || !meta.has("version") || !meta.has("hash") {
+        let why = if o.try_get_string("status").unwrap_or_default() != "ok" { o.try_get_string("msg").unwrap_or_default() } else { meta.try_get_string("msg").unwrap_or_default() };
+        panic!("the peer offering library {} has not published it, so there is nothing to download. On that device, open the app in Development and Publish it, then try again.{}", lib, if why.is_empty() { String::new() } else { format!(" (peer said: {})", why) });
+    }
     let v = meta.get_string("version").parse::<i64>().unwrap();
     d.put_int("version", v);
     let o = exec(uuid.to_owned(), "dev".to_string(), "lib_archive".to_string(), d);
-    let stream_id = o.get_int("stream_id");
+    let stream_id = match o.try_get_int("stream_id") {
+        Ok(id) => id,
+        Err(_) => panic!("the peer offering library {} could not send its package: {}", lib, o.try_get_string("msg").unwrap_or_else(|_| "no download stream".to_string())),
+    };
     let user = get_user(&uuid).unwrap();
     let mut con = get_best(user.clone()).unwrap();
     let buf = con.join_stream(stream_id);
