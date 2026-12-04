@@ -43,6 +43,7 @@ me.ready = function(){
     card.style.top = (this.getBoundingClientRect().bottom + 4) + 'px';
   });
   initCrates();
+  pollCipher();
 
   // D9 + 1b: the panel's own tab switcher and tab memory. The tabs carry
   // ids no tile would use (hudtab-info/hudtab-dash), the switcher toggles
@@ -729,6 +730,83 @@ ME.querySelector('.hudkey-forget').addEventListener('click', function(){
   if (!confirm('Forget the key for ' + (ME.DATA.name || 'this peer') + '? Its connections close, and the next contact is trusted as a first contact unless a peer you already trust reports its key.')) return;
   keyAct('forget', this);
 });
+
+// The Encryption row: the cipher on each live connection to this peer, from
+// THIS instance's peer.service.connection_status (admin-only; reached by
+// command id through app/exec, since it lives on the service control).
+// tx/rx say whether each direction left the legacy cipher; kex names the key
+// exchange behind the keys. One badge per live connection, the one traffic
+// prefers (TCP, then UDP, then relay) first. Values are store-reported:
+// textContent only (F3).
+var CIPHER_CMD = 'ullvoq1a23895946et9a';
+
+function cipherLevel(c){
+  var tx = String(c.tx || '').indexOf('aead') == 0;
+  var rx = String(c.rx || '').indexOf('aead') == 0;
+  if (tx && rx && c.kex == 'x25519+mlkem1024') return { level: 3, text: 'Post-quantum · X25519 + ML-KEM-1024', cls: 'good',
+    title: 'ChaCha20-Poly1305 with keys from a hybrid X25519 + ML-KEM-1024 exchange (aead3).' };
+  if (tx && rx) return { level: 2, text: 'Classical · X25519', cls: '',
+    title: 'ChaCha20-Poly1305 with keys from an X25519 exchange (aead2). Recorded traffic could be read by a future quantum computer.' };
+  if (tx || rx || c.exchange_pending) return { level: 1, text: 'Upgrading…', cls: '',
+    title: 'The key exchange for this connection is in progress.' };
+  return { level: 0, text: 'Legacy · static key', cls: 'warn',
+    title: 'AES-256 under a static X25519 key, with no message authentication.' };
+}
+
+function renderCipher(result){
+  var box = ME.querySelector('.hud_cipher');
+  var note = ME.querySelector('.hudcipher-note');
+  if (!box || !note) return;
+  box.textContent = '';
+  box.title = '';
+  var n = '';
+  if (!result || result.status != 'ok' || !Array.isArray(result.data)) {
+    box.textContent = 'unknown';
+    box.title = errText(result);
+  }
+  else {
+    var order = { TCP: 0, UDP: 1, RELAY: 2 };
+    var cons = result.data.filter(function(c){ return c && c.alive !== false; });
+    cons.sort(function(a, b){
+      var x = order[a.mode] === undefined ? 9 : order[a.mode];
+      var y = order[b.mode] === undefined ? 9 : order[b.mode];
+      return x - y;
+    });
+    if (cons.length == 0) box.textContent = '—';
+    cons.forEach(function(c, i){
+      var lv = cipherLevel(c);
+      var b = document.createElement('span');
+      b.className = 'hudkey-badge' + (lv.cls ? ' ' + lv.cls : '');
+      b.textContent = (cons.length > 1 && c.mode ? c.mode + ': ' : '') + lv.text;
+      b.title = lv.title;
+      box.appendChild(b);
+      if (i == 0 && lv.level == 0)
+        n = 'This connection uses the legacy cipher. It upgrades by itself once ' + (ME.DATA.name || 'this peer') + ' runs a Newbound that offers the newer key exchange.';
+    });
+    var floor = cons.length > 0 && cons[0].min_cipher ? String(cons[0].min_cipher) : '';
+    if (floor && floor != 'legacy') {
+      var m = document.createElement('span');
+      m.className = 'hudcipher-min';
+      m.textContent = 'minimum ' + floor;
+      m.title = 'This instance refuses anything below ' + floor + ' for this peer (min_cipher).';
+      box.appendChild(m);
+    }
+  }
+  note.textContent = n;
+  note.classList.toggle('hideme', !n);
+}
+
+// Re-read every 5 s while this mount is live (the me.update sentinel); a
+// re-mount starts its own poll.
+function pollCipher(){
+  var mark = me.check;
+  var id = ME.DATA.id;
+  json('../app/exec', 'lib=peer&id=' + CIPHER_CMD + '&args=' + encodeURIComponent(JSON.stringify({ uuid: id })), function(result){
+    if (mark != ME.querySelector('.hud_uuid')) return;
+    renderCipher(result);
+    setTimeout(pollCipher, 5000);
+  });
+}
 
 me.update = function(){
   if (me.check == ME.querySelector('.hud_uuid')) {

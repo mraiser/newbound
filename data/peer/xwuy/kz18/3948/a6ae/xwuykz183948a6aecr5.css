@@ -712,6 +712,21 @@
   gap: 8px;
 }
 
+/* The Encryption row: one badge per live connection (the key badge's
+   colours: green = post-quantum hybrid, plain = classical AEAD, amber =
+   legacy cipher), then a dim note of the floor when one is set. */
+.hudpanel .hud_cipher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.hudpanel .hudcipher-min {
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
 .hudpanel .hudkey-status {
   color: #d06060;
   font-size: 12px;
