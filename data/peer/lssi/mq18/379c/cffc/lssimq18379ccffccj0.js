@@ -812,7 +812,10 @@ document.body.peerAuthorWarn = applyAuthorWarn;
 // and the panel's "can be updated" list. Installs run in the order the chips
 // are shown (shift, never pop) and the chip of the library ACTUALLY being
 // installed is the one marked. A failure turns its own chip red (textContent),
-// grows a Retry link, and never stops the rest. After the libraries, a crates
+// grows a Retry link, and never stops the rest. Installs are BATCHED: each
+// library is fetched and generated on the peer first (dev.fetch_lib), then
+// one dev.activate_libs compiles every crate root once and the chips get
+// their ✓ or their crate's error. After the libraries, a crates
 // item replaces the recompile (the crate runner rebuilds+recompiles itself);
 // otherwise one compile_rust runs when any install answered data:true, and
 // its failure is an error, not a silent success. One run per peer at a time —
@@ -833,6 +836,14 @@ document.body.peerupdater = {
     });
     var sum = { updated: 0, failed: 0, skipped: skipped > 0 ? skipped : 0, nopkg: nopkg > 0 ? nopkg : 0, crates: null, recompile: null, recompile_msg: '' };
     var needRecompile = false;
+    // Batched update: every library is first downloaded, installed and its
+    // Rust generated on the peer (dev.fetch_lib, no compile); then ONE
+    // dev.activate_libs compiles each crate root once, so libraries of the
+    // same update that use each other, or share a crate, build together. A
+    // chip gets its ✓ only after its crate compiled. A peer whose dev library
+    // predates fetch_lib is driven the old way (legacy: install_lib per
+    // library, each compiling on its own).
+    var fetched = [], batched = false, legacy = false;
 
     function call(h, a, b){ try { if (hooks[h]) hooks[h](a, b); } catch (x) { console.error(x); } }
     function chipStart(it){
@@ -899,6 +910,7 @@ document.body.peerupdater = {
       else if (s.crates == 'failed') t += (t ? ' — ' : '') + 'crate update failed';
       if (s.recompile == 'ok') t += (t ? ' — ' : '') + 'Rust recompiled';
       else if (s.recompile == 'failed') t += (t ? ' — ' : '') + 'recompile failed: ' + s.recompile_msg;
+      if (s.restart) t += (t ? ' — ' : '') + 'restart the peer to load the new code';
       if (!t) t = 'Nothing to update';
       // 3b: a deselected different-author chip was left out on purpose — the
       // summary says so instead of claiming 'All updated' past it.
@@ -917,6 +929,31 @@ document.body.peerupdater = {
       var it = libs.shift();
       call('onStart', it);
       chipStart(it);
+      if (legacy) { installOne(it); return; }
+      json('../peer/remote/'+peerId+'/dev/fetch_lib', 'uuid='+encodeURIComponent(myuuid)+'&lib='+encodeURIComponent(it.lib), function(result){
+        var err = peerReplyError(result, 'data');
+        if (err == null && result.data && typeof result.data == 'object' && result.data.lib) {
+          // installed and generated on the peer; compiled later, with the rest
+          batched = true;
+          fetched.push(it);
+          nextLib();
+          return;
+        }
+        var raw = (err != null ? err : '') + ' ' + (result && typeof result.msg == 'string' ? result.msg : '');
+        if (!batched && /no such command|not found/i.test(raw)) {
+          // the peer's dev library has no fetch_lib yet: the old one-by-one path
+          legacy = true;
+          installOne(it);
+          return;
+        }
+        sum.failed++;
+        var text = err != null ? err : 'Error: unexpected reply';
+        chipError(it, text);
+        call('onError', it, text);
+        nextLib();
+      });
+    }
+    function installOne(it){
       json('../peer/remote/'+peerId+'/dev/install_lib', 'uuid='+encodeURIComponent(myuuid)+'&lib='+encodeURIComponent(it.lib), function(result){
         // U1: a failed install arrives as status:ok with {status:err, msg} in
         // data — an update happened only when the peer answered a real boolean.
@@ -936,7 +973,45 @@ document.body.peerupdater = {
         nextLib();
       });
     }
+    // Every library is on the peer and generated: compile each crate root
+    // once (dev.activate_libs), then settle the chips by their crate's result.
     function afterLibs(){
+      if (fetched.length == 0) { afterActivate(); return; }
+      var step = { recompile: true };
+      call('onStart', step);
+      var names = fetched.map(function(it){ return it.lib; });
+      json('../peer/remote/'+peerId+'/dev/activate_libs', 'libs='+encodeURIComponent(JSON.stringify(names)), function(result){
+        var err = peerReplyError(result, 'data');
+        var d = result ? result.data : null;
+        if (err == null && !(d && typeof d == 'object' && Array.isArray(d.roots))) err = 'Error: unexpected reply';
+        var bad = {};
+        if (err == null) {
+          d.roots.forEach(function(r){
+            if (r.status != 'ok') (r.libs || []).forEach(function(l){ bad[l] = 'Error: ' + r.msg; });
+          });
+          (d.skipped || []).forEach(function(s){ bad[s.lib] = 'Error: ' + s.msg; });
+          if (d.restart) sum.restart = true;
+        }
+        var anyBad = false;
+        fetched.forEach(function(it){
+          var text = err != null ? err : bad[it.lib];
+          if (text) { anyBad = true; sum.failed++; chipError(it, text); call('onError', it, text); }
+          else { sum.updated++; chipDone(it); call('onDone', it); }
+        });
+        fetched = [];
+        if (err != null) {
+          sum.recompile = 'failed';
+          sum.recompile_msg = err.replace(/^Error: /, '');
+          call('onError', step, sum.recompile_msg);
+        }
+        else {
+          if (!anyBad) sum.recompile = 'ok';
+          call('onDone', step);
+        }
+        afterActivate();
+      });
+    }
+    function afterActivate(){
       if (cratesItem) {
         var it = cratesItem;
         call('onStart', it);
