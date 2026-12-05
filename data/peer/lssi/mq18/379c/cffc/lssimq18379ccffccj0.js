@@ -940,7 +940,7 @@ document.body.peerupdater = {
           return;
         }
         var raw = (err != null ? err : '') + ' ' + (result && typeof result.msg == 'string' ? result.msg : '');
-        if (!batched && /no such command|not found/i.test(raw)) {
+        if (!batched && /unknown command|no such command|not found/i.test(raw)) {
           // the peer's dev library has no fetch_lib yet: the old one-by-one path
           legacy = true;
           installOne(it);
