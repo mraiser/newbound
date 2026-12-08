@@ -13,51 +13,12 @@ use crate::peer::service::tcp_connect::tcp_connect;
 use crate::peer::service::udp_connect::udp_connect;
 use crate::peer::service::listen_udp::UDPCON;
 pub fn execute(o: DataObject) -> DataObject {
-    use std::panic;
-    for p in ["addresses", "port", "nn_session"] {
-        if !o.has(p) {
-            let mut e = DataObject::new();
-            e.put_string("status", "err");
-            e.put_string("msg", &format!("missing required parameter: {}", p));
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", e);
-            return result_obj;
-        }
-    }
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+    ::flowlang::rustcmd::guard(&o, &["addresses", "port", "nn_session"], || {
         let arg_0: DataArray = o.get_array("addresses");
         let arg_1: i64 = o.get_int("port");
         let arg_2: DataObject = o.get_object("nn_session");
         connect_back(arg_0, arg_1, arg_2)
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_object("a", ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn connect_back(addresses: DataArray, port: i64, nn_session: DataObject) -> DataObject {

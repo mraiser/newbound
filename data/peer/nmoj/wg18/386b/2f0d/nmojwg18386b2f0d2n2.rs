@@ -1,14 +1,8 @@
 if uuid == "local" {
   let cmd = Command::lookup(&app.clone(), &app.clone(), &cmd.clone());
-  let o = cmd.execute(params);
-  if let Err(e) = &o { return e.to_envelope(); }
-  let mut o = o.unwrap();
-  if !o.has("status") { o.put_string("status", "ok"); }
-  if o.has("a") {
-    let a = o.get_property("a");
-    if a.is_string() { o.set_property("msg", a); } else { o.set_property("data", a); }
-  }
-  return o;
+  // The same response a remote peer's handle_command gives: Command::respond formats by the
+  // declared return type and reports a real failure as {status: "err", msg}.
+  return cmd.respond(params).0;
 }
 
 let user = get_user(&uuid);
