@@ -52,8 +52,7 @@ pub fn execute(o: DataObject) -> DataObject {
 }
 
 pub fn set_control_meta(lib: String, ctl: String, desc: String, groups: String) -> DataObject {
-let api = crate::api::new();
-let ctlid = api.dev.editcontrol.lookup_id(lib.clone(), ctl.clone());
+let ctlid = crate::api::dev::editcontrol::lookup_id(lib.clone(), ctl.clone());
 
 let store = DataStore::new();
 if !store.exists(&lib, &ctlid) {

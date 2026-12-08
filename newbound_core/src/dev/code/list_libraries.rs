@@ -37,5 +37,5 @@ pub fn execute(_: DataObject) -> DataObject {
 }
 
 pub fn list_libraries() -> DataArray {
-crate::api::new().app.app.libs()
+crate::api::app::app::libs()
 }

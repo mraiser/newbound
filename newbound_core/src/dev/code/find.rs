@@ -79,7 +79,7 @@ fn err(m: &str) -> DataObject { let mut o = DataObject::new(); o.put_string("sta
 
 // Resolve a control NAME -> its store id via the control index (no scan).
 fn ctl_id(lib: &str, name: &str) -> Result<String, String> {
-    let arr = crate::api::new().dev.code.list_controls(lib.to_string());
+    let arr = crate::api::dev::code::list_controls(lib.to_string());
     for i in 0..arr.len() {
         let c = arr.get_object(i);
         if c.get_string("name") == name {
@@ -102,7 +102,7 @@ let kind_l = kind.trim().to_lowercase();
 
 match kind_l.as_str() {
     "library" => {
-        let libs = crate::api::new().app.app.libs();
+        let libs = crate::api::app::app::libs();
         let mut ids = DataArray::new();
         for i in 0..libs.len() {
             ids.push_string(&libs.get_object(i).get_string("id"));
@@ -172,7 +172,7 @@ match kind_l.as_str() {
             return err("command kind needs `lib`, `ctl`, and `cmd`");
         }
         if source_kind == "body" {
-            return crate::api::new().dev.code.read_command(lib, ctl, cmd);
+            return crate::api::dev::code::read_command(lib, ctl, cmd);
         }
         let candidates = [
             format!("{0}/src/{0}/{1}/{2}.rs", lib, ctl, cmd),

@@ -69,7 +69,7 @@ for (k, v) in registry.objects() {
 }
 
 let mut lib_ids: Vec<String> = Vec::new();
-for l in crate::api::new().app.app.libs().objects() {
+for l in crate::api::app::app::libs().objects() {
     if let Data::DObject(_) = l {
         let id = field(&l.object(), "id");
         if !id.is_empty() { lib_ids.push(id); }

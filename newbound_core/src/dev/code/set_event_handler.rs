@@ -89,8 +89,7 @@ let author = {
 // Replace-only (Q7): a set wholly replaces the named handler's component
 // record. Field shape comes from the dev lib's editevent editor: `bot` is
 // the app whose event fires; the handler runs `cmd` in this library.
-let api = crate::api::new();
-let ctlid = api.dev.editcontrol.lookup_id(lib.clone(), ctl.clone());
+let ctlid = crate::api::dev::editcontrol::lookup_id(lib.clone(), ctl.clone());
 
 let store = DataStore::new();
 if !store.exists(&lib, &ctlid) {

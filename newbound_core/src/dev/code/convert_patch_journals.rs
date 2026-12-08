@@ -59,7 +59,7 @@ let store = DataStore::new();
 let mut out = DataObject::new(); out.put_string("status", "ok");
 let mut results = DataArray::new();
 let mut converted = 0i64; let mut candidates = 0i64; let mut skipped = 0i64; let mut failed = 0i64; let mut entries = 0i64; let mut processed = 0i64;
-for lm in crate::api::new().app.app.libs().objects() {
+for lm in crate::api::app::app::libs().objects() {
     let slib = lm.object().get_string("id");
     if slib == "runtime" || (!lib.trim().is_empty() && lib != "*" && slib != lib) { continue; }
     if !store.exists(&slib, "controls") { continue; }

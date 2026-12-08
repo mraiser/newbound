@@ -101,8 +101,7 @@ if !valid_units.contains(&startunit.as_str()) || !valid_units.contains(&interval
     return o;
 }
 
-let api = crate::api::new();
-let ctlid = api.dev.editcontrol.lookup_id(lib.clone(), ctl.clone());
+let ctlid = crate::api::dev::editcontrol::lookup_id(lib.clone(), ctl.clone());
 
 let store = DataStore::new();
 if !store.exists(&lib, &ctlid) {

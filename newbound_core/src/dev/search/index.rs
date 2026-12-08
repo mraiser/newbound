@@ -110,7 +110,7 @@ pub fn index_path(lib: &str) -> PathBuf { index_dir().join(format!("{}.idx", lib
 pub fn lib_ids() -> Vec<String> {
     let mut v: Vec<String> = Vec::new();
     let got = std::panic::catch_unwind(|| {
-        let libs = crate::api::new().app.app.libs();
+        let libs = crate::api::app::app::libs();
         let mut ids = Vec::new();
         for i in 0..libs.len() {
             let e = libs.get_property(i);

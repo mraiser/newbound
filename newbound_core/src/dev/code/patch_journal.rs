@@ -81,7 +81,7 @@ fn make_record(id: &str, data: DataObject, readers: DataArray, writers: DataArra
     r.put_int("time", time()); r.put_object("data", data); r
 }
 fn resolve_ctl(store: &DataStore, lib: &str, ctl: &str) -> String {
-    let looked = crate::api::new().dev.editcontrol.lookup_id(lib.to_string(), ctl.to_string());
+    let looked = crate::api::dev::editcontrol::lookup_id(lib.to_string(), ctl.to_string());
     if store.exists(lib, &looked) { return looked; }
     if store.exists(lib, ctl) { return ctl.to_string(); }
     String::new()

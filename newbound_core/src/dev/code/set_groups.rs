@@ -231,8 +231,7 @@ if ctl.is_empty() {
     return o;
 }
 
-let api = crate::api::new();
-let ctlid = api.dev.editcontrol.lookup_id(lib.clone(), ctl.clone());
+let ctlid = crate::api::dev::editcontrol::lookup_id(lib.clone(), ctl.clone());
 if !store.exists(&lib, &ctlid) {
     let mut o = DataObject::new();
     o.put_string("status", "err");

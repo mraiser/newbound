@@ -2,7 +2,7 @@ let store = DataStore::new();
 if store.exists(&lib, "controls") {
     return format!("OK (library `{}` already exists; unchanged)", &lib);
 }
-let msg = crate::api::new().app.app.newlib(lib.clone(), DataArray::new(), DataArray::new());
+let msg = crate::api::app::app::newlib(lib.clone(), DataArray::new(), DataArray::new());
 
 // Birth repo (frictionless git): a brand-new library gets its own git repo
 // under repositories/<lib> from day one - the exact layout

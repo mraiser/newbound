@@ -96,8 +96,7 @@ fn zap(store: &DataStore, lib: &str, id: &str) {
     if f.exists() { let _x = std::fs::remove_file(f); }
 }
 
-let api = crate::api::new();
-let ctlid = api.dev.editcontrol.lookup_id(lib.clone(), ctl.clone());
+let ctlid = crate::api::dev::editcontrol::lookup_id(lib.clone(), ctl.clone());
 let store = DataStore::new();
 if !store.exists(&lib, &ctlid) {
     let mut o = DataObject::new();

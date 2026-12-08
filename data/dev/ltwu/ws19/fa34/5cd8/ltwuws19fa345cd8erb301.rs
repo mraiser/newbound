@@ -24,8 +24,7 @@ let author = {
     }
 };
 
-let api = crate::api::new();
-let ctlid = api.dev.editcontrol.lookup_id(lib.clone(), ctl.clone());
+let ctlid = crate::api::dev::editcontrol::lookup_id(lib.clone(), ctl.clone());
 
 let store = DataStore::new();
 if !store.exists(&lib, &ctlid) {

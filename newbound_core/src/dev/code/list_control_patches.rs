@@ -51,8 +51,7 @@ pub fn execute(o: DataObject) -> DataObject {
 }
 
 pub fn list_control_patches(lib: String, ctl: String, limit: i64) -> DataObject {
-let api = crate::api::new();
-let ctlid = api.dev.editcontrol.lookup_id(lib.clone(), ctl.clone());
+let ctlid = crate::api::dev::editcontrol::lookup_id(lib.clone(), ctl.clone());
 
 let store = DataStore::new();
 if !store.exists(&lib, &ctlid) {

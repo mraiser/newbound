@@ -88,8 +88,7 @@ let author = {
     }
 };
 
-let api = crate::api::new();
-let ctlid = api.dev.editcontrol.lookup_id(lib.clone(), ctl.clone());
+let ctlid = crate::api::dev::editcontrol::lookup_id(lib.clone(), ctl.clone());
 
 // Validate lang
 // "typescript" runs in the JavaScript engine (flowlang compiles it with
