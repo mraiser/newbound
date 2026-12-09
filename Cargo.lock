@@ -782,9 +782,9 @@ dependencies = [
 
 [[package]]
 name = "flowlang"
-version = "0.3.47"
+version = "0.3.52"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f6c79f0f76c97c2ac3fd116f2ede422b6adc73df9aef06003c8b2778911e090c"
+checksum = "421c5de60a9075a8742fb2263a8e1696d6ef6d1807281d26d91a2d90ca1b9405"
 dependencies = [
  "deno_core",
  "jni 0.21.1",
