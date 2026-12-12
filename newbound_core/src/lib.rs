@@ -10,7 +10,6 @@ pub mod app;
 mod cmdinit;
 pub use cmdinit::cmdinit;
 mod api;
-pub static API : crate::api::api = crate::api::new();
 
 #[derive(Debug, Clone)]
 pub struct Initializer {

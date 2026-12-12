@@ -1689,49 +1689,14 @@ pub fn handle_command(d: DataObject, sid: String) -> DataObject {
     if b_cmd_found {
       let command = Command::new(&ctldb, &id);
       if check_security(&command, &sid) {
-        let response_container = DataObject::new(); // Renamed response to response_container
-        let dataref = response_container.data_ref;
-        let r_return_type = command.return_type.to_owned(); // Renamed r to r_return_type
-
-        let result = panic::catch_unwind(|| {
-          let mut p_response_target = DataObject::get(dataref); // Renamed p to p_response_target
-          // Arguments that do not fit the declared types, and a failed flow, are error
-          // results ({status: "err", msg, ...}), not panics.
-          if let Err(m) = command.try_cast_params(params.clone()) {
-            let mut e = DataObject::new();
-            e.put_string("status", "err");
-            e.put_string("msg", &m);
-            p_response_target.put_object("err", e);
-            return;
-          }
-          match command.execute(params) {
-            Ok(cmd_output) => p_response_target.put_object("a", cmd_output), // Renamed o to cmd_output
-            // A failed flow: what failed and where, with the details under flow_error.
-            Err(e) => p_response_target.put_object("err", e.to_envelope()),
-          }
-        });
-
-        match result {
-          Ok(_x) if response_container.has("err") => {
-            o_result = response_container.get_object("err");
-            o_result.put_string("nn_return_type", "500");
-          },
-          Ok(_x) => {
-            let oo_inner_result = response_container.get_object("a"); // Renamed oo to oo_inner_result
-            o_result = format_result(command, oo_inner_result);
-            o_result.put_string("nn_return_type", &r_return_type);
-          },
-          Err(e) => {
-            let msg_panic = match e.downcast::<String>() { // Renamed msg to msg_panic
-              Ok(panic_msg) => format!("{}", panic_msg),
-              Err(x) => format!("Unknown Error {:?}", x)
-            };
-            o_result = DataObject::new();
-            o_result.put_string("status", "err");
-            o_result.put_string("msg", &msg_panic);
-            o_result.put_string("nn_return_type", "500");
-          },
-        }
+        // One response shape for every surface (HTTP, websocket, peer calls): flowlang's
+        // Command::respond casts the arguments, runs the command and never panics. A real
+        // failure (panic, missing or ill-typed argument, failed flow) is {status: "err", msg};
+        // a value the command returned stays a value.
+        let r_return_type = command.return_type.to_owned();
+        let (resp, failed) = command.respond(params);
+        o_result = resp;
+        o_result.put_string("nn_return_type", if failed { "500" } else { &r_return_type });
       }
       else {
         o_result = DataObject::new();
@@ -1850,43 +1815,8 @@ fn read_line_as_bytes<R: Read>(reader: &mut R) -> std::io::Result<Vec<u8>> {
 }
 
 pub fn format_result(command:Command, o:DataObject) -> DataObject {
-  let mut d_formatted_result; // Renamed d to d_formatted_result
-
-  if o.has("status") && o.get_string("status") == "err" {
-      d_formatted_result = o;
-  }
-  else if command.return_type == "FLAT" {
-    if command.lang == "flow" && o.clone().keys().len() > 1 {
-      d_formatted_result = o;
-    }
-    else {
-      if o.has("a") { d_formatted_result = o.get_object("a"); }
-      else if o.has("data") { d_formatted_result = o.get_object("data"); }
-      else if o.clone().keys().is_empty() { d_formatted_result = o; } // nothing delivered (e.g. a flow that terminated before any output): {status:ok}, not an index panic
-      else { d_formatted_result = o.objects()[0].1.object(); } // panics if the only value is not an object
-    }
-  }
-  else {
-    d_formatted_result = DataObject::new();
-    let oo_data_prop; // Renamed oo to oo_data_prop
-    if o.has("a") { oo_data_prop = o.get_property("a"); }
-    else if o.has("data") { oo_data_prop = o.get_property("data"); }
-    else if o.has("msg") { oo_data_prop = o.get_property("msg"); }
-    else if o.clone().keys().is_empty() { oo_data_prop = Data::DNull; } // nothing delivered (e.g. a flow that terminated before any output): data null, not an index panic
-    else if command.lang == "flow" && o.clone().keys().len() > 1 { oo_data_prop = Data::DObject(o.data_ref); } // a multi-output flow: the whole result, never one key picked in HashMap order
-    else { oo_data_prop = o.objects()[0].1.clone(); }
-
-    if command.return_type == "String" {
-      d_formatted_result.set_property("msg", oo_data_prop.clone());
-    }
-    else {
-      d_formatted_result.set_property("data", oo_data_prop.clone());
-    }
-  }
-
-  if !d_formatted_result.has("status") { d_formatted_result.put_string("status", "ok"); }
-
-  d_formatted_result
+  // The one response shape lives in flowlang (Command::format_result); kept here for callers.
+  command.format_result(o)
 }
 
 // Helper to parse MIME part headers
