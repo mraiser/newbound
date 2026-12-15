@@ -32,6 +32,7 @@ var P = {
 function ic(n){ return '<svg class="nba-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P[n]+'</svg>'; }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function pad(n){ return n < 10 ? '0'+n : ''+n; }
+function clock(t){ var d = new Date(t || Date.now()); return pad(d.getHours())+':'+pad(d.getMinutes()); }
 function when(t){ if (!t || Date.now() - t < 60000) return 'now'; var d = new Date(t); return pad(d.getHours())+':'+pad(d.getMinutes()); }
 function ok(r){ return r && r.status == 'ok'; }
 function authErr(r){ return r && /permission|not allowed|unauthori|forbidden|login/i.test(r.msg || ''); }
@@ -218,7 +219,7 @@ function render(){
         : '<div class="nba-title">'+esc(r.title)+'</div>' + (r.body ? '<div class="nba-body">'+esc(r.body)+'</div>' : '')
           + (err && r.url ? '<div class="nba-acts"><button type="button" class="nba-btn nba-sm" data-nba-go="'+esc(r.url)+'">Open</button></div>' : '');
       return '<div class="nba-toast'+(err ? ' nba-err' : '')+(r.test ? ' nba-test' : '')+(t.enter ? ' nba-enter' : '')+'" data-nba-id="'+t.id+'"'+(r.url && !r.groups ? ' data-nba-go="'+esc(r.url)+'"' : '')+' role="'+(err ? 'alert' : 'status')+'">'
-        + appIcon(r) + '<div class="nba-text"><div class="nba-meta"><span>'+esc(r.groups ? 'Newbound' : r.app_name)+'</span><span class="nba-when">· '+esc(r.groups ? 'since '+when(r.since_at) : when(r.at))+'</span></div>' + inner + '</div>'
+        + appIcon(r) + '<div class="nba-text"><div class="nba-meta"><span>'+esc(r.groups ? 'Newbound' : r.app_name)+'</span><span class="nba-when">· '+esc(r.groups ? 'since '+clock(r.since_at) : when(r.at))+'</span></div>' + inner + '</div>'
         + '<button type="button" class="nba-icon" data-nba-x="'+t.id+'" title="Dismiss" aria-label="Dismiss">'+ic('close')+'</button></div>';
     }).join('') + '</div>';
   TOASTS.forEach(function(t){ t.enter = false; });

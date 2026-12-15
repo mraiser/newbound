@@ -766,3 +766,114 @@ ME.querySelector('.open-system-settings').addEventListener('click', function() {
   });
 });
 
+// --- Settings → Alerts ---
+// Drawn from window.NBAlerts (app.alerts, mounted by ⌂). The browser's own
+// state (allowed, blocked) and the sound are this browser's; the per-app
+// switches are this device's (every browser). Nothing here waits for Save.
+(function() {
+var AL = SS.querySelector('.ss-alerts');
+if (!AL) return;
+var NAMES = { chrome: 'Chrome', edge: 'Edge', firefox: 'Firefox', safari: 'Safari' };
+var tab = null, tested = false, hooked = false;
+function N() { return window.NBAlerts; }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function q(s) { return AL.querySelector(s); }
+function steps(b, host) {
+  return {
+    chrome: ['Click the icon at the left end of the address bar (next to <b>' + host + '</b>).', 'Set <b>Notifications</b> to <b>Allow</b>.', 'Reload the page, then press <b>Check again</b>.'],
+    edge: ['Click the lock at the left end of the address bar.', 'Choose <b>Permissions for this site</b> and set <b>Notifications</b> to <b>Allow</b>.', 'Reload the page, then press <b>Check again</b>.'],
+    firefox: ['Click the icon with a line through it at the left end of the address bar.', 'Next to <b>Send notifications</b>, click <b>×</b> to clear “Blocked”.', 'Reload the page and press <b>Turn on</b>; Firefox asks again.'],
+    safari: ['Open <b>Safari → Settings → Websites</b>.', 'Click <b>Notifications</b>, find <b>' + host.split(':')[0] + '</b> and set it to <b>Allow</b>.', 'Come back here and press <b>Check again</b>.']
+  }[b];
+}
+me.renderAlerts = function() {
+  var A = N();
+  AL.hidden = !A;
+  if (!A) return;
+  if (!hooked) { hooked = true; A.onChange(function() { if (me.ssIsOpen()) me.renderAlerts(); }); }
+  var st = A.state(), b = A.browser(), host = esc(location.host);
+  var granted = window.Notification && Notification.permission == 'granted';
+  var words = { on: '<b>On</b> in this browser', off: granted ? '<b>Off</b> in this browser' : '<b>Off</b> · not turned on yet',
+    blocked: '<b>Blocked</b> by ' + NAMES[b], na: '<b>Not available</b> on this address' }[st];
+  var btns = st == 'on' ? '<button type="button" class="regularbutton" data-al="test">Test</button><button type="button" class="regularbutton" data-al="off">Turn off</button>'
+    : st == 'off' ? '<button type="button" class="coloredbutton" data-al="on">Turn on</button>'
+    : st == 'blocked' ? '<button type="button" class="regularbutton" data-al="recheck">Check again</button>' : '';
+  q('.ss-al-state').className = 'ss-al-state ss-al-' + st;
+  q('.ss-al-state').innerHTML = '<div class="ss-al-left"><span class="ss-al-dotbox"><span class="ss-al-dot"></span></span><div><div class="ss-al-words">' + words + '</div>'
+    + '<div class="ss-al-where">' + NAMES[b] + ' · ' + host + '</div></div></div>' + (btns ? '<div class="ss-al-btns">' + btns + '</div>' : '');
+
+  var box = '', cls = 'ss-al-box';
+  if (st == 'na') box = 'Browsers allow notifications only on <b>localhost</b> or <b>https</b>, and this page is plain http. To get them, open Newbound on the computer it runs on (localhost).<br>Here, calls and messages still pop up while the page is open, with sound once you’ve clicked it.'
+    + '<span class="ss-hint"><br>Newbound on a machine with no screen, like a Raspberry Pi, can’t alert this way yet. That needs https or the phone app: a later decision.</span>';
+  else if (st == 'blocked') {
+    var t = tab || b;
+    box = '<div class="ss-al-tabs" role="tablist">' + Object.keys(NAMES).map(function(k) {
+      return '<button type="button" role="tab" aria-selected="' + (k == t) + '" data-al-tab="' + k + '">' + NAMES[k] + '</button>'; }).join('') + '</div>'
+      + '<b>To unblock in ' + NAMES[t] + '</b><ol>' + steps(t, host).map(function(s) { return '<li>' + s + '</li>'; }).join('') + '</ol>';
+  }
+  else if (st == 'on' && tested) {
+    cls += ' ss-al-good';
+    box = '<b>Test sent.</b> You should hear a chime and see a notification in a corner of your screen. Nothing? Turn off <b>Do Not Disturb</b> (Focus on a Mac) and check that notifications for ' + NAMES[b] + ' are on in your computer’s settings.'
+      + '<span class="ss-hint"><br>Windows: Settings → System → Notifications. Mac: System Settings → Notifications. Linux: Settings → Notifications.</span>';
+  }
+  else if (st == 'off' && granted) box = '<span class="ss-hint">Your browser still allows Newbound, but Newbound won’t show notifications here until you turn them on.</span>';
+  q('.ss-al-box').className = cls;
+  q('.ss-al-box').innerHTML = box;
+
+  var kinds = A.kinds();
+  q('.ss-al-kinds').innerHTML = kinds.length ? kinds.map(function(k) {
+    return '<label class="ss-al-kind' + (k.on ? '' : ' ss-al-offk') + '"><span class="ss-al-ic">' + (k.img ? '<img src="' + esc(k.img) + '" alt="">'
+      : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>')
+      + '</span><span><span class="ss-al-name">' + esc(k.app_name) + '</span><span class="ss-al-what">' + esc(k.what) + '</span></span>'
+      + '<span class="tg"><input type="checkbox" data-al-kind="' + esc(k.kind) + '"' + (k.on ? ' checked' : '') + ' aria-label="' + esc(k.app_name + ': ' + k.what) + '"><span></span></span></label>';
+  }).join('') : '<div class="ss-al-none">No installed app sends alerts yet.</div>';
+
+  var snd = A.sound(), vol = Math.round(A.volume() * 100);
+  if (document.activeElement !== q('.ss-al-snd')) q('.ss-al-snd').value = snd;
+  if (document.activeElement !== q('.ss-al-range')) q('.ss-al-range').value = vol;
+  q('.ss-al-pct').textContent = vol + '%';
+  q('.ss-al-sound').classList.toggle('ss-al-mute', snd == 'none');
+};
+AL.addEventListener('click', function(e) {
+  var A = N(); if (!A) return;
+  var t = e.target.closest('[data-al-tab]');
+  if (t) { tab = t.getAttribute('data-al-tab'); return me.renderAlerts(); }
+  if (e.target.closest('.ss-al-play')) return A.preview();
+  var b = e.target.closest('[data-al]'); if (!b) return;
+  var a = b.getAttribute('data-al');
+  if (a == 'test') { tested = true; A.test(); }
+  else if (a == 'off') { tested = false; A.turnOff(); }
+  else if (a == 'on') { A.ask(function() { me.renderAlerts(); }); }
+  me.renderAlerts();
+});
+AL.addEventListener('change', function(e) {
+  var A = N(); if (!A) return;
+  var k = e.target.getAttribute('data-al-kind');
+  if (k) {
+    var on = e.target.checked;
+    e.target.closest('.ss-al-kind').classList.toggle('ss-al-offk', !on);
+    A.setKind(k, on, function(r) { if (!r || r.status != 'ok') { e.target.checked = !on; me.renderAlerts(); } });
+  }
+  else if (e.target.classList.contains('ss-al-snd')) { A.setSound(e.target.value); A.preview(); }
+  else if (e.target.classList.contains('ss-al-range')) A.preview();
+});
+AL.addEventListener('input', function(e) {
+  if (!e.target.classList.contains('ss-al-range') || !N()) return;
+  N().setVolume(+e.target.value);
+  q('.ss-al-pct').textContent = e.target.value + '%';
+});
+ME.querySelector('.open-system-settings').addEventListener('click', function() { tested = false; tab = null; me.renderAlerts(); });
+// ../app/index.html#settings-alerts (the alerts card's "How to unblock") opens Settings at Alerts.
+function fromHash() {
+  if (location.hash != '#settings-alerts') return;
+  history.replaceState(null, '', location.pathname + location.search);
+  var go = function(n) {
+    if (!N() && n > 0) return setTimeout(function() { go(n - 1); }, 200);
+    if (!me.ssIsOpen()) ME.querySelector('.open-system-settings').click();
+    setTimeout(function() { var body = SS.querySelector('.ss-body'); body.scrollTop = AL.offsetTop - body.offsetTop - 4; }, 450);
+  };
+  go(15);
+}
+window.addEventListener('hashchange', fromHash);
+setTimeout(fromHash, 300);
+})();
