@@ -1,0 +1,405 @@
+var me = this;
+var ME = document.getElementById(me.UUID);
+if (ME) ME.style.display = 'none';
+// app.alerts: mounted by ⌂ (app.home), so it runs on every Newbound page that
+// has ⌂. It shows the alerts apps raise (fire_event("app","NOTIFY",{alert})):
+// a pop-up on every open page, one sound per browser, and a system
+// notification when Newbound is in the background or no open tab can play
+// sound yet. It asks for permission once (the welcome card) and again only
+// when an app that rings arrives while alerts are off. window.NBAlerts is
+// its API for other pages (Settings → Alerts, Calls).
+(function(){
+if (window.__nbAlerts) return;                 // one per page, however many ⌂
+window.__nbAlerts = true;
+if (/^\/peer\/remote\//.test(location.pathname)) return;     // another device's pages
+try { if (window.top !== window) return; } catch (e) { return; }
+
+var POLL_MS = 10000, FADE_MS = 8000, PRESENCE_MS = 5000, MAX_SHOWN = 3;
+var TAB = Math.random().toString(36).slice(2, 10);
+var KINDS = [], SEQ = -1, SEEN = {}, DEAD = false, IDS = null;
+var TOASTS = [], CARD = null, CARD_FROM = null, ROOT = null;
+var CLAIMS = {}, PEERS = {}, LEADER = false, SOUNDER = false, SOUND_HELD = false;
+var AC = null, UNREAD = 0, TITLE = null, SWREG = null, CHAN = null, LISTENERS = [];
+
+var P = {
+  bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  belloff: '<path d="M6 16v-5a6 6 0 0 1 9.5-4.9M18 11v5l1.5 2H8"/><path d="M10 20.5a2 2 0 0 0 4 0M3 3l18 18"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>',
+  phone: '<path d="M7 3h3l1.5 4.5-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2L21 14v3a2.5 2.5 0 0 1-2.5 2.5A15.5 15.5 0 0 1 4.5 5.5 2.5 2.5 0 0 1 7 3Z"/>'
+};
+function ic(n){ return '<svg class="nba-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P[n]+'</svg>'; }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function pad(n){ return n < 10 ? '0'+n : ''+n; }
+function clock(t){ var d = new Date(t || Date.now()); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+function when(t){ if (!t || Date.now() - t < 60000) return 'now'; var d = new Date(t); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+function ok(r){ return r && r.status == 'ok'; }
+function authErr(r){ return r && /permission|not allowed|unauthori|forbidden|login/i.test(r.msg || ''); }
+
+// Per browser: off (Turn off here), sound, volume, welcomed (time), asked.<kind>, seen (seq).
+function store(k, v){
+  try {
+    if (v === undefined) return localStorage.getItem('nb.alerts.'+k);
+    if (v === null) localStorage.removeItem('nb.alerts.'+k); else localStorage.setItem('nb.alerts.'+k, String(v));
+  } catch (e) { return null; }
+}
+
+// app.alerts commands, by id (looked up once).
+function cmd(name, args, cb){
+  cb = cb || function(){};
+  var go = function(){
+    var id = IDS && IDS[name];
+    if (!id) return cb({ status: 'err', msg: 'no command app.alerts.'+name });
+    json('../app/exec', 'lib=app&id='+encodeURIComponent(id)+'&args='+encodeURIComponent(JSON.stringify(args || {})), cb);
+  };
+  if (IDS) return go();
+  lookupID('app', 'alerts', function(cid){
+    json('../app/read', 'lib=app&id='+encodeURIComponent(cid), function(r){
+      if (!ok(r) || !r.data || !r.data.cmd) return cb(r && r.status ? r : { status: 'err', msg: 'app.alerts not found' });
+      IDS = {}; r.data.cmd.forEach(function(c){ IDS[c.name] = c.id; });
+      go();
+    });
+  });
+}
+
+// ---------------------------------------------------------------- state
+function supported(){ return !!(window.isSecureContext && 'Notification' in window && 'serviceWorker' in navigator); }
+function state(){
+  if (!supported()) return 'na';
+  var p = Notification.permission;
+  if (p == 'denied') return 'blocked';
+  if (p == 'granted' && store('off') != '1') return 'on';
+  return 'off';
+}
+function sound(){ var s = store('sound'); return s == 'soft' || s == 'none' ? s : 'chime'; }
+function volume(){ var v = parseInt(store('volume'), 10); return isNaN(v) ? 70 : Math.max(0, Math.min(100, v)); }
+function kind(k){ for (var i = 0; i < KINDS.length; i++) if (KINDS[i].kind == k) return KINDS[i]; return null; }
+function browser(){
+  var u = navigator.userAgent;
+  if (/Edg\//.test(u)) return 'edge';
+  if (/Firefox\//.test(u)) return 'firefox';
+  if (/Safari\//.test(u) && !/Chrom(e|ium)\//.test(u)) return 'safari';
+  return 'chrome';
+}
+function changed(){ LISTENERS.forEach(function(f){ try { f(); } catch (e) {} }); }
+
+// ---------------------------------------------------------------- sound
+// Browsers keep a page silent until it is clicked. The first click on the
+// page resumes its AudioContext; from then on this tab may hold the
+// "nb-alerts-sounder" lock, and the tab that holds it plays the sounds.
+function audio(){
+  if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { AC = new C(); } catch (e) { return null; } }
+  return AC;
+}
+function unlock(){
+  var a = audio(); if (!a) return;
+  var p = a.state == 'running' ? Promise.resolve() : a.resume();
+  p.then(function(){ if (a.state == 'running') sounder(); }, function(){});
+}
+function sounder(){
+  if (SOUNDER || !(navigator.locks && navigator.locks.request)) { if (!navigator.locks) SOUNDER = true; return; }
+  SOUNDER = 'waiting';
+  navigator.locks.request('nb-alerts-sounder', function(){ SOUNDER = true; presence(); return new Promise(function(){}); }).catch(function(){ SOUNDER = false; });
+}
+function chime(kindOf, vol){
+  var a = audio(); if (!a || a.state != 'running' || kindOf == 'none') return;
+  var v = (vol == null ? volume() : vol) / 100 * 0.25, t0 = a.currentTime;
+  var notes = kindOf == 'soft' ? [[440, 0]] : [[880, 0], [1320, 0.12]];
+  notes.forEach(function(n){
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = 'sine'; o.frequency.value = n[0];
+    g.gain.setValueAtTime(0.0001, t0 + n[1]);
+    g.gain.exponentialRampToValueAtTime(Math.max(v, 0.0002), t0 + n[1] + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[1] + (kindOf == 'soft' ? 0.5 : 0.35));
+    o.connect(g); g.connect(a.destination); o.start(t0 + n[1]); o.stop(t0 + n[1] + 0.55);
+  });
+}
+// Does any Newbound tab in this browser hold the sounder lock?
+function checkSound(){
+  if (!(navigator.locks && navigator.locks.query)) { SOUND_HELD = SOUNDER === true; return; }
+  navigator.locks.query().then(function(s){ SOUND_HELD = (s.held || []).some(function(l){ return l.name == 'nb-alerts-sounder'; }); }, function(){});
+}
+
+// ---------------------------------------------------------------- tabs of this browser
+// Every tab says, every few seconds and on change, whether it is visible and
+// which items it shows itself (claims). Each tab keeps the others' word, so
+// all of them make the same choice about an alert.
+function presence(){
+  if (!CHAN) return;
+  try { CHAN.postMessage({ t: 'here', tab: TAB, visible: !document.hidden, claims: Object.keys(CLAIMS) }); } catch (e) {}
+}
+function others(){ var now = Date.now(), out = []; for (var k in PEERS) { if (now - PEERS[k].at > PRESENCE_MS * 2.5) delete PEERS[k]; else out.push(PEERS[k]); } return out; }
+function anyVisible(){ return !document.hidden || others().some(function(p){ return p.visible; }); }
+function claimedVisible(tag){
+  if (!tag) return false;
+  if (CLAIMS[tag] && !document.hidden) return true;
+  return others().some(function(p){ return p.visible && p.claims.indexOf(tag) != -1; });
+}
+
+// ---------------------------------------------------------------- system notifications
+function worker(cb){
+  if (!supported()) return cb && cb(null);
+  if (SWREG) return cb && cb(SWREG);
+  navigator.serviceWorker.register('../app/asset/app/alerts-sw.js').then(function(r){
+    var done = function(){ SWREG = r; if (cb) cb(r); };
+    if (r.active) return done();
+    var w = r.installing || r.waiting;
+    if (!w) return done();
+    w.addEventListener('statechange', function(){ if (w.state == 'activated') done(); });
+  }, function(){ if (cb) cb(null); });
+}
+function systemNote(row, cb){
+  worker(function(r){
+    if (!r || !r.showNotification) return cb && cb(false);
+    var url = row.url ? new URL(row.url, location.href).href : '';
+    r.showNotification(row.title, {
+      body: row.body || '', tag: 'nb-'+(row.tag || row.seq), icon: row.img || undefined,
+      silent: sound() == 'none', data: { url: url, seq: row.seq }
+    }).then(function(){ if (cb) cb(true); }, function(){ if (cb) cb(false); });
+  });
+}
+// The worker asks this page to open a notification's page.
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function(e){
+  var d = e.data || {};
+  if (d.nb_open && typeof d.nb_open == 'string' && d.nb_open.indexOf(location.origin + '/') == 0) location.href = d.nb_open;
+});
+
+// ---------------------------------------------------------------- an alert arrives
+function arrive(row){
+  if (!row || !row.seq || SEEN[row.seq]) return;
+  SEEN[row.seq] = true;
+  if (row.seq > SEQ) SEQ = row.seq;
+  if (parseInt(store('seen'), 10) < row.seq || store('seen') == null) store('seen', row.seq);
+  var mine = row.tag && CLAIMS[row.tag] && !document.hidden;
+  var claimed = claimedVisible(row.tag);
+  // The system notification: when no Newbound tab is visible, or no tab can
+  // play sound yet (so the computer's own notification sound plays).
+  var note = state() == 'on' && !claimed && (!anyVisible() || (!SOUND_HELD && sound() != 'none'));
+  if (!mine) toast(row);
+  if (SOUNDER === true && !note && !claimed) chime(sound());
+  if (note && LEADER) systemNote(row);
+  if (document.hidden && !note) { UNREAD++; title(); }
+}
+function title(){
+  if (TITLE == null) TITLE = document.title.replace(/^\(\d+\) /, '');
+  document.title = (UNREAD && document.hidden ? '('+UNREAD+') ' : '') + TITLE;
+  if (!UNREAD) TITLE = null;
+}
+
+// ---------------------------------------------------------------- the pop-ups
+function root(){
+  if (!ROOT) { ROOT = document.createElement('div'); ROOT.className = 'nba-root'; document.body.appendChild(ROOT); }
+  return ROOT;
+}
+function toast(row){
+  var t = { id: 't'+row.seq, row: row, enter: true };
+  TOASTS.push(t);
+  if (row.level != 'error' && !row.groups) t.timer = setTimeout(function(){ fade(t); }, FADE_MS);
+  render();
+}
+function fade(t){
+  var el = ROOT && ROOT.querySelector('[data-nba-id="'+t.id+'"]');
+  if (el && el.matches(':hover')) { t.timer = setTimeout(function(){ fade(t); }, 2000); return; }
+  drop(t.id);
+}
+function drop(id){ TOASTS = TOASTS.filter(function(t){ if (t.id == id) clearTimeout(t.timer); return t.id != id; }); render(); }
+function appIcon(row){
+  return row.img ? '<span class="nba-app"><img src="'+esc(row.img)+'" alt=""></span>' : '<span class="nba-app nba-app-g">'+ic('bell')+'</span>';
+}
+function render(){
+  var shown = TOASTS.slice(-MAX_SHOWN), more = TOASTS.length - shown.length, h = '';
+  if (CARD) h += card();
+  h += '<div class="nba-toasts" aria-live="polite">' + (more ? '<div class="nba-more">+'+more+' more</div>' : '')
+    + shown.map(function(t){
+      var r = t.row, err = r.level == 'error';
+      var inner = r.groups
+        ? '<div class="nba-title">While you were away</div><div class="nba-list">' + r.groups.map(function(g){
+            return '<a href="'+esc(g.url || '#')+'" data-nba-go="'+esc(g.url || '')+'"><span class="nba-n">'+esc(g.count)+'</span><span>'+esc(g.app_name)+' · '+esc(g.what)+'</span></a>'; }).join('') + '</div>'
+        : '<div class="nba-title">'+esc(r.title)+'</div>' + (r.body ? '<div class="nba-body">'+esc(r.body)+'</div>' : '')
+          + (err && r.url ? '<div class="nba-acts"><button type="button" class="nba-btn nba-sm" data-nba-go="'+esc(r.url)+'">Open</button></div>' : '');
+      return '<div class="nba-toast'+(err ? ' nba-err' : '')+(r.test ? ' nba-test' : '')+(t.enter ? ' nba-enter' : '')+'" data-nba-id="'+t.id+'"'+(r.url && !r.groups ? ' data-nba-go="'+esc(r.url)+'"' : '')+' role="'+(err ? 'alert' : 'status')+'">'
+        + appIcon(r) + '<div class="nba-text"><div class="nba-meta"><span>'+esc(r.groups ? 'Newbound' : r.app_name)+'</span><span class="nba-when">· '+esc(r.groups ? 'since '+clock(r.since_at) : when(r.at))+'</span></div>' + inner + '</div>'
+        + '<button type="button" class="nba-icon" data-nba-x="'+t.id+'" title="Dismiss" aria-label="Dismiss">'+ic('close')+'</button></div>';
+    }).join('') + '</div>';
+  TOASTS.forEach(function(t){ t.enter = false; });
+  if (!h.replace(/<div class="nba-toasts" aria-live="polite"><\/div>/, '') && !ROOT) return;
+  root().innerHTML = h;
+}
+
+// ---------------------------------------------------------------- asking
+function card(){
+  var top = function(icon, h, p){ return '<div class="nba-top"><div class="nba-badge">'+ic(icon)+'</div><div class="nba-ctext"><div class="nba-h">'+h+'</div><div class="nba-p">'+p+'</div></div></div>'; };
+  var foot = '<div class="nba-foot">'+ic('info')+'<span>Works while a Newbound tab is open. Change it in Settings → Alerts.</span></div>';
+  if (CARD == 'first' || CARD == 'install' || CARD == 'wait') {
+    var from = CARD == 'wait' ? CARD_FROM : CARD, k = CARD_FROM && CARD_FROM.kind;
+    var head = from && from.kind
+      ? top('phone', esc(k.app_name)+' is installed. Let it ring you?', 'Alerts are off, so '+esc(k.what.toLowerCase())+' only show while you’re looking at Newbound. Turn them on and '+esc(k.app_name)+' rings even when Newbound is behind other windows.')
+      : top('bell', 'Get alerts for calls and messages', 'Newbound can ring and show a notification when someone calls or messages you, even when it’s behind other windows.');
+    return '<div class="nba-card" role="dialog" aria-label="Turn on alerts">' + head + '<div class="nba-btns">'
+      + (CARD == 'wait' ? '<span class="nba-wait"><span class="nba-spin"></span>Your browser is asking. Choose Allow.</span>'
+                        : '<button type="button" class="nba-btn" data-nba="notnow">Not now</button><button type="button" class="nba-btn nba-primary" data-nba="turnon">'+ic('bell')+'Turn on</button>')
+      + '</div>' + foot + '</div>';
+  }
+  if (CARD == 'ok') return '<div class="nba-card nba-ok" role="status">' + top('check', 'Alerts are on', 'Calls ring and messages pop up, even with Newbound behind other windows. Choose which apps alert you in Settings → Alerts.')
+    + '<div class="nba-btns"><button type="button" class="nba-btn" data-nba="close">Done</button><button type="button" class="nba-btn" data-nba="test">'+ic('bell')+'Send a test</button></div></div>';
+  if (CARD == 'bad') return '<div class="nba-card nba-bad" role="status">' + top('belloff', 'Your browser blocked alerts', 'Newbound won’t ask again. Calls and messages still pop up on open Newbound pages. You can unblock it any time.')
+    + '<div class="nba-btns"><button type="button" class="nba-btn" data-nba="close">OK</button><button type="button" class="nba-btn" data-nba="howto">How to unblock</button></div></div>';
+  return '';
+}
+// Ask the browser. Call only from a click: browsers allow the permission
+// prompt, and sound, only right after one.
+function ask(from, cb){
+  unlock();
+  if (!supported()) return cb && cb('na');
+  store('off', null);
+  if (Notification.permission != 'default') {
+    if (CARD) { CARD = Notification.permission == 'granted' ? 'ok' : 'bad'; render(); }
+    if (Notification.permission == 'granted') { worker(); chime(sound()); }
+    changed(); return cb && cb(state());
+  }
+  CARD_FROM = from || null;
+  if (CARD) { CARD = 'wait'; render(); }
+  var settled = false;
+  var done = function(p){
+    if (settled) return;     // Chrome both calls back and resolves
+    settled = true;
+    if (p == 'granted') worker();
+    if (CARD) { CARD = p == 'granted' ? 'ok' : p == 'denied' ? 'bad' : (CARD_FROM && CARD_FROM.kind ? 'install' : 'first'); render(); }
+    if (p == 'granted') chime(sound());
+    changed();
+    if (cb) cb(state());
+  };
+  try { var q = Notification.requestPermission(done); if (q && q.then) q.then(done, function(){ done(Notification.permission); }); }
+  catch (e) { done(Notification.permission); }
+}
+var asked = false;
+function maybeAsk(){
+  if (DEAD || CARD || state() != 'off' || Notification.permission != 'default') return;
+  var welcomed = parseInt(store('welcomed'), 10);
+  if (isNaN(welcomed)) { CARD = 'first'; CARD_FROM = null; return render(); }
+  // An app that rings arrived after the last ask: ask once more, for it.
+  for (var i = 0; i < KINDS.length; i++) {
+    var k = KINDS[i];
+    if (k.rings && k.on && k.since > welcomed && store('asked.'+k.kind) == null) { CARD = 'install'; CARD_FROM = { kind: k }; return render(); }
+  }
+}
+function test(opts){
+  unlock();
+  var row = { seq: 0, title: 'Test alert', body: 'If you can see this and heard the sound, you’re all set.', app_name: 'Newbound', at: Date.now(), test: true, tag: 'test' };
+  chime(sound());
+  if (state() == 'on') systemNote({ title: 'Test alert', body: 'If you can see this, alerts work.', tag: 'test', seq: 'test' });
+  if (opts && opts.quiet) return;     // Settings shows its own "Test sent"
+  TOASTS.push({ id: 'test'+Date.now(), row: row, enter: true });
+  var t = TOASTS[TOASTS.length - 1]; t.timer = setTimeout(function(){ fade(t); }, FADE_MS);
+  render();
+}
+
+// ---------------------------------------------------------------- clicks
+document.addEventListener('pointerdown', unlock, true);
+document.addEventListener('keydown', unlock, true);
+document.addEventListener('click', function(e){
+  if (!ROOT || !ROOT.contains(e.target)) return;
+  var x = e.target.closest('[data-nba-x]');
+  if (x) { e.preventDefault(); return drop(x.getAttribute('data-nba-x')); }
+  var b = e.target.closest('[data-nba]');
+  if (b) {
+    e.preventDefault();
+    var a = b.getAttribute('data-nba');
+    if (a == 'notnow') { remember(); CARD = null; render(); }
+    else if (a == 'turnon') { remember(); ask(CARD_FROM); }
+    else if (a == 'close') { CARD = null; render(); }
+    else if (a == 'test') { CARD = null; test(); }
+    else if (a == 'howto') { CARD = null; render(); location.href = '../app/index.html#settings-alerts'; }
+    return;
+  }
+  var go = e.target.closest('[data-nba-go]');
+  if (go) {
+    e.preventDefault();
+    var url = go.getAttribute('data-nba-go'), t = go.closest('[data-nba-id]');
+    if (t) drop(t.getAttribute('data-nba-id'));
+    if (url) location.href = url;
+  }
+});
+function remember(){
+  if (CARD_FROM && CARD_FROM.kind) store('asked.'+CARD_FROM.kind.kind, Date.now());
+  else store('welcomed', Date.now());
+  // Kinds already here count as asked about.
+  KINDS.forEach(function(k){ if (k.rings && store('asked.'+k.kind) == null) store('asked.'+k.kind, Date.now()); });
+}
+
+// ---------------------------------------------------------------- keeping up with the server
+// Events when the websocket is up; a poll too, which also fills any gap
+// after the socket was down.
+function poll(){
+  if (DEAD) return;
+  cmd('since', { seq: Math.max(SEQ, 0) }, function(r){
+    if (!ok(r)) { if (authErr(r)) stop(); return; }
+    var d = r.data || {};
+    if (SEQ < 0 || d.seq < SEQ) { SEQ = d.seq; return; }   // first poll (or the server's list was reset): start from now
+    (d.rows || []).forEach(arrive);
+  });
+}
+function stop(){ DEAD = true; clearInterval(window.__nbAlertsPoll); }
+function start(){
+  cmd('kinds', {}, function(r){
+    if (!ok(r)) { if (authErr(r)) stop(); return; }
+    KINDS = r.data || [];
+    changed();
+    away(function(){ maybeAsk(); });
+  });
+  subscribe_event('app', 'ALERT', function(row){ if (SEQ >= 0) arrive(row); });
+  document.addEventListener('nb-socket', function(e){ if (e.detail && e.detail.state == 'open') poll(); });
+  window.__nbAlertsPoll = setInterval(poll, POLL_MS);
+  if (navigator.locks && navigator.locks.request)
+    navigator.locks.request('nb-alerts-leader', function(){ LEADER = true; return new Promise(function(){}); }).catch(function(){});
+  else LEADER = true;
+  try { CHAN = new BroadcastChannel('nb-alerts'); CHAN.onmessage = function(e){ var d = e.data || {}; if (d.t == 'here' && d.tab) PEERS[d.tab] = { visible: !!d.visible, claims: d.claims || [], at: Date.now() }; }; } catch (e) {}
+  presence(); setInterval(function(){ presence(); checkSound(); }, PRESENCE_MS); checkSound();
+  document.addEventListener('visibilitychange', function(){ presence(); if (!document.hidden) { UNREAD = 0; title(); } });
+  if (state() == 'on') worker();
+}
+// While you were away: what came while no tab of this browser was open.
+function away(cb){
+  var seen = parseInt(store('seen'), 10);
+  cmd('away', { seq: isNaN(seen) ? 0 : seen }, function(r){
+    if (ok(r) && r.data) {
+      var d = r.data;
+      if (SEQ < 0) SEQ = d.seq;
+      var last = parseInt(store('awayshown'), 10);
+      if (d.groups && d.groups.length && !(last >= d.seq)) {
+        store('awayshown', d.seq);
+        var first = d.groups.reduce(function(m, g){ return Math.min(m, g.at || m); }, Date.now());
+        toast({ seq: 'away', groups: d.groups, level: 'info', since_at: first });
+      }
+      store('seen', d.seq);
+    }
+    if (cb) cb();
+  });
+}
+
+// ---------------------------------------------------------------- the API
+window.NBAlerts = {
+  state: state,
+  supported: supported,
+  browser: browser,
+  enabled: function(k){ var x = kind(k); return !!(x && x.on); },
+  kinds: function(){ return KINDS.slice(); },
+  setKind: function(k, on, cb){ cmd('set_kind', { kind: k, on: !!on }, function(r){ if (ok(r)) { var x = kind(k); if (x) x.on = !!on; changed(); } if (cb) cb(r); }); },
+  sound: sound,
+  setSound: function(s){ store('sound', s == 'soft' || s == 'none' ? s : 'chime'); changed(); },
+  volume: function(){ return volume() / 100; },
+  setVolume: function(v){ store('volume', Math.round(Math.max(0, Math.min(100, v)))); changed(); },
+  preview: function(){ unlock(); chime(sound()); },
+  ask: function(cb){ ask(null, cb); },
+  turnOff: function(){ store('off', '1'); changed(); },
+  test: test,
+  claim: function(tag){ if (tag) { CLAIMS[tag] = true; presence(); } },
+  unclaim: function(tag){ delete CLAIMS[tag]; presence(); },
+  canSound: function(){ return SOUND_HELD || SOUNDER === true; },
+  onChange: function(f){ LISTENERS.push(f); }
+};
+document.addEventListener('visibilitychange', function(){ if (!document.hidden) changed(); });
+
+start();
+})();

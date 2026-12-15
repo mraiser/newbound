@@ -339,6 +339,49 @@ pub mod app {
         use ::ndata::data::Data;
 
     }
+    pub mod alerts {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn kinds() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("zjuuxj1a27a0b4e0en1", d).get_object("a")
+        }
+
+        pub fn set_kind(kind: String, on: Data) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("kind", &kind);
+            d.set_property("on", on);
+            ::flowlang::rustcmd::RustCmd::call("xioljq1a27a0b79abv1", d).get_object("a")
+        }
+
+        pub fn notify(alert: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_object("alert", alert);
+            ::flowlang::rustcmd::RustCmd::call("vrvnru1a27a0b8cc1y1", d).get_object("a")
+        }
+
+        pub fn on_notify(alert: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_object("alert", alert);
+            ::flowlang::rustcmd::RustCmd::call("jpspsh1a27a0b9fc3x1", d).get_object("a")
+        }
+
+        pub fn since(seq: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_int("seq", seq);
+            ::flowlang::rustcmd::RustCmd::call("vxqhmm1a27a0bb302o1", d).get_object("a")
+        }
+
+        pub fn away(seq: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_int("seq", seq);
+            ::flowlang::rustcmd::RustCmd::call("mmsqru1a27a0bc660o1", d).get_object("a")
+        }
+
+    }
 }
 
 pub mod dev {

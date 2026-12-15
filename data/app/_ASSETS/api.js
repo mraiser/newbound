@@ -470,6 +470,27 @@ function wsDropped(o) {
   }
 }
 
+// The websocket comes back by itself: after a drop (a server restart, a
+// laptop waking up, a network change) the page reconnects with backoff
+// (1 s, doubling up to 30 s), sends its event subscriptions again and
+// fires a 'nb-socket' event on document ({detail: {state: 'open',
+// reconnected: true}}) so pages can catch up on what they missed. Until
+// then, commands go over HTTP. Only the first connection makes commands
+// wait for it (document.nbws_connecting).
+var WS_RETRY = 0, WS_TIMER = null, WS_LEAVING = false, WS_OPENED = false;
+try { window.addEventListener('pagehide', function() { WS_LEAVING = true; }); } catch (x) {}
+
+function wsRetry() {
+  if (WS_TIMER || WS_LEAVING) return;
+  var ms = Math.min(30000, 1000 * Math.pow(2, WS_RETRY++)) + Math.floor(Math.random() * 250);
+  WS_TIMER = setTimeout(function() { WS_TIMER = null; try { startWebSocket(); } catch (x) { wsRetry(); } }, ms);
+}
+
+function wsResubscribe() {
+  for (var app in SUBSCRIPTIONS) for (var event in SUBSCRIPTIONS[app])
+    if (SUBSCRIPTIONS[app][event].length) wsSub(app, event);
+}
+
 function startWebSocket() {
   if (!SOCK) {
     var url = document.URL;
@@ -478,31 +499,32 @@ function startWebSocket() {
     if (ii != -1) url = url.substring(0,ii);
     url = 'ws'+url;
     var connection = new WebSocket(url, ['newbound']);
-    document.nbws_connecting = true;
-    console.log("Opening websocket");
+    var again = WS_OPENED;
+    if (!again) document.nbws_connecting = true;
+    console.log(again ? "Reopening websocket" : "Opening websocket");
 
     connection.onopen = function() {
         SOCK = connection;
+        WS_OPENED = true;
+        WS_RETRY = 0;
         document.nbws_connecting = false;
+        wsResubscribe();
+        try { document.dispatchEvent(new CustomEvent('nb-socket', { detail: { state: 'open', reconnected: again } })); } catch (x) {}
     };
 
-    connection.onerror = function(error) {
-        SOCK = null;
+    var lost = function(what, error) {
+        if (connection.nbLost) return;     // onerror is followed by onclose: settle once
+        connection.nbLost = true;
+        if (SOCK === connection) SOCK = null;
         document.nbws_connecting = false;
-        console.log('Websocket error:');
+        console.log('Websocket '+what+':');
         console.log(error);
-
-        wsDropped({ "status": "err", "msg": "Websocket error", "error": error });
+        wsDropped({ "status": "err", "msg": "Websocket "+what, "error": error });
+        try { document.dispatchEvent(new CustomEvent('nb-socket', { detail: { state: 'closed' } })); } catch (x) {}
+        wsRetry();
     };
-
-    connection.onclose = function(error) {
-        SOCK = null;
-        document.nbws_connecting = false;
-        console.log('Websocket close:');
-        console.log(error);
-
-        wsDropped({ "status": "err", "msg": "Websocket closed", "error": error });
-    };
+    connection.onerror = function(error) { lost('error', error); };
+    connection.onclose = function(error) { lost('closed', error); };
 
     connection.onmessage = function(e) {
       var o = JSON.parse(e.data);
@@ -544,15 +566,19 @@ function subscribe_event(app, event, cb) {
   if (!SUBSCRIPTIONS[app]) SUBSCRIPTIONS[app] = {};
   if (!SUBSCRIPTIONS[app][event]) SUBSCRIPTIONS[app][event] = [];
   SUBSCRIPTIONS[app][event].push(cb);
+  // Sent now if the socket is open; otherwise when it opens (wsResubscribe).
+  if (SUBSCRIPTIONS[app][event].length == 1 && SOCK && SOCK.readyState == 1) wsSub(app, event);
+}
 
+function wsSub(app, event) {
   // The cookie, read at send time (as json() does): only an admin session may
   // subscribe, and a login moves the session to a fresh id.
   var d = { app: app, event: event, sessionid: getCookie('sessionid') || sessionid }
-  SOCK.send("sub "+JSON.stringify(d));
+  try { SOCK.send("sub "+JSON.stringify(d)); } catch (x) {}
 }
 
 function json(cmd, vars, cb) {
-  if (SOCK && cmd.indexOf('http') != 0) {
+  if (SOCK && SOCK.readyState == 1 && cmd.indexOf('http') != 0) {
     console.log('Sending json command via websocket: '+cmd+'?'+vars);
     var pid = guid();
     CMDS[pid] = cb;
