@@ -14,39 +14,10 @@ use std::fs::create_dir_all;
 use flowlang::flowlang::system::unique_session_id::unique_session_id;
 use flowlang::flowlang::file::read_properties::read_properties;
 
-pub fn execute(_: DataObject) -> DataObject {
-    use std::panic;
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+pub fn execute(o: DataObject) -> DataObject {
+    ::flowlang::rustcmd::guard(&o, &[], || {
         init()
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_object("a", ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn init() -> DataObject {
@@ -274,7 +245,7 @@ pub fn load_users() {
       let mut admin = DataObject::new();
       admin.put_string("displayname", "System Administrator");
       admin.put_string("groups", "admin");
-      admin.put_string("password", &unique_session_id());
+      admin.put_string("password", &secure_id());
       write_properties(propfile.into_os_string().into_string().unwrap(), admin);
     }
     
@@ -303,4 +274,55 @@ pub fn load_users() {
     
     if b { system.put_object("users", users.clone()); }
   }
+}
+
+// A never-expiring admin session for a caller that is local by construction:
+// the MCP server on stdio (newbound mcp) and the desktop webview. Made under
+// the given id in THIS process's system.sessions; returns the session. The
+// user is a copy of the admin record WITHOUT its password, so nothing that
+// hands back nn_session can leak it. With security off there are no users:
+// a stand-in admin. Safe to call again - it only acts when the id has no
+// session (app.app.login retires the id it logs in).
+pub fn admin_session(session_id:&str) -> DataObject {
+  let mut system = DataStore::globals().get_object("system");
+  if !system.has("sessions") { system.put_object("sessions", DataObject::new()); }
+  let mut sessions = system.get_object("sessions");
+  if sessions.has(session_id) { return sessions.get_object(session_id); }
+
+  // security.security.init loads the users in the server; a process that
+  // never ran it (newbound mcp) has none yet.
+  if !system.has("users") { load_users(); }
+  let mut user = match get_user("admin") {
+    Some(u) => u.deep_copy(),
+    None => {
+      let mut u = DataObject::new();
+      u.put_string("id", "admin");
+      u.put_string("displayname", "System Administrator");
+      let mut groups = DataArray::new();
+      groups.push_string("admin");
+      u.put_array("groups", groups);
+      u.put_array("connections", DataArray::new());
+      u
+    }
+  };
+  if user.has("password") { user.remove_property("password"); }
+
+  let mut session = DataObject::new();
+  session.put_int("count", 0);
+  session.put_string("id", session_id);
+  session.put_string("username", "admin");
+  session.put_object("user", user);
+  session.put_int("expire", i64::MAX);
+  sessions.put_object(session_id, session.clone());
+  session
+}
+
+// Audit C3: session ids, generated passwords and other secrets must not come
+// from flowlang's unique_session_id() - that is a short id built for
+// uniqueness (and the store's record-id shape), not secrecy. secure_id() is
+// 128 bits straight from the OS CSPRNG, as 32 hex chars, fail-closed. The
+// implementation lives in flowlang (>= 0.3.49) so the peer crypto and every
+// library share one generator; this name stays for existing callers.
+pub fn secure_id() -> String {
+  flowlang::rand::secure_id()
 }

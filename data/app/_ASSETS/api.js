@@ -4,6 +4,7 @@ var DATACACHE = {};
 var alljsapis = {};
 var allmetas = {};
 var CMDS = {};
+var PENDING = {};
 var SOCK = null;
 
 function guid() {
@@ -53,7 +54,7 @@ function lookupID(lib, name, cb) {
     else {
       x.fetching = true;
       json('../app/read', 'lib='+encodeURIComponent(lib)+'&id=controls', function(result) {
-        if (result.status != 'ok') cb(name);
+        if (result.status != 'ok') { x.fetching = false; cb(name); }
         else {
           x.when = now;
           x.fetching = false;
@@ -224,7 +225,7 @@ function installControl(el, lib, id, cb, data) {
 
     function handlejsapi(lib, id, result) {
       console.log("JSAPI "+lib+"/"+id+": "+JSON.stringify(result));
-      var apijs = result.data ? result.data.js : '';
+      var apijs = (result.data && result.data.js) || '';
 
       function getctlmeta(lib, id, cb) {
         if (allmetas[lib] && allmetas[lib][id]) {
@@ -237,7 +238,9 @@ function installControl(el, lib, id, cb, data) {
           json('../app/read', 'lib='+encodeURIComponent(lib)+'&id='+encodeURIComponent(id), function(result) {
             var n = allmetas[lib][id].length;
             for (var i=0; i<n; i++) allmetas[lib][id][i](lib, id, Object.assign({}, result));
-            allmetas[lib][id] = result;
+            // A failed read is never cached: the next mount asks again.
+            if (result.status == 'ok') allmetas[lib][id] = result;
+            else delete allmetas[lib][id];
           });
         }
       }
@@ -251,10 +254,12 @@ function installControl(el, lib, id, cb, data) {
           el.cb = cb;
         }
 
-        var html = result.data ? result.data.html : '';
-        var css = result.data ? result.data.css : '';
-        var js = result.data ? result.data.js : '';
-        var dat = result.data ? result.data.data : [];
+        // A control may lack any facet (a js-only control has no html):
+        // an absent key must read as empty, not as the text "undefined".
+        var html = (result.data && result.data.html) || '';
+        var css = (result.data && result.data.css) || '';
+        var js = (result.data && result.data.js) || '';
+        var dat = (result.data && result.data.data) || [];
 
         var newhtml = build(el, apijs, html, css, js);
 
@@ -452,6 +457,19 @@ function lettersAndNumbersOnly(s) {
     return out;
 }
 
+// The websocket went away with requests still unanswered. Each one is
+// settled exactly once: reads (safe to repeat) go again over XHR, anything
+// else gets the error, since the server may already have run it.
+function wsDropped(o) {
+  var cmds = CMDS, pend = PENDING;
+  CMDS = {};
+  PENDING = {};
+  for (var i in cmds) {
+    if (pend[i]) json(pend[i].cmd, pend[i].vars, cmds[i]);
+    else if (cmds[i]) cmds[i](o);
+  }
+}
+
 function startWebSocket() {
   if (!SOCK) {
     var url = document.URL;
@@ -474,8 +492,7 @@ function startWebSocket() {
         console.log('Websocket error:');
         console.log(error);
 
-        var o = { "status": "err", "msg": "Websocket error", "error": error };
-        for (var i in CMDS) CMDS[i](o);
+        wsDropped({ "status": "err", "msg": "Websocket error", "error": error });
     };
 
     connection.onclose = function(error) {
@@ -484,8 +501,7 @@ function startWebSocket() {
         console.log('Websocket close:');
         console.log(error);
 
-        var o = { "status": "err", "msg": "Websocket closed", "error": error };
-        for (var i in CMDS) CMDS[i](o);
+        wsDropped({ "status": "err", "msg": "Websocket closed", "error": error });
     };
 
     connection.onmessage = function(e) {
@@ -496,6 +512,7 @@ function startWebSocket() {
         var cb = CMDS[pid];
         if (cb) {
           delete CMDS[pid];
+          delete PENDING[pid];
           cb(o);
         }
       }
@@ -528,7 +545,9 @@ function subscribe_event(app, event, cb) {
   if (!SUBSCRIPTIONS[app][event]) SUBSCRIPTIONS[app][event] = [];
   SUBSCRIPTIONS[app][event].push(cb);
 
-  var d = { app: app, event: event }
+  // The cookie, read at send time (as json() does): only an admin session may
+  // subscribe, and a login moves the session to a fresh id.
+  var d = { app: app, event: event, sessionid: getCookie('sessionid') || sessionid }
   SOCK.send("sub "+JSON.stringify(d));
 }
 
@@ -537,9 +556,12 @@ function json(cmd, vars, cb) {
     console.log('Sending json command via websocket: '+cmd+'?'+vars);
     var pid = guid();
     CMDS[pid] = cb;
+    if (cb && cmd == '../app/read') PENDING[pid] = { cmd: cmd, vars: vars };
 
+    // The cookie, read at send time: a login (here or in another tab) moves
+    // the session to a fresh id, and the id captured at page load goes stale.
     var params = {
-      "sessionid": sessionid
+      "sessionid": getCookie('sessionid') || sessionid
     };
 
     if (vars) {

@@ -3,53 +3,14 @@ use flowlang::flowlang::system::time::time;
 use ndata::dataobject::DataObject;
 use ndata::dataarray::DataArray;
 pub fn execute(o: DataObject) -> DataObject {
-    use std::panic;
-    for p in ["lib", "ctl", "to_lib", "author", "nn_sessionid"] {
-        if !o.has(p) {
-            let mut e = DataObject::new();
-            e.put_string("status", "err");
-            e.put_string("msg", &format!("missing required parameter: {}", p));
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", e);
-            return result_obj;
-        }
-    }
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+    ::flowlang::rustcmd::guard(&o, &["lib", "ctl", "to_lib", "author", "nn_sessionid"], || {
         let arg_0: String = o.get_string("lib");
         let arg_1: String = o.get_string("ctl");
         let arg_2: String = o.get_string("to_lib");
         let arg_3: String = o.get_string("author");
         let arg_4: String = o.get_string("nn_sessionid");
         move_control(arg_0, arg_1, arg_2, arg_3, arg_4)
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_object("a", ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn move_control(lib: String, ctl: String, to_lib: String, author: String, nn_sessionid: String) -> DataObject {
@@ -121,8 +82,7 @@ fn move_rec(store: &DataStore, from: &str, to: &str, id: &str) -> bool {
     true
 }
 
-let api = crate::api::new();
-let ctlid = api.dev.editcontrol.lookup_id(lib.clone(), ctl.clone());
+let ctlid = crate::api::dev::editcontrol::lookup_id(lib.clone(), ctl.clone());
 let store = DataStore::new();
 
 if lib == to_lib {
@@ -242,42 +202,6 @@ if data.has("event") {
     }
 }
 
-// The journal moves with the control (the point of this command existing),
-// then records the move as its own entry.
-let jid = format!("{}_patches", ctlid);
-let _x = move_rec(&store, &lib, &to_lib, &jid);
-
-let mut jrec;
-let mut jdata;
-let mut jlist;
-if store.exists(&to_lib, &jid) {
-    jrec = store.get_data(&to_lib, &jid);
-    jdata = jrec.get_object("data");
-    jlist = if jdata.has("list") { jdata.get_array("list") } else { DataArray::new() };
-} else {
-    jrec = DataObject::new();
-    jrec.put_string("id", &jid);
-    jrec.put_string("username", "system");
-    jrec.put_array("readers", DataArray::new());
-    jrec.put_array("writers", DataArray::new());
-    jdata = DataObject::new();
-    jlist = DataArray::new();
-}
-let patch_id = format!("p{}", jlist.len() + 1);
-let mut entry = DataObject::new();
-entry.put_string("patch_id", &patch_id);
-entry.put_string("author", &author);
-entry.put_string("facet", "move");
-entry.put_string("old", &lib);
-entry.put_string("new", &to_lib);
-entry.put_int("time", time());
-entry.put_string("label", &format!("moved from {} to {}", lib, to_lib));
-jlist.push_object(entry);
-jdata.put_array("list", jlist);
-jrec.put_object("data", jdata);
-jrec.put_int("time", time());
-store.set_data(&to_lib, &jid, jrec);
-
 // The control record itself - facet attachments ride the same get->set.
 let _x = move_rec(&store, &lib, &to_lib, &ctlid);
 
@@ -318,7 +242,20 @@ o.put_string("status", "ok");
 o.put_string("msg", &format!("Control '{}' moved from '{}' to '{}'", ctl, lib, to_lib));
 o.put_int("moved_commands", n_cmds);
 o.put_int("moved_components", n_comps);
-o.put_string("patch_id", &patch_id);
+
+// The journal follows the control (the point of this command existing) and
+// records the move as its own entry. It runs LAST: the control now lives in
+// to_lib, so a journal problem is reported, never a half-moved control.
+let mut entry = DataObject::new();
+entry.put_string("author", &author);
+entry.put_string("facet", "move");
+entry.put_string("old", &lib);
+entry.put_string("new", &to_lib);
+entry.put_int("time", time());
+entry.put_string("label", &format!("moved from {} to {}", lib, to_lib));
+let jr = crate::dev::code::patch_journal::patch_journal("move".to_string(), lib.clone(), ctlid.clone(), to_lib.clone(), entry, 0, false, nn_sessionid);
+if jr.get_string("status") == "ok" { o.put_string("patch_id", &jr.get_string("patch_id")); }
+else { o.put_string("journal_warning", &jr.try_get_string("msg").unwrap_or_default()); }
 o
 
 }

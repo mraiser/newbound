@@ -3,52 +3,13 @@ use ndata::dataobject::DataObject;
 use ndata::dataarray::DataArray;
 use flowlang::appserver::remove_event_listener;
 pub fn execute(o: DataObject) -> DataObject {
-    use std::panic;
-    for p in ["lib", "ctl", "author", "nn_sessionid"] {
-        if !o.has(p) {
-            let mut e = DataObject::new();
-            e.put_string("status", "err");
-            e.put_string("msg", &format!("missing required parameter: {}", p));
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", e);
-            return result_obj;
-        }
-    }
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+    ::flowlang::rustcmd::guard(&o, &["lib", "ctl", "author", "nn_sessionid"], || {
         let arg_0: String = o.get_string("lib");
         let arg_1: String = o.get_string("ctl");
         let arg_2: String = o.get_string("author");
         let arg_3: String = o.get_string("nn_sessionid");
         delete_control(arg_0, arg_1, arg_2, arg_3)
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_object("a", ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn delete_control(lib: String, ctl: String, author: String, nn_sessionid: String) -> DataObject {
@@ -96,8 +57,7 @@ fn zap(store: &DataStore, lib: &str, id: &str) {
     if f.exists() { let _x = std::fs::remove_file(f); }
 }
 
-let api = crate::api::new();
-let ctlid = api.dev.editcontrol.lookup_id(lib.clone(), ctl.clone());
+let ctlid = crate::api::dev::editcontrol::lookup_id(lib.clone(), ctl.clone());
 let store = DataStore::new();
 if !store.exists(&lib, &ctlid) {
     let mut o = DataObject::new();
@@ -163,8 +123,10 @@ if data.has("cmd") {
 }
 
 // the journal dies with the control (terminal - stated in the contract)
-let jid = format!("{}_patches", ctlid);
-zap(&store, &lib, &jid);
+let jr = crate::dev::code::patch_journal::patch_journal("delete".to_string(), lib.clone(), ctlid.clone(), String::new(), DataObject::new(), 0, false, nn_sessionid);
+// The control's commands and components are already gone: a journal that
+// cannot be removed is reported, never a reason to leave half a control.
+let journal_warning = if jr.get_string("status") != "ok" { jr.try_get_string("msg").unwrap_or_default() } else { String::new() };
 
 // unlink from the library's controls index
 if store.exists(&lib, "controls") {
@@ -189,6 +151,7 @@ o.put_string("status", "ok");
 o.put_string("msg", &format!("Control '{}' deleted from library '{}'", ctl, lib));
 o.put_int("deleted_commands", n_cmds);
 o.put_int("deleted_components", n_comps);
+if !journal_warning.is_empty() { o.put_string("journal_warning", &journal_warning); }
 o
 
 }

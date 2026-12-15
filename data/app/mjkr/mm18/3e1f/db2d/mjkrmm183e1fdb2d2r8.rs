@@ -22,7 +22,7 @@
         if app_subs.index_of(de.clone()) != -1 {
           let stream = sock.stream.try_clone().unwrap();
           // FIXME - Remove the dead ones
-          if !websock_message(stream, data.to_string()) {
+          if !websock_message(stream, &sock.wlock, data.to_string()) {
             //sockheap.decr(sockref); // Ensure .decr() is available on Heap or via DerefMut
             println!("DEAD WEBSOCK {}", sockref);
           }
@@ -39,11 +39,174 @@
 pub struct WebsockConnection {
   pub stream: TcpStream,
   pub sub: DataObject,
+  // Held for the whole of each frame written to this connection.
+  pub wlock: std::sync::Arc<std::sync::Mutex<()>>,
 }
 
 static START: Once = Once::new();
 // Modified: Replaced Storage<RwLock<Heap<WebsockConnection>>> with GlobalSharedMutex
 pub static WEBSOCKHEAP: GlobalSharedMutex<Heap<WebsockConnection>> = GlobalSharedMutex::new();
+
+// Maximum aggregate decoded bytes for one Content-Length or chunked body.
+pub const MAX_RAW_BODY: usize = 64 * 1024 * 1024;
+pub const MAX_CHUNK_LINE: usize = 4096;
+pub const MAX_TRAILER_LINE: usize = 8192;
+pub const MAX_TRAILER_BYTES: usize = 64 * 1024;
+
+#[derive(Debug)]
+pub struct ChunkedBodyError {
+  pub code: i64,
+  pub message: String,
+}
+
+impl ChunkedBodyError {
+  fn bad_request(message: &str) -> Self {
+    Self { code: 400, message: message.to_string() }
+  }
+  fn too_large() -> Self {
+    Self { code: 413, message: "Request body exceeds the 64 MiB limit".to_string() }
+  }
+}
+
+// Read a CRLF-terminated protocol line without accepting a bare LF, EOF, or
+// an unbounded line. The delimiter is removed; every other byte is checked
+// by the caller. This is deliberately separate from the legacy read_line,
+// which is permissive and remains in use by existing MIME handling.
+fn read_strict_crlf_line(stream: &mut TcpStream, limit: usize) -> Result<Vec<u8>, ChunkedBodyError> {
+  let mut line = Vec::new();
+  let mut one = [0u8; 1];
+  loop {
+    if stream.read_exact(&mut one).is_err() {
+      return Err(ChunkedBodyError::bad_request("Truncated chunked request line"));
+    }
+    if one[0] == b'\n' {
+      return Err(ChunkedBodyError::bad_request("Chunked request lines must end with CRLF"));
+    }
+    if one[0] == b'\r' {
+      if stream.read_exact(&mut one).is_err() || one[0] != b'\n' {
+        return Err(ChunkedBodyError::bad_request("Chunked request lines must end with CRLF"));
+      }
+      return Ok(line);
+    }
+    if line.len() >= limit {
+      return Err(ChunkedBodyError::bad_request("Chunked request line is too long"));
+    }
+    line.push(one[0]);
+  }
+}
+
+fn valid_token(token: &[u8]) -> bool {
+  !token.is_empty() && token.iter().all(|b| matches!(b,
+    b'!' | b'#' | b'$' | b'%' | b'&' | b'\'' | b'*' | b'+' | b'-' | b'.' |
+    b'^' | b'_' | b'`' | b'|' | b'~' | b'0'..=b'9' | b'A'..=b'Z' | b'a'..=b'z'))
+}
+
+fn valid_chunk_extensions(line: &[u8]) -> bool {
+  // RFC 9112 chunk-ext: *( ";" token [ "=" ( token / quoted-string ) ] ).
+  // Whitespace around the size is intentionally not accepted; a quoted
+  // extension value may contain HTAB/SP and the normal qdtext/quoted-pair
+  // range, but never controls, CRLF, or an unterminated escape.
+  let mut parts = line.splitn(2, |b| *b == b';');
+  let size = parts.next().unwrap_or(&[]);
+  if size.is_empty() || !size.iter().all(|b| b.is_ascii_hexdigit()) { return false; }
+  let extensions = match parts.next() { Some(v) => v, None => return true };
+  // splitn removed the semicolon separating size from the first extension.
+  // Enter the parser positioned immediately AFTER that delimiter; subsequent
+  // delimiters remain in `extensions` and are consumed at the loop bottom.
+  let mut i = 0usize;
+  while i < extensions.len() {
+    let start = i;
+    let start = i;
+    while i < extensions.len() && extensions[i] != b';' && extensions[i] != b'=' { i += 1; }
+    if !valid_token(&extensions[start..i]) { return false; }
+    if i < extensions.len() && extensions[i] == b'=' {
+      i += 1;
+      if i < extensions.len() && extensions[i] == b'"' {
+        i += 1;
+        let mut closed = false;
+        while i < extensions.len() {
+          match extensions[i] {
+            b'"' => { i += 1; closed = true; break; },
+            b'\\' => {
+              i += 1;
+              if i >= extensions.len() || !matches!(extensions[i], b'\t' | b' '..=b'~' | 0x80..=0xff) { return false; }
+              i += 1;
+            },
+            b'\t' | b' '..=b'!' | b'#'..=b'[' | b']'..=b'~' | 0x80..=0xff => i += 1,
+            _ => return false,
+          }
+        }
+        if !closed || (i < extensions.len() && extensions[i] != b';') { return false; }
+      }
+      else {
+        let start = i;
+        while i < extensions.len() && extensions[i] != b';' { i += 1; }
+        if !valid_token(&extensions[start..i]) { return false; }
+      }
+    }
+    if i < extensions.len() {
+      if extensions[i] != b';' { return false; }
+      i += 1;
+    }
+  }
+  true
+}
+
+fn consume_trailers(stream: &mut TcpStream) -> Result<(), ChunkedBodyError> {
+  let mut total = 0usize;
+  loop {
+    let line = read_strict_crlf_line(stream, MAX_TRAILER_LINE)?;
+    if line.is_empty() { return Ok(()); }
+    total = total.checked_add(line.len() + 2)
+      .ok_or_else(|| ChunkedBodyError::bad_request("Trailer section is too large"))?;
+    if total > MAX_TRAILER_BYTES {
+      return Err(ChunkedBodyError::bad_request("Trailer section is too large"));
+    }
+    // No obs-fold or whitespace before the colon. Trailer field values are
+    // consumed for framing only and are never exposed as request headers.
+    let colon = line.iter().position(|b| *b == b':')
+      .ok_or_else(|| ChunkedBodyError::bad_request("Malformed chunk trailer"))?;
+    if !valid_token(&line[..colon]) { return Err(ChunkedBodyError::bad_request("Malformed chunk trailer name")); }
+    if line[colon + 1..].iter().any(|b| !matches!(b, b'\t' | b' '..=b'~' | 0x80..=0xff)) {
+      return Err(ChunkedBodyError::bad_request("Malformed chunk trailer value"));
+    }
+  }
+}
+
+// Decode exactly one chunked message. A successful return means the final
+// zero-size chunk, its CRLF, and the complete trailer section were consumed;
+// the next unread byte therefore belongs to the next request, if any.
+pub fn read_chunked_body(stream: &mut TcpStream, max_body: usize) -> Result<Vec<u8>, ChunkedBodyError> {
+  let mut decoded = Vec::new();
+  loop {
+    let size_line = read_strict_crlf_line(stream, MAX_CHUNK_LINE)?;
+    if !valid_chunk_extensions(&size_line) {
+      return Err(ChunkedBodyError::bad_request("Malformed chunk size or extension"));
+    }
+    let size_text = size_line.split(|b| *b == b';').next().unwrap_or(&[]);
+    let size_text = std::str::from_utf8(size_text).unwrap_or("");
+    let chunk_size = u64::from_str_radix(size_text, 16)
+      .map_err(|_| ChunkedBodyError::bad_request("Chunk size is invalid or overflows"))?;
+    if chunk_size > max_body as u64 || decoded.len() as u64 + chunk_size > max_body as u64 {
+      return Err(ChunkedBodyError::too_large());
+    }
+    if chunk_size == 0 {
+      // The trailer section starts immediately after this size line. When
+      // empty, its first blank line supplies the final CRLF.
+      consume_trailers(stream)?;
+      return Ok(decoded);
+    }
+    let start = decoded.len();
+    decoded.resize(start + chunk_size as usize, 0);
+    if stream.read_exact(&mut decoded[start..]).is_err() {
+      return Err(ChunkedBodyError::bad_request("Truncated chunk data"));
+    }
+    let mut crlf = [0u8; 2];
+    if stream.read_exact(&mut crlf).is_err() || crlf != *b"\r\n" {
+      return Err(ChunkedBodyError::bad_request("Chunk data must be followed by CRLF"));
+    }
+  }
+}
 
 pub fn http_listen() {
   let mut system = DataStore::globals().get_object("system");
@@ -70,7 +233,7 @@ pub fn http_listen() {
         let user = user_opt.unwrap();
 
         // FIXME - Make session creation a function
-        let session_id = unique_session_id();
+        let session_id = crate::security::security::init::secure_id(); // audit C3
         let mut session = DataObject::new();
         session.put_int("count", 0);
         session.put_string("id", &session_id);
@@ -93,8 +256,12 @@ pub fn http_listen() {
           s += "/index.html?sessionid=";
           s += &session_id;
 
+          // the desktop's URL opener: open (macOS), the URL protocol
+          // handler (Windows), xdg-open elsewhere
           let mut a = DataArray::new();
-          a.push_string("xdg-open");
+          if cfg!(target_os = "macos") { a.push_string("open"); }
+          else if cfg!(windows) { a.push_string("rundll32"); a.push_string("url.dll,FileProtocolHandler"); }
+          else { a.push_string("xdg-open"); }
           a.push_string(&s);
           system_call(a);
         }
@@ -111,7 +278,10 @@ pub fn http_listen() {
 //      let mut keepalivecount = 0;
       loop {
 //        if keepalivecount > 0 { println!("keepalivecount {}", keepalivecount); }
-        let mut line = read_line(&mut stream);
+        let mut line = match read_line_capped(&mut stream, MAX_REQUEST_LINE) {
+          Ok(l) => l,
+          Err(_) => { refuse_head(&mut stream, "414 URI Too Long"); return; }
+        };
         let count = line.len();
 //        println!("line len {}", count);
         if count == 0 { break; }
@@ -131,11 +301,23 @@ pub fn http_listen() {
 
         let mut headers = DataObject::new();
         let mut last = "".to_string();
+        let mut header_count = 0usize;
+        let mut header_bytes = 0usize;
         loop {
-          let line_header = read_line(&mut stream); // Renamed line to line_header
+          let line_header = match read_line_capped(&mut stream, MAX_HEADER_LINE) {
+            Ok(l) => l,
+            Err(_) => { refuse_head(&mut stream, "431 Request Header Fields Too Large"); return; }
+          };
           let mut count_header = line_header.len(); // Renamed count to count_header
           if count_header <= 2 {
             break;
+          }
+          // Folded continuation lines count too.
+          header_count += 1;
+          header_bytes += count_header;
+          if header_count > MAX_HEADER_COUNT || header_bytes > MAX_HEADER_BYTES {
+            refuse_head(&mut stream, "431 Request Header Fields Too Large");
+            return;
           }
           if (&line_header[0..1]).to_string() != " ".to_string(){
             count_header = line_header.find(":").unwrap();
@@ -181,58 +363,128 @@ pub fn http_listen() {
 
         let mut querystring = "".to_string();
         let mut params = DataObject::new();
+        let mut raw_body = DataBytes::from_bytes(&Vec::new());
+        let mut request_error = "".to_string();
+        let mut request_error_code = 400i64;
+        let mut ka_force_close = false;
+        let mut chunked_body = false;
 
-        if method == "POST" {
-          // extractPOSTParams
-          let clstr = headers.get_string("CONTENT-LENGTH");
+        if headers.has("TRANSFER-ENCODING") {
+          // HTTP/1.1 chunk framing is decoded before the existing content-type
+          // handlers, so JSON POST, form POST, and DAV PUT all receive exactly
+          // one decoded body. A declared Content-Length is ignored for chunked
+          // messages; chunk bytes, never that stale length, delimit the request.
+          let transfer_encoding = headers.get_string("TRANSFER-ENCODING");
+          if transfer_encoding.eq_ignore_ascii_case("chunked") {
+            match read_chunked_body(&mut stream, MAX_RAW_BODY) {
+              Ok(body_buf) => {
+                raw_body = DataBytes::from_bytes(&body_buf);
+                headers.put_string("CONTENT-LENGTH", &body_buf.len().to_string());
+                headers.remove_property("TRANSFER-ENCODING");
+                chunked_body = true;
+              },
+              Err(e) => {
+                request_error_code = e.code;
+                request_error = e.message;
+                // Consume this response only. Never interpret an invalid chunk
+                // line, body suffix, or trailer as another HTTP request.
+                ka_force_close = true;
+              }
+            }
+          }
+          else if !transfer_encoding.eq_ignore_ascii_case("identity") {
+            request_error_code = 501;
+            request_error = format!("Transfer-Encoding {} is not supported", transfer_encoding);
+            // An unsupported coding has no known request boundary. Do not
+            // reuse the connection and possibly parse its payload as HTTP.
+            ka_force_close = true;
+          }
+        }
+
+        // Owns this request's multipart upload dir (if any); dropped - and the dir
+        // removed - when this request is finished, after the command has returned
+        // and the response has been written.
+        let mut upload_tmp = UploadDirGuard(None);
+        if method == "POST" && !chunked_body && request_error.is_empty() {
+          // A chunked body has already been consumed above and is passed to
+          // the command as raw_body. Never read its payload a second time.
+          // The legacy Content-Length POST parsers retain their socket path.
+          let clstr = headers.try_get_string("CONTENT-LENGTH").unwrap_or_else(|_| "0".to_string());
           let ctstr = match headers.has("CONTENT-TYPE") {
             true => headers.get_string("CONTENT-TYPE"),
             false => "text/plain".to_string()
           };
-          let max = clstr.parse::<usize>().unwrap_or(0); 
+          let max = match clstr.parse::<usize>() {
+            Ok(n) => n,
+            Err(_) => {
+              request_error = "Invalid Content-Length".to_string();
+              ka_force_close = true;
+              0
+            }
+          };
+          if max > MAX_RAW_BODY {
+            request_error_code = 413;
+            request_error = "Request body exceeds the 64 MiB limit".to_string();
+            ka_force_close = true;
+          }
 
           let s = ctstr.to_lowercase();
-          if s.contains("application/json") {
+          // Form bodies (multipart and urlencoded) are read whole, exactly
+          // Content-Length bytes (already capped at MAX_RAW_BODY), and parsed
+          // from this buffer. The parsers never read the socket, so they cannot
+          // grow past the declared length, wait for the read timeout on the
+          // last value, or eat a pipelined next request.
+          let mut form_buf: Vec<u8> = Vec::new();
+          if request_error.is_empty() && !s.contains("application/json") && max > 0 {
+            form_buf = vec![0; max];
+            if let Err(e) = stream.read_exact(&mut form_buf) {
+              request_error = format!("Error reading form body: {}", e);
+              ka_force_close = true;
+              form_buf = Vec::new();
+            }
+          }
+          let mut form: &[u8] = &form_buf[..];
+          if request_error.is_empty() && s.contains("application/json") {
             if max > 0 {
                 let mut body_buf = vec![0; max];
                 match stream.read_exact(&mut body_buf) {
                     Ok(_) => {
                         let body_str = String::from_utf8_lossy(&body_buf).to_string();
-                        let json_params = DataObject::from_string(&body_str); 
+                        let json_params = DataObject::from_string(&body_str);
                         params = json_params;
                     },
                     Err(e) => {
-                        println!("Error reading JSON body: {}", e);
-                        // Keep params as new DataObject
+                        request_error = format!("Error reading JSON body: {}", e);
+                        ka_force_close = true;
                     }
                 }
             }
           }
-          else if s.starts_with("multipart/form-data") {
+          else if request_error.is_empty() && s.starts_with("multipart/form-data") {
             // MULTIPART
             let boundary = ctstr.split("boundary=").nth(1).map(|s| s.trim_matches('"'));
             if let Some(boundary_str) = boundary {
                 let boundary_sep = "--".to_string() + boundary_str;
                 let boundary_end = boundary_sep.clone() + "--";
 
-                let mut temp_dir = std::env::temp_dir();
-                temp_dir.push("newbound_uploads");
-                temp_dir.push(unique_session_id()); // Unique dir per request
-                if let Err(e) = fs::create_dir_all(&temp_dir) { 
-                    println!("Failed to create temp dir: {}", e);
-                    // Continue with empty params
+                // Private per-request dir (random name, 0700). When it cannot be
+                // created safely, file parts are dropped; text fields still parse.
+                upload_tmp.0 = new_upload_dir();
+                if upload_tmp.0.is_none() {
+                    println!("Failed to create upload temp dir; file parts will be dropped");
                 }
+                let mut upload_seq = 0;
 
                 // Read until first boundary
                 loop {
-                    let line = read_line(&mut stream);
-                    if line.is_empty() { break; } // Stream error
+                    let line = read_line(&mut form);
+                    if line.is_empty() { break; } // End of body
                     if line.trim() == boundary_sep { break; } // Found start
                 }
 
                 // Loop over parts
                 loop {
-                    let part_headers = parse_mime_headers(&mut stream);
+                    let part_headers = parse_mime_headers(&mut form);
                     if !part_headers.has("CONTENT-DISPOSITION") {
                         // Invalid part, probably end of stream
                         break;
@@ -246,7 +498,7 @@ pub fn http_listen() {
 
                     // Read part body
                     loop {
-                        let line_bytes_res = read_line_as_bytes(&mut stream);
+                        let line_bytes_res = read_line_as_bytes(&mut form);
                         if line_bytes_res.is_err() { 
                             is_end = true; // Stream ended unexpectedly
                             break; 
@@ -278,11 +530,19 @@ pub fn http_listen() {
                     if let Some(filename) = filename_opt {
                         if !filename.is_empty() {
                             // It's a file
-                            let temp_path = temp_dir.join(&filename);
-                            if let Err(e) = fs::write(&temp_path, &part_data) { // Pass part_data by ref
-                                println!("Failed to write temp file: {}", e);
-                            } else {
-                                params.put_string(&name, temp_path.to_str().unwrap_or(""));
+                            // Server-chosen name; the client's filename is only a
+                            // sanitized display param (<name>_filename), never a path.
+                            if let Some(temp_dir) = upload_tmp.0.as_ref() {
+                                let temp_path = temp_dir.join(format!("upload_{}", upload_seq));
+                                upload_seq += 1;
+                                if let Err(e) = write_upload_file(&temp_path, &part_data) {
+                                    println!("Failed to write temp file: {}", e);
+                                } else {
+                                    params.put_string(&name, temp_path.to_str().unwrap_or(""));
+                                    if let Some(display) = safe_upload_name(&filename) {
+                                        params.put_string(&(name.clone() + "_filename"), &display);
+                                    }
+                                }
                             }
                         } else {
                              // Field with an empty filename, treat as text
@@ -296,22 +556,20 @@ pub fn http_listen() {
                     if is_end { break; }
                 }
 
-                // Cleanup temp dir
-                if let Err(e) = fs::remove_dir_all(&temp_dir) {
-                    println!("Failed to clean temp dir: {}", e);
-                }
+                // No cleanup here: upload_tmp (UploadDirGuard) removes the dir when
+                // the request is finished, so commands can read their tempfile params.
 
             } else {
                 println!("Multipart request without boundary!");
             }
           }
-          else {
+          else if request_error.is_empty() {
             // DEFAULT: Handle application/x-www-form-urlencoded
             let mut max_i64 = max as i64; // Use i64 for compatibility with old logic
             while max_i64 > 0 {
               let mut b_post = false; // Renamed b to b_post
               let mut buf = vec![];
-              let n = read_until(&mut stream, b'=', &mut buf);
+              let n = read_until(&mut form, b'=', &mut buf);
               max_i64 -= n as i64;
               let mut key = String::from_utf8_lossy(&buf).to_string();
               if key.ends_with("=") {
@@ -319,7 +577,7 @@ pub fn http_listen() {
               }
 
               buf = vec![];
-              let n_val = read_until(&mut stream, b'&', &mut buf); // Renamed n to n_val
+              let n_val = read_until(&mut form, b'&', &mut buf); // Renamed n to n_val
               max_i64 -= n_val as i64;
               let mut value = String::from_utf8_lossy(&buf).to_string();
               if value.ends_with("&") {
@@ -335,6 +593,66 @@ pub fn http_listen() {
               params.put_string(&key, &value);
 
               if b_post { break; }
+            }
+          }
+        }
+
+        else if method != "GET" && method != "HEAD" && !chunked_body {
+          // Chunked bodies of every method were already consumed above.
+          // Preserve arbitrary non-POST request bodies (WebDAV PUT/PROPFIND,
+          // JSON PATCH, etc.) without decoding or newline transformation.
+          // Consume or reject the body on every path so keep-alive stays framed.
+          let content_length = headers.try_get_string("CONTENT-LENGTH").unwrap_or_else(|_| "0".to_string());
+          let body_len = match content_length.parse::<usize>() {
+            Ok(n) => n,
+            Err(_) => {
+              request_error = "Invalid Content-Length".to_string();
+              ka_force_close = true;
+              0
+            }
+          };
+          if request_error.is_empty() && body_len > MAX_RAW_BODY {
+            request_error_code = 413;
+            request_error = "Request body exceeds the 64 MiB limit".to_string();
+            // The oversized payload is still on the socket. Do not consume
+            // part of it and mistake its remainder for another request.
+            ka_force_close = true;
+          }
+          if request_error.is_empty() && body_len > 0 {
+            let mut body_buf = vec![0; body_len];
+            match stream.read_exact(&mut body_buf) {
+              Ok(_) => raw_body = DataBytes::from_bytes(&body_buf),
+              Err(e) => {
+                request_error = format!("Error reading request body: {}", e);
+                ka_force_close = true;
+              }
+            }
+          }
+        }
+
+        // Chunked JSON POST was decoded above, before the legacy POST branch.
+        // Populate command params here, exactly as the Content-Length JSON
+        // branch does, rather than delivering only raw_body and losing fields.
+        // Invalid UTF-8/JSON becomes a framed 400, not a listener-thread panic.
+        if method == "POST" && chunked_body && request_error.is_empty() {
+          let content_type = headers.try_get_string("CONTENT-TYPE").unwrap_or_else(|_| "text/plain".to_string());
+          if content_type.to_lowercase().contains("application/json") {
+            match String::from_utf8(raw_body.get_data()) {
+              Ok(body_text) => {
+                match DataObject::try_from_string(&format!("{{\"body\":{}}}", body_text)) {
+                  Ok(wrapper) => {
+                    let body_data = wrapper.get_property("body");
+                    if body_data.is_object() { params = body_data.object(); }
+                    else { request_error = "JSON request body must be an object".to_string(); }
+                  },
+                  Err(_) => { request_error = "Invalid JSON request body".to_string(); }
+                }
+              },
+              Err(_) => { request_error = "JSON request body is not UTF-8".to_string(); }
+            }
+            if !request_error.is_empty() {
+              request_error_code = 400;
+              ka_force_close = true;
             }
           }
         }
@@ -399,30 +717,39 @@ pub fn http_listen() {
         request.put_string("querystring", &querystring);
         request.put_object("headers", headers.clone()); // Clone headers before moving to request
         request.put_object("params", params);
+        request.put_bytes("body", raw_body);
+        if !request_error.is_empty() {
+          request.put_string("request_error", &request_error);
+          request.put_int("request_error_code", request_error_code);
+        }
 
         let now = time();
         request.put_int("timestamp", now);
 
         fire_event("app", "HTTP_BEGIN", request.clone());
 
-        if headers.has("TRANSFER-ENCODING"){
-          let trenc = headers.get_string("TRANSFER-ENCODING");
-          if trenc.to_uppercase() == "CHUNKED" {
-            // CHUNKED
-          }
-        }
-
         let mut ka;
         if headers.has("CONNECTION") { ka = headers.get_string("CONNECTION"); }
         else { ka = "close".to_string(); }
+        if ka_force_close { ka = "close".to_string(); }
 
         let mut response_obj = DataObject::new(); // Renamed response to response_obj to avoid conflict
         let dataref = response_obj.data_ref;
 
         let result = panic::catch_unwind(|| {
           let mut p = DataObject::get(dataref);
-          let o = handle_request(request.clone(), stream.try_clone().unwrap());
-          p.put_object("a", o);
+          if !request_error.is_empty() {
+            let mut o = DataObject::new();
+            o.put_int("code", request_error_code);
+            o.put_string("msg", "BAD REQUEST");
+            o.put_string("mimetype", "text/plain; charset=utf-8");
+            o.put_string("body", &request_error);
+            p.put_object("a", o);
+          }
+          else {
+            let o = handle_request(request.clone(), stream.try_clone().unwrap());
+            p.put_object("a", o);
+          }
         });
 
         match result {
@@ -528,22 +855,42 @@ pub fn http_listen() {
           response_headers.put_string("Content-Type", &mimetype);
           if len == -1 { ka = "close".to_string(); }
           else { response_headers.put_string("Content-Length", &len.to_string()); }
+          // Every response advertises whether its connection can be reused.
+          // HEAD retains the equivalent GET length but suppresses every body
+          // representation below: regular files, byte streams, and strings.
+          response_headers.put_string("Connection", &ka);
 
-          let session_id_cookie = request.get_object("session").get_string("id"); // Renamed session_id to session_id_cookie
-          let later = now + 31536000000;
-          let cookie = "sessionid=".to_string() + &session_id_cookie + "; Path=/; Expires=" + &RFC2822Date::new(later).to_string();
-          response_headers.put_string("Set-Cookie", &cookie);
+          // Request-framing errors are answered before handle_request creates
+          // or refreshes a session. Do not panic trying to emit a session
+          // cookie on that early-error path: the promised 400/413 response
+          // must still reach the client and the connection must then close.
+          if request.has("session") && request.get_property("session").is_object() {
+            let session = request.get_object("session");
+            if session.has("id") && session.get_property("id").is_string() {
+              let session_id_cookie = session.get_string("id");
+              let later = now + 31536000000;
+              let cookie = "sessionid=".to_string() + &session_id_cookie + "; Path=/; Expires=" + &RFC2822Date::new(later).to_string();
+              response_headers.put_string("Set-Cookie", &cookie);
+            }
+          }
 
           let cors = "*";
           response_headers.put_string("Access-Control-Allow-Origin", cors);
 
           let mut reshead = "HTTP/1.1 ".to_string() + &code.to_string() + " " + &msg + "\r\n";
           for (k,v) in response_headers.objects() {
-            reshead = reshead + &k + ": " + &Data::as_string(v) + "\r\n";
+            let hv = Data::as_string(v);
+            // audit C4, defence in depth: a header name or value carrying
+            // CR or LF is never written (no response splitting).
+            if k.contains('\r') || k.contains('\n') || hv.contains('\r') || hv.contains('\n') { continue; }
+            reshead = reshead + &k + ": " + &hv + "\r\n";
           }
           reshead = reshead + "\r\n";
 
-          if isfile {
+          if method == "HEAD" {
+            let _x = stream.write(reshead.as_bytes());
+          }
+          else if isfile {
             let _x = stream.write(reshead.as_bytes());
             let mut file = fs::File::open(&body_content).unwrap();
             let chunk_size = core::cmp::min(file.metadata().unwrap().len(), 65024) as usize;
@@ -598,6 +945,92 @@ pub fn handle_request(request: DataObject, stream: TcpStream) -> DataObject {
   do_get(request, session_id)
 }
 
+pub fn basic_auth_enabled() -> bool {
+  let config = DataStore::globals().get_object("system").get_object("config");
+  config.has("basicauth") && Data::as_string(config.get_property("basicauth")) == "true"
+}
+
+// Parses "Basic <base64(user:pass)>" into (user, pass). None for any other
+// scheme or a malformed value; never panics on client input.
+pub fn basic_credentials(header: &str) -> Option<(String, String)> {
+  let b = header.trim().as_bytes();
+  if b.len() < 7 || !b[..6].eq_ignore_ascii_case(b"basic ") { return None; }
+  let mut out: Vec<u8> = Vec::new();
+  let mut acc: u32 = 0;
+  let mut bits = 0;
+  for &c in &b[6..] {
+    let v = match c {
+      b'A'..=b'Z' => c - b'A',
+      b'a'..=b'z' => c - b'a' + 26,
+      b'0'..=b'9' => c - b'0' + 52,
+      b'+' => 62,
+      b'/' => 63,
+      b'=' | b' ' => continue,
+      _ => return None,
+    };
+    acc = (acc << 6) | v as u32;
+    bits += 6;
+    if bits >= 8 {
+      bits -= 8;
+      out.push((acc >> bits) as u8);
+      acc &= (1u32 << bits) - 1;
+    }
+  }
+  let s = String::from_utf8(out).ok()?;
+  let i = s.find(':')?;
+  Some((s[..i].to_string(), s[i + 1..].to_string()))
+}
+
+// The session id valid Basic credentials stand for, or "" when they are wrong.
+// Keeps the current session when it already belongs to that user; otherwise
+// reuses the user's entry in system.basic_sessions, minting and logging in a
+// session only when that one has expired.
+fn basic_session(username: &str, password: &str, current: &str) -> String {
+  if username == "" || password == "" { return "".to_string(); }
+  let user = match get_user(username) { Some(u) => u, None => return "".to_string() };
+  if !user.has("password") || Data::as_string(user.get_property("password")) != password { return "".to_string(); }
+
+  let mut system = DataStore::globals().get_object("system");
+  let mut sessions = system.get_object("sessions");
+  let owned = |sid: &str| -> bool {
+    if sid == "" || !sessions.has(sid) { return false; }
+    let s = sessions.get_object(sid);
+    s.has("username") && Data::as_string(s.get_property("username")) == username
+  };
+  if owned(current) { return current.to_string(); }
+
+  if !system.has("basic_sessions") { system.put_object("basic_sessions", DataObject::new()); }
+  let mut map = system.get_object("basic_sessions");
+  if map.has(username) {
+    let sid = Data::as_string(map.get_property(username));
+    if owned(&sid) { return sid; }
+  }
+
+  let sid = crate::security::security::init::secure_id(); // audit C3
+  let mut session = DataObject::new();
+  session.put_int("count", 0);
+  session.put_string("id", &sid);
+  let mut anon = DataObject::new();
+  anon.put_string("displayname", "Anonymous");
+  anon.put_array("groups", DataArray::new());
+  anon.put_string("username", "anonymous");
+  session.put_string("username", "anonymous");
+  session.put_object("user", anon);
+  session.put_int("expire", time() + system.get_object("config").get_int("sessiontimeoutmillis"));
+  sessions.put_object(&sid, session);
+  if !log_in(&sid, username, password) { return "".to_string(); }
+  map.put_string(username, &sid);
+  sid
+}
+
+// audit C4: the shape of a session id a client may present (query parameter
+// or cookie): 16-128 chars of [A-Za-z0-9_-]. Covers secure_id (32 hex) and
+// unique_session_id (alphanumeric).
+pub fn valid_session_id(id: &str) -> bool {
+  let n = id.len();
+  n >= 16 && n <= 128 && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+}
+
 pub fn prep_request(mut request: DataObject) -> String {
   let system = DataStore::globals().get_object("system");
 
@@ -619,7 +1052,21 @@ pub fn prep_request(mut request: DataObject) -> String {
       }
     }
   }
-  if session_id == "" { session_id = unique_session_id(); }
+  // audit C4: a client may bring its own session id, but only one in the
+  // server's own alphabet. Anything else (CR/LF, ';', spaces...) is dropped
+  // and a fresh id is minted below, so it can never reach Set-Cookie.
+  if session_id != "" && !valid_session_id(&session_id) { session_id = "".to_string(); }
+  // HTTP Basic, opt-in (basicauth=true in config.properties). Mount clients
+  // (rclone, davfs2) keep no cookies, so valid credentials select one reused
+  // session per user. The password is checked on every request.
+  if basic_auth_enabled() && headers.has("AUTHORIZATION") {
+    if let Some((buser, bpass)) = basic_credentials(&Data::as_string(headers.get_property("AUTHORIZATION"))) {
+      let sid = basic_session(&buser, &bpass, &session_id);
+      if sid != "" { session_id = sid; }
+      else { request.put_boolean("basic_failed", true); }
+    }
+  }
+  if session_id == "" { session_id = crate::security::security::init::secure_id(); } // audit C3
   let mut sessions = system.get_object("sessions");
   let mut session;
   if !sessions.has(&session_id) {
@@ -663,8 +1110,37 @@ pub fn prep_request(mut request: DataObject) -> String {
 }
 
 pub fn handle_websocket(mut request: DataObject, mut stream: TcpStream, session_id:String) -> bool {
+  // An ordinary HTTP request must retain the session prepared above for its
+  // response cookie. Do not move a headers handle out of the request record.
+  let is_websocket = {
+    let headers = request.get_object("headers");
+    headers.has("SEC-WEBSOCKET-KEY")
+  };
+  if !is_websocket { return false; }
   let headers = request.get_object("headers");
-  if ! headers.has("SEC-WEBSOCKET-KEY") { return false; }
+
+  // SECURITY (audit C1): browsers attach Origin to every websocket handshake
+  // and send the session cookie cross-site, so a page on another site could
+  // otherwise drive this socket as the logged-in user. When Origin is present
+  // its host[:port] must equal Host (or X-Forwarded-Host, which a browser
+  // cannot set, for reverse proxies). Non-browser clients send no Origin and
+  // are governed by check_security alone.
+  if headers.has("ORIGIN") {
+    let origin = Data::as_string(headers.get_property("ORIGIN")).trim().to_lowercase();
+    let origin_host = origin.splitn(2, "://").nth(1).unwrap_or("").trim_end_matches('/').to_string();
+    let mut origin_ok = false;
+    if !origin_host.is_empty() {
+      for h in ["HOST", "X-FORWARDED-HOST"] {
+        if headers.has(h) && Data::as_string(headers.get_property(h)).trim().to_lowercase() == origin_host { origin_ok = true; }
+      }
+    }
+    if !origin_ok {
+      println!("Websocket refused: cross-origin handshake from {}", origin);
+      let _ = stream.write(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+      let _ = stream.shutdown(std::net::Shutdown::Both);
+      return true;
+    }
+  }
 
   stream.set_read_timeout(None).expect("set_read_timeout call failed");
 
@@ -684,9 +1160,11 @@ pub fn handle_websocket(mut request: DataObject, mut stream: TcpStream, session_
 
   let subs = DataObject::new();
   let subref = subs.data_ref;
+  let wlock = std::sync::Arc::new(std::sync::Mutex::new(()));
   let con = WebsockConnection{
     stream: stream.try_clone().unwrap(),
     sub: subs,
+    wlock: wlock.clone(),
   };
   // Modified: Use .lock()
   let sockref = WEBSOCKHEAP.lock().push(con);
@@ -745,13 +1223,36 @@ pub fn handle_websocket(mut request: DataObject, mut stream: TcpStream, session_
           len += len_buf_large[7] as i64 & 0x000000FF;
         }
 
+        // Frame size cap (C5). The length comes straight off the wire - up to
+        // 2^63, or negative once the top bit is set - and used to be handed to
+        // vec![0; len]. A failed allocation ABORTS the whole process, so one
+        // unauthenticated frame could kill the instance. A frame, and the
+        // message its fragments add up to, is capped at 16 MiB: above it the
+        // socket gets close code 1009 (message too big) and is dropped, and
+        // nothing is allocated.
+        const MAX_WS_MESSAGE: i64 = 16 * 1024 * 1024;
+        if len < 0 || len > MAX_WS_MESSAGE || (baos.len() as i64) + len > MAX_WS_MESSAGE {
+          println!("Websocket closed: frame length {} is over the {} byte message limit", len, MAX_WS_MESSAGE);
+          {
+            let _guard = wlock.lock().unwrap_or_else(|e| e.into_inner());
+            let _ = stream.write_all(&[0x88, 0x02, 0x03, 0xF1]);
+          }
+          let _ = stream.shutdown(std::net::Shutdown::Both);
+          dead = true;
+          break;
+        }
+
         let len_usize = len as usize; // Renamed len to len_usize
 
         let mut maskkey = [0; 4];
         let _ = stream.read_exact(&mut maskkey).unwrap();
 
-        let mut payload_buf = vec![0; len_usize]; // Renamed buf to payload_buf
-        let _ = stream.read_exact(&mut payload_buf).unwrap();
+        // Read incrementally: the buffer grows with the bytes that actually
+        // arrive, so a client that announces a large frame and sends nothing
+        // holds no memory.
+        let mut payload_buf: Vec<u8> = Vec::new(); // Renamed buf to payload_buf
+        let got = (&mut stream).take(len as u64).read_to_end(&mut payload_buf);
+        if got.is_err() || payload_buf.len() != len_usize { dead = true; break; }
         let mut idx:usize = 0; // Renamed i to idx
         while idx < len_usize {
           payload_buf[idx] = payload_buf[idx] ^ maskkey[idx % 4];
@@ -802,6 +1303,7 @@ pub fn handle_websocket(mut request: DataObject, mut stream: TcpStream, session_
       let stream_clone = stream.try_clone().unwrap(); // Renamed stream to stream_clone
       let request_clone = request.clone(); // Renamed request to request_clone
       let sid_clone = session_id.to_owned(); // Renamed sid to sid_clone
+      let wlock_clone = wlock.clone();
       thread::spawn(move || {
         if msg_str.starts_with("cmd ") {
           let cmd_payload = &msg_str[4..]; // Renamed msg to cmd_payload
@@ -809,22 +1311,90 @@ pub fn handle_websocket(mut request: DataObject, mut stream: TcpStream, session_
 
           let mut params = d.get_object("params").deep_copy();
 
+          // A login moves the session to a fresh id (app.app.login), so the id
+          // this socket was opened on can go stale while the socket stays up.
+          // A frame may therefore name its session in params.sessionid, as an
+          // HTTP request does with its cookie - but only an id of the valid
+          // shape that ALREADY EXISTS on the server. An unknown id is ignored,
+          // never created, so nothing can be planted through a frame; knowing
+          // a live id is the same bearer capability HTTP already honours.
+          let sessions = DataStore::globals().get_object("system").get_object("sessions");
+          let mut sid = sid_clone;
+          if params.has("sessionid") && params.get_property("sessionid").is_string() {
+            let named = params.get_string("sessionid");
+            if named != sid && valid_session_id(&named) && sessions.has(&named) { sid = named; }
+          }
+
           for (k,v) in request_clone.objects() {
             params.set_property(&("nn_".to_string()+&k), v);
           }
+          // nn_session / nn_sessionid come from the session resolved for THIS
+          // frame, not from the handle taken at the handshake: that handle
+          // follows the session object when a login moves it, and would hand
+          // the logged-in session to a socket opened on the retired id.
+          if sessions.has(&sid) {
+            params.put_object("nn_session", sessions.get_object(&sid));
+          }
+          else {
+            let mut user = DataObject::new();
+            user.put_string("displayname", "Anonymous");
+            user.put_array("groups", DataArray::new());
+            user.put_string("username", "anonymous");
+            let mut anon = DataObject::new();
+            anon.put_int("count", 0);
+            anon.put_string("id", &sid);
+            anon.put_string("username", "anonymous");
+            anon.put_object("user", user);
+            params.put_object("nn_session", anon);
+          }
+          params.put_string("nn_sessionid", &sid);
           d.put_object("params", params);
 
-          let o = handle_command(d, sid_clone);
-          websock_message(stream_clone, o.to_string());
+          let o = handle_command(d, sid);
+          websock_message(stream_clone, &wlock_clone, o.to_string());
         }
         else if msg_str.starts_with("sub ") {
           let sub_payload = &msg_str[4..]; // Renamed msg to sub_payload
           let d = DataObject::from_string(sub_payload);
           let app = d.get_string("app");
           let event = d.get_string("event");
-          let mut subs_obj = DataObject::get(subref); // Renamed subs to subs_obj
-          if !subs_obj.has(&app) { subs_obj.put_array(&app, DataArray::new()); }
-          subs_obj.get_array(&app).push_string(&event);
+
+          // Audit X-0: events carry whole HTTP requests and responses, login
+          // records and peer records, so only an ADMIN session may subscribe
+          // (any session when security is off, as check_security). The
+          // session is resolved per frame exactly as a cmd frame's is: the
+          // handshake id, or a sessionid named in the frame when it has the
+          // valid shape and already exists. A refused sub adds nothing.
+          let system = DataStore::globals().get_object("system");
+          let mut allowed = !system.get_object("config").get_boolean("security");
+          if !allowed {
+            let sessions = system.get_object("sessions");
+            let mut sid = sid_clone;
+            if d.has("sessionid") && d.get_property("sessionid").is_string() {
+              let named = d.get_string("sessionid");
+              if named != sid && valid_session_id(&named) && sessions.has(&named) { sid = named; }
+            }
+            if sessions.has(&sid) {
+              let session = sessions.get_object(&sid);
+              if session.has("user") && session.get_property("user").is_object() {
+                let user = session.get_object("user");
+                if user.has("groups") && user.get_property("groups").is_array() {
+                  for g in user.get_array("groups").objects() {
+                    if g.is_string() && g.string() == "admin" { allowed = true; break; }
+                  }
+                }
+              }
+            }
+          }
+
+          if allowed {
+            let mut subs_obj = DataObject::get(subref); // Renamed subs to subs_obj
+            if !subs_obj.has(&app) { subs_obj.put_array(&app, DataArray::new()); }
+            subs_obj.get_array(&app).push_string(&event);
+          }
+          else {
+            println!("WEBSOCK sub refused (not an admin session): {} / {}", app, event);
+          }
         }
         else {
           println!("Unknown websocket command: {}", msg_str);
@@ -835,11 +1405,30 @@ pub fn handle_websocket(mut request: DataObject, mut stream: TcpStream, session_
   true
 }
 
+/// True when a URL or file path cannot climb out of the folder it is joined
+/// onto: no ".." component (split on / and \), no NUL byte. Lexical on
+/// purpose - symlinks an owner placed inside a served folder keep working.
+pub fn path_is_safe(p:&str) -> bool {
+  !p.contains('\0') && !p.split(|c| c == '/' || c == '\\').any(|s| s == "..")
+}
+
 pub fn do_get(mut request:DataObject, session_id:String) -> DataObject {
-  let system = DataStore::globals().get_object("system");
   let mut res = DataObject::new();
 
   let path_decoded = hex_decode(request.get_string("path")); // Renamed path to path_decoded
+  // Path traversal guard: the URL path is joined onto html/ and
+  // runtime/<app>/html/ below and handed to commands as nn_path. A path
+  // with a ".." component (raw or percent-encoded) is refused before any
+  // of that happens, so no request can name a file outside those folders.
+  if !path_is_safe(&request.get_string("path")) || !path_is_safe(&path_decoded) {
+    res.put_int("code", 400);
+    res.put_string("msg", "BAD REQUEST");
+    res.put_string("mimetype", "text/plain; charset=utf-8");
+    res.put_string("body", "Bad request");
+    return res;
+  }
+
+  let system = DataStore::globals().get_object("system");
   let mut p = "html".to_string() + &path_decoded;
   let mut b_found = false; // Renamed b to b_found
 
@@ -938,14 +1527,45 @@ pub fn do_get(mut request:DataObject, session_id:String) -> DataObject {
               d_cmd.put_object("params", params_clone.clone());
 
               for (k,v) in request.objects() {
-                params_clone.set_property(&("nn_".to_string()+&k), v);
+                // set_property stores the Data value. Clone it so the
+                // temporary iterator value cannot make a later GC collect
+                // the request's session/headers while this same connection
+                // is still serializing its response.
+                params_clone.set_property(&("nn_".to_string()+&k), v.clone());
               }
 
               let d_result = handle_command(d_cmd, session_id.to_owned()); // Renamed d to d_result
               let r_type = d_result.get_string("nn_return_type"); // Renamed r to r_type
               if r_type != "404" {
                 b_found = true;
-                if r_type == "File" {
+                // Explicit opt-in for protocol adapters (WebDAV, webhooks,
+                // etc.). Ordinary command responses retain their JSON shape.
+                if r_type == "FLAT" && d_result.has("nn_http") && d_result.get_boolean("nn_http") {
+                  res = d_result;
+                }
+                else if d_result.has("nn_http_denial") && d_result.has("status") && d_result.get_string("status") == "err" && d_result.has("msg") && d_result.get_string("msg").starts_with("UNAUTHORIZED:") {
+                  // Protocol clients need an HTTP denial, not a JSON error in a 200.
+                  // Nobody logged in (or wrong Basic credentials) and Basic is
+                  // enabled: challenge, so mount clients send credentials.
+                  // Logged in but not in the command's groups: 403.
+                  let anon = !request.has("session") || Data::as_string(request.get_object("session").get_property("username")) == "anonymous";
+                  if basic_auth_enabled() && (anon || request.has("basic_failed")) {
+                    res.put_int("code", 401);
+                    res.put_string("msg", "UNAUTHORIZED");
+                    let mut h = DataObject::new();
+                    h.put_string("WWW-Authenticate", "Basic realm=\"Newbound\", charset=\"UTF-8\"");
+                    res.put_object("headers", h);
+                    res.put_string("mimetype", "text/plain; charset=utf-8");
+                    res.put_string("body", "Unauthorized");
+                  }
+                  else {
+                    res.put_int("code", 403);
+                    res.put_string("msg", "FORBIDDEN");
+                    res.put_string("mimetype", "text/plain; charset=utf-8");
+                    res.put_string("body", "Forbidden");
+                  }
+                }
+                else if r_type == "File" {
                   res.put_string("file", &d_result.get_string("data"));
                   res.put_string("mimetype", &mime_type(p_app_src.clone())); // Or appropriate path
                 }
@@ -985,7 +1605,7 @@ pub fn do_get(mut request:DataObject, session_id:String) -> DataObject {
   res
 }
 
-fn websock_message(mut stream: TcpStream, msg:String) -> bool {
+fn websock_message(mut stream: TcpStream, wlock: &std::sync::Mutex<()>, msg:String) -> bool {
   let msg_bytes = msg.as_bytes(); // Renamed msg to msg_bytes
 
   let n = msg_bytes.len() as i64;
@@ -1015,8 +1635,14 @@ fn websock_message(mut stream: TcpStream, msg:String) -> bool {
 
   reply.extend_from_slice(msg_bytes);
 
-  let x = stream.write(&reply);
-  x.is_ok()
+  // One frame at a time per connection: command threads and the event
+  // broadcaster all write to clones of the same socket, and a frame larger
+  // than the free send buffer would otherwise interleave with another's.
+  let _guard = wlock.lock().unwrap_or_else(|e| e.into_inner());
+  let ok = stream.write_all(&reply).is_ok();
+  // A frame that stopped partway leaves the stream unreadable: end it cleanly.
+  if !ok { let _ = stream.shutdown(std::net::Shutdown::Both); }
+  ok
 }
 
 pub fn handle_command(d: DataObject, sid: String) -> DataObject {
@@ -1037,8 +1663,25 @@ pub fn handle_command(d: DataObject, sid: String) -> DataObject {
   let params = d.get_object("params");
 
   let mut o_result; // Renamed o to o_result
-  if d.has("peer") {
-    o_result = exec(d.get_string("peer"), app, cmd, params);
+  // SECURITY (audit C1): a "peer" field must never bypass authorization.
+  // "local" is not a peer: it falls through to the ordinary check_security
+  // path below under the caller's own session. Any other peer is forwarded
+  // only when the caller may run peer.peer.remote - the same permission the
+  // HTTP route /peer/remote/<uuid>/... requires (the far side then applies
+  // its own check_security to the peer session).
+  let peer_target = if d.has("peer") { Data::as_string(d.get_property("peer")) } else { "local".to_string() };
+  if peer_target != "local" {
+    let (b_remote_found, remote_db, remote_id) = lookup_command_id("peer".to_string(), "remote".to_string());
+    if b_remote_found && check_security(&Command::new(&remote_db, &remote_id), &sid) {
+      o_result = exec(peer_target, app, cmd, params);
+    }
+    else {
+      o_result = DataObject::new();
+      o_result.put_string("status", "err");
+      let err = format!("UNAUTHORIZED: {}", &cmd);
+      o_result.put_string("msg", &err);
+      o_result.put_string("nn_return_type", "String");
+    }
   }
   else {
     let (b_cmd_found, ctldb, id) = lookup_command_id(app, cmd.to_owned()); // Renamed b to b_cmd_found
@@ -1046,39 +1689,21 @@ pub fn handle_command(d: DataObject, sid: String) -> DataObject {
     if b_cmd_found {
       let command = Command::new(&ctldb, &id);
       if check_security(&command, &sid) {
-        command.cast_params(params.clone());
-
-        let response_container = DataObject::new(); // Renamed response to response_container
-        let dataref = response_container.data_ref;
-        let r_return_type = command.return_type.to_owned(); // Renamed r to r_return_type
-
-        let result = panic::catch_unwind(|| {
-          let mut p_response_target = DataObject::get(dataref); // Renamed p to p_response_target
-          let cmd_output = command.execute(params).unwrap(); // Renamed o to cmd_output
-          p_response_target.put_object("a", cmd_output);
-        });
-
-        match result {
-          Ok(_x) => {
-            let oo_inner_result = response_container.get_object("a"); // Renamed oo to oo_inner_result
-            o_result = format_result(command, oo_inner_result);
-            o_result.put_string("nn_return_type", &r_return_type);
-          },
-          Err(e) => {
-            let msg_panic = match e.downcast::<String>() { // Renamed msg to msg_panic
-              Ok(panic_msg) => format!("{}", panic_msg),
-              Err(x) => format!("Unknown Error {:?}", x)
-            };
-            o_result = DataObject::new();
-            o_result.put_string("status", "err");
-            o_result.put_string("msg", &msg_panic);
-            o_result.put_string("nn_return_type", "500");
-          },
-        }
+        // One response shape for every surface (HTTP, websocket, peer calls): flowlang's
+        // Command::respond casts the arguments, runs the command and never panics. A real
+        // failure (panic, missing or ill-typed argument, failed flow) is {status: "err", msg};
+        // a value the command returned stays a value.
+        let r_return_type = command.return_type.to_owned();
+        let (resp, failed) = command.respond(params);
+        o_result = resp;
+        o_result.put_string("nn_return_type", if failed { "500" } else { &r_return_type });
       }
       else {
         o_result = DataObject::new();
         o_result.put_string("status", "err");
+        // A command that declares nn_method speaks HTTP itself (a protocol
+        // adapter): do_get answers its denial as 401/403, not JSON in a 200.
+        if command.params.iter().any(|p| p.0 == "nn_method") { o_result.put_boolean("nn_http_denial", true); }
         let err = format!("UNAUTHORIZED: {}", &cmd);
         o_result.put_string("msg", &err);
         o_result.put_string("nn_return_type", "String");
@@ -1098,7 +1723,46 @@ pub fn handle_command(d: DataObject, sid: String) -> DataObject {
   o_result
 }
 
-fn read_line(reader: &mut TcpStream) -> String {
+// Caps on the request head, which is read before any authentication.
+pub const MAX_REQUEST_LINE: usize = 1024 * 1024;
+pub const MAX_HEADER_LINE: usize = 16 * 1024;
+pub const MAX_HEADER_COUNT: usize = 100;
+pub const MAX_HEADER_BYTES: usize = 128 * 1024;
+
+// read_line with a cap: Err once `limit` bytes have been read without the
+// line ending. Used for the request line and the request headers, the only
+// lines read straight off the socket; form bodies are read by Content-Length
+// into a buffer first and parsed from that.
+fn read_line_capped<R: Read>(reader: &mut R, limit: usize) -> Result<String, ()> {
+  let mut buf = [0];
+  let mut line: String = "".to_string();
+  let mut n = 0usize;
+  loop {
+    if n >= limit { return Err(()); }
+    let res = reader.read_exact(&mut buf);
+    if res.is_err() { break; }
+    n += 1;
+    line.push(buf[0] as char);
+    if buf[0] == b'\r' {
+      let res_lf = reader.read_exact(&mut buf);
+      if res_lf.is_err() { break; }
+      n += 1;
+      line.push(buf[0] as char);
+      if buf[0] == b'\n' {
+        break;
+      }
+    }
+  }
+  Ok(line)
+}
+
+// Answer a request whose head was refused and leave the connection to be closed.
+fn refuse_head(stream: &mut TcpStream, status: &str) {
+  let reply = format!("HTTP/1.1 {}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", status);
+  let _ = stream.write_all(reply.as_bytes());
+}
+
+fn read_line<R: Read>(reader: &mut R) -> String {
   let mut buf = [0];
   let mut line: String = "".to_string();
   loop {
@@ -1117,7 +1781,7 @@ fn read_line(reader: &mut TcpStream) -> String {
   line
 }
 
-fn read_until(reader: &mut TcpStream, c: u8, bufout: &mut Vec<u8>) -> usize {
+fn read_until<R: Read>(reader: &mut R, c: u8, bufout: &mut Vec<u8>) -> usize {
   let mut buf = [0];
   let mut i = 0;
   loop {
@@ -1133,7 +1797,7 @@ fn read_until(reader: &mut TcpStream, c: u8, bufout: &mut Vec<u8>) -> usize {
 }
 
 // Helper function to read a line as raw bytes (including \r\n)
-fn read_line_as_bytes(reader: &mut TcpStream) -> std::io::Result<Vec<u8>> {
+fn read_line_as_bytes<R: Read>(reader: &mut R) -> std::io::Result<Vec<u8>> {
     let mut buf = [0];
     let mut line: Vec<u8> = Vec::new();
     loop {
@@ -1151,44 +1815,12 @@ fn read_line_as_bytes(reader: &mut TcpStream) -> std::io::Result<Vec<u8>> {
 }
 
 pub fn format_result(command:Command, o:DataObject) -> DataObject {
-  let mut d_formatted_result; // Renamed d to d_formatted_result
-
-  if o.has("status") && o.get_string("status") == "err" {
-      d_formatted_result = o;
-  }
-  else if command.return_type == "FLAT" {
-    if command.lang == "flow" && o.clone().keys().len() > 1 {
-      d_formatted_result = o;
-    }
-    else {
-      if o.has("a") { d_formatted_result = o.get_object("a"); }
-      else if o.has("data") { d_formatted_result = o.get_object("data"); }
-      else { d_formatted_result = o.objects()[0].1.object(); } // This could panic if objects() is empty or not an object
-    }
-  }
-  else {
-    d_formatted_result = DataObject::new();
-    let oo_data_prop; // Renamed oo to oo_data_prop
-    if o.has("a") { oo_data_prop = o.get_property("a"); }
-    else if o.has("data") { oo_data_prop = o.get_property("data"); }
-    else if o.has("msg") { oo_data_prop = o.get_property("msg"); }
-    else { oo_data_prop = o.objects()[0].1.clone(); } // This could panic if objects() is empty
-
-    if command.return_type == "String" {
-      d_formatted_result.set_property("msg", oo_data_prop.clone());
-    }
-    else {
-      d_formatted_result.set_property("data", oo_data_prop.clone());
-    }
-  }
-
-  if !d_formatted_result.has("status") { d_formatted_result.put_string("status", "ok"); }
-
-  d_formatted_result
+  // The one response shape lives in flowlang (Command::format_result); kept here for callers.
+  command.format_result(o)
 }
 
 // Helper to parse MIME part headers
-fn parse_mime_headers(stream: &mut TcpStream) -> DataObject {
+fn parse_mime_headers<R: Read>(stream: &mut R) -> DataObject {
     let mut headers = DataObject::new();
     let mut last_key = "".to_string();
     loop {
@@ -1214,16 +1846,98 @@ fn parse_mime_headers(stream: &mut TcpStream) -> DataObject {
     headers
 }
 
+// ---- multipart upload hardening (C2) ----
+// The client's filename is NEVER used as a path. File parts are written under
+// server-chosen names inside a private per-request directory, which lives until
+// the request is finished and is removed by this guard on every exit path.
+struct UploadDirGuard(Option<std::path::PathBuf>);
+impl Drop for UploadDirGuard {
+    fn drop(&mut self) {
+        if let Some(p) = self.0.take() {
+            if let Err(e) = fs::remove_dir_all(&p) { println!("Failed to clean temp dir: {}", e); }
+        }
+    }
+}
+
+fn upload_random_name() -> String {
+    let mut s = String::new();
+    #[cfg(unix)]
+    {
+        let mut b = [0u8; 16];
+        if let Ok(mut f) = fs::File::open("/dev/urandom") {
+            if f.read_exact(&mut b).is_ok() { for x in b.iter() { s += &format!("{:02x}", x); } }
+        }
+    }
+    s += &unique_session_id();
+    s.chars().filter(|c| c.is_ascii_alphanumeric()).collect()
+}
+
+// Creates <tmp>/newbound_uploads/<random> (0700 on unix). The leaf must be NEW,
+// and on unix the parent must be a real directory owned by this user and closed
+// to everyone else - otherwise no directory is returned and file parts are dropped.
+fn new_upload_dir() -> Option<std::path::PathBuf> {
+    let mut parent = std::env::temp_dir();
+    parent.push("newbound_uploads");
+    let leaf_name = upload_random_name();
+    if leaf_name.is_empty() { return None; }
+    let leaf = parent.join(&leaf_name);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
+        let mut b = fs::DirBuilder::new();
+        b.mode(0o700);
+        let _ = b.create(&parent); // already existing is fine; verified below
+        if b.create(&leaf).is_err() { return None; }
+        let ok = match (fs::symlink_metadata(&parent), fs::symlink_metadata(&leaf)) {
+            (Ok(pm), Ok(lm)) => {
+                let mut ok = pm.file_type().is_dir() && lm.file_type().is_dir() && pm.uid() == lm.uid();
+                if ok && pm.mode() & 0o077 != 0 {
+                    ok = fs::set_permissions(&parent, fs::Permissions::from_mode(0o700)).is_ok();
+                }
+                ok
+            },
+            _ => false
+        };
+        if !ok { let _ = fs::remove_dir(&leaf); return None; }
+    }
+    #[cfg(not(unix))]
+    {
+        if fs::create_dir_all(&parent).is_err() { return None; }
+        if fs::create_dir(&leaf).is_err() { return None; }
+    }
+    Some(leaf)
+}
+
+// Writes one upload; refuses to follow or replace anything already at the path.
+fn write_upload_file(path: &Path, data: &[u8]) -> std::io::Result<()> {
+    let mut o = fs::OpenOptions::new();
+    o.write(true).create_new(true);
+    #[cfg(unix)]
+    { use std::os::unix::fs::OpenOptionsExt; o.mode(0o600); }
+    let mut f = o.open(path)?;
+    f.write_all(data)
+}
+
+// The client's filename reduced to a DISPLAY name: the text after the last / or \,
+// refused when empty, "." or "..", over 255 bytes, or holding a control character
+// (NUL included) or ':' (drive prefixes, alternate data streams).
+pub fn safe_upload_name(raw: &str) -> Option<String> {
+    let base = raw.rsplit(|c| c == '/' || c == '\\').next().unwrap_or("").trim();
+    if base.is_empty() || base == "." || base == ".." || base.len() > 255 { return None; }
+    if base.chars().any(|c| c.is_control() || c == ':') { return None; }
+    Some(base.to_string())
+}
+
 // Helper to parse Content-Disposition header
 fn parse_content_disposition(disp: &str) -> (String, Option<String>) {
     let mut name = "".to_string();
     let mut filename = None;
     for part in disp.split(';') {
         let part = part.trim();
-        if part.starts_with("name=\"") {
-            name = part[6..part.len()-1].to_string();
-        } else if part.starts_with("filename=\"") {
-            filename = Some(part[10..part.len()-1].to_string());
+        if let Some(v) = part.strip_prefix("name=\"") {
+            name = v.strip_suffix('"').unwrap_or(v).to_string();
+        } else if let Some(v) = part.strip_prefix("filename=\"") {
+            filename = Some(v.strip_suffix('"').unwrap_or(v).to_string());
         }
     }
     (name, filename)

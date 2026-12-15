@@ -1,53 +1,14 @@
 use ndata::dataobject::DataObject;
 use ndata::dataarray::DataArray;
 pub fn execute(o: DataObject) -> DataObject {
-    use std::panic;
-    for p in ["repo", "branch", "discard", "delete_remote", "next_branch"] {
-        if !o.has(p) {
-            let mut e = DataObject::new();
-            e.put_string("status", "err");
-            e.put_string("msg", &format!("missing required parameter: {}", p));
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", e);
-            return result_obj;
-        }
-    }
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+    ::flowlang::rustcmd::guard(&o, &["repo", "branch", "discard", "delete_remote", "next_branch"], || {
         let arg_0: String = o.get_string("repo");
         let arg_1: String = o.get_string("branch");
         let arg_2: bool = o.get_boolean("discard");
         let arg_3: bool = o.get_boolean("delete_remote");
         let arg_4: String = o.get_string("next_branch");
         abandon_branch(arg_0, arg_1, arg_2, arg_3, arg_4)
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_object("a", ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn abandon_branch(repo: String, branch: String, discard: bool, delete_remote: bool, next_branch: String) -> DataObject {
@@ -105,6 +66,7 @@ for line in outs(&st).lines() {
     else if line.starts_with("? ") || line.starts_with("1 ") || line.starts_with("2 ") || line.starts_with("u ") { dirty += 1; }
 }
 let mid_merge = ref_exists(&repo, "MERGE_HEAD");
+let old_head = outs(&crate::dev::git::read::read(repo.clone(), "rev-parse".to_string(), sargs(&["HEAD"]))).trim().to_string();
 
 // the tree: discard it, or refuse to lose it
 let mut discarded = false;
@@ -149,6 +111,16 @@ if has_origin && delete_remote && ref_exists(&repo, &format!("refs/remotes/origi
     if remote_deleted { steps.push_string(&format!("push origin --delete {}", branch)); }
     else { notes.push(format!("origin/{} not deleted: {}", branch, errs(&r))); }
 }
+// the tree is now the default branch's: bring the running instance in line
+// (start_branch below runs the same step for whatever it moves after this)
+let mut restart = false;
+let mut installs = DataArray::new();
+let install = crate::dev::git::after_update::after_update(repo.clone(), old_head, String::new());
+if let Ok(a) = install.try_get_array("steps") {
+    for s in a.objects() { if let ndata::data::Data::DString(x) = s { steps.push_string(&x); } }
+}
+if install.try_get_boolean("restart").unwrap_or(false) { restart = true; }
+installs.push_object(install);
 let mut next = DataObject::new();
 let mut now_on = default.clone();
 if !next_branch.is_empty() {
@@ -166,8 +138,17 @@ if !next_branch.is_empty() {
         steps.push_string("fetch --prune");
         let remote_ref = format!("origin/{}", default);
         if ref_exists(&repo, &format!("refs/remotes/{}", remote_ref)) {
+            let mid_head = outs(&crate::dev::git::read::read(repo.clone(), "rev-parse".to_string(), sargs(&["HEAD"]))).trim().to_string();
             let m = crate::dev::git::write::write(repo.clone(), "merge".to_string(), sargs(&["--ff-only", &remote_ref]));
-            if okr(&m) { steps.push_string(&format!("merge --ff-only {}", remote_ref)); }
+            if okr(&m) {
+                steps.push_string(&format!("merge --ff-only {}", remote_ref));
+                let install = crate::dev::git::after_update::after_update(repo.clone(), mid_head, String::new());
+                if let Ok(a) = install.try_get_array("steps") {
+                    for s in a.objects() { if let ndata::data::Data::DString(x) = s { steps.push_string(&x); } }
+                }
+                if install.try_get_boolean("restart").unwrap_or(false) { restart = true; }
+                installs.push_object(install);
+            }
             else { notes.push(format!("local {} could not fast-forward to {}: {}", default, remote_ref, errs(&m))); }
         }
     } else { notes.push(format!("fetch failed: {}", errs(&r))); }
@@ -184,7 +165,10 @@ o.put_string("abandoned", &branch);
 o.put_string("now_on", &now_on);
 o.put_boolean("discarded", discarded);
 o.put_boolean("remote_deleted", remote_deleted);
+if next.try_get_boolean("restart").unwrap_or(false) { restart = true; }
 o.put_object("next", next);
+o.put_boolean("restart", restart);
+o.put_array("installs", installs);
 o.put_array("steps", steps);
 o
 }

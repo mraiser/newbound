@@ -3,52 +3,13 @@ use ndata::dataarray::DataArray;
 use flowlang::datastore::DataStore;
 use ndata::data::Data;
 pub fn execute(o: DataObject) -> DataObject {
-    use std::panic;
-    for p in ["repo", "verb", "args", "mode"] {
-        if !o.has(p) {
-            let mut e = DataObject::new();
-            e.put_string("status", "err");
-            e.put_string("msg", &format!("missing required parameter: {}", p));
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", e);
-            return result_obj;
-        }
-    }
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+    ::flowlang::rustcmd::guard(&o, &["repo", "verb", "args", "mode"], || {
         let arg_0: String = o.get_string("repo");
         let arg_1: String = o.get_string("verb");
         let arg_2: DataArray = o.get_array("args");
         let arg_3: String = o.get_string("mode");
         gitrun(arg_0, arg_1, arg_2, arg_3)
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_object("a", ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn gitrun(repo: String, verb: String, args: DataArray, mode: String) -> DataObject {
@@ -69,8 +30,10 @@ fn fail(msg: &str) -> DataObject {
 // git while the instance runs needs a restart to be noticed.)
 let mut globals = DataStore::globals();
 let gitok = if globals.has("GIT_AVAILABLE") { globals.get_boolean("GIT_AVAILABLE") } else {
-    let ok = std::env::var("PATH").unwrap_or_default().split(':')
-        .any(|d| !d.is_empty() && std::path::Path::new(d).join("git").is_file());
+    // split_paths: PATH is ';'-separated on Windows, and git there is git.exe
+    let ok = std::env::var_os("PATH").map(|p| std::env::split_paths(&p)
+        .any(|d| !d.as_os_str().is_empty() && (d.join("git").is_file() || d.join("git.exe").is_file())))
+        .unwrap_or(false);
     globals.put_boolean("GIT_AVAILABLE", ok);
     ok
 };

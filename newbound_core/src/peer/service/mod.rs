@@ -1,5 +1,7 @@
 // This file is auto-generated and managed by the flowlang build script.
 use flowlang::rustcmd::Transform;
+pub mod exec_via;
+pub mod connection_status;
 pub mod udp_connect;
 pub mod tcp_connect;
 pub mod stream_write;
@@ -27,4 +29,6 @@ pub fn cmdinit(cmds: &mut Vec<(String, Transform, String)>) {
     cmds.push(("pmumpq18d39a2594cp3".to_string(), stream_write::execute, "".to_string()));
     cmds.push(("ltnpiq18385ba6cc7u3".to_string(), tcp_connect::execute, "".to_string()));
     cmds.push(("gloivk183adf03115od".to_string(), udp_connect::execute, "".to_string()));
+    cmds.push(("kvvslq1a23895946fp9b".to_string(), connection_status::execute, "".to_string()));
+    cmds.push(("ymihwq1a2389e7eb0s29".to_string(), exec_via::execute, "".to_string()));
 }

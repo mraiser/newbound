@@ -1,50 +1,11 @@
 use ndata::dataobject::DataObject;
 use ndata::dataarray::DataArray;
 pub fn execute(o: DataObject) -> DataObject {
-    use std::panic;
-    for p in ["repo", "message"] {
-        if !o.has(p) {
-            let mut e = DataObject::new();
-            e.put_string("status", "err");
-            e.put_string("msg", &format!("missing required parameter: {}", p));
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", e);
-            return result_obj;
-        }
-    }
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+    ::flowlang::rustcmd::guard(&o, &["repo", "message"], || {
         let arg_0: String = o.get_string("repo");
         let arg_1: String = o.get_string("message");
         untrack_generated(arg_0, arg_1)
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_object("a", ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn untrack_generated(repo: String, message: String) -> DataObject {
@@ -94,10 +55,14 @@ if !okr(&reg) { return fail(&errs(&reg)); }
 let repos = reg.get_object("repos");
 if !repos.has(&repo) { return fail(&format!("unknown repo '{}'", repo)); }
 let entry = repos.get_object(&repo);
-let role = entry.try_get_string("role").unwrap_or_default();
 let path = entry.try_get_string("path").unwrap_or_default();
-if role == "canon" { return fail("canon tracks its workspace Cargo.lock on purpose - this is for library repos"); }
 if path.is_empty() { return fail("registry entry has no path"); }
+// A fact, not a label: the checkout this instance runs in tracks its
+// workspace Cargo.lock and newbound_core/src/api.rs on purpose.
+let inst = flowlang::datastore::DataStore::new().root.parent().unwrap().to_path_buf();
+if let (Ok(a), Ok(b)) = (std::fs::canonicalize(&path), std::fs::canonicalize(&inst)) {
+    if a == b { return fail("this is the instance's own checkout - its workspace Cargo.lock and newbound_core/src/api.rs are tracked on purpose; this command is for repos under repositories/"); }
+}
 
 let st = crate::dev::git::read::read(repo.clone(), "status".to_string(), sargs(&["--porcelain=v2", "--branch"]));
 if !okr(&st) { return fail(&format!("status failed: {}", errs(&st))); }

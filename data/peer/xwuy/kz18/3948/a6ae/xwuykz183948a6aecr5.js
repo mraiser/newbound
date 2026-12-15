@@ -1,5 +1,11 @@
 var me = this;
 var ME = document.getElementById(me.UUID);
+// F7: the panel root carries the css scope — .hudpanel hides every .adminonly
+// until the remote current_user check earns .isadmin. The host element is
+// REUSED across mounts (installControl swaps innerHTML only), so a previous
+// peer's verdict must not linger: drop isadmin until this mount earns it.
+ME.classList.add('hudpanel');
+ME.classList.remove('isadmin');
 
 function animateTo(el, props, ms, cb) {
   var done = function() { for (var k in props) el.style[k] = props[k]; if (cb) cb(); };
@@ -14,43 +20,125 @@ me.refresh = function(){
 };
 
 me.ready = function(){
-  me.check = ME.querySelector('.rp-uuid');
+  // liveness sentinel: a re-mount swaps the panel's innerHTML, so a stale
+  // me.update / crate poll sees a different node here and stops
+  me.check = ME.querySelector('.hud_uuid');
   me.update();
-  document.body.api.ui.initNavbar(ME);
+  // D9: initNavbar(ME) is gone — the kit's handler selects tab content BY
+  // CLASS over the WHOLE subtree (removes 'selected' from every
+  // .tab-content in el, adds it to every .<data-id>), so with the panel
+  // it reached the tiles' own tab contents. The panel binds its own two
+  // tabs below and never touches anything under .hudapps.
   document.body.api.ui.initPopups(ME);
+  // Phase 1 review: app.ui puts the ⋮ card at the click point, clamped
+  // 10px inside the window, which lands it off the panel's grid. This
+  // listener runs after initPopups' (same element, added later), so the
+  // card is open and measurable: its right edge goes on the tab bar's
+  // right edge, its top just under the ⋮.
+  ME.querySelector('.morebutton').addEventListener('click', function(){
+    var card = ME.querySelector('.control-settings-popup');
+    if (card.style.display == 'none') return;
+    var bar = ME.querySelector('.hudtop > .navbar-dark').getBoundingClientRect();
+    card.style.left = (bar.right - card.offsetWidth) + 'px';
+    card.style.top = (this.getBoundingClientRect().bottom + 4) + 'px';
+  });
   initCrates();
+  pollCipher();
+
+  // D9 + 1b: the panel's own tab switcher and tab memory. The tabs carry
+  // ids no tile would use (hudtab-info/hudtab-dash), the switcher toggles
+  // only the panel's two DIRECT tab contents (:scope >), and the pick is
+  // remembered per peer ON THE HOST element — every refresh swaps the
+  // mount's innerHTML but the host div stays, so buildControls can put
+  // the user back on the tab they chose.
+  var hudtabs = ME.querySelector('.hudtop .navbar-dark').querySelectorAll('.navbar-tab');
+  hudtabs.forEach(function(t){
+    t.addEventListener('click', function(){
+      var which = this.dataset.id;
+      hudtabs.forEach(function(x){ x.classList.remove('selected'); });
+      this.classList.add('selected');
+      ME.querySelectorAll(':scope > .tab-content').forEach(function(c){
+        c.classList.toggle('selected', c.classList.contains(which));
+      });
+      ME.lastTab = which;
+      ME.lastTabPeer = ME.DATA.id;
+    });
+  });
+  // ARIA tabs with arrow keys, over the panel's own two tab contents.
+  document.body.api.ui.ariaTabs(ME.querySelector('.hudtop .navbar-dark'), function(t){
+    return ME.querySelector(':scope > .tab-content.' + t.dataset.id);
+  });
 
   var uuid = ME.DATA.id;
   json('../peer/remote/'+uuid+'/app/libs', null, function(result){
     if (result.data && document.body.locallibraries) {
       var el = ME.querySelector('.upgradelist');
+      // U2: a chip's final form depends on whether THIS machine holds a
+      // package for the lib — collect the version-gap pairs, resolve each
+      // against peer.peer's shared reader (document.body.peerPackage), then
+      // render. When the reader isn't published (the panel mounted outside
+      // the peer page) every lib stays "unknown, allow": the panel is
+      // usable on its own, exactly as before.
+      var pairs = [];
       for (var i in result.data) {
         var theirlib = result.data[i];
         var mylib = getByProperty(document.body.locallibraries, 'id', theirlib.id);
         if (mylib) {
-          var author = mylib.author;
-          var authorkey = mylib.authorkey;
-          if (true) { //(author && authorkey && theirlib.author == author && theirlib.authorkey == authorkey) {
-            if (mylib.version > theirlib.version) {
-
-              var newhtml = '<span class="chip ispos" id="U_'+mylib.id+'"><span class="clickupdate" data-lib="'+mylib.id+'" data-version="'+mylib.version+'">'
-                + mylib.id
-                + ' v'
-                + theirlib.version
-                + ' ➤ '
-                + mylib.version
-                + '</span><img src="../app/asset/app/close-white.png" class="roundbutton-small removeupdate mdl-chip__action chipbutton"></span> ';
-
-              ME.querySelector('.availableupgrades').style.display = 'block';
-              el.insertAdjacentHTML('beforeend', newhtml);
-            }
-          }
+          // F12: the old author gate (if (true) //...) stays off on purpose —
+          // a mismatch marks the chip below instead of hiding it.
+          if (mylib.version > theirlib.version) pairs.push({ mylib: mylib, theirlib: theirlib });
         }
       }
-      el.querySelectorAll('.removeupdate').forEach(function(x){
-        x.addEventListener('click', function(){
-          this.closest('.chip').remove();
+      function buildChip(pr){
+        // F3: library ids and versions come from the remote peer —
+        // build the chip with DOM calls and textContent, never innerHTML.
+        var chip = document.createElement('span');
+        chip.className = 'chip ispos';
+        chip.id = 'U_' + pr.mylib.id;
+        var click = document.createElement('span');
+        click.className = 'clickupdate';
+        click.dataset.lib = pr.mylib.id;
+        click.dataset.version = pr.mylib.version;
+        click.textContent = pr.mylib.id + ' v' + pr.theirlib.version + ' ➤ ' + pr.mylib.version;
+        chip.appendChild(click);
+        // the shared named ✕ button (peer.peer publishes it); old <img> without it
+        var x;
+        if (document.body.peerChipClose) x = document.body.peerChipClose(pr.mylib.id + ' update');
+        else {
+          x = document.createElement('img');
+          x.src = '../app/asset/app/icons/ui/dark/close.svg';
+          x.className = 'roundbutton-small removeupdate mdl-chip__action chipbutton';
+        }
+        chip.appendChild(x);
+        // F12: published by peer.peer, like peerstatus — mark (and
+        // deselect) a different-author chip instead of hiding it.
+        if (document.body.peerAuthorWarn) document.body.peerAuthorWarn(chip, pr.mylib, pr.theirlib);
+        return chip;
+      }
+      var chips = new Array(pairs.length);
+      var waitPkg = pairs.length;
+      function render(){
+        ME.querySelector('.availableupgrades').style.display = 'block';
+        chips.forEach(function(chip){
+          el.appendChild(chip);
+          el.appendChild(document.createTextNode(' '));
         });
+        el.querySelectorAll('.removeupdate').forEach(function(x){
+          x.addEventListener('click', function(){
+            this.closest('.chip').remove();
+          });
+        });
+      }
+      if (waitPkg > 0) pairs.forEach(function(pr, idx){
+        function built(pkg, checked){
+          var chip = buildChip(pr);
+          if (checked && document.body.peerPkgGate)
+            document.body.peerPkgGate(chip, pkg, pr.mylib.id, pr.mylib.version, pr.theirlib.version, ME.DATA.name || 'this peer');
+          chips[idx] = chip;
+          if (--waitPkg == 0) render();
+        }
+        if (document.body.peerPackage) document.body.peerPackage(pr.mylib.id, function(pkg){ built(pkg, true); });
+        else built(null, false);
       });
     }
   });
@@ -58,9 +146,12 @@ me.ready = function(){
   json('../peer/remote/'+ME.DATA.id+'/security/current_user', null, function(result){
     if (result.status == "ok") {
       ME.querySelector('.rp-key').textContent = result.data.groups;
-      if (result.data.groups.indexOf('admin') != -1) ME.querySelector('.adminonly').style.display = 'block';
+      // F7: one class on the panel root shows EVERY .adminonly element
+      // (menu items and the Platform block), not just the first one found.
+      if (result.data.groups.indexOf('admin') != -1) ME.classList.add('isadmin');
     }
-    else ME.querySelector('.rp-key').textContent = 'n/a';
+    // 7.4: 'unknown' is plainer than 'n/a' and matches the — convention
+    else ME.querySelector('.rp-key').textContent = 'unknown';
   });
 
   json('../security/users', null, function(result){
@@ -74,39 +165,112 @@ me.ready = function(){
   });
 
   json('../peer/remote/'+ME.DATA.id+'/app/read', "lib=runtime&id=controls_shared", function(result){
-    if (result.status != 'ok'){
-      ME.querySelector('.hudapps').innerHTML = result.msg;
-      me.data = { "list": [] };
-    }
-    else {
+    if (result.status == 'ok'){
       me.data = result.data;
       buildControls();
+    }
+    else if (result.msg == 'NOT FOUND'){
+      // 6b (Marc): 'NOT FOUND' is the default state — this peer has never
+      // shared a control — not an error. Render it through buildControls
+      // like any other empty list, so both empty cases show the same note
+      // and open on the same tab. F11: Add Control stays enabled.
+      me.data = { "list": [] };
+      buildControls();
+    }
+    else {
+      // F16: failures show the shared wording (errText), as text (F3).
+      ME.querySelector('.hudapps').textContent = errText(result);
+      me.data = { "list": [] };
+      // F11: a failed read makes adding unsafe (a write would replace a
+      // list we never saw), so the menu item goes dark with the reason.
+      disableAddControl(errText(result));
+      // D5: same reason — no edit can be checked against a list we can't read
+      var eb = ME.querySelector('.hudeditbutton');
+      eb.disabled = true;
+      eb.title = 'Editing is unavailable: ' + errText(result);
     }
   });
   json('../peer/remote/'+ME.DATA.id+'/app/read', "lib=runtime&id=controls_available", function(result){
     var el = ME.querySelector('.add-control-available');
     if (result.status != 'ok'){
-      el.innerHTML = result.msg;
+      // F16: the shared wording (errText), as text (F3)
+      el.textContent = errText(result);
     }
     else {
       me.available = result.data;
-      var newhtml = '';
+      // F3: control titles come from the remote peer — build the rows with
+      // DOM calls and textContent, never innerHTML.
+      var tbl = document.createElement('table');
+      tbl.className = 'tablelist';
       for (i in result.data) {
         var rdi = result.data[i];
         if (rdi.title) {
-          newhtml += '<tr><td class="add-ctl-item" data-id="'+i+'">'+rdi.title+'</tr></td>';
+          var tr = document.createElement('tr');
+          var td = document.createElement('td');
+          td.className = 'add-ctl-item';
+          td.dataset.id = i;
+          td.dataset.type = rdi.type;
+          // D6: the title on the left, the "Added" mark on the right (shown
+          // by markAdded when the type is already on the dashboard). The ✓
+          // is the kit's check icon — text glyphs render as boxes in some
+          // fonts (the edit bar's arrows did).
+          var row = document.createElement('div');
+          row.className = 'add-ctl-row';
+          var name = document.createElement('span');
+          name.className = 'add-ctl-title';
+          name.textContent = rdi.title;
+          var added = document.createElement('span');
+          added.className = 'add-ctl-added';
+          added.textContent = 'Added';
+          var ok = document.createElement('img');
+          ok.src = '../app/asset/app/icons/ui/dark/check.svg';
+          ok.alt = '';
+          added.appendChild(ok);
+          row.appendChild(name);
+          row.appendChild(added);
+          td.appendChild(row);
+          tr.appendChild(td);
+          tbl.appendChild(tr);
         }
       }
-      if (newhtml == '') newhtml = '<i>there are no available controls to install on this device</i>';
-      else newhtml = '<table class="tablelist">' + newhtml + '</table>';
-      el.innerHTML = newhtml;
+      if (tbl.rows.length == 0) el.innerHTML = '<i>there are no available controls to install on this device</i>';
+      else { el.innerHTML = ''; el.appendChild(tbl); }
+      markAdded(me.data && me.data.list);
       el.querySelectorAll('.add-ctl-item').forEach(function(item){
+        document.body.api.ui.pressable(item);
         item.addEventListener('click', function(){
+          // D6: a control already on the dashboard can't be picked
+          if (this.classList.contains('added')) return;
           var d = me.available[this.dataset.id];
-          me.data.list.push(d);
-          json('../peer/remote/'+ME.DATA.id+'/app/write', "lib=runtime&id=controls_shared&readers=[]&writers=[]&data="+encodeURIComponent(JSON.stringify(me.data)), function(result){
-            me.refresh();
-            ME.querySelector('.add-control-popup-close').click();
+          // F11: never write over a list we haven't just seen — a stale or
+          // empty me.data would replace the peer's real dashboard. Re-read
+          // controls_shared NOW and push onto the fresh list. 'NOT FOUND'
+          // means the peer has never shared a control (start empty); any
+          // other failure writes nothing and says why in the popup.
+          var errEl = ME.querySelector('.add-control-error');
+          errEl.textContent = '';
+          json('../peer/remote/'+ME.DATA.id+'/app/read', "lib=runtime&id=controls_shared", function(rr){
+            var fresh;
+            if (rr.status == 'ok') fresh = rr.data && rr.data.list ? rr.data : { "list": [] };
+            else if (rr.msg == 'NOT FOUND') fresh = { "list": [] };
+            else { errEl.textContent = errText(rr); return; }
+            // D6: the fresh list decides — if the type is already there
+            // (added meanwhile, or the marks were stale), write nothing,
+            // say so, and show the peer's real dashboard. Lists that
+            // already hold duplicates are left alone; D5's ✕ removes them.
+            if (fresh.list.some(function(c){ return c && c.type == d.type; })) {
+              me.data = fresh;
+              buildControls();
+              errEl.textContent = (d.title || d.type) + ' is already on the dashboard.';
+              return;
+            }
+            fresh.list.push(d);
+            json('../peer/remote/'+ME.DATA.id+'/app/write', "lib=runtime&id=controls_shared&readers=[]&writers=[]&data="+encodeURIComponent(JSON.stringify(fresh)), function(result){
+              if (result.status != 'ok') { errEl.textContent = errText(result); return; }
+              me.data = fresh;
+              me.refresh();
+              ME.querySelector('.add-control-popup-close').click();
+            });
           });
         });
       });
@@ -115,12 +279,43 @@ me.ready = function(){
 };
 
 function buildControls(){
-  var tab2 = document.querySelector('.navbar-tab2');
-  if (tab2) tab2.click();
+  // 1b: the old lookup was document-wide (document.querySelector), so it
+  // could click a navbar-tab2 belonging to some other control on the page.
+  // Scope it to the panel. And only jump to Dashboard when the user hasn't
+  // picked a tab for THIS peer: the host element survives re-mounts (see
+  // the F7 note at the top), so the pick recorded on it by the navbar
+  // listener in me.ready outlives a refresh — Refresh no longer yanks an
+  // Info reader back to Dashboard.
+  var want = (ME.lastTabPeer == ME.DATA.id && ME.lastTab) ? ME.lastTab : 'hudtab-dash';
+  // D9: a host element from before the rename may still carry tab1/tab2 —
+  // map the old stored ids onto the new ones.
+  if (want == 'tab1') want = 'hudtab-info';
+  if (want == 'tab2') want = 'hudtab-dash';
+  var tab = ME.querySelector('.hudtop .navbar-dark .navbar-tab[data-id="' + want + '"]');
+  if (tab) tab.click();
 
   var data = me.data;
   var wrap = ME.querySelector('.hudapps');
   wrap.innerHTML = '';
+
+  // 6b (Marc): an empty dashboard is the default state, not an error — say
+  // so instead of leaving the tab blank. The peer's name is peer-reported:
+  // textContent, never innerHTML (F3). The hint only helps someone who can
+  // use the menu, so it carries .adminonly and F7's .isadmin rule decides
+  // whether it shows.
+  var list = data && data.list ? data.list : [];
+  markAdded(list);
+  if (list.length == 0){
+    var note = document.createElement('div');
+    note.className = 'hudapps-empty';
+    note.textContent = (ME.DATA.name || 'This peer') + " hasn't shared any controls yet.";
+    var hint = document.createElement('div');
+    hint.className = 'adminonly';
+    hint.textContent = 'Add one with ⋮ → Add Control.';
+    note.appendChild(hint);
+    wrap.appendChild(note);
+    return;
+  }
 
   for (var i in data.list){
     var ctl = data.list[i];
@@ -133,68 +328,575 @@ function buildControls(){
     db = j == -1 ? db : db.substring(0,j);
     var claz = !ctl.big ? 'iconmode' : 'big';
 
+    // D5: the tile's slot (el) sits in a wrapper that is the flex item and
+    // the positioned box for the edit overlay — installControl replaces
+    // el's children, so the overlay can't live inside el. The wrapper
+    // records the tile's index and type, which edit writes check against
+    // the fresh list.
+    var tw = document.createElement('div');
+    tw.className = 'hudtilewrap ' + claz;
+    tw.dataset.index = i;
+    tw.dataset.type = ctl.type;
     var el = document.createElement('div');
-    el.className = 'inline ' + claz;
-    wrap.appendChild(el);
+    // D4: .hudtile carries the dashboard layout (css); big/iconmode stay
+    // for any control that reads its slot's mode.
+    el.className = 'inline hudtile ' + claz;
+    tw.appendChild(el);
+    wrap.appendChild(tw);
     d.peer = ME.DATA.id;
     installControl(el, db, id, function(api){}, d);
   }
+  decorateTiles();
 }
 
-me.install = function(lib, v, cb) {
-  var myuuid = document.querySelector('.localpeerid').textContent;
-  var uuid = ME.DATA.id;
-  var el = ME.querySelector('#U_'+lib);
-  animateTo(el, {width:'100%', height:'60px'}, 300, function(){
-    el.insertAdjacentHTML('beforeend', "<div class='progressbar myprogress'></div>");
-    document.body.api.ui.initProgress(ME);
-    el.querySelector('.myprogress').setProgress('indeterminate');
-  });
-  var d = 'uuid='+myuuid+'&lib='+lib;
-  json('../peer/remote/'+uuid+'/dev/install_lib', d, function(result){
-    if (result.status == "ok") {
-      recompile = recompile || result.data;
-      el.querySelector('.myprogress').setProgress(100);
-      animateTo(el, {width:'0px', height:'0px'}, 300, function(){
-        el.remove();
-      });
-      if (cb) cb();
-    }
-    else {
-      var prog = el.querySelector('.myprogress');
-      if (prog) prog.remove();
-      el.insertAdjacentHTML('beforeend', "<div class='progerr'><font color='red'>Error: "+result.msg+"</font></div>");
-    }
+// D6: a control already on the dashboard is greyed in Add Control, marked
+// "Added", not clickable (the click handler checks .added) and
+// aria-disabled. Matched by type; a list with duplicates just marks once.
+function markAdded(list){
+  var on = {};
+  (list || []).forEach(function(c){ if (c && c.type) on[c.type] = true; });
+  ME.querySelectorAll('.add-control-available .add-ctl-item').forEach(function(td){
+    var added = on[td.dataset.type] === true;
+    td.classList.toggle('added', added);
+    td.setAttribute('aria-disabled', added ? 'true' : 'false');
+    if (added) td.title = 'Already on the dashboard';
+    else td.removeAttribute('title');
   });
 }
+
+// D6: the list re-checks each time it opens — the dashboard may have
+// changed since the panel loaded (another viewer, another tab). Mark from
+// what we have at once, then from a fresh read; a failed read keeps the
+// marks we had (the write path re-reads and refuses anyway).
+ME.querySelector('.hudaddcontrol').addEventListener('click', function(){
+  if (!this.hasAttribute('data-popup')) return;   // F11: disabled
+  ME.querySelector('.add-control-error').textContent = '';
+  markAdded(me.data && me.data.list);
+  json('../peer/remote/'+ME.DATA.id+'/app/read', "lib=runtime&id=controls_shared", function(rr){
+    if (rr.status == 'ok') markAdded(rr.data && rr.data.list);
+    else if (rr.msg == 'NOT FOUND') markAdded([]);
+  });
+});
+
+// D5: edit mode. Each tile gets an overlay (it swallows clicks, so a tile's
+// own buttons — Reboot — can't be pressed while editing) with a bar of
+// real buttons: ← → ✕. ✕ asks first, inline in the same bar. Titles and
+// the peer name are peer-reported: textContent and setAttribute only (F3).
+// Phase 3 review: ← → ✕ as text glyphs rendered as empty boxes in some
+// fonts, so the move bar uses the kit's icons (an icon name instead of
+// text), drawn like the panel header's ✕ — a 32px round button, 20px glyph.
+function tileButton(text, label, cls, fn, icon){
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'hudtile-btn' + (cls ? ' ' + cls : '');
+  if (icon) {
+    b.classList.add('roundbutton-small-white', 'hudtile-icon');
+    var img = document.createElement('img');
+    img.src = '../app/asset/app/icons/ui/dark/' + icon + '.svg';
+    img.alt = '';
+    b.appendChild(img);
+  }
+  else b.textContent = text;
+  b.title = label;
+  b.setAttribute('aria-label', label);
+  b.addEventListener('click', function(e){ e.stopPropagation(); fn(); });
+  return b;
+}
+
+function tileTitle(idx, type){
+  var it = me.data && me.data.list ? me.data.list[idx] : null;
+  return it && it.title ? String(it.title) : String(type);
+}
+
+function showMoveBar(bar, idx, type, n){
+  var title = tileTitle(idx, type);
+  bar.textContent = '';
+  var left = tileButton('', 'Move ' + title + ' earlier', '', function(){
+    editWrite(idx, type, function(l){ l.splice(idx - 1, 0, l.splice(idx, 1)[0]); });
+  }, 'arrow-left');
+  left.disabled = idx == 0;
+  var right = tileButton('', 'Move ' + title + ' later', 'hudtile-mirror', function(){
+    editWrite(idx, type, function(l){ l.splice(idx + 1, 0, l.splice(idx, 1)[0]); });
+  }, 'arrow-left');
+  right.disabled = idx == n - 1;
+  var gap = document.createElement('span');
+  gap.className = 'hudtile-gap';
+  var x = tileButton('', 'Remove ' + title, 'hudtile-x', function(){ showConfirm(bar, idx, type, n); }, 'close');
+  bar.appendChild(left);
+  bar.appendChild(right);
+  bar.appendChild(gap);
+  bar.appendChild(x);
+}
+
+function showConfirm(bar, idx, type, n){
+  var title = tileTitle(idx, type);
+  bar.textContent = '';
+  var q = document.createElement('span');
+  q.className = 'hudtile-q';
+  q.textContent = 'Remove ' + title + ' from ' + (ME.DATA.name || 'this peer') + "'s dashboard?";
+  bar.appendChild(q);
+  bar.appendChild(tileButton('Remove', 'Remove ' + title, 'hudtile-remove', function(){
+    editWrite(idx, type, function(l){ l.splice(idx, 1); });
+  }));
+  var cancel = tileButton('Cancel', 'Keep ' + title, '', function(){ showMoveBar(bar, idx, type, n); });
+  bar.appendChild(cancel);
+  cancel.focus();
+}
+
+function decorateTiles(){
+  ME.querySelectorAll('.hudapps .hudtile-edit').forEach(function(o){ o.remove(); });
+  if (!me.editing) return;
+  var tiles = ME.querySelectorAll('.hudapps > .hudtilewrap');
+  tiles.forEach(function(tw){
+    var ov = document.createElement('div');
+    ov.className = 'hudtile-edit';
+    var bar = document.createElement('div');
+    bar.className = 'hudtile-bar';
+    ov.appendChild(bar);
+    tw.appendChild(ov);
+    showMoveBar(bar, Number(tw.dataset.index), tw.dataset.type, tiles.length);
+  });
+}
+
+// D5 (the F11 rule): never write a list we haven't just seen. Re-read
+// controls_shared, check the tile is still the one the user pointed at
+// (index AND type), apply the change to the FRESH list, write it back.
+// A moved-under-us list writes nothing and rebuilds; a failed read or
+// write says why beside Edit and leaves the dashboard as it was.
+function editWrite(idx, type, mutate){
+  var msg = ME.querySelector('.hudedit-msg');
+  msg.textContent = '';
+  ME.querySelectorAll('.hudapps .hudtile-edit button, .hudeditbutton').forEach(function(b){ b.disabled = true; });
+  function settle(){
+    ME.querySelector('.hudeditbutton').disabled = false;
+    decorateTiles();
+  }
+  json('../peer/remote/'+ME.DATA.id+'/app/read', "lib=runtime&id=controls_shared", function(rr){
+    var fresh;
+    if (rr.status == 'ok') fresh = rr.data && rr.data.list ? rr.data : { "list": [] };
+    else if (rr.msg == 'NOT FOUND') fresh = { "list": [] };
+    else { msg.textContent = errText(rr); settle(); return; }
+    var it = fresh.list[idx];
+    if (!it || it.type != type) {
+      me.data = fresh;
+      ME.querySelector('.hudeditbutton').disabled = false;
+      buildControls();
+      msg.textContent = 'The dashboard changed. Refreshed it; try again.';
+      return;
+    }
+    mutate(fresh.list);
+    json('../peer/remote/'+ME.DATA.id+'/app/write', "lib=runtime&id=controls_shared&readers=[]&writers=[]&data="+encodeURIComponent(JSON.stringify(fresh)), function(result){
+      if (result.status != 'ok') { msg.textContent = errText(result); settle(); return; }
+      me.data = fresh;
+      ME.querySelector('.hudeditbutton').disabled = false;
+      buildControls();
+    });
+  });
+}
+
+ME.querySelector('.hudeditbutton').addEventListener('click', function(){
+  me.editing = !me.editing;
+  this.textContent = me.editing ? 'Done' : 'Edit';
+  this.setAttribute('aria-pressed', me.editing ? 'true' : 'false');
+  ME.querySelector('.hudedit-msg').textContent = '';
+  decorateTiles();
+});
+
+// F10: me.install/updateNext are gone — the panel's updates run through the
+// shared document.body.peerupdater (see the .updateall handler below).
 
 ME.querySelector('.closehud').addEventListener('click', function(){
   var el = document.getElementById("headsupdisplay");
+  // Keyboard focus was in the panel: hand it back to this peer's list row.
+  if (el.contains(document.activeElement) && window.CSS && CSS.escape) {
+    var row = document.querySelector('.peerlistrow[data-peer="' + CSS.escape(ME.DATA.id) + '"]');
+    if (row) row.focus({ preventScroll: true });
+  }
   animateTo(el, {width:'0px'}, 300, function(){ el.style.display = 'none'; el.innerHTML = ''; });
   var par = ME.parentElement;
   if (par && par.api && par.api.focus) par.api.focus(null);
 });
 
-me.update = function(){
-  if (me.check == ME.querySelector('.rp-uuid')) {
-    ME.DATA = document.getElementById('peer_'+ME.DATA.id).DATA;
-    ME.querySelector('.rp-name').textContent = ME.DATA.name;
-    ME.querySelector('.rp-uuid').textContent = ME.DATA.id;
-    ME.querySelector('.hud_ipaddr').textContent = ME.DATA.address;
-    ME.querySelector('.hud_port').textContent = ME.DATA.p2p_port;
-    ME.querySelector('.hud_http_port').textContent = ME.DATA.http_port;
-    ME.querySelector('#keepalive').checked = !!ME.DATA.keepalive;
+// F5/F8/F11: the words for a refused or failed call. Session 1's helper lives
+// in peer.peer (published as document.body.peerErrorText); fall back to the
+// same wording when the panel is mounted outside the peer page.
+function errText(result){
+  var f = document.body.peerErrorText;
+  if (f) return f(result);
+  var msg = result && result.msg ? String(result.msg) : '';
+  if (msg == 'UNAUTHORIZED' || msg.indexOf('UNAUTHORIZED') == 0) return 'Unauthorized';
+  return 'Error: ' + (msg ? msg : 'no reply');
+}
 
-    var newhtml = '';
-    for (var i in ME.DATA.addresses) {
-      newhtml += '<a class="chip" target="_blank" href="http://'+ME.DATA.addresses[i]+':'+ME.DATA.http_port+'?session_id='+ME.DATA.session_id+'">'+ME.DATA.addresses[i]+'</a>&nbsp;'
+// F11: the Add Control menu item opens its popup through its data-popup
+// attribute (initPopups reads it at click time), so removing the attribute
+// IS the disable; the title carries the reason.
+function disableAddControl(reason){
+  var td = ME.querySelector('.control-settings-popup td[data-popup*="add-control-popup"]');
+  if (!td) return;
+  td.removeAttribute('data-popup');
+  td.classList.add('menuitem-disabled');
+  td.title = 'Add Control is unavailable: ' + reason;
+}
+
+// F8: Stay connected saves through security/setuser on THIS instance — it is
+// our setting for that peer. The record's other fields come fresh from
+// security/users (never from ME.DATA) so nothing else gets overwritten; while
+// the save is in flight me.update leaves the box alone; a failure reverts the
+// box and says why; success re-reads what the server actually holds.
+ME.querySelector('#keepalive').addEventListener('change', function(){
+  var box = this;
+  var want = box.checked;
+  var status = ME.querySelector('.keepalive-status');
+  status.textContent = '';
+  me.keepaliveSaving = true;
+  function fail(result){
+    box.checked = !want;
+    status.textContent = errText(result);
+    me.keepaliveSaving = false;
+  }
+  json('../security/users', null, function(result){
+    var u = result.status == 'ok' && result.data ? result.data[ME.DATA.id] : null;
+    if (!u) { fail(result.status == 'ok' ? {msg:'no local user record for this peer'} : result); return; }
+    var params = 'id=' + encodeURIComponent(ME.DATA.id)
+      + '&displayname=' + encodeURIComponent(u.displayname || '')
+      + '&password=' + encodeURIComponent(u.password || '')
+      + '&groups=' + encodeURIComponent(JSON.stringify(u.groups || []))
+      + '&keepalive=' + want
+      + '&address=' + (u.address ? encodeURIComponent(u.address) : 'null')
+      + '&port=' + (u.port ? encodeURIComponent(u.port) : 'null');
+    json('../security/setuser', params, function(r){
+      if (r.status != 'ok') { fail(r); return; }
+      json('../security/users', null, function(rr){
+        var u2 = rr.status == 'ok' && rr.data ? rr.data[ME.DATA.id] : null;
+        if (u2) box.checked = (u2.keepalive === true || u2.keepalive === 'true');
+        me.keepaliveSaving = false;
+      });
+    });
+  });
+});
+
+// An address as the host part of a URL, or null when a browser can't open
+// it. IPv6 goes in brackets (http://[fd7a::1]:port); an IPv4-mapped IPv6
+// (::ffff:192.168.1.5) is its IPv4; link-local IPv6 (fe80::/10, or any
+// address carrying a %zone) has no URL form a browser accepts.
+function urlHost(addr){
+  var s = String(addr || '').trim();
+  if (s.charAt(0) == '[' && s.charAt(s.length - 1) == ']') s = s.slice(1, -1);
+  if (!s) return null;
+  if (s.indexOf(':') == -1) return s;
+  var mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(s);
+  if (mapped) return mapped[1];
+  if (s.indexOf('%') != -1 || /^fe[89ab][0-9a-f]:/i.test(s)) return null;
+  return '[' + s + ']';
+}
+
+// P-2: the Public Key row. The key and how it was obtained ride the peer
+// record (peer.peer.peers): publickey, key_source (offline | vouched | tofu |
+// verified; absent on keys saved before sources were recorded), key_voucher,
+// key_conflict ("<voucher uuid> <key>" when a trusted peer reports a
+// different key). Everything is peer- or store-reported: textContent only (F3).
+function peerName(id){
+  var d = document.getElementById('peer_' + id);
+  return d && d.DATA && d.DATA.name ? d.DATA.name : (id || 'a trusted peer');
+}
+
+function renderKey(){
+  var fp = ME.querySelector('.hudkey-fpkey');
+  if (!fp) return;
+  // the Peer ID row above the key: the full UUID (the only place it is shown)
+  ME.querySelector('.hud_uuid').textContent = (ME.DATA || {}).id || '—';
+  var d = ME.DATA || {};
+  // Scoped to the Public Key row: the Encryption row above it reuses the
+  // badge and note styles, and an unscoped lookup found those first.
+  var badge = ME.querySelector('.hudkey > .hudkey-badge');
+  var note = ME.querySelector('.hudkey-note:not(.hudcipher-note)');
+  var key = d.publickey ? String(d.publickey) : '';
+  var src = d.key_source ? String(d.key_source) : '';
+  var text, cls = '', n = '', bad = false;
+  if (!key) {
+    fp.textContent = '—';
+    fp.title = '';
+    text = 'No key yet';
+    cls = 'warn';
+    n = 'No key is on record for this peer. Unless a peer you already trust reports one, the first device that answers as this ID will be trusted.';
+  }
+  else {
+    fp.textContent = key.substring(0, 8) + ' ' + key.substring(8, 16) + ' … ' + key.substring(key.length - 8);
+    fp.title = key;
+    if (src == 'verified') { text = 'Verified'; cls = 'good'; }
+    else if (src == 'offline') { text = 'Entered by hand'; cls = 'good'; }
+    else if (src == 'vouched') { text = 'Vouched by ' + peerName(d.key_voucher); }
+    else {
+      text = 'Unverified';
+      cls = 'warn';
+      n = (src == 'tofu'
+        ? 'This key was accepted from the device itself on first contact.'
+        : 'How this key was obtained was not recorded.')
+        + ' Compare it with the key shown on that device (hover the key for the full value), then mark it verified.';
     }
-    ME.querySelector('.hud_address_list').innerHTML = newhtml;
+  }
+  if (key && d.key_conflict) {
+    text = 'Key conflict';
+    cls = 'bad';
+    bad = true;
+    n = peerName(String(d.key_conflict).split(' ')[0]) + ' reports a different key for this peer. Check the key on the device itself, then mark this one verified or forget it.';
+  }
+  badge.textContent = text;
+  badge.className = 'hudkey-badge' + (cls ? ' ' + cls : '');
+  note.textContent = n;
+  note.classList.toggle('hideme', !n);
+  note.classList.toggle('bad', bad);
+  ME.querySelector('.hudkey-verify').classList.toggle('hideme', !key || ((src == 'verified' || src == 'offline') && !bad));
+  ME.querySelector('.hudkey-forget').classList.toggle('hideme', !key);
+  ME.querySelector('.hudcopy-key').classList.toggle('hideme', !key);
+}
 
-    var c = ME.DATA.tcp ? '#84bd00' : ME.DATA.udp ? '#00f' : ME.DATA.connected ? '#ff0' : 'ccc';
-    ME.querySelector('.connectionindicator').style.backgroundColor = c;
-    var l = ME.DATA.latency ? ME.DATA.latency+'ms' : '--';
+// The copy buttons beside the peer ID and the public key put the FULL value
+// (ME.DATA[data-copy], not the shortened text on screen) on the clipboard.
+// navigator.clipboard needs a secure context, and this app is usually served
+// over plain http on a LAN address, so a hidden textarea + execCommand is the
+// fallback. The glyph turns into a check for a moment on success; a failure
+// says so beside the key buttons.
+function copyText(text, done){
+  function fallback(){
+    var ok = false;
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try { ok = document.execCommand('copy'); } catch (x) { ok = false; }
+    ta.remove();
+    done(ok);
+  }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function(){ done(true); }, fallback);
+  else fallback();
+}
+
+ME.querySelectorAll('.hudcopy').forEach(function(btn){
+  var label = btn.getAttribute('aria-label');
+  btn.addEventListener('click', function(){
+    var text = ME.DATA && ME.DATA[btn.dataset.copy] ? String(ME.DATA[btn.dataset.copy]) : '';
+    if (!text) return;
+    var status = ME.querySelector('.hudkey-status');
+    status.textContent = '';
+    copyText(text, function(ok){
+      btn.focus();
+      if (!ok) { status.textContent = 'Could not copy the ' + btn.dataset.what + '.'; return; }
+      var img = btn.querySelector('img');
+      img.src = '../app/asset/app/icons/ui/dark/check.svg';
+      btn.title = 'Copied';
+      btn.setAttribute('aria-label', 'Copied the ' + btn.dataset.what);
+      clearTimeout(btn.copyTimer);
+      btn.copyTimer = setTimeout(function(){
+        img.src = '../app/asset/app/icons/ui/dark/copy.svg';
+        btn.title = label;
+        btn.setAttribute('aria-label', label);
+      }, 1500);
+    });
+  });
+});
+
+// Both acts change THIS instance's record for the peer (peer.peer.peer_key).
+// verify sends the key the user was looking at, so a key that changed
+// meanwhile is refused instead of being blessed unseen.
+function keyAct(action, btn){
+  var status = ME.querySelector('.hudkey-status');
+  status.textContent = '';
+  var id = ME.DATA.id;
+  var key = action == 'verify' ? (ME.DATA.publickey || '') : '';
+  btn.disabled = true;
+  json('../peer/peer_key', 'uuid=' + encodeURIComponent(id) + '&action=' + action + '&publickey=' + encodeURIComponent(key), function(r){
+    btn.disabled = false;
+    if (!r || r.status != 'ok') { status.textContent = errText(r); return; }
+    var div = document.getElementById('peer_' + id);
+    var rec = div && div.DATA ? div.DATA : ME.DATA;
+    ['publickey', 'key_source', 'key_voucher'].forEach(function(k){
+      if (r[k] !== undefined) rec[k] = r[k]; else delete rec[k];
+    });
+    delete rec.key_conflict;
+    if (ME.DATA.id == id) { ME.DATA = rec; renderKey(); }
+  });
+}
+
+ME.querySelector('.hudkey-verify').addEventListener('click', function(){
+  if (!confirm('Mark this key as verified? Do this only after comparing it with the key shown on ' + (ME.DATA.name || 'that device') + ' itself.')) return;
+  keyAct('verify', this);
+});
+
+ME.querySelector('.hudkey-forget').addEventListener('click', function(){
+  if (!confirm('Forget the key for ' + (ME.DATA.name || 'this peer') + '? Its connections close, and the next contact is trusted as a first contact unless a peer you already trust reports its key.')) return;
+  keyAct('forget', this);
+});
+
+// The Encryption row: the cipher on each live connection to this peer, from
+// THIS instance's peer.service.connection_status (admin-only; reached by
+// command id through app/exec, since it lives on the service control).
+// tx/rx say whether each direction left the legacy cipher; kex names the key
+// exchange behind the keys. One badge per live connection, the one traffic
+// prefers (TCP, then UDP, then relay) first. Values are store-reported:
+// textContent only (F3).
+var CIPHER_CMD = 'ullvoq1a23895946et9a';
+
+function cipherLevel(c){
+  var tx = String(c.tx || '').indexOf('aead') == 0;
+  var rx = String(c.rx || '').indexOf('aead') == 0;
+  if (tx && rx && c.kex == 'x25519+mlkem1024') return { level: 3, text: 'Post-quantum · X25519 + ML-KEM-1024', cls: 'good',
+    title: 'ChaCha20-Poly1305 with keys from a hybrid X25519 + ML-KEM-1024 exchange (aead3).' };
+  if (tx && rx) return { level: 2, text: 'Classical · X25519', cls: '',
+    title: 'ChaCha20-Poly1305 with keys from an X25519 exchange (aead2). Recorded traffic could be read by a future quantum computer.' };
+  if (tx || rx || c.exchange_pending) return { level: 1, text: 'Upgrading…', cls: '',
+    title: 'The key exchange for this connection is in progress.' };
+  return { level: 0, text: 'Legacy · static key', cls: 'warn',
+    title: 'AES-256 under a static X25519 key, with no message authentication.' };
+}
+
+function renderCipher(result){
+  var box = ME.querySelector('.hud_cipher');
+  var note = ME.querySelector('.hudcipher-note');
+  if (!box || !note) return;
+  box.textContent = '';
+  box.title = '';
+  var n = '';
+  if (!result || result.status != 'ok' || !Array.isArray(result.data)) {
+    box.textContent = 'unknown';
+    box.title = errText(result);
+  }
+  else {
+    var order = { TCP: 0, UDP: 1, RELAY: 2 };
+    var cons = result.data.filter(function(c){ return c && c.alive !== false; });
+    cons.sort(function(a, b){
+      var x = order[a.mode] === undefined ? 9 : order[a.mode];
+      var y = order[b.mode] === undefined ? 9 : order[b.mode];
+      return x - y;
+    });
+    if (cons.length == 0) box.textContent = '—';
+    cons.forEach(function(c, i){
+      var lv = cipherLevel(c);
+      var b = document.createElement('span');
+      b.className = 'hudkey-badge' + (lv.cls ? ' ' + lv.cls : '');
+      b.textContent = (cons.length > 1 && c.mode ? c.mode + ': ' : '') + lv.text;
+      b.title = lv.title;
+      box.appendChild(b);
+      if (i == 0 && lv.level == 0)
+        n = 'This connection uses the legacy cipher. It upgrades by itself once ' + (ME.DATA.name || 'this peer') + ' runs a Newbound that offers the newer key exchange.';
+    });
+    var floor = cons.length > 0 && cons[0].min_cipher ? String(cons[0].min_cipher) : '';
+    if (floor && floor != 'legacy') {
+      var m = document.createElement('span');
+      m.className = 'hudcipher-min';
+      m.textContent = 'minimum ' + floor;
+      m.title = 'This instance refuses anything below ' + floor + ' for this peer (min_cipher).';
+      box.appendChild(m);
+    }
+  }
+  note.textContent = n;
+  note.classList.toggle('hideme', !n);
+}
+
+// Re-read every 5 s while this mount is live (the me.update sentinel); a
+// re-mount starts its own poll.
+function pollCipher(){
+  var mark = me.check;
+  var id = ME.DATA.id;
+  json('../app/exec', 'lib=peer&id=' + CIPHER_CMD + '&args=' + encodeURIComponent(JSON.stringify({ uuid: id })), function(result){
+    if (mark != ME.querySelector('.hud_uuid')) return;
+    renderCipher(result);
+    setTimeout(pollCipher, 5000);
+  });
+}
+
+me.update = function(){
+  if (me.check == ME.querySelector('.hud_uuid')) {
+    ME.DATA = document.getElementById('peer_'+ME.DATA.id).DATA;
+    // F14: BOTH name slots — the headline and the one inside the
+    // "libraries on <name> can be updated" sentence.
+    ME.querySelectorAll('.rp-name').forEach(function(el){ el.textContent = ME.DATA.name; });
+    // F13: a peer that dialled in has an empty saved address — fall back to
+    // the IP the server saw on the wire (remote_address; TCP/UDP only).
+    // 7.4: an absent value reads as an em dash, never a bare label
+    ME.querySelector('.hud_ipaddr').textContent = ME.DATA.address || ME.DATA.remote_address || '—';
+    ME.querySelector('.hud_port').textContent = ME.DATA.p2p_port || '—';
+    ME.querySelector('.hud_http_port').textContent = ME.DATA.http_port || '—';
+    // F8: keepalive is stored as a string — "false" must not read as ticked;
+    // and while a save is in flight, the save owns the box, not this refresh.
+    if (!me.keepaliveSaving) {
+      var ka = ME.DATA.keepalive;
+      ME.querySelector('#keepalive').checked = (ka === true || ka === 'true');
+    }
+
+    // F3: addresses are peer-reported — build the chips with DOM calls and
+    // textContent, never innerHTML (the href is set as a plain attribute).
+    var alist = ME.querySelector('.hud_address_list');
+    alist.innerHTML = '';
+    // F13: the live connection's IP joins the list when it isn't already there
+    var addrs = (ME.DATA.addresses || []).slice();
+    if (ME.DATA.remote_address && addrs.indexOf(ME.DATA.remote_address) == -1) addrs.push(ME.DATA.remote_address);
+    for (var i in addrs) {
+      var host = urlHost(addrs[i]);
+      var a;
+      if (host) {
+        a = document.createElement('a');
+        a.target = '_blank';
+        a.href = 'http://' + host + ':' + ME.DATA.http_port + '?session_id=' + ME.DATA.session_id;
+      }
+      else {
+        // link-local IPv6 needs the network interface (fe80::1%en0), and
+        // browsers can't open such a URL: show the address, don't link it
+        a = document.createElement('span');
+        a.classList.add('chip-nolink');
+        a.title = "Link-local address: browsers can't open it.";
+      }
+      a.classList.add('chip');
+      a.textContent = addrs[i];
+      alist.appendChild(a);
+      alist.appendChild(document.createTextNode(' '));
+    }
+
+    // 7.5: the bare ⋯ says what it opens, and a dim +N beside the IP says
+    // the peer reported more than the one address shown.
+    ME.querySelector('.addressexpandbutton').title = 'Show all addresses (' + addrs.length + ')';
+    var cnt = ME.querySelector('.hud_addr_count');
+    if (cnt) {
+      if (addrs.length > 1) { cnt.textContent = '+' + (addrs.length - 1); cnt.classList.remove('hideme'); }
+      else { cnt.textContent = ''; cnt.classList.add('hideme'); }
+    }
+
+    // F15: all three dots share the orb's colour verdict (document.body.peerstatus
+    // from peer.peer): the first `dots` are lit, the rest keep a faint outline in
+    // the same colour; down fills all three grey. Hover says kind + last check.
+    var ps = document.body.peerstatus;
+    var st = ps ? ps(ME.DATA, Date.now()) : null;
+    var inds = ME.querySelectorAll('.connectionindicator');
+    if (st) {
+      for (var di = 0; di < inds.length; di++) {
+        var lit = st.kind == 'down' || di < st.dots;
+        inds[di].style.backgroundColor = lit ? st.color : 'transparent';
+        inds[di].style.border = '1px solid ' + (lit ? st.color : st.color + '66');
+      }
+      var labels = { tcp: 'TCP', udp: 'UDP', relay: 'Relay', down: 'Disconnected' };
+      var ago = ME.DATA.last_contact ? Math.max(0, Date.now() - ME.DATA.last_contact) : -1;
+      var agoTxt = ago < 0 ? 'unknown' : ago < 60000 ? Math.round(ago/1000) + ' s ago'
+        : ago < 3600000 ? Math.round(ago/60000) + ' min ago' : Math.round(ago/3600000) + ' h ago';
+      inds[0].parentElement.title = labels[st.kind] + ' · last check ' + agoTxt;
+    }
+    else {
+      // peerstatus not published (panel mounted outside the peer page): the
+      // legacy single dot, with the invalid 'ccc' fixed to '#ccc'.
+      var c = ME.DATA.tcp ? '#84bd00' : ME.DATA.udp ? '#00f' : ME.DATA.connected ? '#ff0' : '#ccc';
+      inds[0].style.backgroundColor = c;
+    }
+    // F15 follow-up (Phase 1 review): a down peer's last measured latency is
+    // stale — show an em dash under the grey dots until the link is back.
+    var isdown = st ? st.kind == 'down' : !(ME.DATA.tcp || ME.DATA.udp || ME.DATA.connected);
+    var l = isdown ? '—' : ME.DATA.latency ? ME.DATA.latency+'ms' : '--';
     ME.querySelector('.connectionlatency').textContent = l;
+
+    renderKey();
 
     setTimeout(me.update, 3000);
   }
@@ -202,56 +904,71 @@ me.update = function(){
 
 ME.querySelector('.addressexpandbutton').addEventListener('click', function(){
   this.style.display = 'none';
-  ME.querySelector('.closeaddressbutton').style.display = 'inline-block';
+  // inline-flex: the kit's icon-button display, which centres the glyph
+  var hide = ME.querySelector('.closeaddressbutton');
+  hide.style.display = 'inline-flex';
   ME.querySelector('.addressexpand').style.display = 'block';
+  hide.focus();
 });
 
 ME.querySelector('.closeaddressbutton').addEventListener('click', function(){
   this.style.display = 'none';
-  ME.querySelector('.addressexpandbutton').style.display = 'inline-block';
+  var show = ME.querySelector('.addressexpandbutton');
+  show.style.display = 'inline-flex';
   ME.querySelector('.addressexpand').style.display = 'none';
+  show.focus();
 });
 
 ME.querySelector('.cancelupdateall').addEventListener('click', function(){
   ME.querySelector('.availableupgrades').style.display = 'none';
 });
 
-function updateNext(){
-  if (ulist.length > 0) {
-    var el = ulist.shift();
-    var lib = el[0];
-    var v = el[1];
-    me.install(lib, v, updateNext);
+// F10: the panel's chain runs through the shared updater in peer.peer
+// (document.body.peerupdater): a failure marks its own chip with Retry and
+// the rest still install; the recompile result shows instead of a silent
+// fade-out; the section stays visible with one summary line, and the
+// Update All / Cancel buttons come back when the run ends.
+function upgradeSummary(text){
+  var el = ME.querySelector('.upgradesummary');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'upgradesummary';
+    ME.querySelector('.availableupgrades').insertBefore(el, ME.querySelector('.updatebuttons'));
   }
-  else {
-    if (recompile){
-      recompile = false;
-      var uuid = ME.DATA.id;
-      ME.querySelector('.upgradelist').innerHTML = "<i>Recompiling Rust...</i>";
-      json('../peer/remote/'+uuid+'/dev/compile_rust', null, function(result){
-        updateNext();
-      });
-    }
-    else{
-      var el = ME.querySelector('.availableupgrades');
-      animateTo(el, {opacity:'0'}, 300, function(){
-        el.style.display = 'none';
-        el.style.opacity = '';
-      });
-    }
-  }
+  el.textContent = text;   // F3: summaries carry peer-reported error text
 }
-
-var ulist = [];
-var recompile = false;
 ME.querySelector('.updateall').addEventListener('click', function(){
-  ME.querySelector('.updatebuttons').style.display = 'none';
-  ulist = [];
+  var up = document.body.peerupdater;
+  if (!up || up.running(ME.DATA.id)) return;
+  var items = [];
+  var skipped = 0;   // 3b: deselected different-author chips, named in the summary
+  var nopkg = 0;     // U2: chips this machine has no package for — never sent
   ME.querySelectorAll('.upgradelist .chip').forEach(function(chip){
     var el = chip.querySelector('.clickupdate');
-    ulist.push([el.dataset.lib, el.dataset.version]);
+    if (!el || chip.dataset.done == '1') return;
+    // U2: no package behind the chip — nothing to send, count it instead
+    if (chip.classList.contains('nopkg')) { nopkg++; return; }
+    // F12: a different-author chip rides only when the user clicked it in
+    if (chip.classList.contains('authwarn') && chip.dataset.included != '1') { skipped++; return; }
+    items.push({ lib: el.dataset.lib, version: el.dataset.version, chipEl: chip });
   });
-  updateNext();
+  if (items.length == 0) {
+    upgradeSummary('Nothing to update'
+      + (skipped > 0 ? ' — ' + skipped + ' skipped (different author)' : '')
+      + (nopkg > 0 ? ' — ' + nopkg + ' not packaged on this machine' : ''));
+    return;
+  }
+  var buttons = ME.querySelector('.updatebuttons');
+  buttons.style.display = 'none';
+  up.run(ME.DATA.id, items, {
+    onStart: function(it){ if (it.recompile) upgradeSummary('Recompiling Rust...'); },
+    onDone: function(it){},
+    onError: function(it, text){},
+    onFinish: function(summary){
+      upgradeSummary(summary.text);
+      buttons.style.display = '';
+    }
+  }, skipped, nopkg);
 });
 
 ME.querySelector('.control-settings-popup').addEventListener("mouseleave", function(){
@@ -260,15 +977,29 @@ ME.querySelector('.control-settings-popup').addEventListener("mouseleave", funct
 
 ME.querySelector('.refreshhud').addEventListener("click", me.refresh);
 
-ME.querySelector('.closeonclick').addEventListener("click", function(){
-  ME.querySelector('.control-settings-popup').style.display = 'none';
+// Phase 4 review: every .closeonclick row closes the ⋮ card — the old
+// querySelector (singular) bound only the first row (Refresh), so picking
+// Add Control left the menu open on top of the modal, and still open after
+// the modal closed. app.ui's non-modal close only fires for clicks OUTSIDE
+// the card, so the rows must close it themselves.
+// The ⋮ card's rows are table cells: make each keyboard-operable.
+ME.querySelectorAll('.control-settings-popup td').forEach(function(td){
+  document.body.api.ui.pressable(td);
+});
+
+ME.querySelectorAll('.closeonclick').forEach(function(row){
+  row.addEventListener("click", function(){
+    ME.querySelector('.control-settings-popup').style.display = 'none';
+    ME.querySelector('.morebutton').setAttribute('aria-expanded', 'false');
+  });
 });
 
 // --- Platform crate versions on the remote peer (crate-update feature) ---
 function initCrates(){
   var uuid = ME.DATA.id;
   json('../peer/remote/'+uuid+'/dev/crate_versions', null, function(r){
-    if (r.status != 'ok') { var hc = ME.querySelector('.hudcrates'); if (hc) hc.remove(); return; }
+    // 7c: .hudcrates marks each of the flattened Platform grid items now
+    if (r.status != 'ok') { ME.querySelectorAll('.hudcrates').forEach(function(hc){ hc.remove(); }); return; }
     me.remotecrates = r;
     var s = 'flowlang ' + r.flowlang + ' / ndata ' + r.ndata + (r.mismatch ? ' (MANIFESTS DISAGREE)' : '');
     ME.querySelector('.hud_crates').textContent = s;
@@ -293,7 +1024,7 @@ function pollRemoteCrates(){
   if (me.cratePoll) clearInterval(me.cratePoll);
   me.cratePoll = setInterval(function(){
     // same liveness idiom as me.update: a torn-down panel stops polling
-    if (me.check != ME.querySelector('.rp-uuid')) { clearInterval(me.cratePoll); return; }
+    if (me.check != ME.querySelector('.hud_uuid')) { clearInterval(me.cratePoll); return; }
     json('../peer/remote/'+uuid+'/dev/update_crates_status', null, function(r){
       var s = r.state + ' — step ' + (r.step||0) + '/' + (r.steps||4) + ' ' + (r.label||'');
       if (r.state == 'done') s += ' — verdict: ' + r.verdict;

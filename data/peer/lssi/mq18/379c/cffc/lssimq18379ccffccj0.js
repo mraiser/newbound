@@ -10,80 +10,39 @@ var ME = document.getElementById(me.UUID);
 // (focus — tap toggles — opens/closes headsup).
 
 me.peers = [];
-me.layout = {};       // id -> {x, z, vx, vz}
+
+// F4: app.scenehost.addControl is async — the key lands in byId/children only
+// after its awaits — so overlapping syncPeers calls (waitReady and the
+// send_info callback both fire it) would add the same peer twice. me.adding
+// marks the in-flight adds, keyed by peer id.
+me.adding = {};
+
+// F6 + F15: ONE source of truth for a peer's link state, shared by the orb's
+// tint (peer.peer_model) and the panel's dots (peer.headsup) so sphere and
+// dots always read as the same colour. Hues are tint()'s, frozen at full
+// strength (hsl 132/212/48, s .46/.48/.60, l .54) as one hex per kind.
+var STATUS_COLORS = { tcp: '#54c069', udp: '#5186c2', relay: '#d0b443', down: '#9e9e9e' };
+document.body.peerstatus = function(p, now){
+  p = p || {};
+  if (!now) now = Date.now();
+  var kind = p.tcp ? 'tcp' : p.udp ? 'udp' : (p.relay || p.connected) ? 'relay' : 'down';
+  var age = p.last_contact ? Math.max(0, now - p.last_contact) : Infinity;
+  var f = 0;
+  if (isFinite(age)) {
+    if (age <= 30000) f = 1;
+    else if (age < 900000) f = 1 - (age - 30000) / (900000 - 30000);
+  }
+  var dots = kind == 'down' ? 0 : age <= 30000 ? 3 : age <= 300000 ? 2 : 1;
+  return { kind: kind, color: STATUS_COLORS[kind], freshness: f, dots: dots };
+};
 
 me.uiReady = function(ui){
   me.ui = ui;
   ME.querySelector('.wrap').style.display = 'block';
-  ui.initNavbar(ME);
+  var auc = ME.querySelector('.addusercard');
+  ui.initNavbar(auc);
   ui.initPopups(ME);
 };
-
-function sceneSet(field, value){
-  if (me.player) me.player.setState(field, value);
-}
-
-function toneFor(transport){
-  if (!transport) return 'wire';
-  if (transport.startsWith('tcp#')) return 'good';
-  if (transport.startsWith('udp#')) return 'human';
-  return 'wire';
-}
-
-// Orb colour: HUE BY TRANSPORT — the same convention the headsup panel has
-// always used (peer/headsup.js: tcp green, udp blue, connected-by-relay
-// yellow, otherwise grey) — with SATURATION FADING as the last contact
-// recedes. Colour is data here, not theme, so this uses the scene schema's
-// literal-colour escape (§2.3) rather than a token.
-var TINT_L = 0.54, FRESH_MS = 30000, STALE_MS = 900000, TINT_MS = 15000;
-var lastSeen = {};        // id -> epoch ms we last observed the peer connected
-
-function hslHex(h, s, l){
-  var c = (1 - Math.abs(2*l - 1)) * s, hp = h / 60;
-  var x = c * (1 - Math.abs(hp % 2 - 1)), m = l - c/2;
-  var r = 0, g = 0, b = 0;
-  if (hp < 1) { r = c; g = x; } else if (hp < 2) { r = x; g = c; }
-  else if (hp < 3) { g = c; b = x; } else if (hp < 4) { g = x; b = c; }
-  else if (hp < 5) { r = x; b = c; } else { r = c; b = x; }
-  function hx(v){ var n = Math.round((v + m) * 255);
-    return (n < 16 ? '0' : '') + Math.max(0, Math.min(255, n)).toString(16); }
-  return '#' + hx(r) + hx(g) + hx(b);
-}
-
-// 1 = fresh, 0 = fully stale. An unknown age (never connected, or the 0 the
-// peers command reports when nothing is up) reads as fully stale.
-function freshness(ageMs){
-  if (!isFinite(ageMs) || ageMs < 0) return 0;
-  if (ageMs <= FRESH_MS) return 1;
-  if (ageMs >= STALE_MS) return 0;
-  return 1 - (ageMs - FRESH_MS) / (STALE_MS - FRESH_MS);
-}
-
-function contactAge(p, now){
-  // last_contact is the CONNECTION's own stamp (peer.peer.peers reads it off
-  // whichever transport is up), so the span it measures is the real one: a
-  // connected-but-quiet UDP or relay peer fades exactly like a dropped one.
-  // Two honest limits ride along. A TCP stream keeps no per-read stamp and
-  // reports "now" (listen.rs P2PStream::last_contact) — the platform has
-  // nothing better, so a tcp peer stays fully saturated while it is up. And
-  // a dropped peer reports 0, so we fall back to the last time THIS PAGE saw
-  // it connected — in-memory, so a reload starts it stale.
-  if (p.connected) lastSeen[p.id] = now;
-  if (p.last_contact) return Math.max(0, now - p.last_contact);
-  if (p.connected) return 0;
-  if (lastSeen[p.id]) return now - lastSeen[p.id];
-  return Infinity;
-}
-
-function tintFor(p, now){
-  var h = 210, s0 = 0;                       // grey: disconnected
-  if (p.tcp) { h = 132; s0 = 0.46; }         // green
-  else if (p.udp) { h = 212; s0 = 0.48; }    // blue
-  else if (p.relay || p.connected) { h = 48; s0 = 0.60; }   // yellow
-  var f = freshness(contactAge(p, now));
-  // never fade to flat grey — a dim hue still reads as "this was a tcp peer"
-  return hslHex(h, s0 * (0.16 + 0.84 * f), TINT_L - (1 - f) * 0.12);
-}
 
 function peerList(){
   var out = [];
@@ -106,176 +65,17 @@ function upsertPeerDiv(p){
   d.DATA = p;
 }
 
-// Force layout (assets/forcelayout.js semantics, inlined): loosely mimics
-// the physics that binds atoms in a molecule — 1/d² repulsion grows as
-// peers approach, so connected peers are drawn together but keep their
-// distance. Two guarantees make that hold at any cadence:
-//   · SUBSTEPPING: each call integrates 8 small sub-steps, so the stiff
-//     short-range repulsion is sampled while the barrier is climbed (one
-//     big step tunnels through it, then explodes).
-//   · SEPARATION PROJECTION: after integrating, any pair closer than
-//     D_MIN is pushed apart to exactly D_MIN and the closing velocity is
-//     cancelled — "orbs never merge" is an invariant, not a tuning hope.
-//   · A RADIAL FIELD BOUND: nothing drifts away forever, but the wall is a
-//     SPHERE whose radius grows with the population (cube root, so density
-//     holds steady as peers arrive) rather than a fixed box. A box has
-//     corners, and a fixed one turns a busy instance into a crowd pressed
-//     against flat walls.
-// The field is 3D. y is a real degree of freedom, not a constant: without it
-// every orb is trapped in one plane forever. It is pulled toward the midplane
-// FLATTEN times harder than x/z, so the constellation reads as a thick slab
-// you look into rather than a ball you look at — each orb's label hangs above
-// it, and unbounded y stacks those labels on each other.
-var REPEL = 4.0, SPRING = 1.2, REST = 2.4, ANCHOR = 0.35, ANCHOR_FREE = 0.06;
-var DAMPING = 3.0, MAX_SPEED = 2.0, D_MIN = 1.2, SUBSTEPS = 8;
-var FIELD_BASE = 6.0, FLATTEN = 1.8;
-
-function fieldRadius(n){ return FIELD_BASE * Math.cbrt(Math.max(1, n)); }
-
-// FNV-1a. A peer's first position is a deterministic function of its ID, so
-// it lands in the same part of the field every session and does not shuffle
-// when the peer list changes length — the old seed (index around a circle)
-// did both wrong. Salted three ways for three independent streams.
-function hash32(s){
-  var h = 0x811c9dc5;
-  for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
-  return h >>> 0;
-}
-function unit(s){ return (hash32(s) >>> 8) / 0x1000000; }   // [0,1)
-
-function seedPlacement(id, n){
-  var theta = unit('a:' + id) * 2 * Math.PI;        // azimuth
-  var c = unit('b:' + id) * 2 - 1;                  // cos(polar): uniform on a sphere
-  var r = 0.35 * fieldRadius(n) * (0.55 + 0.45 * unit('c:' + id));
-  var s = Math.sqrt(Math.max(0, 1 - c*c));
-  return {x: r*s*Math.cos(theta), y: r*c/FLATTEN, z: r*s*Math.sin(theta),
-          vx: 0, vy: 0, vz: 0};
-}
-
-function stepLayout(items, connections, dt){
-  var list = [];
-  var byId = {};
-  for (var i = 0; i < items.length; i++) {
-    var it = items[i];
-    var l = me.layout[it.id];
-    if (!l) l = me.layout[it.id] = seedPlacement(it.id, items.length);
-    if (l.y === undefined) { l.y = 0; l.vy = 0; }   // a slot from a 2D build
-    l.anchored = Boolean(it.connected || it.self);
-    byId[it.id] = l;
-    list.push(l);
-  }
-  var R = fieldRadius(list.length);
-  var h = dt / SUBSTEPS;
-  var damp = Math.exp(-DAMPING * h);
-  for (var s = 0; s < SUBSTEPS; s++) {
-    for (var i = 0; i < list.length; i++) { list[i].fx = 0; list[i].fy = 0; list[i].fz = 0; }
-    for (var i = 0; i < list.length; i++) {
-      for (var j = i + 1; j < list.length; j++) {
-        var a = list[i], b = list[j];
-        var dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
-        var d2 = Math.max(0.04, dx*dx + dy*dy + dz*dz);
-        var d = Math.sqrt(d2), f = REPEL / d2;
-        a.fx += (dx/d)*f; a.fy += (dy/d)*f; a.fz += (dz/d)*f;
-        b.fx -= (dx/d)*f; b.fy -= (dy/d)*f; b.fz -= (dz/d)*f;
-      }
-      // weak gravity for free peers too: they reach a force-balance orbit
-      // farther out instead of drifting forever (which defeats sleep)
-      var g = list[i].anchored ? ANCHOR : ANCHOR_FREE;
-      list[i].fx -= list[i].x * g;
-      list[i].fy -= list[i].y * g * FLATTEN;
-      list[i].fz -= list[i].z * g;
-    }
-    for (var i = 0; i < connections.length; i++) {
-      var c = connections[i];
-      var la = byId[c.a], lb = byId[c.b];
-      if (!la || !lb || la == lb) continue;
-      var dx = lb.x - la.x, dy = lb.y - la.y, dz = lb.z - la.z;
-      var d = Math.max(0.2, Math.sqrt(dx*dx + dy*dy + dz*dz));
-      var f = SPRING * (d - REST);
-      la.fx += (dx/d)*f; la.fy += (dy/d)*f; la.fz += (dz/d)*f;
-      lb.fx -= (dx/d)*f; lb.fy -= (dy/d)*f; lb.fz -= (dz/d)*f;
-    }
-    for (var i = 0; i < list.length; i++) {
-      var l = list[i];
-      l.vx = (l.vx + l.fx * h) * damp;
-      l.vy = (l.vy + l.fy * h) * damp;
-      l.vz = (l.vz + l.fz * h) * damp;
-      var sp = Math.sqrt(l.vx*l.vx + l.vy*l.vy + l.vz*l.vz);
-      if (sp > MAX_SPEED) { l.vx *= MAX_SPEED/sp; l.vy *= MAX_SPEED/sp; l.vz *= MAX_SPEED/sp; }
-      var nx = l.x + l.vx * h, ny = l.y + l.vy * h, nz = l.z + l.vz * h;
-      // The wall is a SPHERE of radius R, not a box: clamp the distance from
-      // centre and kill the OUTWARD component of the velocity (or a
-      // wall-pinned peer accumulates speed forever and the sim never
-      // settles/sleeps). Only the outward part goes — sliding along the
-      // wall is still allowed, so a pinned peer keeps looking for room.
-      var rad = Math.sqrt(nx*nx + ny*ny + nz*nz);
-      if (rad > R) {
-        var ux = nx/rad, uy = ny/rad, uz = nz/rad;
-        nx = ux*R; ny = uy*R; nz = uz*R;
-        var out = l.vx*ux + l.vy*uy + l.vz*uz;
-        if (out > 0) { l.vx -= ux*out; l.vy -= uy*out; l.vz -= uz*out; }
-      }
-      l.x = nx; l.y = ny; l.z = nz;
-    }
-    for (var i = 0; i < list.length; i++) {
-      for (var j = i + 1; j < list.length; j++) {
-        var a = list[i], b = list[j];
-        var dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
-        var d = Math.sqrt(dx*dx + dy*dy + dz*dz);
-        if (d >= D_MIN) continue;
-        var nx, ny, nz;
-        if (d < 1e-9) { nx = 1; ny = 0; nz = 0; d = 1e-9; }
-        else { nx = dx/d; ny = dy/d; nz = dz/d; }
-        var push = (D_MIN - d) / 2;
-        a.x -= nx*push; a.y -= ny*push; a.z -= nz*push;
-        b.x += nx*push; b.y += ny*push; b.z += nz*push;
-        var closing = (b.vx - a.vx)*nx + (b.vy - a.vy)*ny + (b.vz - a.vz)*nz;
-        if (closing < 0) {
-          a.vx += nx*closing/2; a.vy += ny*closing/2; a.vz += nz*closing/2;
-          b.vx -= nx*closing/2; b.vy -= ny*closing/2; b.vz -= nz*closing/2;
-        }
-      }
-    }
-  }
-  var e = 0;
-  for (var i = 0; i < list.length; i++)
-    e += list[i].vx*list[i].vx + list[i].vy*list[i].vy + list[i].vz*list[i].vz;
-  return e;
-}
-
-function pushScene(){
-  // No self-orb: your own position carries no information (the corner
-  // panel says who you are). Connected peers still drift toward center —
-  // the legacy pull — they just don't get a line to an invisible you.
-  var items = [];
+function syncPeerData(){
+  // Each orb drives its own physics now. The feed's job is just to keep each
+  // orb's data record fresh (display name, transport, last-contact) so its
+  // tint and label stay honest — and to add/remove instances as peers arrive
+  // and leave (syncPeers).
   var list = peerList();
   for (var i in list) {
     var p = list[i];
-    items.push({id: p.id, displayname: p.displayname || p.name || p.id,
-                connected: Boolean(p.connected), tint: tintFor(p, Date.now())});
+    var inst = me.host && me.host.byId && me.host.byId(p.id);
+    if (inst) inst.me.data = p;
   }
-  var connections = [];
-  var have = {};
-  for (var i in list) {
-    var p = list[i];
-    // p.peers maps peer-id -> transport ("tcp#..."/"udp#..."/relay)
-    for (var rid in (p.peers || {})) {
-      var key = p.id < rid ? p.id + '|' + rid : rid + '|' + p.id;
-      if (have[key]) continue;
-      have[key] = true;
-      connections.push({id: key, a: p.id, b: rid, tone: toneFor(p.peers[rid])});
-    }
-  }
-  var e = stepLayout(items, connections, FEED_MS / 1000);
-  for (var i in items) {
-    var l = me.layout[items[i].id];
-    items[i].x = l.x;
-    items[i].y = l.y;
-    items[i].z = l.z;
-  }
-  sceneSet('peers', items);
-  sceneSet('connections', connections);
-  return e;
 }
 
 // The panel is a HEADS-UP DISPLAY: it floats OVER a full-bleed canvas and
@@ -289,11 +89,202 @@ function pushScene(){
 function animateWidth(el, target, ms, cb){
   try {
     var anim = el.animate([{ width: target + 'px' }], { duration: ms, easing: 'ease' });
-    anim.onfinish = function(){ el.style.width = target + 'px'; if (cb) cb(); };
+    anim.onfinish = function(){ el.style.width = target + 'px'; if (cb) cb(); }
   } catch (x) {
     el.style.width = target + 'px';
     if (cb) cb();
   }
+}
+
+// 7b: the panel's width is the viewer's own setting. One stored width
+// per browser profile (localStorage, try/catch — private mode throws),
+// clamped to [360, 90vw]; the open animation goes to it, not 680, and
+// the #hudresizer strip on the panel's left edge drags it live. Pointer
+// capture keeps the drag's moves on the strip, so text never selects
+// and the scene behind never sees a tap.
+var HUD_MIN = 360, HUD_W_KEY = 'peer.headsup.width';
+function hudMax(){ return Math.floor(window.innerWidth * 0.9); }
+function hudWidth(){
+  var w = 680;
+  try {
+    var s = localStorage.getItem(HUD_W_KEY);
+    if (s) w = parseInt(s, 10) || 680;
+  } catch (x) {}
+  return Math.max(HUD_MIN, Math.min(hudMax(), w));
+}
+function placeResizer(w){
+  var el = document.getElementById('headsupdisplay');
+  var r = document.getElementById('hudresizer');
+  if (!r || !el || getComputedStyle(el).display == 'none') return;
+  r.style.right = (w - 3) + 'px';
+  r.style.display = 'block';
+}
+function hideResizer(){
+  var r = document.getElementById('hudresizer');
+  if (r) r.style.display = 'none';
+}
+(function(){
+  var r = document.getElementById('hudresizer');
+  if (!r) return;
+  var dragging = false;
+  r.addEventListener('pointerdown', function(ev){
+    if (ev.button !== 0) return;
+    var el = document.getElementById('headsupdisplay');
+    if (!el || getComputedStyle(el).display == 'none') return;
+    dragging = true;
+    r.classList.add('dragging');
+    if (r.setPointerCapture) try { r.setPointerCapture(ev.pointerId); } catch (x) {}
+    document.body.style.userSelect = 'none';
+    ev.preventDefault();
+  });
+  r.addEventListener('pointermove', function(ev){
+    if (!dragging) return;
+    var el = document.getElementById('headsupdisplay');
+    var w = Math.round(el.getBoundingClientRect().right - ev.clientX);
+    w = Math.max(HUD_MIN, Math.min(hudMax(), w));
+    el.style.width = w + 'px';
+    placeResizer(w);
+    ev.preventDefault();
+  });
+  function endDrag(){
+    if (!dragging) return;
+    dragging = false;
+    r.classList.remove('dragging');
+    document.body.style.userSelect = '';
+    var el = document.getElementById('headsupdisplay');
+    try { localStorage.setItem(HUD_W_KEY, String(el.offsetWidth)); } catch (x) {}
+  }
+  r.addEventListener('pointerup', endDrag);
+  r.addEventListener('pointercancel', endDrag);
+  // the css max-width (90%) clips the panel when the window shrinks —
+  // keep the style width and the strip honest with it
+  window.addEventListener('resize', function(){
+    var el = document.getElementById('headsupdisplay');
+    if (!el || getComputedStyle(el).display == 'none' || el.offsetWidth < 40) return;
+    var w = Math.max(HUD_MIN, Math.min(hudMax(), el.offsetWidth));
+    el.style.width = w + 'px';
+    placeResizer(w);
+  });
+})();
+
+// CAMERA FOCUS: while the HUD is open the camera belongs to the selected
+// peer — it flies in, keeps following the orb (orbs never stop drifting),
+// and the viewer's orbit / pan / zoom are off. Closing the HUD by any path
+// flies back out to the whole network and hands the controls back.
+// The stage (app, not ours to edit) has no "controls off" switch, so the
+// lock is a capture-phase filter on .viewer: drags and the wheel never reach
+// the canvas, while pointerdown/up still do — so tapping another orb still
+// switches peers. The camera is driven through the stage's public
+// getPose / flyTo / frameAll only.
+var FOCUS_DIST = 5;        // how close the camera sits to the selected orb
+var camFocus = null;       // { id, raf, last } while a peer is focused
+function camLocked(ev){
+  return !!camFocus && ev.target && ev.target.tagName == 'CANVAS';
+}
+(function(){
+  var v = ME.querySelector('.viewer');
+  if (!v) return;
+  v.addEventListener('pointermove', function(ev){
+    if (camLocked(ev) && ev.buttons) ev.stopPropagation();
+  }, true);
+  v.addEventListener('wheel', function(ev){
+    if (camLocked(ev)) { ev.stopPropagation(); ev.preventDefault(); }
+  }, { capture: true, passive: false });
+})();
+function focusStage(){
+  var st = me.host && me.host.stage;
+  return st && !st.headless && st.flyTo && st.getPose ? st : null;
+}
+function focusCamera(id){
+  if (!focusStage()) return;
+  if (camFocus) { camFocus.id = id; return; }   // switching peers: just retarget
+  // remember how far the camera is from 0,0,0 now: closing restores it
+  var c0 = camPos(focusStage().getPose());
+  camFocus = { id: id, raf: 0, last: performance.now(),
+               back: Math.sqrt(c0.x * c0.x + c0.y * c0.y + c0.z * c0.z) };
+  function step(now){
+    if (!camFocus) return;
+    var st = focusStage();
+    if (!st || !ME.isConnected) { camFocus = null; return; }
+    var dt = Math.min(0.1, (now - camFocus.last) / 1000);
+    camFocus.last = now;
+    var inst = me.host.byId && me.host.byId(camFocus.id);
+    if (inst && inst.rig) {
+      var pose = st.getPose();
+      var k = 1 - Math.exp(-dt * 6);   // frame-rate independent ease
+      var dist = pose.dist + (FOCUS_DIST - pose.dist) * k;
+      // The panel covers the right edge: aim a little to the orb's right so
+      // the orb sits in the middle of the part of the canvas still visible.
+      // The camera also swings round so it sits on the line from the origin
+      // (0,0,0) out through the orb: the orb is directly between the two.
+      // To keep the orb clear of the panel the camera stays on that line and
+      // only turns its head (yaws) to the right, pivoting about itself.
+      var px = inst.rig.pos.x, py = inst.rig.pos.y, pz = inst.rig.pos.z;
+      var pl = Math.sqrt(px * px + py * py + pz * pz);
+      var th0 = pose.theta, ph0 = pose.phi;   // an orb at the origin has no line: keep the angle
+      if (pl > 0.05) {
+        th0 = Math.atan2(px, pz);
+        ph0 = Math.max(0.1, Math.min(Math.PI - 0.1, Math.acos(py / pl)));
+      }
+      var th = th0, ph = ph0;
+      var hud = document.getElementById('headsupdisplay');
+      var cv = st.canvas || ME.querySelector('.viewer canvas');
+      var cw = cv ? cv.clientWidth : 0, ch = cv ? cv.clientHeight : 0;
+      var hw = hud && getComputedStyle(hud).display != 'none' ? hud.offsetWidth : 0;
+      if (cw > 0 && ch > 0 && hw > 0 && hw < cw * 0.7) {
+        var fov = (st.persp && st.persp.fov) || 50;
+        var wpp = 2 * FOCUS_DIST * Math.tan(fov * Math.PI / 360) / ch;   // world units per px
+        var off = (hw / 2) * wpp;
+        th -= Math.atan(off / FOCUS_DIST) / Math.max(0.3, Math.sin(ph0));
+      }
+      // camera = orb + FOCUS_DIST along the origin->orb direction; the orbit
+      // target is FOCUS_DIST in front of the camera along its (yawed) view.
+      var s0 = Math.sin(ph0), s1 = Math.sin(ph);
+      var tx = px + FOCUS_DIST * (s0 * Math.sin(th0) - s1 * Math.sin(th));
+      var ty = py + FOCUS_DIST * (Math.cos(ph0) - Math.cos(ph));
+      var tz = pz + FOCUS_DIST * (s0 * Math.cos(th0) - s1 * Math.cos(th));
+      var dth = th - pose.theta;
+      dth = Math.atan2(Math.sin(dth), Math.cos(dth));   // shortest way round
+      st.flyTo({ target: {
+        x: pose.target.x + (tx - pose.target.x) * k,
+        y: pose.target.y + (ty - pose.target.y) * k,
+        z: pose.target.z + (tz - pose.target.z) * k
+      }, dist: dist, theta: pose.theta + dth * k, phi: pose.phi + (ph - pose.phi) * k }, 0);
+    }
+    camFocus.raf = requestAnimationFrame(step);
+  }
+  camFocus.raf = requestAnimationFrame(step);
+}
+function releaseCamera(){
+  if (!camFocus) return;
+  cancelAnimationFrame(camFocus.raf);
+  var f = camFocus;
+  camFocus = null;
+  var back = f.back;
+  var st = focusStage();
+  if (!st) return;
+  // Pull straight back along the line the camera is on (origin -> camera)
+  // until it is as far from 0,0,0 as it was before the peer was selected,
+  // looking at the origin again.
+  var here = st.getPose();
+  var c = camPos(here);
+  var cl = Math.sqrt(c.x * c.x + c.y * c.y + c.z * c.z);
+  var th = here.theta, ph = here.phi;
+  if (cl > 0.05) {
+    th = Math.atan2(c.x, c.z);
+    ph = Math.max(0.1, Math.min(Math.PI - 0.1, Math.acos(c.y / cl)));
+  }
+  var dth = th - here.theta;
+  dth = Math.atan2(Math.sin(dth), Math.cos(dth));   // shortest way round
+  st.flyTo({ target: { x: 0, y: 0, z: 0 }, dist: back > 0.05 ? back : here.dist,
+             theta: here.theta + dth, phi: ph }, 500);
+}
+// where the camera is, from an orbit pose (target + dist along theta/phi)
+function camPos(p){
+  var s = Math.sin(p.phi);
+  return { x: p.target.x + p.dist * s * Math.sin(p.theta),
+           y: p.target.y + p.dist * Math.cos(p.phi),
+           z: p.target.z + p.dist * s * Math.cos(p.theta) };
 }
 
 // focus flows back from the scene (tap toggles): open/close the headsup panel
@@ -301,6 +292,8 @@ function onSceneFocus(value){
   var el = document.getElementById('headsupdisplay');
   if (!value) {
     stopHudWatch();
+    hideResizer();
+    releaseCamera();
     animateWidth(el, 0, 300, function(){ el.style.display = 'none'; });
     return;
   }
@@ -308,9 +301,12 @@ function onSceneFocus(value){
   var list = peerList();
   for (var i in list) if (list[i].id == value) p = list[i];
   if (!p) return;
+  focusCamera(value);
   el.style.width = '0px';
   el.style.display = 'block';
-  animateWidth(el, 680, 300);
+  // 7b: the open animation goes to the viewer's stored width, not 680
+  var w = hudWidth();
+  animateWidth(el, w, 300, function(){ placeResizer(w); });
   installControl(el, 'peer', 'headsup', function(api){}, p);
   watchHud();
 }
@@ -326,10 +322,12 @@ function watchHud(){
   if (hudWatch) return;
   hudWatch = setInterval(function(){
     var el = document.getElementById('headsupdisplay');
+    if (!el || !el.isConnected) { stopHudWatch(); return; }
     if (el.getAnimations && el.getAnimations().length > 0) return;
     if (getComputedStyle(el).display == 'none' || el.offsetWidth < 40) {
+      hideResizer();   // 7b: headsup's own ✕ closes without telling anyone too
       stopHudWatch();
-      sceneSet('focus', '');
+      releaseCamera(); // the panel's own ✕ also gives the camera back
     }
   }, 150);
 }
@@ -337,13 +335,134 @@ function stopHudWatch(){
   if (hudWatch) { clearInterval(hudWatch); hudWatch = null; }
 }
 
+// F18a: without WebGL the page was black apart from the local device box —
+// no way to reach a peer. Detect it (own context probe, scenehost's own
+// headless verdict, or a host that never becomes ready within 5 s) and show
+// a plain peer list in place of the canvas. ?view=list forces the list even
+// with WebGL — the test switch, also handy on slow machines.
+me.listMode = false;
+
+function probeWebGL(){
+  try {
+    var c = document.createElement('canvas');
+    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch (x) { return false; }
+}
+
+function showPeerList(reason){
+  if (me.listMode) return;
+  me.listMode = true;
+  var wrap = ME.querySelector('.peerlistwrap');
+  wrap.style.display = 'block';
+  ME.querySelector('.peerlistnote').textContent = reason == 'forced'
+    ? 'List view (?view=list).'
+    : '3D view needs WebGL; showing the list instead.';
+  renderPeerList();
+  startPoll();   // the same 10 s re-read the 3D view uses
+}
+
+// One row per peer: the orbs' colour verdict (document.body.peerstatus —
+// the same dots the panel shows), the transport kind, and the last check.
+// Clicking a row opens the same headsup panel an orb's tap does; clicking
+// the open peer's row again closes it, like tapping its orb again.
+function renderPeerList(){
+  if (!me.listMode) return;
+  var list = ME.querySelector('.peerlist');
+  // The poll rebuilds the list: keep keyboard focus on the same peer's row.
+  var ae = document.activeElement;
+  var focusPeer = ae && list.contains(ae) ? ae.dataset.peer : null;
+  list.innerHTML = '';
+  var now = Date.now();
+  var labels = { tcp: 'TCP', udp: 'UDP', relay: 'Relay', down: 'Disconnected' };
+  var peers = peerList();
+  var shown = 0;
+  for (var i = 0; i < peers.length; i++) {
+    var p = peers[i];
+    if (me.info && p.id == me.info.uuid) continue;
+    var st = document.body.peerstatus(p, now);
+    // A real button (WCAG 2.1.1): Enter/Space open the panel like a click.
+    var row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'peerlistrow';
+    row.dataset.peer = p.id;
+    var dots = document.createElement('span');
+    dots.className = 'pl-dots';
+    for (var d = 0; d < 3; d++) {
+      var dot = document.createElement('span');
+      dot.className = 'pl-dot';
+      var lit = st.kind == 'down' || d < st.dots;
+      dot.style.backgroundColor = lit ? st.color : 'transparent';
+      dot.style.border = '1px solid ' + (lit ? st.color : st.color + '66');
+      dots.appendChild(dot);
+    }
+    row.appendChild(dots);
+    var name = document.createElement('span');
+    name.className = 'pl-name';
+    name.textContent = p.name;   // F3: peer names are untrusted — never HTML
+    name.title = p.name;
+    row.appendChild(name);
+    var kind = document.createElement('span');
+    kind.className = 'pl-kind';
+    kind.textContent = labels[st.kind];
+    if (st.kind == 'down') kind.style.color = st.color;
+    row.appendChild(kind);
+    var last = document.createElement('span');
+    last.className = 'pl-last';
+    var ago = p.last_contact ? Math.max(0, now - p.last_contact) : -1;
+    last.textContent = 'last check ' + (ago < 0 ? 'unknown'
+      : ago < 60000 ? Math.round(ago / 1000) + ' s ago'
+      : ago < 3600000 ? Math.round(ago / 60000) + ' min ago'
+      : Math.round(ago / 3600000) + ' h ago');
+    row.appendChild(last);
+    row.setAttribute('aria-label', p.name + ', ' + labels[st.kind] + ', ' + last.textContent);
+    row.addEventListener('click', listRowClick);
+    list.appendChild(row);
+    shown++;
+  }
+  if (shown == 0) list.innerHTML = '<div class="peerlistempty"><i>No peers connected yet — add one with the + button below.</i></div>';
+  if (focusPeer) {
+    var again = list.querySelector('[data-peer="' + CSS.escape(focusPeer) + '"]');
+    if (again) again.focus();
+  }
+}
+
+function listRowClick(){
+  var id = this.dataset.peer;
+  var el = document.getElementById('headsupdisplay');
+  var open = el && getComputedStyle(el).display != 'none' && el.offsetWidth >= 40;
+  if (open && me.listFocus == id) { me.listFocus = null; onSceneFocus(null); }
+  else { me.listFocus = id; onSceneFocus(id); }
+}
+
 me.ready = function(){
-  installControl(ME.querySelector('.viewer'), 'app', 'sceneplayer', function(api){
-    me.player = api;
-    api.waitReady(startFeed);
-  }, {lib: 'peer', ctl: 'peer', onState: function(prefix, field, value){
-    if (field == 'focus') onSceneFocus(value);
-  }});
+  // The 3D constellation is hosted by app:scenehost. This control is the
+  // front-end: it hosts the canvas + the other UI and ADDs a peer_model
+  // instance per peer (the host's call). Each orb's own render behavior drives
+  // its physics (force on itself from its siblings); each orb's click opens
+  // its headsup. No declarative each-mount, no host-side sim.
+  // F18a: WebGL before the host — a forced ?view=list or a failed context
+  // probe goes straight to the list and never mounts the scene. Otherwise
+  // the host gets 5 s to become ready, and its own GL-less verdict
+  // (api.headless — how scenehost reports booting without WebGL) also
+  // means the orbs can't draw.
+  var forced = new URLSearchParams(location.search).get('view') == 'list';
+  if (forced || !probeWebGL()) {
+    showPeerList(forced ? 'forced' : 'nowebgl');
+  }
+  else {
+    var hostTimer = setTimeout(function(){ showPeerList('nowebgl'); }, 5000);
+    installControl(ME.querySelector('.viewer'), 'app', 'scenehost', function(api){
+      me.host = api;
+      api.waitReady(function(){
+        clearTimeout(hostTimer);
+        if (api.headless) { showPeerList('nowebgl'); return; }
+        if (me.listMode) return;   // the 5 s timeout already swapped views
+        api.hostData = { onFocus: onSceneFocus };
+        syncPeers();
+        startFeed();
+      });
+    }, {});
+  }
 
   subscribe_event("peer", "UPDATE", function(data){
     var found = false;
@@ -352,7 +471,9 @@ me.ready = function(){
     }
     if (!found) me.peers.push(data);
     upsertPeerDiv(data);
+    syncPeers();
     wakeFeed();
+    if (me.listMode) renderPeerList();
   });
 
   send_peers(function(result){
@@ -387,10 +508,54 @@ me.ready = function(){
         }
       });
 
+      syncPeers();
       startFeed();
+      if (me.listMode) renderPeerList();
     });
   });
 };
+
+// Add a peer_model instance per connected peer; remove the ones that left.
+// The host's call — each orb then drives itself (physics, tint, label, click).
+function syncPeers(){
+  if (!me.host) return;
+  var want = {};
+  var list = peerList();
+  for (var i in list) {
+    var p = list[i];
+    // no self-orb: your own position carries no information
+    if (me.info && p.id == me.info.uuid) continue;
+    want[p.id] = p;
+    // F4: skip a peer whose orb exists OR whose add is still in flight
+    if (!me.adding[p.id] && (!me.host.byId || !me.host.byId(p.id))) addPeerOrb(p);
+  }
+  for (var k = me.host.children.length - 1; k >= 0; k--) {
+    var inst = me.host.children[k];
+    // F4: an in-flight add is not a leftover — its settle handler decides
+    if (!want[inst.key] && !me.adding[inst.key]) me.host.removeControl(inst.key);
+  }
+}
+
+// F4: one guarded add per peer. The flag clears when the host's promise
+// settles (success or failure); a peer that left while its add was in
+// flight is removed straight away.
+function addPeerOrb(p){
+  var id = p.id;
+  me.adding[id] = true;
+  function settled(added){
+    delete me.adding[id];
+    if (!added) return;
+    var gone = !getByProperty(peerList(), 'id', id) || (me.info && id == me.info.uuid);
+    if (gone && me.host.byId && me.host.byId(id)) me.host.removeControl(id);
+  }
+  try {
+    var pr = me.host.addControl('peer', 'peer_model', p, id);
+    if (pr && pr.then) pr.then(function(){ settled(true); }, function(){ settled(false); });
+    else settled(true);
+  } catch (x) {
+    settled(false);
+  }
+}
 
 // The feed loop: layout + push every FEED_MS (10Hz). The constellation's
 // position ease is {ms:100, curve:linear} — matched to THIS interval so
@@ -400,52 +565,45 @@ me.ready = function(){
 // under epsilon the loop stops entirely (true stillness, zero traffic);
 // any UPDATE event wakes it. Starts once BOTH the player and the local
 // info are ready.
-var FEED_MS = 100, SETTLE_E = 0.0004, SETTLE_TICKS = 6;
-var settled = 0;
+var FEED_MS = 500;   // slow data-sync cadence — orbs drive their own physics
 function feedTick(){
-  var e = pushScene();
-  settled = e < SETTLE_E ? settled + 1 : 0;
-  if (settled >= SETTLE_TICKS) {
-    clearInterval(me.feed);
-    me.feed = null;
-  }
+  syncPeers();
+  syncPeerData();
+  // orbs drive their own physics, so the feed's only settle is "nothing to do"
+  // — keep a slow cadence to catch tints advancing as last-contact recedes.
 }
 function startFeed(){
-  if (me.feed || !me.player || !me.info) return;
-  settled = 0;
+  // F18a: in list mode there is no scene to feed — the list renders off the
+  // 10 s poll instead, so headless orb instances are never added.
+  if (me.feed || !me.host || !me.info || me.listMode) return;
   feedTick();
   if (!me.feed) me.feed = setInterval(feedTick, FEED_MS);
+  startPoll();
 }
-// The feed sleeps once the layout settles, but staleness keeps advancing —
-// so a slow tick re-pushes ONLY when a tint actually changed. No physics, no
-// wake: just the colours.
-var tintTimer = setInterval(function(){
-  if (!me.player || me.feed) return;          // the live feed already covers it
-  var now = Date.now(), items = [], moved = false;
-  var list = peerList();
-  // A peer with no layout slot has never been through pushScene — it arrived
-  // while the feed was asleep (normally an UPDATE event wakes it; nothing
-  // guarantees one). Wake the feed so it gets placed, rather than skipping it
-  // forever.
-  for (var i in list) {
-    if (!me.layout[list[i].id]) { wakeFeed(); return; }
-  }
-  for (var i in list) {
-    var p = list[i], l = me.layout[p.id];
-    if (!l) continue;
-    var tint = tintFor(p, now);
-    if (me.lastTint && me.lastTint[p.id] !== tint) moved = true;
-    items.push({id: p.id, displayname: p.displayname || p.name || p.id,
-                connected: Boolean(p.connected), tint: tint,
-                x: l.x, y: l.y, z: l.z});
-  }
-  if (!me.lastTint) { me.lastTint = {}; moved = items.length > 0; }
-  for (var i in items) me.lastTint[items[i].id] = items[i].tint;
-  if (moved && items.length) sceneSet('peers', items);
-}, TINT_MS);
+
+// F6: me.peers only changed on UPDATE events, so a quiet-but-connected peer's
+// last_contact never advanced and its orb faded to grey. Re-read the peer list
+// every 10 s — upsertPeerDiv refreshes the hidden data divs (headsup reads
+// them) and the feed loop's syncPeerData pushes the records into the orbs.
+// Never faster than 10 s; the timer stops itself once the control is gone.
+var POLL_MS = 10000;
+function startPoll(){
+  if (me.poll) return;
+  me.poll = setInterval(function(){
+    if (!ME.isConnected) { clearInterval(me.poll); me.poll = null; return; }
+    send_peers(function(result){
+      if (result.status != 'ok' || !result.data) return;
+      me.peers = [];
+      for (var i in result.data) {
+        me.peers.push(result.data[i]);
+        upsertPeerDiv(result.data[i]);
+      }
+      if (me.listMode) renderPeerList();
+    });
+  }, POLL_MS);
+}
 
 function wakeFeed(){
-  settled = 0;
   startFeed();
 }
 
@@ -455,160 +613,704 @@ ME.querySelector('.updateallpeersbutton').addEventListener('click', function(){
 });
 
 function buildUpdateDialog(){
-  var newhtml = '<table cellpadding="10px" class="updateablepeerstable"><thead><tr><th><label class="plaincheckbox"><input type="checkbox" class="toggleallupdates"><span></span></label></th><th style="text-align:left;">Peer</th><th style="text-align:left;">Available Updates</th></tr></thead><tbody>';
+  // F3: peer display names are untrusted — the static table shell is literal
+  // HTML, every row is built with DOM calls and textContent.
+  var el = ME.querySelector('.peerupdatelist');
+  el.innerHTML = '<table cellpadding="10px" class="updateablepeerstable"><thead><tr><th><label class="plaincheckbox"><input type="checkbox" class="toggleallupdates" aria-label="Select all peers"><span></span></label></th><th style="text-align:left;">Peer</th><th style="text-align:left;">Available Updates</th></tr></thead><tbody></tbody></table>';
+  var tbody = el.querySelector('tbody');
+  // F10: rows still checking — when the last one resolves and none is left,
+  // the dialog says so (checkDone) instead of sitting there as an empty table.
+  me.upPending = 0;
   for (var i in me.peers) {
     var p = me.peers[i];
     if (p.connected) {
       var uuid = p.id;
-      newhtml += '<tr class="uprow r_'+uuid+'" data-peer="'+uuid+'">'
-        + '<td><label class="plaincheckbox"><input type="checkbox" class="libupdate"><span></span></label></td>'
-        + '<td>'+p.name+'<br><div style="font-size:x-small;">'+uuid+'</div></td>'
-        + '<td class="rowstatus"><i>pending...</i></td>'
-        + '</tr>';
+      var tr = document.createElement('tr');
+      tr.className = 'uprow r_' + uuid;
+      tr.dataset.peer = uuid;
+      var td = document.createElement('td');
+      td.innerHTML = '<label class="plaincheckbox"><input type="checkbox" class="libupdate"><span></span></label>';
+      td.querySelector('.libupdate').setAttribute('aria-label', 'Update ' + p.name);   // untrusted: attribute only
+      tr.appendChild(td);
+      td = document.createElement('td');
+      td.textContent = p.name;
+      var sub = document.createElement('div');
+      sub.style.fontSize = 'x-small';
+      sub.textContent = uuid;
+      td.appendChild(sub);
+      tr.appendChild(td);
+      td = document.createElement('td');
+      td.className = 'rowstatus';
+      td.innerHTML = '<i>pending...</i>';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      me.upPending++;
       checkForUpdates(p);
     }
   }
-  newhtml += '</tbody></table>';
-
-  var el = ME.querySelector('.peerupdatelist');
-  el.innerHTML = newhtml;
+  if (me.upPending == 0) { me.upPending = 1; checkDone(); }
   el.querySelector('.toggleallupdates').addEventListener('click', function(){
     var b = this.checked;
     el.querySelectorAll('.libupdate').forEach(function(box){ box.checked = b; });
   });
 }
 
+// F3 helper: the chips' close button, shared by every chip builder below.
+// A real button named for what it removes (WCAG 2.1.1, 4.1.2).
+function chipCloseImg(what){
+  var x = document.createElement('button');
+  x.type = 'button';
+  x.className = 'roundbutton-small removeupdate mdl-chip__action chipbutton';
+  x.setAttribute('aria-label', 'Remove ' + (what || 'this update'));
+  var i = document.createElement('img');
+  i.src = '../app/asset/app/icons/ui/dark/close.svg';
+  i.alt = '';
+  x.appendChild(i);
+  return x;
+}
+document.body.peerChipClose = chipCloseImg;
+
+// F5: the words for a refused or failed peer call — shared with the F10
+// update-flow rewrite (session 2), so keep it a tiny helper. 'Unauthorized'
+// is Alex's exact word for a refusal.
+function peerErrorText(result){
+  // U1: a caught panic arrives WRAPPED — status:ok with {status:'err', msg}
+  // inside data (Boolean/JSONObject commands) or msg (String commands) —
+  // unwrap it so callers show the real words, never '[object Object]'.
+  if (result) {
+    if (result.data && typeof result.data == 'object' && result.data.status == 'err') return peerErrorText(result.data);
+    if (result.msg && typeof result.msg == 'object' && result.msg.status == 'err') return peerErrorText(result.msg);
+  }
+  // the peer proxy suffixes the refused command ('UNAUTHORIZED: libs'), so
+  // any UNAUTHORIZED-prefixed msg is the same refusal
+  var msg = result && result.msg ? String(result.msg) : '';
+  if (msg == 'UNAUTHORIZED' || msg.indexOf('UNAUTHORIZED') == 0) return 'Unauthorized';
+  return 'Error: ' + (msg ? msg : 'no reply');
+}
+// Session 2 (F8/F11): headsup shows the same words — published the way
+// peerstatus is, so both controls keep one vocabulary.
+document.body.peerErrorText = peerErrorText;
+
+// U1: the honest read of a peer command reply. A Boolean/String/JSONObject
+// command's caught panic arrives as {status:'ok'} with {status:'err', msg}
+// in result[field] ('data' or 'msg'), so status alone lies. null = the call
+// really succeeded; otherwise the failure text, in peerErrorText's words.
+function peerReplyError(result, field){
+  if (!result || result.status != 'ok') return peerErrorText(result);
+  var v = result[field];
+  if (v && typeof v == 'object' && v.status == 'err') return peerErrorText(v);
+  return null;
+}
+document.body.peerReplyError = peerReplyError;
+
+// U2: what can this machine actually SEND? An update makes the peer call
+// back here for runtime/dev/libraries/<lib>.json (dev.lib_info) and the
+// matching zip. Publish writes those; for a version that arrived through
+// git, lib_info builds them from data/<lib> on first ask (built_from:
+// 'local'). A library never published anywhere still has no package, so the
+// chips must check. One lib_info per lib, cached for the page's life;
+// cb(null) = no package here (the read failed, or version/hash is missing).
+var pkgCache = {}, pkgWaiting = {};
+function peerPackage(lib, cb){
+  if (lib in pkgCache) { cb(pkgCache[lib]); return; }
+  if (pkgWaiting[lib]) { pkgWaiting[lib].push(cb); return; }
+  pkgWaiting[lib] = [cb];
+  json('../dev/lib_info', 'lib=' + encodeURIComponent(lib), function(r){
+    var pkg = null;
+    if (peerReplyError(r, 'data') == null && r.data && r.data.version != null && r.data.hash != null) {
+      pkg = { version: r.data.version, hash: r.data.hash };
+    }
+    pkgCache[lib] = pkg;
+    var q = pkgWaiting[lib];
+    delete pkgWaiting[lib];
+    q.forEach(function(f){ try { f(pkg); } catch (x) { console.error(x); } });
+  });
+}
+document.body.peerPackage = peerPackage;
+
+// U2: the package verdict, applied to one built chip. A real package newer
+// than the peer's copy makes the chip promise what the peer will actually
+// receive (pkg.version, not the git-derived app/libs number). Anything else
+// marks the chip nopkg: dimmed like a deselected ⚠ chip, the reason inline,
+// the full story in the title — and the run buttons never send it. Unlike
+// authwarn, clicking a nopkg chip does NOT include it.
+function applyPkgGate(chip, pkg, lib, myVersion, theirVersion, peerName){
+  if (pkg && pkg.version > theirVersion) {
+    var click = chip.querySelector('.clickupdate');
+    if (click) {
+      click.dataset.version = pkg.version;
+      click.textContent = lib + ' v' + theirVersion + ' ➤ ' + pkg.version;
+    }
+    return;
+  }
+  chip.classList.add('nopkg');
+  chip.style.opacity = '0.45';
+  // F3: the lib id, versions and peer name are untrusted — the title is a
+  // plain attribute and the note is textContent, never markup.
+  chip.title = 'This machine has no update package for ' + lib + ' v' + myVersion
+    + '. Packages are made when a library is published on this machine. Update '
+    + peerName + ' from git instead, or publish ' + lib + ' here.';
+  var w = document.createElement('span');
+  w.className = 'nopkgtext';
+  w.style.color = '#b26a00';
+  w.style.marginLeft = '6px';
+  w.textContent = 'not packaged here';
+  var x = chip.querySelector('.removeupdate');
+  if (x) chip.insertBefore(w, x); else chip.appendChild(w);
+}
+document.body.peerPkgGate = applyPkgGate;
+
+// F12: the old author/authorkey gate was disabled (if (true)) — Marc may have
+// done that on purpose, so it stays off. Instead, when BOTH sides carry an
+// author and authorkey and they differ, the chip is marked: warning text, a
+// title naming who wrote each copy, and it starts DESELECTED (dimmed, left
+// out of Update All / Update Selected) until the user clicks it to include
+// it. Published for peer.headsup, like peerstatus and peerErrorText.
+function applyAuthorWarn(chip, mylib, theirlib){
+  var a1 = mylib.author, k1 = mylib.authorkey;
+  var a2 = theirlib.author, k2 = theirlib.authorkey;
+  if (!(a1 && k1 && a2 && k2)) return;
+  if (a1 == a2 && k1 == k2) return;
+  chip.classList.add('authwarn');
+  chip.dataset.included = '0';
+  chip.style.opacity = '0.45';
+  // F3: author names are untrusted — a title is a plain attribute, never markup
+  chip.title = 'Different author — local copy by ' + a1 + ', peer\'s copy by ' + a2 + '. Click to include this update anyway.';
+  var w = document.createElement('span');
+  w.className = 'authwarntext';
+  w.style.color = '#b26a00';
+  // 3b: the chip is a flex row — a flex item's leading space is trimmed (it
+  // rendered as '17⚠'), so the gap is a margin instead of a space.
+  w.style.marginLeft = '6px';
+  w.textContent = '⚠ different author';
+  var x = chip.querySelector('.removeupdate');
+  if (x) chip.insertBefore(w, x); else chip.appendChild(w);
+  // The include toggle as a keyboard checkbox on the chip's text (the ✕
+  // beside it stays its own button).
+  var t = chip.querySelector('.clickupdate');
+  if (t) {
+    t.setAttribute('role', 'checkbox');
+    t.setAttribute('aria-checked', 'false');
+    t.tabIndex = 0;
+    t.addEventListener('keydown', function(e){
+      if (e.key == ' ' || e.key == 'Enter') { e.preventDefault(); t.click(); }
+    });
+  }
+  chip.addEventListener('click', function(ev){
+    if (ev.target.closest && ev.target.closest('.removeupdate, .chipretry')) return;
+    // U2: a chip with no package can never run — clicking must not include it
+    if (chip.classList.contains('nopkg')) return;
+    var inc = chip.dataset.included == '1';
+    chip.dataset.included = inc ? '0' : '1';
+    chip.style.opacity = inc ? '0.45' : '1';
+    if (t) t.setAttribute('aria-checked', inc ? 'false' : 'true');
+  });
+}
+document.body.peerAuthorWarn = applyAuthorWarn;
+
+// F10: ONE updater behind both update flows — the Update Peers dialog's rows
+// and the panel's "can be updated" list. Installs run in the order the chips
+// are shown (shift, never pop) and the chip of the library ACTUALLY being
+// installed is the one marked. A failure turns its own chip red (textContent),
+// grows a Retry link, and never stops the rest. Installs are BATCHED: each
+// library is fetched and generated on the peer first (dev.fetch_lib), then
+// one dev.activate_libs compiles every crate root once and the chips get
+// their ✓ or their crate's error. After the libraries, a crates
+// item replaces the recompile (the crate runner rebuilds+recompiles itself);
+// otherwise one compile_rust runs when any install answered data:true, and
+// its failure is an error, not a silent success. One run per peer at a time —
+// a second start for a running peer is ignored (run() answers false).
+var updaterRuns = {};
+document.body.peerupdater = {
+  running: function(peerId){ return !!updaterRuns[peerId]; },
+  run: function(peerId, items, hooks, skipped, nopkg){
+    if (updaterRuns[peerId]) return false;
+    updaterRuns[peerId] = true;
+    hooks = hooks || {};
+    var lp = document.querySelector('.localpeerid');
+    var myuuid = me.info ? me.info.uuid : (lp ? lp.textContent : '');
+    var libs = [], cratesItem = null;
+    (items || []).forEach(function(it){
+      if (it && it.crates) cratesItem = it;
+      else if (it && it.lib) libs.push(it);
+    });
+    var sum = { updated: 0, failed: 0, skipped: skipped > 0 ? skipped : 0, nopkg: nopkg > 0 ? nopkg : 0, crates: null, recompile: null, recompile_msg: '' };
+    var needRecompile = false;
+    // Batched update: every library is first downloaded, installed and its
+    // Rust generated on the peer (dev.fetch_lib, no compile); then ONE
+    // dev.activate_libs compiles each crate root once, so libraries of the
+    // same update that use each other, or share a crate, build together. A
+    // chip gets its ✓ only after its crate compiled. A peer whose dev library
+    // predates fetch_lib is driven the old way (legacy: install_lib per
+    // library, each compiling on its own).
+    var fetched = [], batched = false, legacy = false;
+
+    function call(h, a, b){ try { if (hooks[h]) hooks[h](a, b); } catch (x) { console.error(x); } }
+    function chipStart(it){
+      var c = it.chipEl;
+      if (!c || !c.isConnected) return;
+      // step 6: rgba(0,0,0,.5) was black-on-graphite, unreadable. Keep the
+      // chip's own text colour and dim the WHOLE chip with opacity instead;
+      // chipDone keeps the dim (the ✓ stays green), chipError restores full
+      // strength so the error line reads.
+      c.style.opacity = '0.6';
+      var x = c.querySelector('.removeupdate');
+      if (x) x.remove();
+    }
+    function chipDone(it){
+      var c = it.chipEl;
+      if (!c || !c.isConnected) return;
+      c.dataset.done = '1';
+      var ok = document.createElement('span');
+      // Phase 2 step 0: #2e7d32 vanished into the graphite at the chip's 0.6
+      // dim — the ✓ borrows the status dots' green, which reads through it.
+      ok.style.color = STATUS_COLORS.tcp;
+      ok.textContent = ' ✓';
+      c.appendChild(ok);
+    }
+    function chipError(it, text){
+      var c = it.chipEl;
+      if (!c || !c.isConnected) return;
+      // 3b: the chip is a nowrap flex row, so a <br> never broke the line and
+      // #b00020 was unreadable on the graphite chip — the error lives on its
+      // own wrapped line (.chiperrline, peer.peer css) in a readable red.
+      c.classList.add('chiperrored');
+      c.style.color = '#ff8a80';
+      c.style.opacity = '1';   // step 6: an errored chip is not dimmed
+      var line = document.createElement('span');
+      line.className = 'chiperrline';
+      var sp = document.createElement('span');
+      sp.className = 'chiperr';
+      sp.textContent = text;   // F3: error text is untrusted — never HTML
+      var r = document.createElement('a');
+      r.className = 'chipretry';
+      r.textContent = 'Retry';
+      r.style.cursor = 'pointer';
+      r.style.textDecoration = 'underline';
+      line.appendChild(sp); line.appendChild(r);
+      c.appendChild(line);
+      r.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        // 3b: while this peer's run is still going, run() would refuse — do
+        // nothing rather than wipe the error off a chip that can't restart.
+        // (Single-threaded: past this guard, run() below always starts.)
+        if (document.body.peerupdater.running(peerId)) return;
+        line.remove();
+        c.classList.remove('chiperrored');
+        c.style.color = '';
+        var again = it.crates ? { crates: it.crates, chipEl: c } : { lib: it.lib, version: it.version, chipEl: c };
+        document.body.peerupdater.run(peerId, [again], hooks, sum.skipped, sum.nopkg);
+      });
+    }
+    function buildText(s){
+      var t = '';
+      if (s.failed > 0) t = s.updated + ' updated, ' + s.failed + ' failed';
+      else if (s.updated > 0) t = 'All updated';
+      if (s.crates == 'launched') t += (t ? ' — ' : '') + "crate update launched — open the peer's panel for progress and the restart verdict";
+      else if (s.crates == 'failed') t += (t ? ' — ' : '') + 'crate update failed';
+      if (s.recompile == 'ok') t += (t ? ' — ' : '') + 'Rust recompiled';
+      else if (s.recompile == 'failed') t += (t ? ' — ' : '') + 'recompile failed: ' + s.recompile_msg;
+      if (s.restart) t += (t ? ' — ' : '') + 'restart the peer to load the new code';
+      if (!t) t = 'Nothing to update';
+      // 3b: a deselected different-author chip was left out on purpose — the
+      // summary says so instead of claiming 'All updated' past it.
+      if (s.skipped > 0) t += ' — ' + s.skipped + ' skipped (different author)';
+      // U2: chips this machine holds no package for were left out — say so
+      if (s.nopkg > 0) t += ' — ' + s.nopkg + ' not packaged on this machine';
+      return t;
+    }
+    function finish(){
+      sum.text = buildText(sum);
+      delete updaterRuns[peerId];
+      call('onFinish', sum);
+    }
+    function nextLib(){
+      if (libs.length == 0) { afterLibs(); return; }
+      var it = libs.shift();
+      call('onStart', it);
+      chipStart(it);
+      if (legacy) { installOne(it); return; }
+      json('../peer/remote/'+peerId+'/dev/fetch_lib', 'uuid='+encodeURIComponent(myuuid)+'&lib='+encodeURIComponent(it.lib), function(result){
+        var err = peerReplyError(result, 'data');
+        if (err == null && result.data && typeof result.data == 'object' && result.data.lib) {
+          // installed and generated on the peer; compiled later, with the rest
+          batched = true;
+          fetched.push(it);
+          nextLib();
+          return;
+        }
+        var raw = (err != null ? err : '') + ' ' + (result && typeof result.msg == 'string' ? result.msg : '');
+        if (!batched && /unknown command|no such command|not found/i.test(raw)) {
+          // the peer's dev library has no fetch_lib yet: the old one-by-one path
+          legacy = true;
+          installOne(it);
+          return;
+        }
+        sum.failed++;
+        var text = err != null ? err : 'Error: unexpected reply';
+        chipError(it, text);
+        call('onError', it, text);
+        nextLib();
+      });
+    }
+    function installOne(it){
+      json('../peer/remote/'+peerId+'/dev/install_lib', 'uuid='+encodeURIComponent(myuuid)+'&lib='+encodeURIComponent(it.lib), function(result){
+        // U1: a failed install arrives as status:ok with {status:err, msg} in
+        // data — an update happened only when the peer answered a real boolean.
+        var err = peerReplyError(result, 'data');
+        if (err == null && typeof result.data == 'boolean') {
+          sum.updated++;
+          if (result.data === true) needRecompile = true;
+          chipDone(it);
+          call('onDone', it);
+        }
+        else {
+          sum.failed++;
+          var text = err != null ? err : 'Error: unexpected reply';
+          chipError(it, text);
+          call('onError', it, text);
+        }
+        nextLib();
+      });
+    }
+    // Every library is on the peer and generated: compile each crate root
+    // once (dev.activate_libs), then settle the chips by their crate's result.
+    function afterLibs(){
+      if (fetched.length == 0) { afterActivate(); return; }
+      var step = { recompile: true };
+      call('onStart', step);
+      var names = fetched.map(function(it){ return it.lib; });
+      json('../peer/remote/'+peerId+'/dev/activate_libs', 'libs='+encodeURIComponent(JSON.stringify(names)), function(result){
+        var err = peerReplyError(result, 'data');
+        var d = result ? result.data : null;
+        if (err == null && !(d && typeof d == 'object' && Array.isArray(d.roots))) err = 'Error: unexpected reply';
+        var bad = {};
+        if (err == null) {
+          d.roots.forEach(function(r){
+            if (r.status != 'ok') (r.libs || []).forEach(function(l){ bad[l] = 'Error: ' + r.msg; });
+          });
+          (d.skipped || []).forEach(function(s){ bad[s.lib] = 'Error: ' + s.msg; });
+          if (d.restart) sum.restart = true;
+        }
+        var anyBad = false;
+        fetched.forEach(function(it){
+          var text = err != null ? err : bad[it.lib];
+          if (text) { anyBad = true; sum.failed++; chipError(it, text); call('onError', it, text); }
+          else { sum.updated++; chipDone(it); call('onDone', it); }
+        });
+        fetched = [];
+        if (err != null) {
+          sum.recompile = 'failed';
+          sum.recompile_msg = err.replace(/^Error: /, '');
+          call('onError', step, sum.recompile_msg);
+        }
+        else {
+          if (!anyBad) sum.recompile = 'ok';
+          call('onDone', step);
+        }
+        afterActivate();
+      });
+    }
+    function afterActivate(){
+      if (cratesItem) {
+        var it = cratesItem;
+        call('onStart', it);
+        chipStart(it);
+        var p = 'flowlang='+encodeURIComponent(it.crates.flowlang)+'&ndata='+encodeURIComponent(it.crates.ndata);
+        json('../peer/remote/'+peerId+'/dev/update_crates', p, function(result){
+          // U1: update_crates is FLAT today (errors arrive unwrapped) — the
+          // helper reads that too, and guards a wrapped error in data for safety.
+          var cerr = peerReplyError(result, 'data');
+          if (cerr == null) { sum.crates = 'launched'; chipDone(it); call('onDone', it); }
+          else { sum.crates = 'failed'; chipError(it, cerr); call('onError', it, cerr); }
+          finish();
+        });
+      }
+      else if (needRecompile) {
+        var it = { recompile: true };
+        call('onStart', it);
+        json('../peer/remote/'+peerId+'/dev/compile_rust', null, function(result){
+          // U1: compile_rust (String) wraps its failure in msg — success is a
+          // real string reply only. recompile_msg carries the unwrapped text.
+          var rerr = peerReplyError(result, 'msg');
+          if (rerr == null && result && typeof result.msg == 'string') { sum.recompile = 'ok'; call('onDone', it); }
+          else {
+            sum.recompile = 'failed';
+            sum.recompile_msg = rerr != null ? rerr.replace(/^Error: /, '') : 'unexpected reply';
+            call('onError', it, sum.recompile_msg);
+          }
+          finish();
+        });
+      }
+      else finish();
+    }
+    nextLib();
+    return true;
+  }
+};
+
+// F5: end a row in its error state — dim red text, checkbox disabled.
+function rowError(uuid, text){
+  var el = ME.querySelector('.r_'+uuid);
+  if (!el) return;
+  var status = el.querySelector('.rowstatus');
+  status.innerHTML = '';
+  var sp = document.createElement('span');
+  sp.className = 'rowerror';
+  sp.textContent = text;   // F3: error text is untrusted — never HTML
+  status.appendChild(sp);
+  var box = el.querySelector('.libupdate');
+  if (box) { box.checked = false; box.disabled = true; }
+}
+
+// F10: one check resolved. When every row has resolved and none remains
+// (every connected peer's chips came back empty), say so — the old code
+// removed the rows and left a silent empty table.
+function checkDone(){
+  me.upPending--;
+  if (me.upPending > 0) return;
+  var list = ME.querySelector('.peerupdatelist');
+  if (list && !list.querySelector('.uprow')) list.innerHTML = '<div class="padme"><i>All connected peers are up to date</i></div>';
+}
+
 function checkForUpdates(peer) {
   var uuid = peer.id;
-  json('../peer/remote/'+uuid+'/app/libs', null, function(result){
-    if (result.data && document.body.locallibraries) {
-      var newhtml = '';
+  // F5: the local library list may not have landed yet — fetch it first,
+  // then compare. Never drop the row silently.
+  if (document.body.locallibraries) compareWithPeer();
+  else json('../app/libs', null, function(r){
+    if (r.status == 'ok' && r.data) document.body.locallibraries = r.data;
+    compareWithPeer();
+  });
+
+  function compareWithPeer(){
+    json('../peer/remote/'+uuid+'/app/libs', null, function(result){
+      // F5: a refusal ({status:err, msg:UNAUTHORIZED}) or any other error
+      // resolves the row instead of leaving it on pending... forever.
+      if (result.status != 'ok' || !result.data) { rowError(uuid, peerErrorText(result)); checkDone(); return; }
+      if (!document.body.locallibraries) { rowError(uuid, 'Error: local library list unavailable'); checkDone(); return; }
+      // U2: a chip's final form depends on whether THIS machine holds a
+      // package for the lib (peerPackage, async) — collect the version-gap
+      // pairs first, build each chip when its verdict lands, then render.
+      var pairs = [];
       for (var i in result.data) {
         var theirlib = result.data[i];
         var mylib = getByProperty(document.body.locallibraries, 'id', theirlib.id);
         if (mylib) {
-          var author = mylib.author;
-          var authorkey = mylib.authorkey;
-          if (true) { //(author && authorkey && theirlib.author == author && theirlib.authorkey == authorkey) {
-            if (mylib.version > theirlib.version) {
-              newhtml += '<span class="chip ispos" id="U_'+mylib.id+'"><span class="clickupdate" data-lib="'+mylib.id+'" data-version="'+mylib.version+'">'
-                + mylib.id
-                + ' v'
-                + theirlib.version
-                + ' ➤ '
-                + mylib.version
-                + '</span><img src="../app/asset/app/close-white.png" class="roundbutton-small removeupdate mdl-chip__action chipbutton"></span> ';
-            }
-          }
+          // F12: the old author gate (if (true) //...) stays off on purpose —
+          // a mismatch marks the chip below (applyAuthorWarn) instead of
+          // hiding it.
+          if (mylib.version > theirlib.version) pairs.push({ mylib: mylib, theirlib: theirlib });
         }
       }
+      // F3: library ids and versions come from the remote peer — chips are
+      // built with DOM calls and textContent, never innerHTML.
+      function buildChip(pr){
+        var chip = document.createElement('span');
+        chip.className = 'chip ispos';
+        chip.id = 'U_' + pr.mylib.id;
+        var click = document.createElement('span');
+        click.className = 'clickupdate';
+        click.dataset.lib = pr.mylib.id;
+        click.dataset.version = pr.mylib.version;
+        click.textContent = pr.mylib.id + ' v' + pr.theirlib.version + ' ➤ ' + pr.mylib.version;
+        chip.appendChild(click);
+        chip.appendChild(chipCloseImg(pr.mylib.id + ' update'));
+        applyAuthorWarn(chip, pr.mylib, pr.theirlib);
+        return chip;
+      }
+      var chips = new Array(pairs.length);
+      var waitPkg = pairs.length;
+      if (waitPkg == 0) withChips();
+      else pairs.forEach(function(pr, idx){
+        peerPackage(pr.mylib.id, function(pkg){
+          var chip = buildChip(pr);
+          applyPkgGate(chip, pkg, pr.mylib.id, pr.mylib.version, pr.theirlib.version, peer.name);
+          chips[idx] = chip;
+          if (--waitPkg == 0) withChips();
+        });
+      });
+      function withChips(){
       // crate pins ride the same row: a peer lagging the local flowlang/ndata
       // versions gets a distinct chip (clickcrates, NOT clickupdate - the lib
-      // installer must never treat it as a library)
+      // installer must never treat it as a library). A refused crate_versions
+      // just leaves the chip out (F5 keeps that).
       json('../peer/remote/'+uuid+'/dev/crate_versions', null, function(cr){
         var lc = me.localcrates;
         if (cr && cr.status == 'ok' && lc && lc.status == 'ok' && (cr.flowlang != lc.flowlang || cr.ndata != lc.ndata)) {
-          newhtml += '<span class="chip clickcrates" data-flowlang="'+lc.flowlang+'" data-ndata="'+lc.ndata+'">crates: flowlang '
-            + cr.flowlang + ' ➤ ' + lc.flowlang + ' / ndata ' + cr.ndata + ' ➤ ' + lc.ndata
-            + '<img src="../app/asset/app/close-white.png" class="roundbutton-small removeupdate mdl-chip__action chipbutton"></span> ';
+          var chip = document.createElement('span');
+          chip.className = 'chip clickcrates';
+          chip.dataset.flowlang = lc.flowlang;
+          chip.dataset.ndata = lc.ndata;
+          chip.textContent = 'crates: flowlang ' + cr.flowlang + ' ➤ ' + lc.flowlang + ' / ndata ' + cr.ndata + ' ➤ ' + lc.ndata;
+          chip.appendChild(chipCloseImg('the crates update'));
+          chips.push(chip);
         }
         var el = ME.querySelector('.r_'+uuid);
-        if (!el) return;
-        if (newhtml == '') el.remove();
+        if (!el) { checkDone(); return; }
+        if (chips.length == 0) el.remove();
         else {
-          el.querySelector('.rowstatus').innerHTML = newhtml;
+          var status = el.querySelector('.rowstatus');
+          status.innerHTML = '';
+          chips.forEach(function(c){ status.appendChild(c); status.appendChild(document.createTextNode(' ')); });
           el.querySelectorAll('.removeupdate').forEach(function(x){
             x.addEventListener('click', function(){
+              var row = this.closest('tr');
               this.closest('.chip').remove();
+              // the focused ✕ is gone: keep focus on this peer's row
+              var cb = row && row.querySelector('.libupdate');
+              if (cb && (!document.activeElement || document.activeElement === document.body)) cb.focus();
             });
           });
         }
+        checkDone();
       });
-    }
-  });
+      }   // withChips
+    });
+  }
 }
 
+// F10: both flows run through document.body.peerupdater. The button goes
+// dark while any selected row runs (a second click, or a second start for a
+// peer already running, is ignored); rows never vanish — each keeps its
+// chips and shows one summary line that stays until the dialog closes.
 ME.querySelector('#updateallpeersnow').addEventListener('click', function(){
-  var myuuid = document.querySelector('.localpeerid').textContent;
-  ME.querySelectorAll('.libupdate').forEach(function(el){
-    if (el.checked) {
-      var row = el.closest('.uprow');
-      var peer = row.dataset.peer;
-      var libs = [];
-      row.querySelectorAll('.clickupdate').forEach(function(chip){
-        libs.push(chip.dataset.lib);
-      });
-
-      if (libs.length > 0 || row.querySelector('.clickcrates')) {
-
-        var recompile = false;
-
-        function fetchNext() {
-          if (libs.length > 0) {
-            var lib = libs.pop();
-            console.log(peer+"/"+lib);
-            var x = row.querySelector('.removeupdate');
-            var chip = x.parentElement;
-            chip.style.color = 'rgba(0,0,0,0.5)';
-            x.remove();
-
-            var d = 'uuid='+myuuid+'&lib='+lib;
-            json('../peer/remote/'+peer+'/dev/install_lib', d, function(result){
-              if (result.status == "ok") {
-                recompile = recompile || result.data;
-                chip.remove();
-                fetchNext();
-              }
-              else {
-                chip.style.color = 'rgba(255,0,0,0.5)';
-                chip.insertAdjacentHTML('beforeend', '<br>Error: '+result.msg);
-              }
-            });
-          }
-          else {
-            var cratechip = row.querySelector('.clickcrates');
-            if (cratechip) {
-              // the crate runner's own rebuild+recompile covers everything a
-              // compile_rust would have done, so it replaces that step
-              var fl = cratechip.dataset.flowlang;
-              var nd = cratechip.dataset.ndata;
-              row.querySelector('.rowstatus').innerHTML = "<i>Updating platform crates to flowlang "+fl+" / ndata "+nd+"...</i>";
-              json('../peer/remote/'+peer+'/dev/update_crates', 'flowlang='+encodeURIComponent(fl)+'&ndata='+encodeURIComponent(nd), function(result){
-                if (result.status == 'ok') row.querySelector('.rowstatus').innerHTML = "<i>crate update launched — open the peer's panel for progress and the restart verdict</i>";
-                else row.querySelector('.rowstatus').innerHTML = '<font color="red">Error: '+result.msg+'</font>';
-              });
-            }
-            else if (recompile) {
-              row.querySelector('.rowstatus').innerHTML = "<i>Recompiling Rust...</i>";
-              json('../peer/remote/'+peer+'/dev/compile_rust', null, function(result){
-                row.remove();
-              });
-            }
-            else row.remove();
-          }
-        }
-        fetchNext();
-      }
+  var btn = this;
+  if (btn.disabled) return;
+  var up = document.body.peerupdater;
+  var pending = 0;
+  function rowNote(row, text){
+    var n = row.querySelector('.rowsummary');
+    if (!n) {
+      n = document.createElement('div');
+      n.className = 'rowsummary';
+      row.querySelector('.rowstatus').appendChild(n);
     }
+    n.textContent = text;   // F3: summaries carry peer-reported error text
+  }
+  ME.querySelectorAll('.libupdate').forEach(function(el){
+    if (!el.checked || el.disabled) return;
+    var row = el.closest('.uprow');
+    var peer = row.dataset.peer;
+    var items = [];
+    var skipped = 0;   // 3b: deselected different-author chips, named in the summary
+    var nopkg = 0;     // U2: chips this machine has no package for — never sent
+    row.querySelectorAll('.clickupdate').forEach(function(click){
+      var chip = click.closest('.chip');
+      if (!chip || chip.dataset.done == '1') return;
+      // U2: no package behind the chip — nothing to send, count it instead
+      if (chip.classList.contains('nopkg')) { nopkg++; return; }
+      // F12: a different-author chip rides only when the user clicked it in
+      if (chip.classList.contains('authwarn') && chip.dataset.included != '1') { skipped++; return; }
+      items.push({ lib: click.dataset.lib, version: click.dataset.version, chipEl: chip });
+    });
+    var cratechip = row.querySelector('.clickcrates');
+    if (cratechip && cratechip.dataset.done != '1') {
+      items.push({ crates: { flowlang: cratechip.dataset.flowlang, ndata: cratechip.dataset.ndata }, chipEl: cratechip });
+    }
+    if (items.length == 0) {
+      // 3b/U2: a row whose only chips are deselected ⚠ or nopkg ones runs
+      // nothing — say so instead of silence, and send the peer nothing
+      var note = '';
+      if (skipped > 0) note += ' — ' + skipped + ' skipped (different author)';
+      if (nopkg > 0) note += ' — ' + nopkg + ' not packaged on this machine';
+      if (note) rowNote(row, 'Nothing to update' + note);
+      return;
+    }
+    pending++;
+    var started = up.run(peer, items, {
+      onStart: function(it){
+        if (it.recompile) rowNote(row, 'Recompiling Rust...');
+        else if (it.crates) rowNote(row, 'Updating platform crates to flowlang ' + it.crates.flowlang + ' / ndata ' + it.crates.ndata + '...');
+      },
+      onDone: function(it){},
+      onError: function(it, text){},
+      onFinish: function(summary){
+        rowNote(row, summary.text);
+        pending--;
+        if (pending <= 0) btn.disabled = false;
+      }
+    }, skipped, nopkg);
+    if (!started) pending--;
   });
+  if (pending > 0) btn.disabled = true;
 });
 
 ME.querySelector('.addpeerbutton').addEventListener('click', function(){
   json('../peer/discovery', null, function(result){
     me.discovery = result.data;
-    var newhtml = '';
+    // F3: discovery names come from unauthenticated LAN packets — build the
+    // rows with DOM calls and textContent, never innerHTML.
+    // F17: our own UUID is never a connection you can add, so it never
+    // lists. Loopback entries are other Newbound instances on THIS
+    // machine, not LAN devices — keep them, chip them 'this machine',
+    // and sort them after the real LAN devices.
+    function isLocalAddr(a){
+      a = String(a || '');
+      return a == '::1' || a == 'localhost' || a.indexOf('127.') == 0 || a.indexOf('::1:') == 0;
+    }
+    var tbl = document.createElement('table');
+    tbl.className = 'lantable';
+    // Each row is one pick-this-device button (made pressable below), so
+    // the table is layout only.
+    tbl.setAttribute('role', 'presentation');
     var now = new Date().getTime();
-    for (sip in result.data) {
+    var found = [];
+    for (var sip in result.data) {
       var rds = result.data[sip];
-      if (now - rds.time < 30000 && !getByProperty(me.peers, "id", rds.uuid)) {
-        newhtml += '<tr class="clickme" data-sip="'+sip+'"><td>'+sip+'</td><td>'+rds.name+'</td><td><span class="smalltext">'+rds.uuid+'</span></td></tr>';
+      if (now - rds.time < 30000 && !getByProperty(me.peers, "id", rds.uuid)
+          && !(me.info && rds.uuid == me.info.uuid)) {
+        found.push({ sip: sip, rds: rds, local: isLocalAddr(rds.address) || isLocalAddr(sip) });
       }
     }
-    if (newhtml == '') newhtml = '<div class="padme"><i>No new devices found on LAN</i></div>';
-    else newhtml = '<table class="lantable" border="0" cellpadding="0" cellspacing="20">' + newhtml + '</table>';
+    found.sort(function(a, b){ return (a.local ? 1 : 0) - (b.local ? 1 : 0); });
+    for (var fi = 0; fi < found.length; fi++) {
+      var fsip = found[fi].sip;
+      var frds = found[fi].rds;
+      var tr = document.createElement('tr');
+      tr.className = 'clickme';
+      tr.dataset.sip = fsip;
+      // F17: long values ellipsize (.lantable is fixed-layout now); each
+      // cell's title carries the full text. F3 holds: textContent only.
+      var td = document.createElement('td');
+      td.textContent = fsip;
+      td.title = fsip;
+      tr.appendChild(td);
+      td = document.createElement('td');
+      // 1b: the chip used to ride in the same ellipsized cell as the name,
+      // so a long name shoved it under overflow:hidden. The name ellipsizes
+      // in its own flex slot now and the chip never shrinks; the wrapper div
+      // keeps the td a real table-cell. F3 holds: textContent only.
+      td.title = frds.name;
+      var nwrap = document.createElement('div');
+      nwrap.className = 'lannamewrap';
+      var nspan = document.createElement('span');
+      nspan.className = 'lanname';
+      nspan.textContent = frds.name;
+      nwrap.appendChild(nspan);
+      if (found[fi].local) {
+        var mch = document.createElement('span');
+        mch.className = 'lanlocalchip';
+        mch.textContent = 'this machine';
+        nwrap.appendChild(mch);
+      }
+      td.appendChild(nwrap);
+      tr.appendChild(td);
+      td = document.createElement('td');
+      var sm = document.createElement('span');
+      sm.className = 'smalltext';
+      sm.textContent = frds.uuid;
+      td.appendChild(sm);
+      td.title = frds.uuid;
+      tr.appendChild(td);
+      tbl.appendChild(tr);
+    }
     var disc = ME.querySelector('.discovered');
-    disc.innerHTML = newhtml;
+    if (tbl.rows.length == 0) disc.innerHTML = '<div class="padme"><i>No new devices found on LAN</i></div>';
+    else { disc.innerHTML = ''; disc.appendChild(tbl); }
     disc.querySelectorAll('.clickme').forEach(function(rowEl){
+      var rd = me.discovery[rowEl.dataset.sip];
+      document.body.api.ui.pressable(rowEl, rd.name + ', ' + rd.address);
       rowEl.addEventListener('click', function(){
         var sip = this.dataset.sip;
         var rds = me.discovery[sip];
@@ -617,23 +1319,121 @@ ME.querySelector('.addpeerbutton').addEventListener('click', function(){
         ME.querySelector('.adduseruuid').value = rds.uuid;
         ME.querySelector('.adduseripaddr').value = rds.address;
         ME.querySelector('.adduserport').value = rds.p2pport;
+        // the picked row is now hidden with the LAN tab: keep focus in the
+        // dialog, on the form it just filled (WCAG 2.4.3)
+        ME.querySelector('.addusername').focus();
       });
     });
   });
 });
 
+ME.querySelector('.adduseruuid').addEventListener('input', function(){ document.body.api.ui.clearFieldError(this); });
+
+// P-2: where a new peer's public key comes from, best source first:
+// (1) the key typed or pasted here (offline exchange), (2) a peer we already
+// trust that knows the device (peer_key lookup; maintenance keeps asking in
+// the background), (3) the device itself on first contact. Only then do we
+// dial. A typed key that cannot be saved is said out loud, not dropped.
+function keyThenConnect(uuid, key, connectParams, cb){
+  var q = 'uuid=' + encodeURIComponent(uuid) + '&action=' + (key ? 'set' : 'lookup') + '&publickey=' + encodeURIComponent(key || '');
+  json('../peer/peer_key', q, function(r){
+    if (key && (!r || r.status != 'ok')) {
+      alert('The connection was added, but its public key could not be saved (' + peerErrorText(r)
+        + '). The first device that answers as this ID will be trusted. Check its key on the peer\'s Info tab.');
+    }
+    json('../peer/udp_connect', connectParams, cb);
+  });
+}
+
+function addUserKeyWarn(){
+  var k = ME.querySelector('.adduserkey');
+  ME.querySelector('.adduserkeywarn').classList.toggle('hideme', k.value.trim() != '');
+}
+
+ME.querySelector('.adduserkey').addEventListener('input', function(){
+  document.body.api.ui.clearFieldError(this);
+  addUserKeyWarn();
+});
+
+// The other device's "Copy my connection info" string: one JSON object
+// {name, uuid, publickey, address, port}. It fills the form; nothing is saved
+// until Add Connection, so every field can still be corrected.
+ME.querySelector('.adduserpaste').addEventListener('input', function(){
+  var ui = document.body.api.ui;
+  ui.clearFieldError(this);
+  var t = this.value.trim();
+  if (!t) return;
+  var o = null;
+  try { o = JSON.parse(t); } catch (x) {}
+  if (!o || typeof o != 'object' || typeof o.uuid != 'string') {
+    ui.fieldError(this, "That doesn't look like connection info copied from another device.", { after: this });
+    return;
+  }
+  function put(sel, v){
+    if (typeof v == 'string' || typeof v == 'number') ME.querySelector(sel).value = String(v);
+  }
+  put('.addusername', o.name);
+  put('.adduseruuid', o.uuid);
+  put('.adduserkey', o.publickey);
+  put('.adduseripaddr', o.address);
+  put('.adduserport', o.port);
+  ui.clearFieldError(ME.querySelector('.adduseruuid'));
+  ui.clearFieldError(ME.querySelector('.adduserkey'));
+  addUserKeyWarn();
+});
+
+ME.querySelector('.copyinfobutton').addEventListener('click', function(){
+  var st = ME.querySelector('.localcopystatus');
+  if (!me.info) { st.textContent = 'Not ready yet.'; return; }
+  var addr = '';
+  (me.info.addresses || []).some(function(a){
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(a)) { addr = a; return true; }
+    return false;
+  });
+  var o = { name: me.info.name, uuid: me.info.uuid, publickey: me.info.publickey || '', address: addr, port: me.info.p2p_port };
+  var text = JSON.stringify(o);
+  function done(ok){
+    st.textContent = !ok ? 'Could not copy.'
+      : o.publickey ? 'Connection info copied.'
+      : 'Copied, but without a public key (restart Newbound to include it).';
+    setTimeout(function(){ st.textContent = ''; }, 5000);
+  }
+  function fallback(){
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (x) {}
+    ta.remove();
+    if (!ok) { window.prompt('Copy this connection info:', text); ok = true; }
+    done(ok);
+  }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function(){ done(true); }, fallback);
+  else fallback();
+});
+
 ME.querySelector('#addconnection').addEventListener('click', function(){
   var el_uuid = ME.querySelector('.adduseruuid');
-  el_uuid.parentElement.style.border = 'none';
+  var ui = document.body.api.ui;
+  ui.clearFieldError(el_uuid);
   var uuid = el_uuid.value;
+  // P-2: the optional offline-exchanged key; spaces from a grouped paste are dropped
+  var el_key = ME.querySelector('.adduserkey');
+  ui.clearFieldError(el_key);
+  var pubkey = el_key.value.replace(/\s+/g, '');
   const regexExp = /^[0-9a-fA-F]{8}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{12}$/gi;
+  // Errors show as text under the field and are announced (WCAG 3.3.1, 4.1.3).
   if (!regexExp.test(uuid)) {
-    el_uuid.parentElement.style.border = 'thin red solid';
-    document.body.api.ui.snackbar({"message":"A valid device ID is required"});
+    ui.fieldError(el_uuid, 'Enter the device ID: 32 hex digits in the form 8-4-4-4-12.', { after: el_uuid.parentElement });
+  }
+  else if (pubkey && !/^[0-9a-fA-F]{64}$/.test(pubkey)) {
+    ui.fieldError(el_key, 'A public key is 64 hex digits. Leave the field empty if you do not have it.', { after: el_key.parentElement });
   }
   else if (uuid == me.info.uuid) {
-    el_uuid.parentElement.style.border = 'thin red solid';
-    document.body.api.ui.snackbar({"message":"You cannot connect to yourself"});
+    ui.fieldError(el_uuid, "That is this device's own ID. You can't connect to yourself.", { after: el_uuid.parentElement });
   }
   else {
     ME.querySelector('.close-add-user').click();
@@ -653,7 +1453,7 @@ ME.querySelector('#addconnection').addEventListener('click', function(){
     json('../security/setuser', params, function(result){
       var params = "ipaddr="+encodeURIComponent(address)
         + "&port="+encodeURIComponent(port);
-      json('../peer/udp_connect', params, function(result){
+      keyThenConnect(uuid, pubkey, params, function(result){
 
       });
     });

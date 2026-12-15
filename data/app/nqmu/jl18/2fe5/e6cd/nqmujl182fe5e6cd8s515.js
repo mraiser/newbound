@@ -35,7 +35,10 @@ me.build = function(el, app){
       var comm = app.commands[x];
       var row = document.createElement('tr');
 
-      row.insertAdjacentHTML('beforeend', '<td>' + x + '</td>');
+      // X-1: command names and descs may come from a peer - text, never markup.
+      var name = document.createElement('td');
+      name.textContent = x;
+      row.appendChild(name);
 
       var perms = document.createElement('td');
       row.appendChild(perms);
@@ -50,7 +53,7 @@ me.build = function(el, app){
 
       var desc = document.createElement('td');
       row.appendChild(desc);
-      if (comm.desc) desc.insertAdjacentHTML('beforeend', comm.desc);
+      if (comm.desc) desc.textContent = String(comm.desc);
 
       (tab.querySelector('tbody') || tab).appendChild(row);
       num++;

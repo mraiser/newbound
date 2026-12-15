@@ -1,39 +1,10 @@
 use ndata::dataobject::DataObject;
 use flowlang::datastore::DataStore;
 use ndata::dataarray::DataArray;
-pub fn execute(_: DataObject) -> DataObject {
-    use std::panic;
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+pub fn execute(o: DataObject) -> DataObject {
+    ::flowlang::rustcmd::guard(&o, &[], || {
         autocommit_sweep()
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_object("a", ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn autocommit_sweep() -> DataObject {
@@ -81,6 +52,21 @@ if regpath.exists() {
                 continue;
             }
             swept += 1;
+            // a push from a peer is standing in this checkout (dev.git.overlay):
+            // its content has no author here and is being tested, not saved -
+            // never commit it. The repo is left alone until an update verb
+            // restores it (dev.github.update / update_from_master).
+            let ovl = crate::dev::git::overlay::overlay("list".to_string(), n.clone(), String::new(), DataObject::new());
+            if ovl.try_get_int("count").unwrap_or(0) > 0 {
+                let mut libs = DataArray::new();
+                if let Ok(a) = ovl.try_get_array("overlays") {
+                    for x in a.objects() { libs.push_string(&x.object().try_get_string("lib").unwrap_or_default()); }
+                }
+                r.put_string("result", "peer_overlay");
+                r.put_array("overlay_libs", libs);
+                results.push_object(r);
+                continue;
+            }
             let st = crate::dev::git::read::read(n.clone(), "status".to_string(), sargs(&["--porcelain=v2", "--branch"]));
             if !okr(&st) {
                 r.put_string("result", "status_failed");

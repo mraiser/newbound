@@ -5,51 +5,12 @@ use ndata::dataarray::DataArray;
 use std::process::Command;
 use std::process::Stdio;
 pub fn execute(o: DataObject) -> DataObject {
-    use std::panic;
-    for p in ["lib", "ctl", "cmd"] {
-        if !o.has(p) {
-            let mut e = DataObject::new();
-            e.put_string("status", "err");
-            e.put_string("msg", &format!("missing required parameter: {}", p));
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", e);
-            return result_obj;
-        }
-    }
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+    ::flowlang::rustcmd::guard(&o, &["lib", "ctl", "cmd"], || {
         let arg_0: String = o.get_string("lib");
         let arg_1: String = o.get_string("ctl");
         let arg_2: String = o.get_string("cmd");
         compile(arg_0, arg_1, arg_2)
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_object("a", ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn compile(lib: String, ctl: String, cmd: String) -> DataObject {
@@ -58,7 +19,72 @@ let key = format!("{}:{}:{}", &lib, &ctl, &cmd);
 let store = DataStore::new();
 let root = store.get_lib_root(&lib);
 
+// A JavaScript command has nothing to build either: flowlang runs its body
+// straight from the store. Building the crate for it anyway answered
+// "cargo exited 0 but no artifact advanced" wherever no artifact existed
+// yet (a bundle, a fresh checkout), so upsert_command reported a stored,
+// runnable JavaScript command as a compile error.
+//
+// Its compile result is a quick check instead - a V8 syntax check, no tsc -
+// so syntax errors are reported like compile errors; dev.code.check_js adds
+// the tsc type check. build() writes its editor files (<cmd>.js with JSDoc
+// types, flowlang.d.ts).
+let cmd_type = store.get_data(&lib, &store.lookup_cmd_id(&lib, &ctl, &cmd)).get_object("data").get_string("type");
+// TypeScript is the same case: flowlang runs it from an esbuild bundle,
+// which build() makes and check_quick reports on.
+if cmd_type == "javascript" || cmd_type == "js" || cmd_type == "typescript" || cmd_type == "ts" {
+    let _ = std::panic::catch_unwind(|| build(&lib, &ctl, &cmd, &root));
+    #[cfg(feature = "javascript_runtime")]
+    let outcome = {
+        let r = flowlang::jscmd::check_quick(&lib, &store.lookup_cmd_id(&lib, &ctl, &cmd));
+        if r.get_string("status") != "ok" {
+            format!("error: {}", r.get_string("msg"))
+        } else if r.get_boolean("clean") {
+            "OK".to_string()
+        } else {
+            let mut lines = Vec::new();
+            for p in r.get_array("problems").objects() {
+                let p = p.object();
+                lines.push(format!("error: {} ({}, {})", p.get_string("message"), r.get_string("command"), p.get_string("where")));
+            }
+            lines.join("\n")
+        }
+    };
+    #[cfg(not(feature = "javascript_runtime"))]
+    let outcome = "OK".to_string();
+    let mut c = result_cache();
+    c.put_string(&key, &outcome);
+    return package(&outcome);
+}
+
 let changed = build(&lib, &ctl, &cmd, &root);
+
+// A Python command has no cargo artifact: build() above generated its
+// source, and that is all there is to build. Its compile result is a quick
+// check instead - compile + import in a separate Python process, no mypy -
+// so syntax and import errors are reported like compile errors.
+// dev.code.check_python adds the mypy type check.
+let cmd_id = store.lookup_cmd_id(&lib, &ctl, &cmd);
+if store.get_data(&lib, &cmd_id).get_object("data").get_string("type") == "python" {
+    let r = flowlang::pycmd::check_quick(&lib, &cmd_id);
+    let outcome = if r.get_string("status") != "ok" {
+        format!("error: {}", r.get_string("msg"))
+    } else if r.get_boolean("clean") {
+        "OK".to_string()
+    } else {
+        let mut lines = Vec::new();
+        for p in r.get_array("problems").objects() {
+            let p = p.object();
+            if p.get_string("severity") == "error" {
+                lines.push(format!("error: {} ({}, {})", p.get_string("message"), r.get_string("command"), p.get_string("where")));
+            }
+        }
+        lines.join("\n")
+    };
+    let mut c = result_cache();
+    c.put_string(&key, &outcome);
+    return package(&outcome);
+}
 
 if !changed {
     // PRONG 3: unchanged code returns the last REAL result, not assumed success.
@@ -280,11 +306,48 @@ pub fn system_call_in_dir(command: DataArray, dir: String) -> DataObject {
   out
 }
 
+// Windows will not let cargo overwrite the running host's .exe, but it will
+// let us rename it. Park the running image as <exe>.old-<pid>-<n> before a
+// build so the link step can write a fresh one; if the build left none (it
+// failed, or built some other crate), the parked image goes back.
+#[cfg(windows)]
+fn park_running_exe() -> Option<(std::path::PathBuf, std::path::PathBuf)> {
+  use std::sync::atomic::{AtomicUsize, Ordering};
+  static N: AtomicUsize = AtomicUsize::new(0);
+  let exe = std::env::current_exe().ok()?;
+  let name = exe.file_name()?.to_string_lossy().to_string();
+  if name.contains(".old-") { return None; }
+  let dir = exe.parent()?.to_path_buf();
+  // sweep images parked by earlier processes; one still running stays locked and survives
+  let prefix = format!("{}.old-", name);
+  if let Ok(rd) = std::fs::read_dir(&dir) {
+    for e in rd.flatten() {
+      if e.file_name().to_string_lossy().starts_with(&prefix) { let _ = std::fs::remove_file(e.path()); }
+    }
+  }
+  let parked = dir.join(format!("{}{}-{}", prefix, std::process::id(), N.fetch_add(1, Ordering::SeqCst)));
+  std::fs::rename(&exe, &parked).ok()?;
+  // an unlocked copy back in its place, timestamp kept: an unchanged build
+  // stays fresh (no needless relink), a changed one overwrites the copy
+  let _ = std::fs::copy(&parked, &exe);
+  Some((exe, parked))
+}
+#[cfg(windows)]
+fn unpark_running_exe(p: Option<(std::path::PathBuf, std::path::PathBuf)>) {
+  if let Some((exe, parked)) = p {
+    if !exe.exists() { let _ = std::fs::rename(&parked, &exe); }
+  }
+}
+
 pub fn execute_compile_command(ja: DataArray, dir: String) -> (bool, String) {
   // Signature preserved for rebuild_lib / compile_rust. Semantics upgraded:
   // `true` now means "the build FAILED" (exit-code verdict), and the String is
   // the extracted error report — instead of "some line started with 'error'".
+  #[cfg(windows)]
+  let parked = park_running_exe();
   let o = system_call_in_dir(ja, dir);
+  #[cfg(windows)]
+  unpark_running_exe(parked);
   if o.get_string("status") != "ok" {
     return (true, format!("error: {}", o.get_string("err")));
   }

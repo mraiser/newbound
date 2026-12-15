@@ -19,10 +19,9 @@ var readyP = new Promise(function (res) { me.ready = res; }).then(async () => {
   // mount a child control and resolve with its api once it is ready —
   // installControl is the platform's own mounter; waitReady is the
   // convention converted controls expose when their setup is async
-  const MOUNT_HOMES = { sceneplayer: "app" };
   function mount(name, el, props) {
     return new Promise(function (res) {
-      installControl(el, MOUNT_HOMES[name] || "dev", name, function (api) {
+      installControl(el, "dev", name, function (api) {
         if (api && api.waitReady) api.waitReady(function () { res(api); });
         else res(api);
       }, props || {});
@@ -111,44 +110,13 @@ async function init(host) {
       return;
     }
 
-    if (location.hash.startsWith("#/player/")) {
-      // #/player/<lib>/<ctl> — a scene facet running standalone: the
-      // sceneplayer full-screen, chrome-free. Made for EMBEDDING — another
-      // app iframes /dev/ at this route and drives live state via
-      // postMessage {sceneSet: {field, value}} (the peer app's layout
-      // loop). The IDE chrome stays out of the way.
-      shelfApi = null;
-      stage.replaceChildren();
-      const slot = document.createElement("div");
-      slot.style.height = "100%";
-      stage.appendChild(slot);
-      const ctlName = decodeURIComponent(location.hash.split("/")[3] ?? "");
-      const api = await mount("sceneplayer", slot, {
-        lib: decodeURIComponent(lib ?? ""), ctl: ctlName,
-        caption: `${lib} ▸ ${ctlName}`,
-        // state changes flow OUT to an embedding parent (the peer app's
-        // headsup-open-on-focus case) — the inbound half is sceneSet below
-        onState: (prefix, field, value) => {
-          if (window.parent !== window) {
-            window.parent.postMessage({ sceneState: { prefix, field, value } }, "*");
-          }
-        },
-      });
-      const onMsg = (e) => {
-        const m = e.data && e.data.sceneSet;
-        if (m && typeof m.field === "string") api.setState(m.field, m.value);
-      };
-      window.addEventListener("message", onMsg);
-      stageApi = { dispose() { window.removeEventListener("message", onMsg); api.dispose(); } };
-      setCrumb(decodeURIComponent(lib ?? ""), ctlName);
-      return;
-    }
-
     if (location.hash.startsWith("#/flow")) {
-      // The 3D editor (floweditor3d) is the flow surface when WebGL is
-      // available; the read-only 2D viewer (floweditor) is the no-WebGL
-      // fallback.
-      const flowControl = hasWebGL() ? "floweditor3d" : "floweditor";
+      // The 3D editor is the flow surface when WebGL is available — since the
+      // P5 cutover that is dev.flowedit3d (the flow as scenehost-hosted
+      // dev:flownode instances; same props contract {title, graph, source,
+      // onBack} as the retired floweditor3d). The read-only 2D viewer
+      // (floweditor) stays the no-WebGL fallback.
+      const flowControl = hasWebGL() ? "flowedit3d" : "floweditor";
       // #/flow/sample — the bundled specimen; #/flow/<lib>/<ctl>/<cmd> when
       // real flow commands exist (none in this store yet).
       shelfApi = null;
@@ -203,7 +171,7 @@ async function init(host) {
           title: { prefix: `${lib} ▸ ${ctlName} ▸`, name: cmdName, suffix: "(flowlang)" },
           graph: typeof raw === "string" ? JSON.parse(raw) : raw,
           // names (not ids) — the flow-body pair resolves ctl/cmd by name,
-          // like the rest of dev.code. floweditor3d enables editing once it
+          // like the rest of dev.code. flowedit3d enables editing once it
           // reads the body back.
           source: { lib, ctl: ctlName, cmd: cmdName },
           onBack: () => { location.hash = `#/bench/${lib}/${ctlIdF}`; },
@@ -219,6 +187,11 @@ async function init(host) {
       const wb = await mount("workbench", slot, { lib, ctlId, toast });
       stageApi = wb;
       setCrumb(lib, wb.name ?? "…");
+      // #/bench/<lib>/<ctlId>/cmd/<name> or …/facet/<name>: a link from
+      // another app (Atlas's "Open in Development") lands on that command or
+      // facet tab, not just the control.
+      const [, , , , what, which] = location.hash.split("/");
+      if (which && (what === "cmd" || what === "facet")) revealInBench(what, decodeURIComponent(which));
     } else {
       if (!shelfApi) {
         stage.replaceChildren();
@@ -231,8 +204,30 @@ async function init(host) {
       if (lib) {
         setCrumb(lib, null);
         await shelfApi.showFan?.(lib);
+      } else {
+        shelfApi.showAll?.();
       }
     }
+  }
+
+  // Press the facet's tab (or the commands tab, then the command's row) once
+  // the workbench has drawn them, the way a person would. Gives up quietly
+  // after 8 s, or as soon as the user navigates elsewhere.
+  function revealInBench(what, name) {
+    const at = location.hash;
+    const t0 = Date.now();
+    let tabbed = false;
+    const tick = () => {
+      if (location.hash !== at || Date.now() - t0 > 8000) return;
+      const tab = stage.querySelector('.wb-chip[id$="-tab-' + (what === "cmd" ? "cmd" : name) + '"]');
+      if (!tab) return setTimeout(tick, 60);
+      if (!tabbed) { tabbed = true; tab.click(); }
+      if (what !== "cmd") return;
+      const hit = [...stage.querySelectorAll(".wb-cmd-main")]
+        .find((b) => b.querySelector(".cname")?.textContent === name);
+      if (hit) hit.click(); else setTimeout(tick, 60);
+    };
+    tick();
   }
 
   window.addEventListener("hashchange", route);

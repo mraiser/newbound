@@ -3,18 +3,7 @@ use flowlang::datastore::DataStore;
 use flowlang::flowlang::system::system_call::system_call;
 use ndata::dataarray::DataArray;
 pub fn execute(o: DataObject) -> DataObject {
-    use std::panic;
-    for p in ["name", "path", "origin", "role", "autocommit", "author", "nn_sessionid"] {
-        if !o.has(p) {
-            let mut e = DataObject::new();
-            e.put_string("status", "err");
-            e.put_string("msg", &format!("missing required parameter: {}", p));
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", e);
-            return result_obj;
-        }
-    }
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+    ::flowlang::rustcmd::guard(&o, &["name", "path", "origin", "role", "autocommit", "author", "nn_sessionid"], || {
         let arg_0: String = o.get_string("name");
         let arg_1: String = o.get_string("path");
         let arg_2: String = o.get_string("origin");
@@ -23,35 +12,7 @@ pub fn execute(o: DataObject) -> DataObject {
         let arg_5: String = o.get_string("author");
         let arg_6: String = o.get_string("nn_sessionid");
         set_repo(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5, arg_6)
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_object("a", ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn set_repo(name: String, path: String, origin: String, role: String, autocommit: bool, author: String, nn_sessionid: String) -> DataObject {
@@ -121,8 +82,11 @@ if name.is_empty() || name.contains('/') || name.contains(char::is_whitespace) {
     return fail("name must be non-empty, with no '/' or whitespace");
 }
 let role = role.trim().to_string();
-if role != "canon" && role != "overlay" && role != "library" && role != "foreign" {
-    return fail("role must be one of: canon | overlay | library | foreign");
+// role is a display label only - no dev.git command branches on it.
+// "canon" is retired: an old caller or registry entry reads as library.
+let role = if role == "canon" { "library".to_string() } else { role };
+if role != "overlay" && role != "library" && role != "foreign" {
+    return fail("role must be one of: overlay | library | foreign");
 }
 let path = match std::fs::canonicalize(path.trim()) {
     Ok(p) => p.to_string_lossy().to_string(),

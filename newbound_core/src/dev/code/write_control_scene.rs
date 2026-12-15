@@ -4,18 +4,7 @@ use ndata::dataobject::DataObject;
 use ndata::dataarray::DataArray;
 
 pub fn execute(o: DataObject) -> DataObject {
-    use std::panic;
-    for p in ["lib", "ctl", "scene", "base", "label", "author", "nn_sessionid"] {
-        if !o.has(p) {
-            let mut e = DataObject::new();
-            e.put_string("status", "err");
-            e.put_string("msg", &format!("missing required parameter: {}", p));
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", e);
-            return result_obj;
-        }
-    }
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+    ::flowlang::rustcmd::guard(&o, &["lib", "ctl", "scene", "base", "label", "author", "nn_sessionid"], || {
         let arg_0: String = o.get_string("lib");
         let arg_1: String = o.get_string("ctl");
         let arg_2: DataObject = o.get_object("scene");
@@ -24,35 +13,7 @@ pub fn execute(o: DataObject) -> DataObject {
         let arg_5: String = o.get_string("author");
         let arg_6: String = o.get_string("nn_sessionid");
         write_control_scene(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5, arg_6)
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_object("a", ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn write_control_scene(lib: String, ctl: String, scene: DataObject, base: String, label: String, author: String, nn_sessionid: String) -> DataObject {
@@ -82,8 +43,7 @@ let author = {
     }
 };
 
-let api = crate::api::new();
-let ctlid = api.dev.editcontrol.lookup_id(lib.clone(), ctl.clone());
+let ctlid = crate::api::dev::editcontrol::lookup_id(lib.clone(), ctl.clone());
 
 let store = DataStore::new();
 if !store.exists(&lib, &ctlid) {
@@ -135,39 +95,16 @@ store.set_data(&lib, &ctlid, ctl_rec);
 
 // Append to the control's shared journal (the same record the facet
 // patches use); revert = write_control_scene of the entry's `old`.
-let jid = format!("{}_patches", ctlid);
-let mut jrec;
-let mut jdata;
-let mut jlist;
-if store.exists(&lib, &jid) {
-    jrec = store.get_data(&lib, &jid);
-    jdata = jrec.get_object("data");
-    jlist = if jdata.has("list") { jdata.get_array("list") } else { DataArray::new() };
-} else {
-    jrec = DataObject::new();
-    jrec.put_string("id", &jid);
-    jrec.put_string("username", "system");
-    jrec.put_array("readers", DataArray::new());
-    jrec.put_array("writers", DataArray::new());
-    jdata = DataObject::new();
-    jlist = DataArray::new();
-}
-
-let patch_id = format!("p{}", jlist.len() + 1);
 let mut entry = DataObject::new();
-entry.put_string("patch_id", &patch_id);
 entry.put_string("author", &author);
 entry.put_string("facet", "scene");
 entry.put_string("old", &current);
 entry.put_string("new", &new_s);
 entry.put_int("time", time());
 entry.put_string("label", &label);
-jlist.push_object(entry);
-
-jdata.put_array("list", jlist);
-jrec.put_object("data", jdata);
-jrec.put_int("time", time());
-store.set_data(&lib, &jid, jrec);
+let jr = crate::dev::code::patch_journal::patch_journal("append".to_string(), lib, ctlid, String::new(), entry, 0, false, nn_sessionid);
+if jr.get_string("status") != "ok" { return jr; }
+let patch_id = jr.get_string("patch_id");
 
 let mut o = DataObject::new();
 o.put_string("status", "ok");

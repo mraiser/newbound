@@ -93,9 +93,18 @@ ip -o -6 addr list | awk '{print $4}' | cut -d/ -f1 | grep -v -E '^::1$'
 "#.to_string();
 
             let mut cmd_array = DataArray::new();
-            cmd_array.push_string("bash");
-            cmd_array.push_string("-c");
-            cmd_array.push_string(&command_string);
+            if cfg!(windows) {
+                // no bash/ip/awk on Windows: PowerShell lists the same
+                // addresses (link-local scope ids like %12 stripped below)
+                cmd_array.push_string("powershell");
+                cmd_array.push_string("-NoProfile");
+                cmd_array.push_string("-Command");
+                cmd_array.push_string("Get-NetIPAddress | Where-Object { $_.IPAddress -ne '127.0.0.1' -and $_.IPAddress -ne '::1' } | ForEach-Object { $_.IPAddress }");
+            } else {
+                cmd_array.push_string("bash");
+                cmd_array.push_string("-c");
+                cmd_array.push_string(&command_string);
+            }
 
             // println!("NET CMD {}", cmd_array.to_string()); // For debugging
 
@@ -110,7 +119,7 @@ ip -o -6 addr list | awk '{print $4}' | cut -d/ -f1 | grep -v -E '^::1$'
                 // .expect() used assuming 'out' field will exist if status is "ok".
                 let stdout = result_data_object.get_string("out");
                 for line in stdout.lines() {
-                    let ip_str = line.trim();
+                    let ip_str = line.trim().split('%').next().unwrap_or("");
                     if !ip_str.is_empty() {
                         a.push_string(ip_str);
                     }
@@ -146,9 +155,20 @@ ip -o -6 addr list | awk '{print $4}' | cut -d/ -f1 | grep -v -E '^::1$'
       o.put_string("session_id", &nn_sessionid);
       o.put_int("p2p_port", port);
       o.put_int("http_port", http_port);
+      // P-2: this instance's own public key, for the Peers app's "copy my connection info"
+      o.put_string("publickey", &system.get_object("apps").get_object("app").get_object("runtime").get_string("publickey"));
     }
     let mut cons = DataObject::new();
     o.put_object("connections", cons.clone());
+    // P-2: keys this instance holds for the peers asked about, so a peer that
+    // already trusts us can pin them instead of trusting first contact.
+    let mut keys = DataObject::new();
+    o.put_object("keys", keys.clone());
+    // Where we see each asked-about peer on our live direct links: {ip,
+    // udp_port?, age_ms}. A hint for the caller's direct-connection attempts
+    // (the handshake still has to prove the key); same gate as above.
+    let mut seen = DataObject::new();
+    o.put_object("seen", seen.clone());
 
     if uuid.is_array() || (uuid.is_string() && uuid.string().starts_with("[")) {
       let salt = salt.string();
@@ -171,11 +191,32 @@ ip -o -6 addr list | awk '{print $4}' | cut -d/ -f1 | grep -v -E '^::1$'
         if u_option.is_some(){
           let u = u_option.unwrap();
           let current_uuid = u.get_string("id");
+          if u.has("publickey") {
+            let k = u.get_string("publickey");
+            if k.len() == 64 { keys.put_string(&current_uuid, &k); }
+          }
           let mut p = user_to_peer(u.clone(), current_uuid.to_owned());
           if p.has("p2pport") && !p.has("p2p_port") { p.set_property("p2p_port", p.get_property("p2pport")); }
           if p.has("p2p_port") && p.has("address") && p.get_boolean("tcp") { cons.put_string(&current_uuid, &("tcp#".to_string()+&p.get_string("address")+"#"+&Data::as_string(p.get_property("p2p_port")))); }
           else if p.has("p2p_port") && p.has("address") && p.get_boolean("udp") { cons.put_string(&current_uuid, &("udp#".to_string()+&p.get_string("address")+"#"+&Data::as_string(p.get_property("p2p_port")))); }
           else if p.get_boolean("relay") { cons.put_string(&current_uuid, "relay#"); }
+          let now = time();
+          let mut sv = DataObject::new();
+          if let Some(c) = get_tcp(u.clone()) {
+            if c.is_alive() && now - c.last_contact() < 120000 {
+              if let Ok(a) = c.stream.peer_addr() { sv.put_string("ip", &a.ip().to_string()); sv.put_int("age_ms", now - c.last_contact()); }
+            }
+          }
+          if let Some(c) = get_udp(u.clone()) {
+            if c.is_alive() && now - c.last_contact() < 120000 {
+              if let Ok(a) = c.stream.peer_addr() {
+                sv.put_string("ip", &a.ip().to_string());
+                sv.put_int("udp_port", a.port() as i64);
+                sv.put_int("age_ms", now - c.last_contact());
+              }
+            }
+          }
+          if sv.has("ip") { seen.put_object(&current_uuid, sv); }
         }
       }
     }
