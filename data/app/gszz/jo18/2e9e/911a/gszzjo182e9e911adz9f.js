@@ -841,7 +841,7 @@ AL.addEventListener('click', function(e) {
   if (e.target.closest('.ss-al-play')) return A.preview();
   var b = e.target.closest('[data-al]'); if (!b) return;
   var a = b.getAttribute('data-al');
-  if (a == 'test') { tested = true; A.test(); }
+  if (a == 'test') { tested = true; A.test({ quiet: true }); }
   else if (a == 'off') { tested = false; A.turnOff(); }
   else if (a == 'on') { A.ask(function() { me.renderAlerts(); }); }
   me.renderAlerts();

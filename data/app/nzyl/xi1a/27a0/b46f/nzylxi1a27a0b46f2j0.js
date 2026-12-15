@@ -284,11 +284,12 @@ function maybeAsk(){
     if (k.rings && k.on && k.since > welcomed && store('asked.'+k.kind) == null) { CARD = 'install'; CARD_FROM = { kind: k }; return render(); }
   }
 }
-function test(){
+function test(opts){
   unlock();
   var row = { seq: 0, title: 'Test alert', body: 'If you can see this and heard the sound, you’re all set.', app_name: 'Newbound', at: Date.now(), test: true, tag: 'test' };
   chime(sound());
   if (state() == 'on') systemNote({ title: 'Test alert', body: 'If you can see this, alerts work.', tag: 'test', seq: 'test' });
+  if (opts && opts.quiet) return;     // Settings shows its own "Test sent"
   TOASTS.push({ id: 'test'+Date.now(), row: row, enter: true });
   var t = TOASTS[TOASTS.length - 1]; t.timer = setTimeout(function(){ fade(t); }, FADE_MS);
   render();
