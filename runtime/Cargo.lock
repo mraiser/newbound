@@ -3,6 +3,7 @@
 version = 4
 
 [[package]]
+<<<<<<< HEAD
 name = "adler2"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -463,14 +464,19 @@ checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
 name = "flowlang"
 version = "0.3.52"
 source = "registry+https://github.com/rust-lang/crates.io-index"
+=======
+name = "flowlang"
+version = "0.3.52"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+>>>>>>> origin/master
 checksum = "421c5de60a9075a8742fb2263a8e1696d6ef6d1807281d26d91a2d90ca1b9405"
 dependencies = [
- "deno_core",
  "libc",
  "ndata",
  "pyo3",
  "serde",
  "serde_json",
+<<<<<<< HEAD
  "tokio",
  "ureq",
 ]
@@ -632,10 +638,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
 
 [[package]]
+=======
+]
+
+[[package]]
+>>>>>>> origin/master
 name = "heck"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
+<<<<<<< HEAD
 
 [[package]]
 name = "home"
@@ -837,6 +849,8 @@ checksum = "6928282826c822ad91bf1c9a1cb90a30ba1c26770749929b4656cd6be829cd7c"
 dependencies = [
  "rustversion",
 ]
+=======
+>>>>>>> origin/master
 
 [[package]]
 name = "itertools"
@@ -854,6 +868,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
 
 [[package]]
+<<<<<<< HEAD
 name = "ixdtf"
 version = "0.6.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -881,12 +896,15 @@ dependencies = [
 ]
 
 [[package]]
+=======
+>>>>>>> origin/master
 name = "libc"
 version = "0.2.189"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2"
 
 [[package]]
+<<<<<<< HEAD
 name = "libloading"
 version = "0.8.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -930,12 +948,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f9f8bd3e56ce4dfc153cf470fffbfa98c7620958b312ca5c3a4b8d5181fd13c6"
 
 [[package]]
+=======
+>>>>>>> origin/master
 name = "memchr"
 version = "2.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
+<<<<<<< HEAD
 name = "minimal-lexical"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -962,6 +983,8 @@ dependencies = [
 ]
 
 [[package]]
+=======
+>>>>>>> origin/master
 name = "ndata"
 version = "0.3.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -971,6 +994,7 @@ dependencies = [
 ]
 
 [[package]]
+<<<<<<< HEAD
 name = "nom"
 version = "7.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1009,12 +1033,15 @@ dependencies = [
 ]
 
 [[package]]
+=======
+>>>>>>> origin/master
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
+<<<<<<< HEAD
 name = "outref"
 version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1088,12 +1115,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
+=======
+>>>>>>> origin/master
 name = "portable-atomic"
 version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
 
 [[package]]
+<<<<<<< HEAD
 name = "potential_utf"
 version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1115,6 +1145,8 @@ dependencies = [
 ]
 
 [[package]]
+=======
+>>>>>>> origin/master
 name = "proc-macro2"
 version = "1.0.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1165,7 +1197,11 @@ dependencies = [
  "proc-macro2",
  "pyo3-macros-backend",
  "quote",
+<<<<<<< HEAD
  "syn 3.0.6",
+=======
+ "syn",
+>>>>>>> origin/master
 ]
 
 [[package]]
@@ -1177,7 +1213,11 @@ dependencies = [
  "heck",
  "proc-macro2",
  "quote",
+<<<<<<< HEAD
  "syn 3.0.6",
+=======
+ "syn",
+>>>>>>> origin/master
 ]
 
 [[package]]
@@ -1190,6 +1230,7 @@ dependencies = [
 ]
 
 [[package]]
+<<<<<<< HEAD
 name = "r-efi"
 version = "6.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1264,6 +1305,8 @@ dependencies = [
 ]
 
 [[package]]
+=======
+>>>>>>> origin/master
 name = "runtime"
 version = "0.1.0"
 dependencies = [
@@ -1274,6 +1317,7 @@ dependencies = [
 ]
 
 [[package]]
+<<<<<<< HEAD
 name = "rustc-hash"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1347,6 +1391,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
+=======
+>>>>>>> origin/master
 name = "serde"
 version = "1.0.229"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1373,7 +1419,7 @@ checksum = "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.6",
+ "syn",
 ]
 
 [[package]]
@@ -1382,7 +1428,6 @@ version = "1.0.151"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c841b55ecdae098c80dcae9cf767f6f8a0c2cdb3416bbef72181df4d0fe73f14"
 dependencies = [
- "indexmap",
  "itoa",
  "memchr",
  "serde",
@@ -1391,6 +1436,7 @@ dependencies = [
 ]
 
 [[package]]
+<<<<<<< HEAD
 name = "serde_v8"
 version = "0.322.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1532,6 +1578,8 @@ dependencies = [
 ]
 
 [[package]]
+=======
+>>>>>>> origin/master
 name = "syn"
 version = "3.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1543,6 +1591,7 @@ dependencies = [
 ]
 
 [[package]]
+<<<<<<< HEAD
 name = "syn-match"
 version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1706,6 +1755,12 @@ name = "unicode-id-start"
 version = "1.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0825d2e09dcae814a4273c1e1435979d414ede25b2ee235b1545da6682483765"
+=======
+name = "target-lexicon"
+version = "0.13.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "adb6935a6f5c20170eeceb1a3835a49e12e19d792f6dd344ccc76a985ca5a6ca"
+>>>>>>> origin/master
 
 [[package]]
 name = "unicode-ident"
@@ -1714,6 +1769,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d245f478577f809a851594d02313b640fb437e0bb33866753cff937863096954"
 
 [[package]]
+<<<<<<< HEAD
 name = "untrusted"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2129,6 +2185,8 @@ dependencies = [
 ]
 
 [[package]]
+=======
+>>>>>>> origin/master
 name = "zmij"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"

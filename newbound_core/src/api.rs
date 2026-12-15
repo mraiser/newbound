@@ -4,6 +4,7 @@ pub use ::ndata::dataarray::DataArray;
 pub use ::ndata::databytes::DataBytes;
 pub use ::ndata::data::Data;
 
+<<<<<<< HEAD
 pub mod agent {
     pub mod agent {
         use ::ndata::dataobject::DataObject;
@@ -844,6 +845,8 @@ pub mod agent {
     }
 }
 
+=======
+>>>>>>> origin/master
 pub mod app {
     pub mod api {
         use ::ndata::dataobject::DataObject;
@@ -2219,6 +2222,7 @@ pub mod dev {
             d.put_string("repo", &repo);
             d.put_string("message", &message);
             ::flowlang::rustcmd::RustCmd::call("slhoyo1a0740a96d8s3", d).get_object("a")
+<<<<<<< HEAD
         }
 
         pub fn commit_paths(repo: String, paths: DataArray, message: String, author: String, nn_sessionid: String) -> DataObject {
@@ -3568,71 +3572,190 @@ pub mod gudrun {
         use ::ndata::data::Data;
 
         pub fn dm(msg: DataObject, nn_sessionid: String) -> String {
+=======
+        }
+
+        pub fn commit_paths(repo: String, paths: DataArray, message: String, author: String, nn_sessionid: String) -> DataObject {
+>>>>>>> origin/master
             let mut d = DataObject::new();
-            d.put_object("msg", msg);
+            d.put_string("repo", &repo);
+            d.put_array("paths", paths);
+            d.put_string("message", &message);
+            d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
+<<<<<<< HEAD
             ::flowlang::rustcmd::RustCmd::call("oxjvuw193dc1a28bbl56d", d).get_string("a")
+=======
+            ::flowlang::rustcmd::RustCmd::call("syixmu1a1c65a566fh1", d).get_object("a")
+        }
+
+        pub fn after_update(repo: String, old_head: String, new_head: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("repo", &repo);
+            d.put_string("old_head", &old_head);
+            d.put_string("new_head", &new_head);
+            ::flowlang::rustcmd::RustCmd::call("gjymhm1a1fa195533h4", d).get_object("a")
+        }
+
+        pub fn overlay(op: String, repo: String, lib: String, entry: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("op", &op);
+            d.put_string("repo", &repo);
+            d.put_string("lib", &lib);
+            d.put_object("entry", entry);
+            ::flowlang::rustcmd::RustCmd::call("ktslky1a1fba9bd72u1", d).get_object("a")
+>>>>>>> origin/master
         }
 
     }
-    pub mod dataset {
+    pub mod flownode {
         use ::ndata::dataobject::DataObject;
         use ::ndata::dataarray::DataArray;
         use ::ndata::databytes::DataBytes;
         use ::ndata::data::Data;
 
-        pub fn thumbnails(id: String) -> String {
+    }
+    pub mod flowspike {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod flowview3d {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod flowedit3d {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod flowtoken {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod flowstep {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn step(state: DataObject, pick: DataObject) -> DataObject {
             let mut d = DataObject::new();
+<<<<<<< HEAD
             d.put_string("id", &id);
             ::flowlang::rustcmd::RustCmd::call("sxvmtw19dd52c5a04y5e", d).get_string("a")
+=======
+            d.put_object("state", state);
+            d.put_object("pick", pick);
+            ::flowlang::rustcmd::RustCmd::call("kwjhgp1a16a026788s1c8", d).get_object("a")
+>>>>>>> origin/master
         }
 
-    }
-    pub mod download_button {
-        use ::ndata::dataobject::DataObject;
-        use ::ndata::dataarray::DataArray;
-        use ::ndata::databytes::DataBytes;
-        use ::ndata::data::Data;
-
-    }
-    pub mod earlyaccess {
-        use ::ndata::dataobject::DataObject;
-        use ::ndata::dataarray::DataArray;
-        use ::ndata::databytes::DataBytes;
-        use ::ndata::data::Data;
-
-    }
-    pub mod example {
-        use ::ndata::dataobject::DataObject;
-        use ::ndata::dataarray::DataArray;
-        use ::ndata::databytes::DataBytes;
-        use ::ndata::data::Data;
-
-    }
-    pub mod faq {
-        use ::ndata::dataobject::DataObject;
-        use ::ndata::dataarray::DataArray;
-        use ::ndata::databytes::DataBytes;
-        use ::ndata::data::Data;
-
-    }
-    pub mod file_upload {
-        use ::ndata::dataobject::DataObject;
-        use ::ndata::dataarray::DataArray;
-        use ::ndata::databytes::DataBytes;
-        use ::ndata::data::Data;
-
-        pub fn is_upload_done(uid: String) -> bool {
+        pub fn run(body: DataObject, args: DataObject, policy: String, budget: i64) -> DataObject {
             let mut d = DataObject::new();
+<<<<<<< HEAD
             d.put_string("uid", &uid);
             ::flowlang::rustcmd::RustCmd::call("lyuvlh1950bcd58b0sf7", d).get_boolean("a")
+=======
+            d.put_object("body", body);
+            d.put_object("args", args);
+            d.put_string("policy", &policy);
+            d.put_int("budget", budget);
+            ::flowlang::rustcmd::RustCmd::call("qktspz1a16a0b52e9u214", d).get_object("a")
+>>>>>>> origin/master
         }
 
-        pub fn start_upload(filename: String, filesize: i64, nn_sessionid: String) -> String {
+        pub fn validate(body: DataObject, args: DataObject, events: DataArray) -> DataObject {
             let mut d = DataObject::new();
-            d.put_string("filename", &filename);
-            d.put_int("filesize", filesize);
+            d.put_object("body", body);
+            d.put_object("args", args);
+            d.put_array("events", events);
+            ::flowlang::rustcmd::RustCmd::call("phmyms1a16a0b6cbfw216", d).get_object("a")
+        }
+
+        pub fn parity(lib: String, ctl: String, cmd: String, args: DataObject, presets: DataObject, policy: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("lib", &lib);
+            d.put_string("ctl", &ctl);
+            d.put_string("cmd", &cmd);
+            d.put_object("args", args);
+            d.put_object("presets", presets);
+            d.put_string("policy", &policy);
+            ::flowlang::rustcmd::RustCmd::call("uzuhpw1a16a0b877fz218", d).get_object("a")
+        }
+
+        pub fn drive(state: DataObject, mode: String, pick: DataObject, target: DataObject, budget: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_object("state", state);
+            d.put_string("mode", &mode);
+            d.put_object("pick", pick);
+            d.put_object("target", target);
+            d.put_int("budget", budget);
+            ::flowlang::rustcmd::RustCmd::call("iijpnu1a16a2cc451mc1", d).get_object("a")
+        }
+
+        pub fn debug_reap() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("xuyiro1a16a466259h99", d).get_object("a")
+        }
+
+        pub fn debug_stop(session: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("session", &session);
+            ::flowlang::rustcmd::RustCmd::call("lojxro1a16a467d30i9b", d).get_object("a")
+        }
+
+        pub fn debug_set_breakpoints(session: String, list: DataArray) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("session", &session);
+            d.put_array("list", list);
+            ::flowlang::rustcmd::RustCmd::call("lyxgmp1a16a4698d4x9d", d).get_object("a")
+        }
+
+        pub fn debug_step(session: String, mode: String, pick: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("session", &session);
+            d.put_string("mode", &mode);
+            d.put_object("pick", pick);
+            ::flowlang::rustcmd::RustCmd::call("wojtzq1a16a46b4bcy9f", d).get_object("a")
+        }
+
+        pub fn debug_state(session: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("session", &session);
+            ::flowlang::rustcmd::RustCmd::call("tgoxzr1a16a46d1d9ja2", d).get_object("a")
+        }
+
+        pub fn debug_start(lib: String, ctl: String, cmd: String, body: DataObject, args: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("lib", &lib);
+            d.put_string("ctl", &ctl);
+            d.put_string("cmd", &cmd);
+            d.put_object("body", body);
+            d.put_object("args", args);
+            ::flowlang::rustcmd::RustCmd::call("nmmhrq1a16a46ef33ra4", d).get_object("a")
+        }
+
+        pub fn run_flow(lib: String, ctl: String, cmd: String, args: DataObject, events: i64, budget: i64, nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("lib", &lib);
+            d.put_string("ctl", &ctl);
+            d.put_string("cmd", &cmd);
+            d.put_object("args", args);
+            d.put_int("events", events);
+            d.put_int("budget", budget);
             d.put_string("nn_sessionid", &nn_sessionid);
+<<<<<<< HEAD
             ::flowlang::rustcmd::RustCmd::call("uwswok1934b73fd5bxbe", d).get_string("a")
         }
 
@@ -3642,34 +3765,48 @@ pub mod gudrun {
             d.put_int("chunk_index", chunk_index);
             d.put_string("chunk_data", &chunk_data);
             ::flowlang::rustcmd::RustCmd::call("zzvzxl1934b7a4994wcf", d).get_string("a")
+=======
+            ::flowlang::rustcmd::RustCmd::call("zixhvt1a1921dffe4of5", d).get_object("a")
+>>>>>>> origin/master
         }
 
     }
-    pub mod footer {
+    pub mod flowdebug {
         use ::ndata::dataobject::DataObject;
         use ::ndata::dataarray::DataArray;
         use ::ndata::databytes::DataBytes;
         use ::ndata::data::Data;
 
     }
-    pub mod gudrun {
+    pub mod search {
         use ::ndata::dataobject::DataObject;
         use ::ndata::dataarray::DataArray;
         use ::ndata::databytes::DataBytes;
         use ::ndata::data::Data;
 
-        pub fn attach(jobid: String, filename: String, uuid: String, streamid: i64) -> bool {
+        pub fn index(lib: String) -> DataObject {
             let mut d = DataObject::new();
+<<<<<<< HEAD
             d.put_string("jobid", &jobid);
             d.put_string("filename", &filename);
             d.put_string("uuid", &uuid);
             d.put_int("streamid", streamid);
             ::flowlang::rustcmd::RustCmd::call("jhhjzv18d3c130709s79", d).get_boolean("a")
+=======
+            d.put_string("lib", &lib);
+            ::flowlang::rustcmd::RustCmd::call("liktqq1a1d0627555v2", d).get_object("a")
+>>>>>>> origin/master
         }
 
-        pub fn balance(nn_sessionid: String) -> i64 {
+        pub fn query(lib: String, ctl: String, kinds: String, query: String, limit: i64, nn_sessionid: String) -> DataObject {
             let mut d = DataObject::new();
+            d.put_string("lib", &lib);
+            d.put_string("ctl", &ctl);
+            d.put_string("kinds", &kinds);
+            d.put_string("query", &query);
+            d.put_int("limit", limit);
             d.put_string("nn_sessionid", &nn_sessionid);
+<<<<<<< HEAD
             ::flowlang::rustcmd::RustCmd::call("vqggnm18ce0962f77h41", d).get_int("a")
         }
 
@@ -4621,6 +4758,16 @@ pub mod nebula {
         use ::ndata::databytes::DataBytes;
         use ::ndata::data::Data;
 
+=======
+            ::flowlang::rustcmd::RustCmd::call("rmyhtz1a1d062caa1m4", d).get_object("a")
+        }
+
+        pub fn status() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("xxnqrs1a1d063005aq6", d).get_object("a")
+        }
+
+>>>>>>> origin/master
     }
 }
 
@@ -4833,6 +4980,7 @@ pub mod peer {
     }
 }
 
+<<<<<<< HEAD
 pub mod runtime {
 }
 
@@ -4859,6 +5007,8 @@ pub mod scratch {
     }
 }
 
+=======
+>>>>>>> origin/master
 pub mod security {
     pub mod security {
         use ::ndata::dataobject::DataObject;
@@ -4908,6 +5058,7 @@ pub mod security {
     }
 }
 
+<<<<<<< HEAD
 pub mod storage {
     pub mod storage {
         use ::ndata::dataobject::DataObject;
@@ -5338,3 +5489,5 @@ pub mod trainmore {
     }
 }
 
+=======
+>>>>>>> origin/master

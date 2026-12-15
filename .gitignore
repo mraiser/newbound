@@ -13,13 +13,28 @@
 !license.md
 !Cargo.toml
 !Cargo.lock
-!build.sh
-!debug.sh
+!build_newbound_from_scratch.sh
+!build_newbound_from_scratch_with_python.sh
 !downgrade.sh
 !hardreset.sh
 !newbound.sh
+!newbound.cmd
 !default.nix
 !config.properties_example
+!Dockerfile
+!.dockerignore
+
+# Docs and integration tests
+!docs/
+!docs/**
+!tests/
+!tests/**
+
+# Packaging and CI
+!packaging/
+!packaging/**
+!.github/
+!.github/**
 
 # Core store libraries (the data/ tree is the product)
 !data/
@@ -43,6 +58,13 @@
 !runtime/security/
 !runtime/security/**
 
+# Command reference: the generator and its output (regenerate, never hand-edit)
+!tools/
+!tools/gen-command-reference.py
+!docs/
+!docs/reference/
+!docs/reference/**
+
 # Build trees
 !html/
 !html/**
@@ -54,10 +76,24 @@
 # --- Re-exclusions inside allowed trees ---
 # Generated typed API, one per crate src/ (builder-written, overlay-aware)
 **/src/api.rs
+# Generated JavaScript declarations for the whole store (builder-written, overlay-aware)
+**/src/flowlang.d.ts
+# esbuild bundles of JavaScript/TypeScript commands that import packages (built
+# from the store and node_modules; never source)
+**/*.bundle.js
+**/*.bundle.tsconfig.json
 # Per-instance local state inside tracked runtime/dev
 runtime/dev/libraries/
 runtime/dev/repos.json
 runtime/dev/plugins.json
+# Peer-push overlay markers (dev.git.overlay): which libraries here hold a push from a peer
+runtime/dev/peer_overlays.json
+# Library-level security changes (dev.code.set_groups): this instance's own journal
+runtime/dev/security_journal.jsonl
+# update_crates / hard_reset runner state (script, log, status)
+runtime/dev/update_crates/
+# dev.search index files: derived from the store, rebuilt per instance
+runtime/dev/search/
 
 # Stuff that shouldn't be generated
 runtime/src
