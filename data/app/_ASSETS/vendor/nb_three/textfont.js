@@ -1,8 +1,9 @@
 // textfont.js — 3D letters for scenestage's wrapped text (a `text` spec with
 // text.wrap > 0: the name ring round a peer orb). Loads one typeface font
-// (vendor/nb_three/fonts/helvetiker_regular.typeface.json, the font Newbound
-// already ships) on first use and builds per-letter extruded geometry,
-// cached per (char, size) and shared by every stage on the page.
+// (vendor/nb_three/fonts/noto_sans_regular.typeface.json: Noto Sans, SIL OFL
+// 1.1, Latin + Greek + Cyrillic) on first use and builds per-letter extruded
+// geometry, cached per (char, size) and shared by every stage on the page.
+// Text with a glyph the font lacks (CJK, Arabic, emoji…) stays a flat label.
 //
 // The Font/createPath code is a small ESM port of three.js's MIT-licensed
 // examples/jsm/loaders/FontLoader.js (Copyright 2010-2025 three.js authors).
@@ -10,7 +11,7 @@
 
 import * as THREE from "./three.module.js";
 
-const FONT_URL = new URL("./fonts/helvetiker_regular.typeface.json", import.meta.url);
+const FONT_URL = new URL("./fonts/noto_sans_regular.typeface.json", import.meta.url);
 
 let _font = null;        // the parsed typeface JSON, once loaded
 let _loading = null;     // the in-flight load promise
