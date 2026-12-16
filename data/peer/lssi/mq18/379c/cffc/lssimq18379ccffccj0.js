@@ -1356,7 +1356,13 @@ function keyThenConnect(uuid, key, connectParams, cb){
       alert('The connection was added, but its public key could not be saved (' + peerErrorText(r)
         + '). The first device that answers as this ID will be trusted. Check its key on the peer\'s Info tab.');
     }
-    json('../peer/udp_connect', connectParams, cb);
+    // FC3: peer/connect knocks on the peer (and keeps knocking, if it's a
+    // Stay connected peer) - peer/udp_connect isn't reachable over HTTP.
+    json('../peer/connect', connectParams, function(r){
+      var err = peerReplyError(r, 'data');
+      if (err) alert('The connection was added, but connecting failed (' + err + '). It will keep trying if Keep Connection Alive is on.');
+      if (cb) cb(r);
+    });
   });
 }
 
@@ -1466,8 +1472,8 @@ ME.querySelector('#addconnection').addEventListener('click', function(){
       + "&address="+encodeURIComponent(address)
       + "&port="+encodeURIComponent(port);
     json('../security/setuser', params, function(result){
-      var params = "ipaddr="+encodeURIComponent(address)
-        + "&port="+encodeURIComponent(port);
+      var params = "uuid="+encodeURIComponent(uuid)
+        + "&targets="+encodeURIComponent(JSON.stringify(address ? [address] : []));
       keyThenConnect(uuid, pubkey, params, function(result){
 
       });
