@@ -21,6 +21,9 @@ pub enum Wrapped {
   Drop,
 }
 
+/// runtime/app/https: keys, certificate and state (admin-only files).
+pub fn dir_path() -> std::path::PathBuf { std::path::PathBuf::from("runtime").join("app").join("https") }
+
 #[cfg(not(feature = "https"))]
 pub fn wrap(_stream: &std::net::TcpStream) -> Wrapped { Wrapped::Plain }
 #[cfg(not(feature = "https"))]
@@ -29,7 +32,7 @@ pub fn startup() {}
 pub fn loaded() -> bool { false }
 
 #[cfg(feature = "https")]
-pub use self::tls::{wrap, startup, load, unload, loaded, pem_blocks, dir};
+pub use self::tls::{wrap, startup, load, load as load_cert, unload, loaded, pem_blocks};
 
 #[cfg(feature = "https")]
 pub mod tls {
@@ -70,8 +73,7 @@ pub mod tls {
     }).clone()
   }
 
-  /// runtime/app/https: keys, certificate and state (admin-only files).
-  pub fn dir() -> PathBuf { PathBuf::from("runtime").join("app").join("https") }
+  fn dir() -> PathBuf { super::dir_path() }
 
   /// The DER bodies of every `-----BEGIN <label>-----` block in a PEM text.
   pub fn pem_blocks(pem: &str, label: &str) -> Vec<Vec<u8>> {
