@@ -877,3 +877,118 @@ function fromHash() {
 window.addEventListener('hashchange', fromHash);
 setTimeout(fromHash, 300);
 })();
+
+// --- Settings → Secure address ---
+// app.https: a free certificate per device, so other devices get camera, mic
+// and alerts. The section shows only when this Newbound was built with HTTPS.
+(function() {
+var SA = SS.querySelector('.ss-secure');
+if (!SA) return;
+var V = null, timer = null, copied = null;
+var IC = {
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  open: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'
+};
+function ic(n) { return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + '</svg>'; }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function q(s) { return SA.querySelector(s); }
+function day(t) { return new Date(t * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); }
+function when(t) {
+  var m = Math.round((t * 1000 - Date.now()) / 60000);
+  if (m <= 1) return 'in a moment';
+  if (m < 90) return 'in ' + m + ' minutes';
+  if (m < 36 * 60) return 'in ' + Math.round(m / 60) + ' hours';
+  return 'on ' + day(t);
+}
+function call(cmd, cb) {
+  invokeCommand('app', 'https', cmd, {}, function(r) { cb(r && r.status == 'ok' && r.data ? r.data : null); });
+}
+function load(cb) { call('status', function(v) { V = v; me.renderSecure(); if (cb) cb(); }); }
+function watch() {
+  clearTimeout(timer);
+  if (V && V.status == 'working' && me.ssIsOpen()) timer = setTimeout(function() { load(watch); }, 1000);
+}
+function secureHost(ip) {
+  var m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(ip || '');
+  if (!m || !V || !V.code) return null;
+  var a = +m[1], b = +m[2];
+  if (!(a == 10 || (a == 172 && b >= 16 && b < 32) || (a == 192 && b == 168) || (a == 100 && b >= 64 && b < 128))) return null;
+  return ip.replace(/\./g, '-') + '.' + V.code + '.' + V.zone;
+}
+
+me.renderSecure = function() {
+  if (!V || !V.built_in) { SA.hidden = true; return; }
+  SA.hidden = false;
+  var st = V.status, local = bindChoice() == '127.0.0.1';
+  var T = {
+    off: ['<b>Off</b> · plain http only', V.not_after && V.not_after * 1000 > Date.now() ? 'Certificate kept until ' + day(V.not_after) : 'No certificate yet'],
+    working: ['<b>Turning on…</b>', 'Takes about half a minute'],
+    on: ['<b>On</b> · renews by itself', 'Certificate good until ' + day(V.not_after)],
+    failed: ['<b>Couldn’t get a certificate</b>', V.next_try ? 'Tries again by itself ' + when(V.next_try) : 'Press Try now to try again'],
+    expired: ['<b>Certificate expired</b> ' + Math.max(1, Math.round((Date.now() / 1000 - V.not_after) / 86400)) + ' days ago', 'Renews as soon as this device is online']
+  }[st] || ['', ''];
+  var btn = st == 'off' ? '<button type="button" class="coloredbutton" data-sa="enable"' + (local ? ' disabled' : '') + '>Turn on</button>'
+    : st == 'on' ? '<button type="button" class="regularbutton" data-sa="disable">Turn off</button>'
+    : (st == 'failed' || st == 'expired') ? '<button type="button" class="regularbutton" data-sa="renew">Try now</button>' : '';
+  var dot = st == 'working' ? '<span class="ss-sa-spin"></span>' : '<span class="ss-al-dot"></span>';
+  q('.ss-sa-state').className = 'ss-al-state ss-sa-state ss-sa-' + st + (st == 'on' ? ' ss-al-on' : '');
+  q('.ss-sa-state').innerHTML = '<div class="ss-al-left"><span class="ss-al-dotbox">' + dot + '</span><div><div class="ss-al-words">' + T[0] + '</div>'
+    + '<div class="ss-al-where">' + esc(T[1]) + '</div></div></div>' + (btn ? '<div class="ss-al-btns">' + btn + '</div>' : '');
+
+  var box = '';
+  if ((st == 'off' || st == 'on') && local) box = 'Only this computer can open Newbound now, so ' + (st == 'on' ? 'other devices can’t use the secure address yet' : 'there’s nothing to secure') + '. Pick <b>Any device on the network</b> above first.';
+  else if (st == 'off') box = '<span class="ss-hint">Turning it on gets a free certificate from <b>Let’s Encrypt</b> and a name from <b>Newbound’s name server</b>. The name server learns this device’s code and which of its addresses get looked up. No calls, files or messages ever go through it.</span>'
+    + '<div class="ss-sa-tos">Turning it on accepts Let’s Encrypt’s <a href="https://letsencrypt.org/repository/" target="_blank" rel="noopener">Subscriber Agreement</a>.</div>';
+  else if (st == 'failed') box = {
+      net: '<b>This device couldn’t reach the internet.</b> A certificate needs it once, then again about every two months to renew. Everything else in Newbound works offline as before.',
+      limit: '<b>Let’s Encrypt has given out its weekly share of certificates to new Newbound devices.</b> Nothing is wrong here; it tries again tomorrow by itself. Devices that already have one keep renewing.',
+      nbdns: '<b>Newbound’s name server didn’t answer or isn’t set up yet.</b> It tries again by itself.<span class="ss-hint"><br>' + esc(V.error || '') + '</span>'
+    }[V.error_kind] || ('<b>Something went wrong.</b> It tries again by itself.<br><span class="ss-sa-code">' + esc(V.error || '') + '</span>');
+  else if (st == 'expired') box = 'This device hasn’t been online to renew. Until it is, the secure addresses below show a browser warning. Plain http and localhost keep working.';
+  q('.ss-sa-box').innerHTML = box;
+  q('.ss-sa-box').className = 'ss-al-box ss-sa-box';
+
+  var steps = ['Made this device’s keys', 'Asked Let’s Encrypt for a certificate', 'Proved the name to Newbound’s name server', 'Loaded the certificate'];
+  q('.ss-sa-steps').innerHTML = st != 'working' ? '' : steps.map(function(s, i) {
+    var cls = i < V.step ? ' ss-sa-done' : i == V.step ? ' ss-sa-now' : '';
+    var mark = i < V.step ? ic('check') : i == V.step ? '<span class="ss-sa-spin"></span>' : '<i></i>';
+    return '<div class="ss-sa-step' + cls + '"><span class="ss-sa-mark">' + mark + '</span>' + s + '</div>';
+  }).join('');
+
+  var rows = [];
+  (V.addresses || []).forEach(function(a) { rows.push({ name: 'This network', ip: a.ip }); });
+  var here = location.hostname;
+  if (secureHost(here) && !rows.some(function(r) { return r.ip == here; })) rows.push({ name: 'The address you’re using', ip: here });
+  var show = (st == 'on' || st == 'expired') && rows.length;
+  q('.ss-sa-addrs').hidden = !show;
+  q('.ss-sa-list').innerHTML = !show ? '' : rows.map(function(r, i) {
+    var h = secureHost(r.ip), url = 'https://' + h + ':' + V.port;
+    return '<div class="ss-sa-row"><div class="ss-sa-top"><span class="ss-sa-net">' + esc(r.name) + '<span>' + esc(r.ip) + '</span></span>'
+      + (copied === i ? '<span class="ss-sa-copied">Copied</span>' : '')
+      + '<button type="button" class="ss-sa-ib" data-sa-copy="' + esc(url) + '" data-i="' + i + '" title="Copy" aria-label="Copy the secure address for ' + esc(r.ip) + '">' + ic('copy') + '</button>'
+      + '<a class="ss-sa-ib" href="' + esc(url) + '/app/index.html" target="_blank" rel="noopener" title="Open" aria-label="Open the secure address for ' + esc(r.ip) + '">' + ic('open') + '</a></div>'
+      + '<div class="ss-sa-url">https://<wbr><b>' + esc(r.ip.replace(/\./g, '-')) + '</b>.<wbr>' + esc(V.code) + '.<wbr>' + esc(V.zone) + '<wbr>:' + V.port + '</div></div>';
+  }).join('');
+  q('.ss-sa-codef').hidden = !V.code;
+  q('.ss-sa-code').textContent = V.code || '';
+};
+
+SA.addEventListener('click', function(e) {
+  var c = e.target.closest('[data-sa-copy]');
+  if (c) {
+    var i = +c.getAttribute('data-i'), url = c.getAttribute('data-sa-copy');
+    var done = function() { copied = i; me.renderSecure(); setTimeout(function() { copied = null; me.renderSecure(); }, 1400); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(done, done);
+    else { var t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (x) {} t.remove(); done(); }
+    return;
+  }
+  var b = e.target.closest('[data-sa]'); if (!b) return;
+  var a = b.getAttribute('data-sa');
+  b.disabled = true;
+  if (a == 'renew') { V.status = 'working'; V.step = 0; me.renderSecure(); call('renew', function() { load(watch); }); setTimeout(function() { load(watch); }, 400); return; }
+  call(a, function(v) { if (v) V = v; me.renderSecure(); watch(); });
+});
+SS.querySelectorAll('input[name=ss-bind]').forEach(function(r) { r.addEventListener('change', function() { me.renderSecure(); }); });
+ME.querySelector('.open-system-settings').addEventListener('click', function() { copied = null; load(watch); });
+})();

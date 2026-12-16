@@ -1,0 +1,44 @@
+/* app.https: the "open securely" card and the router help screen (same look as app.alerts' card). */
+.nbs-card { position: fixed; top: 68px; left: 50%; transform: translateX(-50%); z-index: 9989; width: 480px; max-width: calc(100vw - 24px); background: var(--panel, #1f242a); border: 1px solid var(--line, #333b44); border-left: 3px solid var(--accent, #f0a63c); border-radius: 8px; box-shadow: 0 16px 44px #000c; animation: nbs-drop .22s ease-out; text-align: left; color: var(--text, #d8dee6); font: 14px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; }
+@keyframes nbs-drop { from { transform: translate(-50%, -12px); opacity: 0; } }
+.nbs-top { display: flex; align-items: flex-start; gap: 12px; padding: 14px 10px 0 14px; }
+.nbs-badge { width: 44px; height: 44px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; background: var(--panel-3, #2d343c); border: 1px solid var(--line, #333b44); color: var(--accent, #f0a63c); }
+.nbs-badge svg { width: 22px; height: 22px; }
+.nbs-text { flex: 1; min-width: 0; padding-top: 1px; }
+.nbs-h { font-weight: 600; font-size: 15px; line-height: 21px; }
+.nbs-p { color: var(--text-dim, #8a94a0); font-size: 13px; line-height: 19px; margin-top: 2px; }
+.nbs-x { width: 32px; height: 32px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 6px; background: none; color: var(--text-dim, #8a94a0); cursor: pointer; }
+.nbs-x:hover { background: var(--panel-3, #2d343c); color: var(--text, #d8dee6); }
+.nbs-x svg { width: 18px; height: 18px; }
+.nbs-btns { display: flex; gap: 8px; justify-content: flex-end; padding: 14px; }
+.nbs-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 6px; border: 1px solid var(--line, #333b44); background: var(--panel-2, #262c33); color: var(--text, #d8dee6); font: 500 14px/1 system-ui, "Segoe UI", Roboto, sans-serif; white-space: nowrap; cursor: pointer; }
+.nbs-btn:hover { background: var(--panel-3, #2d343c); border-color: var(--text-faint, #5c6672); }
+.nbs-btn.nbs-primary { background: var(--accent-dim, #a9762e); border-color: var(--accent-dim, #a9762e); color: var(--ground, #171a1e); }
+.nbs-btn.nbs-primary:hover { background: var(--accent, #f0a63c); border-color: var(--accent, #f0a63c); }
+.nbs-btn svg { width: 18px; height: 18px; }
+.nbs-wait { display: flex; align-items: center; gap: 8px; margin-right: auto; color: var(--text-dim, #8a94a0); font-size: 13px; }
+.nbs-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent, #f0a63c); border-top-color: transparent; animation: nbs-spin .9s linear infinite; flex: none; }
+@keyframes nbs-spin { to { transform: rotate(360deg); } }
+.nbs-foot { display: flex; align-items: flex-start; gap: 10px; padding: 9px 14px; border-top: 1px solid var(--line-soft, #2a313a); color: var(--text-dim, #8a94a0); font-size: 12px; line-height: 18px; }
+.nbs-foot svg { width: 16px; height: 16px; margin-top: 1px; flex: none; }
+.nbs-help { position: fixed; inset: 0; z-index: 9995; background: var(--ground, #171a1e); color: var(--text, #d8dee6); overflow-y: auto; font: 14px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; text-align: left; }
+.nbs-help-in { max-width: 560px; margin: 0 auto; padding: 28px 20px 32px; }
+.nbs-rh-ic { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--panel-3, #2d343c); border: 1px solid var(--line, #333b44); color: #d9a441; margin-bottom: 14px; }
+.nbs-rh-ic svg { width: 24px; height: 24px; }
+.nbs-help h1 { font-size: 20px; font-weight: 600; line-height: 1.3; margin: 0; }
+.nbs-lead { color: var(--text-dim, #8a94a0); margin-top: 6px; }
+.nbs-dom { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding: 10px 8px 10px 12px; border: 1px solid var(--line, #333b44); border-radius: 6px; background: var(--panel, #1f242a); }
+.nbs-dom code { flex: 1; min-width: 0; font-family: ui-monospace, "DejaVu Sans Mono", monospace; font-size: 14px; overflow-wrap: anywhere; }
+.nbs-dom .nbs-btn { height: 30px; padding: 0 12px; font-size: 13px; }
+.nbs-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 18px 0 8px; }
+.nbs-tabs button { height: 28px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--line, #333b44); background: none; color: var(--text-dim, #8a94a0); font: 12.5px system-ui, sans-serif; cursor: pointer; }
+.nbs-tabs button[aria-selected='true'] { background: var(--panel-3, #2d343c); color: var(--text, #d8dee6); border-color: var(--text-faint, #5c6672); }
+.nbs-steps { margin: 0; padding: 12px 14px 12px 32px; border-radius: 6px; background: var(--panel-2, #262c33); border: 1px solid var(--line-soft, #2a313a); font-size: 13.5px; line-height: 20px; color: var(--text-dim, #8a94a0); }
+.nbs-steps li + li { margin-top: 4px; }
+.nbs-steps b { color: var(--text, #d8dee6); font-weight: 600; }
+.nbs-steps code { font-family: ui-monospace, monospace; font-size: 12.5px; color: var(--text, #d8dee6); background: var(--panel-3, #2d343c); border: 1px solid var(--line, #333b44); border-radius: 4px; padding: 0 5px; overflow-wrap: anywhere; }
+.nbs-why { margin-top: 16px; font-size: 13px; color: var(--text-dim, #8a94a0); display: flex; gap: 10px; }
+.nbs-why svg { width: 16px; height: 16px; margin-top: 2px; flex: none; color: var(--text-faint, #5c6672); }
+.nbs-hbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+@media (max-width: 520px) { .nbs-btns .nbs-btn, .nbs-hbtns .nbs-btn { flex: 1; } }
+@media (prefers-reduced-motion: reduce) { .nbs-card, .nbs-spin { animation: none; } }

@@ -153,6 +153,28 @@
           <div class='ss-warn ss-warn-port0'>Newbound will pick a new port at start. You'll find it in config.properties (http_port).</div>
         </section>
 
+        <section class='ss-section ss-secure' id='settings-secure' hidden>
+          <div class='ss-sec-head'>
+            <span class='ss-sec-title'>Secure address</span>
+            <span class='ss-tag ss-hint'>Applies at once</span>
+          </div>
+          <div class='ss-help ss-sa-lead'>Lets phones and other computers use camera, mic and alerts here, with no browser warning.</div>
+          <div class='ss-al-state ss-sa-state' aria-live='polite'></div>
+          <div class='ss-al-box ss-sa-box'></div>
+          <div class='ss-sa-steps'></div>
+          <div class='ss-field ss-sa-addrs' hidden>
+            <div class='textinputlabel ss-label ss-al-label'><span>Secure addresses</span><span class='ss-al-scope'>for other devices</span></div>
+            <div class='ss-sa-list'></div>
+            <div class='ss-help ss-hint'>One address per network this device is on. If an address changes, its secure address follows by itself. The “open securely” card uses them, so nobody has to type one.</div>
+          </div>
+          <div class='ss-field ss-hint ss-sa-codef' hidden>
+            <div class='textinputlabel ss-label'>Device code</div>
+            <div class='ss-sa-code'></div>
+            <div class='ss-help'>Made from this device’s peer key, so only this device can get certificates for its addresses.</div>
+          </div>
+          <div class='ss-al-note'><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg><span>localhost and plain http keep working as before, offline too.</span></div>
+        </section>
+
         <details class='ss-adv crate-section' style='display:none;'>
           <summary>
             <span class='ss-sum-left'>
