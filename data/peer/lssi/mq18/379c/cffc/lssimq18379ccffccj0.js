@@ -380,6 +380,14 @@ function showPeerList(reason){
 // the same dots the panel shows), the transport kind, and the last check.
 // Clicking a row opens the same headsup panel an orb's tap does; clicking
 // the open peer's row again closes it, like tapping its orb again.
+// FC5: whether a peer has a first-connection knock list (an array, or the
+// JSON text a saved record brings back).
+function peerHasKnock(p){
+  var k = p && p.knock;
+  if (Array.isArray(k)) return k.length > 0;
+  return typeof k == 'string' && k.trim().length > 2;
+}
+
 function renderPeerList(){
   if (!me.listMode) return;
   var list = ME.querySelector('.peerlist');
@@ -395,6 +403,11 @@ function renderPeerList(){
     var p = peers[i];
     if (me.info && p.id == me.info.uuid) continue;
     var st = document.body.peerstatus(p, now);
+    // FC5: added by code or address, knocking, never connected yet (a peer
+    // that ever connected has a latency from peer info).
+    var waiting = st.kind == 'down' && peerHasKnock(p) && !p.latency;
+    var kindText = waiting ? 'Waiting for first connection' : labels[st.kind];
+    var dotColor = waiting ? 'var(--accent)' : st.color;
     // A real button (WCAG 2.1.1): Enter/Space open the panel like a click.
     var row = document.createElement('button');
     row.type = 'button';
@@ -406,8 +419,8 @@ function renderPeerList(){
       var dot = document.createElement('span');
       dot.className = 'pl-dot';
       var lit = st.kind == 'down' || d < st.dots;
-      dot.style.backgroundColor = lit ? st.color : 'transparent';
-      dot.style.border = '1px solid ' + (lit ? st.color : st.color + '66');
+      dot.style.backgroundColor = lit ? dotColor : 'transparent';
+      dot.style.border = '1px solid ' + (lit ? dotColor : st.color + '66');
       dots.appendChild(dot);
     }
     row.appendChild(dots);
@@ -418,18 +431,20 @@ function renderPeerList(){
     row.appendChild(name);
     var kind = document.createElement('span');
     kind.className = 'pl-kind';
-    kind.textContent = labels[st.kind];
-    if (st.kind == 'down') kind.style.color = st.color;
+    kind.textContent = kindText;
+    if (waiting) kind.classList.add('pl-waiting');
+    else if (st.kind == 'down') kind.style.color = st.color;
     row.appendChild(kind);
     var last = document.createElement('span');
     last.className = 'pl-last';
     var ago = p.last_contact ? Math.max(0, now - p.last_contact) : -1;
-    last.textContent = 'last check ' + (ago < 0 ? 'unknown'
+    if (waiting) last.textContent = (p.knock_state && p.knock_state.since_ms >= 600000) ? 'trying every few minutes' : 'trying every 30 s';
+    else last.textContent = 'last check ' + (ago < 0 ? 'unknown'
       : ago < 60000 ? Math.round(ago / 1000) + ' s ago'
       : ago < 3600000 ? Math.round(ago / 60000) + ' min ago'
       : Math.round(ago / 3600000) + ' h ago');
     row.appendChild(last);
-    row.setAttribute('aria-label', p.name + ', ' + labels[st.kind] + ', ' + last.textContent);
+    row.setAttribute('aria-label', p.name + ', ' + kindText + ', ' + last.textContent);
     row.addEventListener('click', listRowClick);
     list.appendChild(row);
     shown++;
@@ -517,9 +532,11 @@ me.ready = function(){
           for (var i in result.data) {
             newhtml += '<option>'+result.data[i]+'</option>';
           }
-          var sel = ME.querySelector('.groupselect');
-          sel.innerHTML = newhtml;
-          sel.value = 'anonymous';
+          // FC5: the CODE and MANUAL tabs each have a group select
+          ME.querySelectorAll('.groupselect').forEach(function(sel){
+            sel.innerHTML = newhtml;
+            sel.value = 'anonymous';
+          });
         }
       });
 
@@ -1252,6 +1269,12 @@ ME.querySelector('#updateallpeersnow').addEventListener('click', function(){
 });
 
 ME.querySelector('.addpeerbutton').addEventListener('click', function(){
+  // FC5: the CODE tab renders this device's code on every open, and opens
+  // first when asked (My connection code) or when no LAN device is found.
+  codeOnOpen();
+  var wantCode = me.codeTabWanted || (me.codeState && me.codeState.kind != 'done');
+  me.codeTabWanted = false;
+  if (wantCode) ME.querySelector('.autab3').click();
   json('../peer/discovery', null, function(result){
     me.discovery = result.data;
     // F3: discovery names come from unauthenticated LAN packets — build the
@@ -1321,6 +1344,7 @@ ME.querySelector('.addpeerbutton').addEventListener('click', function(){
       tbl.appendChild(tr);
     }
     var disc = ME.querySelector('.discovered');
+    if (!wantCode) ME.querySelector(tbl.rows.length == 0 ? '.autab3' : '.autab1').click();
     if (tbl.rows.length == 0) disc.innerHTML = '<div class="padme"><i>No new devices found on LAN</i></div>';
     else { disc.innerHTML = ''; disc.appendChild(tbl); }
     disc.querySelectorAll('.clickme').forEach(function(rowEl){
@@ -1527,36 +1551,288 @@ ME.querySelector('.adduserpaste').addEventListener('input', function(){
   });
 });
 
+// FC5: "My connection code" (the Local Device corner's first button) opens
+// Add Connection on its CODE tab.
 ME.querySelector('.copyinfobutton').addEventListener('click', function(){
-  var st = ME.querySelector('.localcopystatus');
-  st.textContent = 'Looking up your public address…';
+  me.codeTabWanted = true;
+  ME.querySelector('.addpeerbutton').click();
+});
+
+// FC5: the CODE tab of Add Connection (approved mockup 2026-12-16).
+// Your code: a QR and the text of makeConnectionCode, with Copy. Their code:
+// readConnectionCode fills a summary, the device name and the group; Connect
+// adds the device (security/setuser, peer/peer_key) and knocks
+// (peer/connect). Then the tab shows one state in place of the form:
+// Waiting (tries from the peer's knock_state) -> Connected (closes itself
+// after 3 s), or after 5 minutes Not connected yet (Remove / Keep trying).
+var CODE_WAIT_MS = 300000;
+var codeTab = ME.querySelector('.codetab');
+var codeFoot = ME.querySelector('.codefoot');
+var codePrimary = codeFoot.querySelector('.codeconnect');
+var codeRemove = codeFoot.querySelector('.coderemove');
+me.codeState = null;   // null = the form; else {kind, uuid, name, keep, started, lastKnock}
+
+function codeEl(sel){ return codeTab.querySelector(sel); }
+function codeText(el, t){ el.textContent = t; return el; }
+
+function loadQR(cb){
+  if (window.QRCode && window.QRCode.Model) return cb();
+  var s = document.createElement('script');
+  s.src = '../app/asset/peer/vendor/qrcode.js';
+  s.onload = function(){ cb(); };
+  s.onerror = function(){ cb("The QR encoder didn't load."); };
+  document.head.appendChild(s);
+}
+// The QR as SVG, drawn the way the nebula app draws its join code: white
+// plate, black modules, a quiet zone of 4.
+function codeQRSVG(text){
+  var L = QRCode.CorrectLevel.L;
+  var m = new QRCode.Model(QRCode.typeNumberFor(text, L), L);
+  m.addData(text); m.make();
+  var n = m.getModuleCount(), q = 4, d = '';
+  for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (m.isDark(r, c)) d += 'M' + (c + q) + ' ' + (r + q) + 'h1v1h-1z';
+  var size = n + 2 * q;
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + size + ' ' + size + '" shape-rendering="crispEdges">'
+    + '<rect width="' + size + '" height="' + size + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+}
+
+function renderMyCode(){
+  var st = codeEl('.codestatus'), box = codeEl('.codebox'), qr = codeEl('.codeqr');
+  st.removeAttribute('data-net');
+  codeText(codeEl('.codestatustext'), 'Looking up your public address…');
+  codeText(codeEl('.codehint'), '');
   makeConnectionCode(function(err, text, about){
-    if (err) { st.textContent = err; return; }
-    function done(ok){
-      st.textContent = !ok ? 'Could not copy.'
-        : !about.hasKey ? 'Copied, but without a public key (restart Newbound to include it).'
-        : about.hasPublic ? 'Code copied. It includes your public address.'
-        : about.lookupFailed ? "Code copied. Couldn't look up your public address, so it only works on the same local network."
-        : 'Code copied. It has no public address, so it only works on the same local network.';
-      setTimeout(function(){ st.textContent = ''; }, 6000);
-    }
-    function fallback(){
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      var ok = false;
-      try { ok = document.execCommand('copy'); } catch (x) {}
-      ta.remove();
-      if (!ok) { window.prompt('Copy this connection code:', text); ok = true; }
-      done(ok);
-    }
-    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function(){ done(true); }, fallback);
-    else fallback();
+    if (err) { codeText(codeEl('.codestatustext'), err); return; }
+    me.myCode = text;
+    codeText(box, text);   // the code is ours, but textContent all the same
+    loadQR(function(qerr){
+      if (qerr) { qr.classList.add('codeqr-empty'); qr.textContent = ''; return; }
+      qr.classList.remove('codeqr-empty');
+      qr.innerHTML = codeQRSVG(text);   // built here from our own code, no outside text
+    });
+    var net = about.hasPublic ? (about.net == 'strict' ? 'strict' : 'normal') : 'none';
+    st.setAttribute('data-net', net);
+    codeText(codeEl('.codestatustext'), {
+      normal: 'Ready. Includes your public address.',
+      strict: 'Your network is strict.',
+      none: 'No public address in this code.'
+    }[net]);
+    codeText(codeEl('.codehint'), {
+      normal: 'Send it any way you like: a message, an email, or show the QR. It has no password in it.',
+      strict: 'Connecting still works if the other side’s network isn’t strict. If both are, connect through a device you both already use.',
+      none: 'Couldn’t look it up (offline, or the address checkers are turned off in Settings). This code only works on the same local network.'
+    }[net]);
+  });
+}
+
+ME.querySelector('.codecopy').addEventListener('click', function(){
+  var btn = this, text = me.myCode;
+  if (!text) return;
+  function done(ok){
+    btn.textContent = ok ? 'Copied' : 'Could not copy';
+    setTimeout(function(){ btn.textContent = 'Copy code'; }, 2000);
+  }
+  function fallback(){
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (x) {}
+    ta.remove();
+    done(ok);
+  }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function(){ done(true); }, fallback);
+  else fallback();
+});
+
+function codeSummaryLine(ok, text){
+  var line = document.createElement('div');
+  var mark = document.createElement('span');
+  mark.className = ok ? 'codeok' : 'codewarn';
+  mark.textContent = ok ? '✓ ' : '! ';
+  line.appendChild(mark);
+  line.appendChild(document.createTextNode(text));
+  return line;
+}
+
+function resetTheirCode(){
+  var ta = codeEl('.codepaste');
+  ta.value = '';
+  document.body.api.ui.clearFieldError(ta);
+  codeEl('.codesummary').classList.add('hideme');
+  codeEl('.codename-field').classList.add('hideme');
+  me.codePasted = null;
+  codePrimary.disabled = true;
+}
+
+codeEl('.codepaste').addEventListener('input', function(){
+  var ui = document.body.api.ui, ta = this, t = ta.value.trim();
+  ui.clearFieldError(ta);
+  var token = me.codeToken = (me.codeToken || 0) + 1;
+  me.codePasted = null;
+  codePrimary.disabled = true;
+  codeEl('.codesummary').classList.add('hideme');
+  codeEl('.codename-field').classList.add('hideme');
+  if (!t) return;
+  readConnectionCode(t, function(err, c){
+    if (token != me.codeToken) return;
+    if (!err && me.info && c.uuid == me.info.uuid) err = "That's this device's own code. Paste the code the other device sent you.";
+    if (err) { ui.fieldError(ta, err, { after: ta }); return; }
+    me.codePasted = c;
+    var sum = codeEl('.codesummary');
+    sum.textContent = '';
+    var first = codeSummaryLine(true, '');
+    var nm = document.createElement('b');
+    nm.textContent = c.name || 'Unnamed device';
+    first.appendChild(nm);
+    var id = document.createElement('span');
+    id.className = 'codeid';
+    id.textContent = ' ' + c.uuid.slice(0, 8) + '…' + c.uuid.slice(-7);
+    first.appendChild(id);
+    sum.appendChild(first);
+    sum.appendChild(codeSummaryLine(!!c.publickey, c.publickey ? 'public key included' : 'no public key: the first device that answers as this ID will be trusted'));
+    sum.appendChild(codeSummaryLine(c.hasPublic, c.hasPublic ? 'public address included' : 'no public address: works on the same local network only'));
+    sum.classList.remove('hideme');
+    codeEl('.codename').value = c.name || '';
+    codeEl('.codename-field').classList.remove('hideme');
+    codePrimary.disabled = false;
   });
 });
+
+function showCodeState(kind){
+  var s = me.codeState;
+  var box = codeEl('.codestate'), title = codeEl('.codestate-title'), text = codeEl('.codestate-text'), ic = codeEl('.codestate-ic');
+  codeEl('.codeform').classList.toggle('hideme', !!kind);
+  box.classList.toggle('hideme', !kind);
+  codeRemove.classList.add('hideme');
+  if (!kind) { codePrimary.textContent = 'Connect'; codePrimary.disabled = !me.codePasted; return; }
+  s.kind = kind;
+  box.setAttribute('data-state', kind);
+  text.textContent = '';
+  function p(t, cls){ var e = document.createElement('p'); e.textContent = t; if (cls) e.className = cls; text.appendChild(e); return e; }
+  codePrimary.disabled = false;
+  if (kind == 'wait') {
+    ic.textContent = '';
+    title.textContent = 'Waiting for ' + s.name;
+    p(s.keep ? 'They need to add your code too. This device knocks every 30 seconds until they do.'
+             : 'They need to add your code too. This device knocks every 30 seconds for 5 minutes.');
+    p("You can close this window; it keeps trying.");
+    s.triesEl = p('', 'codetries');
+    codePrimary.textContent = 'Close';
+  } else if (kind == 'done') {
+    ic.textContent = '✓';
+    title.textContent = 'Connected to ' + s.name;
+    p(s.direct ? 'Direct connection, no helper in between.' : 'Connected through another device you both use.');
+    codePrimary.textContent = 'Done';
+  } else {
+    ic.textContent = '!';
+    title.textContent = 'Not connected yet';
+    p('Your networks haven’t let the connection through so far. It keeps trying in the background, every few minutes.');
+    var w = p('What can help:');
+    w.style.marginTop = '8px';
+    var ul = document.createElement('ul');
+    ['Check that ' + s.name + ' has added your code and is switched on.',
+     'If you both already use another device, add it on both sides: Newbound then connects through it automatically.',
+     'Try from a different network, such as a phone hotspot.'].forEach(function(t){
+      var li = document.createElement('li'); li.textContent = t; ul.appendChild(li);
+    });
+    text.appendChild(ul);
+    codePrimary.textContent = 'Keep trying';
+    codeRemove.classList.remove('hideme');
+  }
+}
+
+function codeKnock(){
+  var s = me.codeState;
+  s.lastKnock = Date.now();
+  json('../peer/connect', 'uuid=' + encodeURIComponent(s.uuid) + '&targets=' + encodeURIComponent(JSON.stringify(s.targets)), function(r){
+    var err = peerReplyError(r, 'data');
+    if (err && s.triesEl) s.triesEl.textContent = 'Last try failed: ' + err;
+  });
+}
+
+function codePoll(){
+  var s = me.codeState;
+  if (!s || (s.kind != 'wait' && s.kind != 'no')) return;
+  json('../peer/peers', null, function(r){
+    if (me.codeState !== s) return;
+    var list = r && r.status == 'ok' && r.data ? r.data : [];
+    var p = getByProperty(list, 'id', s.uuid);
+    if (p && (p.tcp || p.udp || p.relay)) {
+      s.direct = !!(p.tcp || p.udp);
+      showCodeState('done');
+      setTimeout(function(){
+        if (me.codeState === s && s.kind == 'done') { closeCodeDialog(); }
+      }, 3000);
+      return;
+    }
+    var now = Date.now();
+    if (s.kind == 'wait' && s.triesEl && p && p.knock_state && p.knock_state.tries > 0) {
+      var ks = p.knock_state, ago = ks.last_ms_ago >= 0 ? Math.round(ks.last_ms_ago / 1000) : -1;
+      s.triesEl.textContent = ks.tries + (ks.tries == 1 ? ' try' : ' tries') + (ago >= 0 ? ' · last one ' + ago + ' s ago' : '');
+    }
+    // Keep Connection Alive off: maintenance won't knock, so the page does,
+    // every 30 s, for these 5 minutes.
+    if (s.kind == 'wait' && !s.keep && now - s.lastKnock >= 30000) codeKnock();
+    if (s.kind == 'wait' && now - s.started >= CODE_WAIT_MS) showCodeState('no');
+  });
+}
+setInterval(codePoll, 2000);
+
+function closeCodeDialog(){
+  var s = me.codeState;
+  if (s && (s.kind == 'done' || s.kind == 'removed')) { me.codeState = null; showCodeState(null); resetTheirCode(); }
+  var x = ME.querySelector('.close-add-user');
+  // the card is position:fixed, so offsetParent is always null: ask for boxes
+  if (x && ME.querySelector('.addusercard').getClientRects().length) x.click();
+}
+
+codePrimary.addEventListener('click', function(){
+  var s = me.codeState;
+  if (s && s.kind == 'wait') { closeCodeDialog(); return; }
+  if (s && s.kind == 'done') { closeCodeDialog(); return; }
+  if (s && s.kind == 'no') { s.started = Date.now(); showCodeState('wait'); codeKnock(); return; }
+  var c = me.codePasted;
+  if (!c) return;
+  var name = codeEl('.codename').value.trim() || c.name || c.uuid;
+  var keep = ME.querySelector('#codekeepalive').checked;
+  var params = 'id=' + encodeURIComponent(c.uuid)
+    + '&displayname=' + encodeURIComponent(name)
+    + '&password=' + encodeURIComponent(guid())
+    + '&groups=' + encodeURIComponent(JSON.stringify([codeEl('.codegroup').value]))
+    + '&keepalive=' + keep
+    + '&address=' + encodeURIComponent(c.address || '')
+    + '&port=' + encodeURIComponent(c.port || '');
+  codePrimary.disabled = true;
+  json('../security/setuser', params, function(r){
+    var err = peerReplyError(r, 'data');
+    if (err) { codePrimary.disabled = false; document.body.api.ui.fieldError(codeEl('.codepaste'), 'Could not add the device (' + err + ').', { after: codeEl('.codepaste') }); return; }
+    me.codeState = { uuid: c.uuid, name: name, keep: keep, targets: c.targets.slice(0, 8), started: Date.now(), lastKnock: Date.now() };
+    showCodeState('wait');
+    var cp = 'uuid=' + encodeURIComponent(c.uuid) + '&targets=' + encodeURIComponent(JSON.stringify(me.codeState.targets));
+    keyThenConnect(c.uuid, c.publickey, cp, function(){});
+  });
+});
+
+codeRemove.addEventListener('click', function(){
+  var s = me.codeState;
+  if (!s) return;
+  json('../security/deleteuser', 'id=' + encodeURIComponent(s.uuid), function(r){
+    var err = peerReplyError(r, 'data');
+    if (err) { alert('Could not remove ' + s.name + ' (' + err + ').'); return; }
+    s.kind = 'removed';
+    closeCodeDialog();
+  });
+});
+
+// Called when Add Connection opens: a finished state goes back to the form,
+// a running one (Waiting, Not connected yet) stays on screen.
+function codeOnOpen(){
+  var s = me.codeState;
+  if (s && s.kind == 'done') { me.codeState = null; s = null; resetTheirCode(); }
+  showCodeState(s ? s.kind : null);
+  renderMyCode();
+}
 
 ME.querySelector('#addconnection').addEventListener('click', function(){
   var el_uuid = ME.querySelector('.adduseruuid');

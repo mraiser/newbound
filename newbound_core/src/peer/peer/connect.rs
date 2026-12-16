@@ -74,14 +74,14 @@ o
 /// Every first-connection attempt for a peer goes through here, from this
 /// command or from peer.service.maintenance, so there is never more than one
 /// in flight per peer and both follow the same schedule.
-struct KnockState { next: i64, late_fails: i64, busy: bool, sig: String, since: i64, linked: bool }
+struct KnockState { next: i64, late_fails: i64, busy: bool, sig: String, since: i64, linked: bool, tries: i64, last: i64 }
 static KNOCK: std::sync::Mutex<Option<std::collections::HashMap<String, KnockState>>> = std::sync::Mutex::new(None);
 
 fn with_state<R>(uuid: &str, f: impl FnOnce(&mut KnockState) -> R) -> R {
   let mut g = KNOCK.lock().unwrap_or_else(|e| e.into_inner());
   let map = g.get_or_insert_with(std::collections::HashMap::new);
   let now = time();
-  let st = map.entry(uuid.to_string()).or_insert(KnockState { next: 0, late_fails: 0, busy: false, sig: String::new(), since: now, linked: false });
+  let st = map.entry(uuid.to_string()).or_insert(KnockState { next: 0, late_fails: 0, busy: false, sig: String::new(), since: now, linked: false, tries: 0, last: 0 });
   f(st)
 }
 
@@ -139,6 +139,8 @@ pub fn start_knock(uuid: &str, now_please: bool) -> Result<(), &'static str> {
     if st.busy { return Err("already trying"); }
     if !now_please && t < st.next { return Err("not yet"); }
     st.busy = true;
+    st.tries += 1;
+    st.last = t;
     Ok(())
   });
   ok?;
@@ -173,7 +175,7 @@ pub fn maintain(uuid: &str, user: &DataObject) {
   let sig = knock.to_string();
   let go = with_state(uuid, |st| {
     let t = time();
-    if st.sig != sig { st.sig = sig.clone(); st.since = t; st.late_fails = 0; st.next = 0; }
+    if st.sig != sig { st.sig = sig.clone(); st.since = t; st.late_fails = 0; st.next = 0; st.tries = 0; }
     if linked { st.linked = true; return false; }
     if st.linked { st.linked = false; st.since = t; st.late_fails = 0; st.next = 0; }
     true
@@ -181,8 +183,9 @@ pub fn maintain(uuid: &str, user: &DataObject) {
   if go { let _ = start_knock(uuid, false); }
 }
 
-/// What the knock schedule looks like for a peer: {busy, next_in_ms,
-/// since_ms, late_fails}; empty when the peer has none.
+/// What the knock schedule looks like for a peer: {busy, tries,
+/// last_ms_ago, next_in_ms, since_ms, late_fails}; empty when the peer has
+/// none. peer.peer.peers adds it to the peer's record as knock_state.
 pub fn knock_status(uuid: &str) -> DataObject {
   let mut o = DataObject::new();
   let g = KNOCK.lock().unwrap_or_else(|e| e.into_inner());
@@ -190,6 +193,8 @@ pub fn knock_status(uuid: &str) -> DataObject {
     if let Some(st) = map.get(uuid) {
       let t = time();
       o.put_boolean("busy", st.busy);
+      o.put_int("tries", st.tries);
+      o.put_int("last_ms_ago", if st.last > 0 { t - st.last } else { -1 });
       o.put_int("next_in_ms", std::cmp::max(st.next - t, 0));
       o.put_int("since_ms", t - st.since);
       o.put_int("late_fails", st.late_fails);
