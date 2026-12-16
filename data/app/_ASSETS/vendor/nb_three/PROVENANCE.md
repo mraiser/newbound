@@ -76,9 +76,12 @@ letters on a level ring that faces the camera (the Peers orb names).
 `examples/jsm/loaders/FontLoader.js` `Font`/`createPath` (MIT, Copyright
 2010-2025 three.js authors) over the bundled `ShapePath`/`ExtrudeGeometry`.
 
-- `fonts/helvetiker_regular.typeface.json` — the Helvetiker typeface font
-  three.js ships in `examples/fonts/`, byte-identical to the copy in
-  `app/_ASSETS/threejs/`. Copyright (c) 2004 Magenta Ltd, MgOpen font
-  license (free redistribution; the notice travels inside the JSON's
-  `original_font_information`). Latin, Greek and common symbols only: text with
-  any other glyph falls back to the flat DOM label.
+- `fonts/noto_sans_regular.typeface.json` — Noto Sans Regular (version
+  2.004, Copyright 2015 Google LLC, SIL Open Font License 1.1 with no
+  Reserved Font Name; licence text in `fonts/OFL.txt`) converted to the
+  three.js typeface layout, subset to Basic Latin, Latin-1, Latin Extended
+  A/B and Additional, Greek, Cyrillic and common punctuation/currency
+  (1277 glyphs). Converted with a dependency-free TrueType reader
+  (`ttf2typeface.py`, kept with the feature's spec outside this repo; same
+  output layout as facetype.js). Text with any other glyph (CJK, Arabic,
+  emoji…) falls back to the flat DOM label.
