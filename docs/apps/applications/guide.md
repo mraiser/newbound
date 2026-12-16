@@ -1,0 +1,178 @@
+# Applications
+
+Applications shows the apps on this device, lets you turn them on and off, install new ones from your peers, and change this device's settings.
+
+## What it's for
+
+Applications is the home screen of a Newbound device. Every app you have is a tile here: click it and the app opens. It's also where you install an app a friend or another of your devices already has, and where you set this device's name, its start page and who on your network can open it.
+
+## Before you start
+
+- To install apps, turn them on and off, or change settings, you need to be signed in as an admin.
+- To see apps you could install, at least one peer needs to be connected (see the **Peers** app). Peers are the other devices and people your Newbound is connected to.
+
+## How to use it
+
+### Open an app
+
+1. Open **Applications**. It's usually the first page you see.
+2. Click an app's tile.
+
+### See apps that aren't running, or that you could install
+
+The two switches above the tiles add more tiles to the grid:
+
+- **Inactive** shows apps that are installed here but turned off. They're gray until you hold the mouse over them.
+- **Available** shows apps that a connected peer has and this device doesn't. They have a dashed ring and a download badge.
+
+Newbound remembers both switches for this device.
+
+### See an app's details
+
+Click ⋮ on any tile. For an inactive or available app, clicking the tile itself does the same. The details show the app's ID, version, libraries, author and description, and a table of the commands it offers, with who may use each one.
+
+The buttons depend on the app's state:
+
+| The app is | Buttons |
+|---|---|
+| Active | **Run**, **Edit**, **deactivate** |
+| Inactive | **Edit**, **activate**, **uninstall** |
+| Available | **Install** |
+
+**Edit** opens the app in the **Development** app.
+
+### Install an app from a peer
+
+1. Turn on **Available**.
+2. Click the app's tile, then **Install**.
+3. Wait for the progress bar. It names each library as it goes.
+
+If the app needs a restart, Applications says "*App* is installed. Restart Newbound to load its new code, then activate it." Otherwise the page reloads.
+
+A newly installed app is turned off. Turn on **Inactive** to see it, then open its details and press **activate**.
+
+### Turn an app on or off
+
+Open its details and press **activate** or **deactivate**. It applies at once, and the page reloads.
+
+### Uninstall an app
+
+Open an inactive app's details and press **uninstall**. It happens at once, without asking you to confirm. The app's libraries stay on this device.
+
+### Change this device's settings
+
+Press the gear at the top right. **Settings** opens for this device. Press the gear again, or ✕, or Escape, to close it without saving.
+
+- **Show help** at the top adds a short explanation under each setting. Your browser remembers it.
+- **Device name** is how this device appears to your other devices, for example in Peers. It can't be empty.
+- **Start page** is the app that opens when you go to this device's address without naming an app.
+- **Who can open this device** has three choices: **Only this computer**, **Any device on the network**, or **One specific address** (for computers with more than one network connection).
+- **Port** is a number from 0 to 65535. Enter 0 to let Newbound pick a free port each time it starts.
+
+Under the network settings, two lines show the exact address to use on this computer and from other devices.
+
+The footer counts your changes. Device name and start page apply when you press **Save**. Address and port need a restart, so the button becomes **Save and restart**, with **Save only** next to it if you'd rather restart later.
+
+During the restart, the page waits and reloads by itself when Newbound is running again. If you changed the address or port, it shows a link to the new address instead.
+
+### Choose which alerts you get
+
+The **Alerts** part of Settings shows whether this browser can show notifications, and has buttons to turn them on, test them or turn them off. If the browser blocks them, it shows the steps to unblock them in Chrome, Edge, Firefox and Safari.
+
+- **Alert me about** has one switch for each kind of alert your installed apps send. These switches apply to every browser on this device.
+- **Sound** (**Chime**, **Soft** or **No sound**) and the volume apply only to this browser.
+
+### Update the platform engine (advanced)
+
+**Advanced · Platform engine** appears at the bottom of Settings when the Development app is active. It shows the versions of flowlang (which runs Newbound's code) and ndata (which stores its data).
+
+1. Type the new version numbers.
+2. Press **Update and rebuild**, then **Start rebuild**.
+3. Wait. A checklist shows each step, and **Show build log** shows the details. It takes several minutes. You can close Settings in the meantime.
+4. When it's done, press **Restart now** if it asks you to.
+
+The versions aren't saved by **Save**. Only **Update and rebuild** changes them.
+
+### Reinstall Newbound (advanced)
+
+**Reinstall…** under **Reinstall Newbound (hard reset)** downloads a fresh copy of Newbound from GitHub and replaces the platform code and the built-in apps with it. Your own libraries are kept. Changes you made to the built-in apps are lost. To confirm, you type the device name.
+
+## Features
+
+The grid
+
+- `APPS-01` The grid shows every app installed on this device, sorted by name, each with its icon and name.
+- `APPS-02` Clicking an active app's tile opens the app.
+- `APPS-03` **Inactive** adds the installed apps that are turned off, shown in gray. The color comes back when you hold the mouse over one.
+- `APPS-04` **Available** adds the apps that a connected peer has and this device doesn't, with a dashed ring and a download badge.
+- `APPS-05` The **Inactive** and **Available** switches are remembered for this device, in every browser.
+- `APPS-06` Clicking ⋮ on a tile opens its details. Clicking an inactive or available tile opens its details too.
+
+App details
+
+- `APPS-07` The details show the app's icon, ID, version, libraries, author, description, and a table of its commands with their permissions and parameters.
+- `APPS-08` An active app has **Run**, **Edit** and **deactivate**.
+- `APPS-09` An inactive app has **Edit**, **activate** and **uninstall**.
+- `APPS-10` **Edit** opens the app's control in Development.
+- `APPS-11` **activate** and **deactivate** apply at once and reload the page.
+- `APPS-12` **uninstall** removes the app from this device at once, without asking. Its libraries stay.
+- `APPS-13` **Install** gets each library this device doesn't have from the peer that offers the app, and sets up the libraries it already has. A progress bar names each step.
+- `APPS-14` When an install needs a restart, Applications asks you to restart Newbound and then activate the app. Otherwise the page reloads. Either way the new app is installed but turned off.
+- `APPS-15` When an install fails, Applications says "Could not install *App*:" and the reason, and the buttons appear again.
+
+Settings
+
+- `APPS-16` The gear opens **Settings**. The gear, ✕ or Escape closes it without saving.
+- `APPS-17` **Show help** adds a short explanation under each setting. Each browser remembers it.
+- `APPS-18` An empty **Device name** shows "Give the device a name." and **Save** can't be pressed.
+- `APPS-19` **Start page** lists the active apps. Going to the device's address without an app name opens the chosen one.
+- `APPS-20` **Who can open this device** offers **Only this computer**, **Any device on the network** and **One specific address**. A specific address must be an IPv4 address.
+- `APPS-21` **Port** accepts 0 to 65535. With 0, a note says Newbound picks a new port at start.
+- `APPS-22` Settings shows the address to use on this computer and from other devices, and updates it as you type.
+- `APPS-23` If you're on another device and choose **Only this computer**, a warning says you won't be able to open it from there after the restart.
+- `APPS-24` The footer counts your changes and says when a restart is needed. Then the button reads **Save and restart**, with **Save only** beside it.
+- `APPS-25` After **Save and restart**, the page reloads by itself when Newbound is running again, or links to the new address if it changed.
+- `APPS-26` If the settings are saved but the restart fails, the footer says so and the button becomes **Restart now**.
+
+Alerts
+
+- `APPS-27` **Alerts** shows whether notifications are on, off, blocked or not available in this browser, with **Turn on**, **Test**, **Turn off** or **Check again**.
+- `APPS-28` When the browser blocks notifications, Alerts shows the steps to unblock them, with a tab for Chrome, Edge, Firefox and Safari.
+- `APPS-29` **Alert me about** has one switch per kind of alert from the installed apps. A switch applies to every browser on this device.
+- `APPS-30` **Sound** and volume apply to this browser only. The play button plays the chosen sound.
+- `APPS-31` The address `/app/index.html#settings-alerts` opens Settings at Alerts.
+
+Advanced
+
+- `APPS-32` **Advanced · Platform engine** shows the flowlang and ndata versions. It appears only when the Development app is active.
+- `APPS-33` **Update and rebuild** asks for confirmation, then shows a checklist and a build log until the rebuild ends. It says whether a restart is needed.
+- `APPS-34` After **Reinstall…**, you can press **Reinstall now** only once you've typed the device name.
+- `APPS-35` Only one rebuild or reinstall runs at a time.
+
+## Your data
+
+- Applications only talks to your own peers, with two exceptions in **Advanced**: the engine update downloads code from crates.io, and **Reinstall…** downloads Newbound from GitHub.
+- To list **Available** apps, Applications asks each connected peer which apps it has. Installing one copies its libraries from that peer.
+- Device name, start page, address, port and the list of active apps are saved in `config.properties` in the Newbound folder.
+- **Show help**, the alert sound and the volume are saved in this browser.
+
+## What it doesn't do yet
+
+- There's no update button. If a peer has a newer version of an app you already have, Applications doesn't show it.
+- **uninstall** doesn't ask first, and it doesn't remove the app's libraries.
+- An active app can't be uninstalled directly: deactivate it first.
+- An install uses the first connected peer that offered the app.
+- A newly installed app is turned off, so with **Inactive** off it disappears from the grid after the install.
+- **Reinstall…** also updates the Rust tools on the whole computer (`rustup update`).
+
+## If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| An app is missing from the grid, for example right after you installed it | Turn on **Inactive**. If it's on another device, turn on **Available**. |
+| "no connected peer offers library …" | The peer that has the app is offline. Connect it in Peers, then try again. |
+| "its libraries are on this device, but none of them carries the app" | The peer's copy of the library doesn't include the app. Ask the peer's owner to publish it from Development. |
+| **Save** can't be pressed | A field has a red message under it, or nothing has changed. |
+| You can't open Newbound after changing the address or port | On the computer it runs on, open the address Settings showed. With port 0, the new port is `http_port` in `config.properties`. |
+| Alerts says **Blocked** | Follow the steps in Alerts for your browser, then press **Check again**. |
+| Alerts says **Not available** on this address | Browsers only allow notifications on `localhost` or HTTPS. Open Newbound at an address that starts with `http://localhost`. |
