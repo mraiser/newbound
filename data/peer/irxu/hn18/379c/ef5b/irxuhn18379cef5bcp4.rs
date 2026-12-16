@@ -2200,6 +2200,17 @@ pub fn decode_hex(hex_str: &str) -> Result<Vec<u8>, ParseIntError> {
 mod tests {
     use super::*;
 
+    // Ids for the shared stream and connection tables. flowlang's rand_i64()
+    // updates one global state without a lock, so two tests that call it at
+    // the same moment can draw the same id and see each other's entries: a
+    // paused STREAMCONTROL entry left by flow_control_wakes_on_drain_and_shutdown
+    // made stream_producers_use_legacy_compatible_chunks wait out its 30 s
+    // deadline. A counter never repeats.
+    fn unique_id() -> i64 {
+        static NEXT: AtomicI64 = AtomicI64::new(0x5eed_0000_0000);
+        NEXT.fetch_add(1, AtomicOrdering::SeqCst)
+    }
+
     fn cipher() -> Aes256 { Aes256::new(&[7u8;32]) }
 
     fn fixture() -> (P2PConnection, TcpStream) {
@@ -2394,8 +2405,8 @@ mod tests {
     fn stream_producers_use_legacy_compatible_chunks() {
         do_init();
         let (mut sender, mut wire) = fixture();
-        let upstream_id = rand_i64();
-        let downstream_id = rand_i64();
+        let upstream_id = unique_id();
+        let downstream_id = unique_id();
         STREAMWRITERS.get().lock().insert(upstream_id, downstream_id);
 
         // The old 0x4000 producer size was rejected before it reached the wire.
@@ -2421,7 +2432,7 @@ mod tests {
     #[test]
     fn flow_control_wakes_on_drain_and_shutdown() {
         do_init();
-        let id = rand_i64();
+        let id = unique_id();
         let control = Arc::new((Mutex::new(false), Condvar::new()));
         STREAMCONTROL.get().lock().insert(id,control.clone());
         *control.0.lock().unwrap() = true;
@@ -2447,7 +2458,7 @@ mod tests {
         do_init();
         let (stale, _a) = fixture();
         let (fresh, _b) = fixture();
-        let stale_id=rand_i64();let fresh_id=rand_i64();
+        let stale_id=unique_id();let fresh_id=unique_id();
         stale.last_read.store(time()-121000,AtomicOrdering::SeqCst);
         fresh.last_read.store(time(),AtomicOrdering::SeqCst);
         P2PCONS.get().lock().insert(stale_id,stale.duplicate());
