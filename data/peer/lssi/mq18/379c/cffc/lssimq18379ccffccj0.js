@@ -1376,64 +1376,186 @@ ME.querySelector('.adduserkey').addEventListener('input', function(){
   addUserKeyWarn();
 });
 
-// The other device's "Copy my connection info" string: one JSON object
-// {name, uuid, publickey, address, port}. It fills the form; nothing is saved
-// until Add Connection, so every field can still be corrected.
-ME.querySelector('.adduserpaste').addEventListener('input', function(){
-  var ui = document.body.api.ui;
-  ui.clearFieldError(this);
-  var t = this.value.trim();
-  if (!t) return;
-  var o = null;
-  try { o = JSON.parse(t); } catch (x) {}
-  if (!o || typeof o != 'object' || typeof o.uuid != 'string') {
-    ui.fieldError(this, "That doesn't look like connection info copied from another device.", { after: this });
+// FC4: the connection code another device needs to reach this one:
+// newbound://peer?v=1&d= + base64url(raw DEFLATE(JSON)), the same shape as
+// the nebula app's phone join code. The JSON is {v, name, uuid, publickey,
+// port, lan, public, net}: public holds this device's address as the
+// internet sees it ({ip, udp_port} from peer/public_address), lan its
+// private addresses. The older plain JSON {name, uuid, publickey, address,
+// port} is still read.
+var PEER_CODE_PREFIX = 'newbound://peer?v=1&d=';
+var PEER_CODE_MAX_TARGETS = 8;
+var PEER_CODE_BAD = "That doesn't look like connection info copied from another device.";
+
+function codeB64url(bytes){
+  var s = '';
+  for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function codeFromB64url(s){
+  s = s.replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  var bin = atob(s), u = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return u;
+}
+function codeIsIPv4(s){
+  return typeof s == 'string' && /^\d{1,3}(\.\d{1,3}){3}$/.test(s) && s.split('.').every(function(n){ return +n <= 255; });
+}
+function codeIsIP(s){
+  return codeIsIPv4(s) || (typeof s == 'string' && s.indexOf(':') != -1 && /^[0-9a-fA-F:.]+$/.test(s));
+}
+function codeIsPrivateIPv4(s){
+  return /^10\./.test(s) || /^192\.168\./.test(s) || /^172\.(1[6-9]|2\d|3[01])\./.test(s);
+}
+function codePort(p){
+  var n = Number(p);
+  return (typeof p == 'number' || (typeof p == 'string' && /^\d+$/.test(p))) && n >= 1 && n <= 65535 ? n : 0;
+}
+
+// Asks this device's public address (peer/public_address); cb(data) or
+// cb(null) when the lookup failed or isn't allowed.
+function publicAddress(refresh, cb){
+  json('../peer/public_address', 'refresh=' + (refresh ? 'true' : 'false'), function(r){
+    var ok = r && r.status == 'ok' && r.data && typeof r.data == 'object' && r.data.status != 'err';
+    cb(ok ? r.data : null);
+  });
+}
+
+// cb(err, code, about): about = {net, hasPublic, hasKey, lookupFailed}.
+function makeConnectionCode(cb){
+  if (!me.info) return cb('Not ready yet.');
+  publicAddress(!me.codeLooked, function(pa){
+    me.codeLooked = true;
+    var lan = (me.info.addresses || []).filter(function(a){ return codeIsIPv4(a) && codeIsPrivateIPv4(a); }).slice(0, 3);
+    var pub = [];
+    ((pa && pa.mappings) || []).forEach(function(m){
+      if (pub.length < 2 && !pub.some(function(p){ return p.ip == m.ip && p.udp_port == m.udp_port; }))
+        pub.push({ ip: m.ip, udp_port: m.udp_port });
+    });
+    var o = { v: 1, name: me.info.name, uuid: me.info.uuid, publickey: me.info.publickey || '',
+              port: me.info.p2p_port, lan: lan, public: pub, net: pa ? pa.net : 'unknown' };
+    var about = { net: o.net, hasPublic: pub.length > 0, hasKey: !!o.publickey, lookupFailed: !pa };
+    var text = JSON.stringify(o);
+    if (typeof CompressionStream == 'undefined') return cb(null, text, about);
+    var st = new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    new Response(st).arrayBuffer().then(function(b){
+      cb(null, PEER_CODE_PREFIX + codeB64url(new Uint8Array(b)), about);
+    }, function(){ cb(null, text, about); });
+  });
+}
+
+// cb(err, code): code = {name, uuid, publickey, port, address, targets,
+// hasPublic, net}. targets lists public {ip, udp_port} entries first, then
+// public IPs, then private IPs (what peer/connect takes).
+function readConnectionCode(text, cb){
+  var t = String(text || '').trim();
+  function check(o){
+    if (!o || typeof o != 'object' || Array.isArray(o) || typeof o.uuid != 'string') return cb(PEER_CODE_BAD);
+    if (o.v !== undefined && !(o.v === 1)) return cb(Number(o.v) > 1 ? 'This code was made by a newer Newbound. Update this device first.' : PEER_CODE_BAD);
+    if (!/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(o.uuid)) return cb("The device ID in that code isn't valid.");
+    var key = typeof o.publickey == 'string' ? o.publickey.replace(/\s+/g, '') : '';
+    if (key && !/^[0-9a-fA-F]{64}$/.test(key)) return cb("The public key in that code isn't valid.");
+    var port = 0;
+    if (o.port !== undefined && o.port !== '') { port = codePort(o.port); if (!port) return cb("The port in that code isn't valid."); }
+    var pub = Array.isArray(o.public) ? o.public : [], lan = Array.isArray(o.lan) ? o.lan : [];
+    var extra = typeof o.address == 'string' && o.address ? [o.address] : [];
+    if (pub.length + lan.length + extra.length > PEER_CODE_MAX_TARGETS) return cb('That code lists too many addresses.');
+    var maps = [], ips = [], priv = [];
+    for (var i = 0; i < pub.length; i++) {
+      var m = pub[i];
+      if (!m || typeof m != 'object' || !codeIsIP(m.ip) || !codePort(m.udp_port)) return cb('An address in that code isn\'t valid.');
+      maps.push({ ip: m.ip, udp_port: codePort(m.udp_port) });
+      if (ips.indexOf(m.ip) == -1) ips.push(m.ip);
+    }
+    lan.concat(extra).forEach(function(a){
+      if (!codeIsIP(a)) return;
+      if (codeIsIPv4(a) && codeIsPrivateIPv4(a)) { if (priv.indexOf(a) == -1) priv.push(a); }
+      else if (ips.indexOf(a) == -1) ips.push(a);
+    });
+    if ((lan.length || extra.length) && !ips.length && !priv.length && !maps.length) return cb('An address in that code isn\'t valid.');
+    var name = typeof o.name == 'string' ? o.name.trim().slice(0, 64) : '';
+    cb(null, { name: name, uuid: o.uuid, publickey: key, port: port,
+               address: ips[0] || priv[0] || '', targets: maps.concat(ips, priv),
+               hasPublic: maps.length > 0, net: typeof o.net == 'string' ? o.net : '' });
+  }
+  if (t.indexOf('newbound://peer?') == 0) {
+    var v = /[?&]v=(\d+)/.exec(t), d = /[?&]d=([A-Za-z0-9_-]+)/.exec(t);
+    if (v && +v[1] > 1) return cb('This code was made by a newer Newbound. Update this device first.');
+    if (!v || !d) return cb(PEER_CODE_BAD);
+    if (typeof DecompressionStream == 'undefined') return cb("This browser can't read connection codes. Use a current Chrome, Edge, Firefox or Safari.");
+    var bytes;
+    try { bytes = codeFromB64url(d[1]); } catch (x) { return cb(PEER_CODE_BAD); }
+    var st = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    new Response(st).text().then(function(s){
+      var o = null; try { o = JSON.parse(s); } catch (x) {}
+      check(o);
+    }, function(){ cb(PEER_CODE_BAD); });
     return;
   }
-  function put(sel, v){
-    if (typeof v == 'string' || typeof v == 'number') ME.querySelector(sel).value = String(v);
-  }
-  put('.addusername', o.name);
-  put('.adduseruuid', o.uuid);
-  put('.adduserkey', o.publickey);
-  put('.adduseripaddr', o.address);
-  put('.adduserport', o.port);
-  ui.clearFieldError(ME.querySelector('.adduseruuid'));
-  ui.clearFieldError(ME.querySelector('.adduserkey'));
-  addUserKeyWarn();
+  var o = null; try { o = JSON.parse(t); } catch (x) {}
+  check(o);
+}
+document.body.peerCode = { make: makeConnectionCode, read: readConnectionCode };
+
+// The other device's connection code (or older connection info) fills the
+// form; nothing is saved until Add Connection, so every field can still be
+// corrected. Its addresses are kept for peer/connect.
+ME.querySelector('.adduserpaste').addEventListener('input', function(){
+  var ui = document.body.api.ui;
+  var el = this;
+  ui.clearFieldError(el);
+  var t = el.value.trim();
+  var token = me.pasteToken = (me.pasteToken || 0) + 1;
+  me.pastedCode = null;
+  if (!t) return;
+  readConnectionCode(t, function(err, c){
+    if (token != me.pasteToken) return;
+    if (err) { ui.fieldError(el, err, { after: el }); return; }
+    me.pastedCode = c;
+    function put(sel, v){
+      if (typeof v == 'string' || typeof v == 'number') ME.querySelector(sel).value = String(v);
+    }
+    put('.addusername', c.name);
+    put('.adduseruuid', c.uuid);
+    put('.adduserkey', c.publickey);
+    put('.adduseripaddr', c.address);
+    if (c.port) put('.adduserport', c.port);
+    ui.clearFieldError(ME.querySelector('.adduseruuid'));
+    ui.clearFieldError(ME.querySelector('.adduserkey'));
+    addUserKeyWarn();
+  });
 });
 
 ME.querySelector('.copyinfobutton').addEventListener('click', function(){
   var st = ME.querySelector('.localcopystatus');
-  if (!me.info) { st.textContent = 'Not ready yet.'; return; }
-  var addr = '';
-  (me.info.addresses || []).some(function(a){
-    if (/^\d+\.\d+\.\d+\.\d+$/.test(a)) { addr = a; return true; }
-    return false;
+  st.textContent = 'Looking up your public address…';
+  makeConnectionCode(function(err, text, about){
+    if (err) { st.textContent = err; return; }
+    function done(ok){
+      st.textContent = !ok ? 'Could not copy.'
+        : !about.hasKey ? 'Copied, but without a public key (restart Newbound to include it).'
+        : about.hasPublic ? 'Code copied. It includes your public address.'
+        : about.lookupFailed ? "Code copied. Couldn't look up your public address, so it only works on the same local network."
+        : 'Code copied. It has no public address, so it only works on the same local network.';
+      setTimeout(function(){ st.textContent = ''; }, 6000);
+    }
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (x) {}
+      ta.remove();
+      if (!ok) { window.prompt('Copy this connection code:', text); ok = true; }
+      done(ok);
+    }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function(){ done(true); }, fallback);
+    else fallback();
   });
-  var o = { name: me.info.name, uuid: me.info.uuid, publickey: me.info.publickey || '', address: addr, port: me.info.p2p_port };
-  var text = JSON.stringify(o);
-  function done(ok){
-    st.textContent = !ok ? 'Could not copy.'
-      : o.publickey ? 'Connection info copied.'
-      : 'Copied, but without a public key (restart Newbound to include it).';
-    setTimeout(function(){ st.textContent = ''; }, 5000);
-  }
-  function fallback(){
-    var ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    var ok = false;
-    try { ok = document.execCommand('copy'); } catch (x) {}
-    ta.remove();
-    if (!ok) { window.prompt('Copy this connection info:', text); ok = true; }
-    done(ok);
-  }
-  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function(){ done(true); }, fallback);
-  else fallback();
 });
 
 ME.querySelector('#addconnection').addEventListener('click', function(){
@@ -1472,8 +1594,12 @@ ME.querySelector('#addconnection').addEventListener('click', function(){
       + "&address="+encodeURIComponent(address)
       + "&port="+encodeURIComponent(port);
     json('../security/setuser', params, function(result){
+      // FC4: knock on every address the pasted code carries (its public
+      // mapping first), plus a typed address.
+      var targets = (me.pastedCode && me.pastedCode.uuid == uuid) ? me.pastedCode.targets.slice() : [];
+      if (address && targets.indexOf(address) == -1) targets.push(address);
       var params = "uuid="+encodeURIComponent(uuid)
-        + "&targets="+encodeURIComponent(JSON.stringify(address ? [address] : []));
+        + "&targets="+encodeURIComponent(JSON.stringify(targets.slice(0, 8)));
       keyThenConnect(uuid, pubkey, params, function(result){
 
       });
