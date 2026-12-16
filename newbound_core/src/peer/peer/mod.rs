@@ -1,5 +1,6 @@
 // This file is auto-generated and managed by the flowlang build script.
 use flowlang::rustcmd::Transform;
+pub mod connect;
 pub mod public_address;
 pub mod watch_links;
 pub mod connect_back;
@@ -19,4 +20,5 @@ pub fn cmdinit(cmds: &mut Vec<(String, Transform, String)>) {
     cmds.push(("ihhmto1a23bf18a31j3f".to_string(), connect_back::execute, "".to_string()));
     cmds.push(("shxjgz1a27ecd63dfr1".to_string(), watch_links::execute, "".to_string()));
     cmds.push(("sqhhvg1a280005411o1".to_string(), public_address::execute, "".to_string()));
+    cmds.push(("rtwygl1a280045792z1".to_string(), connect::execute, "".to_string()));
 }

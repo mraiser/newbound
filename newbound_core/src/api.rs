@@ -1706,6 +1706,13 @@ pub mod peer {
             ::flowlang::rustcmd::RustCmd::call("sqhhvg1a280005411o1", d).get_object("a")
         }
 
+        pub fn connect(uuid: String, targets: Data) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("uuid", &uuid);
+            d.set_property("targets", targets);
+            ::flowlang::rustcmd::RustCmd::call("rtwygl1a280045792z1", d).get_object("a")
+        }
+
     }
     pub mod peer_model {
         use ::ndata::dataobject::DataObject;
