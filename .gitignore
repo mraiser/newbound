@@ -104,3 +104,6 @@ runtime/app/botd.properties
 runtime/dev/botd.properties
 runtime/peer/botd.properties
 runtime/security/botd.properties
+
+# Per-device alert switches (app.alerts)
+runtime/app/alerts/
