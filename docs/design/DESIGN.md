@@ -1,0 +1,221 @@
+# Newbound platform design spec
+
+**v1.0 · 2026-12-17 · decided by Alex (UI owner)**
+
+This is Newbound's design standard: what we build and what we ship. Anyone running Newbound can restyle their own install however they like; this is the default.
+
+It extends [`bench.md`](bench.md), the *Shelf & Bench — Frontend Design Specification* v1.5 (2026-07-24), the first-iteration spec for the Dev app, written with Claude. That stays the base. Icons follow [`icons.md`](icons.md).
+
+## TL;DR
+
+- The bench spec covers Development only. This adds **Part X: every app**, so all 12 apps share one header, one stylesheet and one set of components.
+- Everything in Part X is decided: the doc *Newbound UI and brand spec: decisions* (2026-12-16/17) and three rounds of mockups. Nothing is left marked Proposed.
+- Nine places change the bench spec on purpose. They're listed first.
+- **Marc's concerns are left alone:** the Dev app's UI isn't changed, the 3D apps stay 3D, and the Newbound green and the spheres aren't touched.
+- The code follows in small PRs, one phase each (§X.15).
+
+## What changes in the bench spec
+
+| § | The bench spec says | Now | Why |
+|---|---|---|---|
+| 3.2 | `⬡ newbound` wordmark at the left of the bar, click → Shelf | Every app: ⌂ + app title. The wordmark is plain lowercase `newbound`, on the Login screen only. No ⬡ anywhere. | You always know which app you're in. Neither of us remembered choosing the ⬡; it shipped as "⬡home" for three days in August. |
+| 3.2 | Bar order: wordmark, breadcrumb, jump search, drawer toggles, `?` | The order in §X.2, used by every app, Dev included | One header everywhere |
+| 3.2 | `?` reopens the intro overlay; drawer toggles `▤ session` and `✦ agent` in the bar | `?` opens the app's docs (the intro is reachable from there). Dev keeps its two drawer toggles, in the header's toggle slot (§X.2). | `?` means the same thing in every app |
+| 3.2 | "No left sidebar" | Stays for Dev's Bench. Other apps may have a side list below the header (§X.4). | Files, Calls, Peerchat and Agent are list-and-detail apps |
+| 5.3 | System stacks only, no webfont; display face is the Futura stack, weight 500 | Fonts may ship from the store (Newbound Mono already does). Display face: **Newbound Sans**, a font we make. Until it ships: system sans 16/500. Mono labels 11 px instead of 10. | The Futura stack looks different on every OS, and plain sans on a Pi. 10 px labels are hard to read. |
+| 5.4 | No native `<select>` | Native `<select>` is allowed | Already themed dark by `color-scheme`, and accessible on every OS for free |
+| 5.4 / 5.7 | 2 px amber focus ring on everything | The main button fills amber with the ring. Everything else you can click (buttons, icon buttons, tabs, the Show details switch, list rows) shows its hover look, no ring. Text fields keep the amber ring. | Alex tried both live and picked this (2026-12-17). See the note in §X.10. |
+| 5.5 vs 5.3 | Lowercase mono labels (§5.5) vs uppercase mono labels (§5.3) | Sentence case for titles, buttons, tabs and dialogs. UPPERCASE only for small mono section labels. Lowercase for platform object names. | The two sections contradicted each other. Sentence case is what Google and Microsoft use. |
+| 5.2 | `--danger` for destructive actions | Add `--danger-text: #E08585` for red text. `--text-faint` only for disabled states and decoration, never readable text. | `--danger` is 3.6:1 as text and `--text-faint` is 3.0:1; both fail AA |
+
+Everything else in Parts II and V holds for every app: the principles P1–P5, paper vs graphite, the tokens, amber = interaction, mono names, the shadow rule, motion, §5.6 destructive actions and the rest of §5.7.
+
+---
+
+## Part X — Every app
+
+### X.1 Page skeleton
+
+Every app page is built from these parts, top to bottom:
+
+1. **Header** (§X.2), 52 px, full width. Always there.
+2. **Side list** (§X.4), only for list-and-detail apps, below the header.
+3. **Content** (§X.5), with a width set by the kind of page.
+
+Full-screen 3D apps (Peers, Atlas) follow §X.6 instead.
+
+### X.2 Header
+
+```
+┌──────────────────────────────────────────────────────────────────────────────────────┐
+│ ⌂  Automations ▸ All  Runs  Vault          [+ New automation] [Search /] ◐ Show details ⚙ ? │
+└──────────────────────────────────────────────────────────────────────────────────────┘
+  left: home · title · path or tabs                 right, from the edge in: ? · ⚙ · Show details · search · page action
+```
+
+- **Size:** 52 px tall, full window width, `--panel` background, 1 px `--line` underneath.
+- **⌂ home:** a 32 × 32 px button, 16 px from the left edge, centred top to bottom. Label "All apps". It opens the Applications home.
+- **Title:** 12 px after ⌂, 16/500 in the display face (§X.8).
+- **Path:** after the title comes ▸, then the tabs (§X.3). The **last item in the line is white**; everything before it is `--text-dim`. With tabs, the active tab is last. With no tabs, the title itself is last, so it's white.
+- **Opened item:** opening one thing (an automation, a user, a recording) replaces the tabs with its name: `⌂ Automations ▸ Daily backup`. Each grey step is a link back. After the title, at most two steps. In Dev the title is "Development" and the steps are the bench breadcrumb in mono, `gudrun ▸ job_card` (a command stays a suffix of its control, per P1). Clicking the title opens the Shelf.
+- **Right side, from the edge in:**
+  1. `?` — opens this app's docs. In every app.
+  2. ⚙ — this app's settings (§X.12). In every app that has any.
+  3. **Show details** switch (§X.13). In every app that has anything to reveal.
+  4. **App toggles**, only in Dev: its `▤ session` and `✦ agent` drawer toggles.
+  5. **Search**, only if the app has one. It opens with `/`; Dev's jump keeps `⌘K` as well.
+  6. **Page action**, only if the app has one: at most one button. It's the main button style (§X.10).
+- **Nothing in the centre.** Gaps: 12 px on the left side, 8 px on the right.
+- **No ⋮ in the header.** Settings and rare actions go behind ⚙. The one frequent action is the page action. Controls that change the current view sit on the view itself (Atlas's Side view and Show as a list go next to its Lens bar). A ⋯ on a *card or row* is still fine (bench §5.6, the app tiles).
+- **Code:** one shared control, `app:header`, used the same way as `app:home` today. Each app passes its title, tabs, page action, search and docs link. No app draws its own header.
+- **Narrower windows:** under 1024 px the search box becomes a search icon. Under 760 px (phones) the tabs move into their own row under the header, the page action keeps only its icon, and Show details keeps only its switch. ⌂, `?`, ⚙ and the 16 px edges never move; a long title shortens with "…".
+
+### X.3 Tabs
+
+- They sit in the header, after the title and ▸.
+- Sentence case, 14/500. The active tab is `--text` with a 2 px amber line on the header's bottom edge; the others are `--text-dim`, turning `--text` on hover.
+- Up to about 5 short tabs. If an app needs more, they move to their own 40 px row directly under the header, in the same style.
+- Tabs are always at the top, never at the bottom.
+- A tab that shares the app's name is renamed (Automations' "Automations" tab becomes "All").
+
+### X.4 Side list
+
+For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list is the same component, see-through (§X.6) and 220 px wide.
+
+- It sits **below** the full-width header, so ⌂, the title, ⚙ and `?` stay where they are in every app.
+- 280 px wide, `--panel`, 1 px `--line` on its right.
+- A search field on top if the list can grow long.
+- Rows are 40 px. The selected row gets `--panel-2` and a 2 px amber bar on its left edge.
+- Section labels are small UPPERCASE mono (§X.9).
+- Row layout (already shared by Files, Calls and Peerchat): status dot, name, meta in `--text-dim`, time in mono at the right.
+- **Phones (under 760 px):** the list becomes the app's first page. Tapping an item opens it full screen, and the path is the way back: `⌂ Peerchat ▸ Marc`.
+
+### X.5 Content width and alignment
+
+| Kind of page | Width | Placement |
+|---|---|---|
+| Forms, settings, reading | 860 px | centred |
+| Galleries (Applications home, Dev's Library) | 1056 px | centred |
+| Tables, maps, video, canvases | full width | 24 px from each edge |
+
+- With a side list, the content area starts after the list and these widths apply inside it.
+- Body text wraps at about 62 characters (bench §5.3).
+- Buttons that finish a form sit at its bottom right, inside the column.
+- **Page heading:** one per page, on its first view only (never in drawers or popovers): 20/500, then 4 px, then one line in 13 px `--text-dim` saying what the page is for, then 20 px before the content. It sits 24 px below the header, on the content's left edge.
+- Tables, lists and headings share one left edge: a table's first column has no left padding.
+
+### X.6 Full-screen 3D apps
+
+- **Atlas:** the standard header and side list, **see-through** over the map: `--glass` with a 14 px blur, and a `--glass-edge` border instead of `--line`. The map fills the whole window behind them.
+- **Peers:** fully 3D, no bar. ⌂ + title float top-left, and Show details, ⚙ and `?` float top-right, in exactly the spots they have in a normal header. Each group sits on a small see-through plate, the same material as Atlas's bars.
+- Browsers without `backdrop-filter` get solid `--panel` plates (`@supports not (backdrop-filter: blur(1px))`).
+
+### X.7 Colour
+
+- Colours come only from `app.tokens`: bench §5.2, plus the ones it already has (`--line-soft`, `--accent-dim`, the facet hues, `--good`, `--danger`).
+- **Add** these, so no app needs a raw value: `--on-accent: #1A1408` (text on amber), `--accent-tint: rgba(240,166,60,.10)` and `--danger-tint: rgba(193,90,90,.12)` (hovers), `--glass: rgba(31,36,42,.62)` and `--glass-edge: rgba(255,255,255,.07)` (§X.6).
+- **Add** `--danger-text: #E08585` (5.85:1 on `--panel`) for error messages and danger button labels. `--danger` stays for outlines and fills.
+- `--text-faint` is for disabled states, dividers and decoration only. Readable text uses `--text-dim` or brighter. Placeholders use `--text-dim`.
+- **Paper** (`--paper`, `--ink`) is only for the user's own content: Dev's control cards, file previews, flow nodes. Everything else is graphite.
+- No pure black: canvases and video backgrounds use `--ground`.
+- The favicon stays the 2023 green N for now. It's the one allowed exception to the palette.
+- **The Newbound green and the spheres** are Marc's. Their place in the palette is still to be discussed with him; until then nothing here changes them.
+
+### X.8 Type
+
+| Role | Face | Size / weight | Use |
+|---|---|---|---|
+| Display | **Newbound Sans**; until it ships, system sans | 16 / 500 | App titles |
+| Wordmark | same face | 26 / 500, letterspaced .06em, lowercase | Login screen only |
+| Body | system sans (`--sans`) | 14 / 400, line height 1.5 | Text and descriptions (buttons: §X.10) |
+| Mono | Newbound Mono (`--mono`) | as needed | Platform object names, IDs, code, data, small labels |
+
+- `body` sets the font in both `app.tokens` and `app.ui`, so nothing falls back to Times New Roman. Buttons and form fields inherit it, so nothing renders in Arial.
+- **Size scale:** 11, 13, 14, 16, 20, 26 px, and no others (today there are 15). 11 for mono labels; 13 for buttons, fields, labels, list rows and help text (colour tells labels and help apart); 14 for body and tabs; 16 for app and drawer titles; 20 for a page heading; 26 for the wordmark.
+- The bench rule holds: things that *name* a platform object are mono; things that *explain* are sans.
+- **Newbound Sans:** made with ChatGPT, the way Newbound Mono was made, and shipped from the store so it looks the same on Linux, macOS, Windows and a Pi. Two files, Regular (400) and Medium (500), with accented Latin letters from the start. In progress. Its licence is decided together with Newbound Mono's, which is still TBD.
+
+### X.9 Words
+
+- **Sentence case** for titles, buttons, tabs, menu items and dialog titles: "Camera settings", "Create user".
+- **UPPERCASE** only for small mono section labels: 11 px, letterspaced .14em, `--text-dim`.
+- **Lowercase** for platform object names, in mono: `job_card`, `peer`.
+- Labels say what happens: "Create user", not "OK"; "Delete automation", not "Confirm".
+- Prose follows the Newbound docs voice guide. Bench §5.5 rules on naming the real mechanism still apply.
+- **Renamed concepts** (agreed by Alex and Marc): Shelf → **library** (`libs` in code), Bench → **controls** (`ctls` in code), Root → **project**. Marc is working out the details with Claude; until that rename lands, `bench.md` and this guide still use the old words.
+
+### X.10 Buttons
+
+| Kind | Normal | Hover | Keyboard focus | Disabled |
+|---|---|---|---|---|
+| **Main** | amber outline, amber text | faint amber tint | amber fill, dark text, 2 px amber ring | faded outline (45%) |
+| **Secondary** | `--panel-2` fill, `--line` border | `--panel-3` | same as hover | 45% |
+| **Quiet** | text in `--text-dim`, no border | `--text`, `--panel-2` fill | same as hover | 45% |
+| **Danger** | `--danger` outline, `--danger-text` label | faint red tint | same as hover | 45% |
+
+- All buttons: 32 px tall, 14 px side padding, 8 px corners, 13/500 in the body font.
+- At most one main button per screen or dialog, on the right.
+- Danger follows bench §5.6, with its label in the body font, sentence case, like every button: never next to the main button, and an inline type-the-name confirm, not a pop-up.
+- **Icon buttons** (⌂, ⚙, `?`, ✕) are buttons too: on focus they show their hover look.
+- **Focus, everywhere except text fields:** tabs, the Show details switch and list rows also show their hover look on focus, like the buttons. A focused row and the selected row are both `--panel-2`; only the selected row's amber bar tells them apart. Hover only changes the grey slightly (`--panel-2` → `--panel-3` is 1.12:1), so keyboard users get less to go on than WCAG asks for. It was chosen after trying both side by side. If it proves hard to follow in real use, the fallback is a thin white ring (`--text`), not amber, so a focused "Cancel" never looks like a main button.
+
+### X.11 Forms
+
+- Fields: 32 px tall, `--ground` fill, 1 px `--line`, 8 px corners, 13 px text.
+- The label sits above the field in 13 px `--text-dim`, with help text under it in 13 px `--text-dim`.
+- Native `<select>` is allowed. Native date and colour pickers stay banned (bench §5.4).
+- Fields keep the 2 px amber focus ring.
+
+### X.12 Dialogs and settings
+
+Which kind to use depends on the size of the content:
+
+| Content | Opens as |
+|---|---|
+| Up to ~4 fields, or one choice | A popover **where you clicked**, anchored to the button (Marc's idea) |
+| Longer forms, or editing a whole record | A **right-hand drawer**, 420 px, full height below the header, non-modal (bench §5.7) |
+| Deleting | An **inline type-the-name confirm** (bench §5.6). No pop-up. |
+
+- Only one is open at a time. Clicking its button again closes it.
+- Every one has a sentence-case title ("Camera settings"), ✕ at the top right, and closes with Escape.
+- Footer: Cancel and Save at the right. Settings that apply instantly have no footer.
+- Popovers and drawers float, so they get a shadow (§X.14).
+
+### X.13 Show details and help
+
+- **Show details** is P5's mechanism: one switch in the header that reveals help text and technical names across the app. "Show help" and "Show config keys" are renamed to it.
+- **`?`** opens the app's docs page. The product docs project gives each app one page. Until a page exists, `?` opens the app's description.
+
+### X.14 Shape and depth
+
+- **Corners:** 8 px for controls (buttons, fields, tags), 10 px for cards, panels and dialogs. App tiles keep 25% (the icon system).
+- **App tiles are see-through:** no plate fill, just the 1 px outline, so a tile takes the colour of whatever it sits on. This is [`icons.md`](icons.md) v1.1. Status dots and pills are fully round. `app.ui`'s 3/6/12 px radii change to match.
+- **Depth:** graphite panels get a 1 px `--line`, no shadow. Popovers and menus get the line plus `0 12px 32px rgba(0,0,0,.6)`. Drawers get the heaviest, `-18px 0 40px rgba(0,0,0,.55)`. Paper cards get the bench spec's `0 6px 22px rgba(0,0,0,.45)`. This follows bench §5.4; the old `app.ui` "no shadows" note is corrected.
+- **Spacing:** every gap, margin and padding is one of 4, 8, 12, 16, 24, 32 px. 4 keeps a label tight on its field; 12 is for the header and footers. Today 10, 14 and 18 px appear too, from hand-written CSS.
+
+### X.15 Code: one stylesheet, one header
+
+- `app.tokens` is the only file that declares colours, fonts and radii. No app declares its own colours. The 89 hard-coded colours found in the audit each map to a token.
+- Every app page links `app.tokens` + `app.ui` and uses the shared `app:header`.
+- `docs/kit.md`, which `app.tokens` points to, is written as part of phase 2 or the pointer is removed.
+
+**Phases** (each its own PR, on a branch, merged only with Marc's OK):
+
+1. **Tokens:** body and button fonts, `--danger-text` and the other new tokens (§X.7), radii, the faint-grey uses, `app.ui`'s shadow note.
+2. **Shared header:** `app:header`, with ⌂, title, path/tabs, page action, search, Show details, ⚙, `?`. Try it on one app (Security).
+3. **App by app** onto the header and `app.tokens` + `app.ui`: Applications, Camera, Automations, Nebula, Files, Calls, Peerchat, Agent, then Atlas and Peers (the 3D variants). **Dev is left as it is for now** (Marc's area).
+4. **Login** wordmark.
+5. **Newbound Sans** swapped in when it ships.
+
+Plain fixes ride along in the phase that touches each file: the opaque tile plates in Agent, Camera, Files and Nebula become see-through (icons v1.1), Peers' lime `#83BC00` and black canvases, Dev's title weight, the shared fallback tile for Atlas and Peerchat, and the `#3B4550` tile edge.
+
+### X.16 Open
+
+- **Font licence** for Newbound Mono and Newbound Sans: TBD (Newbound LLC).
+- **Newbound Sans:** being made (§X.8).
+- **The Newbound green and the spheres:** to discuss with Marc (§X.7).
+- **The rename's details:** Marc (§X.9).
+
+---
+
+*History: decided by Alex on 2026-12-16/17, from a 22-row decisions doc, three rounds of mockups and three audits of all 12 apps (an inventory, a brand check and a UI audit).*
