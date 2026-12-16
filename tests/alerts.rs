@@ -223,3 +223,21 @@ fn control_id(name: &str) -> String {
     list.objects().into_iter().map(|d| d.object()).find(|o| o.get_string("name") == name)
         .map(|o| o.get_string("id")).expect("control in the app library")
 }
+
+#[test]
+fn peers_declares_its_link_kinds_off_and_its_watch_runs() {
+    // Peers declares "A device went offline" / "back online", both off until
+    // switched on; peer.peer.watch_links (a 30 s timer) raises them.
+    let inst = Instance::start_with_apps(&["app", "dev", "security", "peer"]);
+    let mut admin = inst.login_admin();
+    let r = call(&mut admin, "kinds", "{}");
+    let kinds: Vec<DataObject> = r.get_array("data").objects().into_iter().map(|d| d.object()).filter(|k| k.get_string("app") == "peer").collect();
+    let names: Vec<String> = kinds.iter().map(|k| k.get_string("kind")).collect();
+    assert_eq!(names, ["peer.offline", "peer.online"], "{}", r.to_string());
+    assert!(kinds.iter().all(|k| !k.get_boolean("default") && !k.get_boolean("on")));
+    // No peers yet: the watch has nothing to say.
+    let w = admin.exec("peer", &command_id("peer", "peer", "watch_links"), "{}").json();
+    assert_eq!(w.get_string("status"), "ok", "{}", w.to_string());
+    let recent = inst.dir.join("runtime").join("app").join("alerts").join("recent.json");
+    assert!(!recent.exists() || !fs::read_to_string(&recent).unwrap().contains("peer."), "no alert without peers");
+}

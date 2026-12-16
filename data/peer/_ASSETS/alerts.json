@@ -1,0 +1,1 @@
+{"kinds":[{"kind":"peer.offline","what":"A device went offline","default":false},{"kind":"peer.online","what":"A device is back online","default":false}]}
