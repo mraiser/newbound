@@ -92,7 +92,7 @@ pub fn set_state(f: impl FnOnce(&mut DataObject)) -> DataObject {
 }
 
 #[cfg(feature = "https")]
-pub use self::client::{device_code, obtain, ari_check};
+pub use self::client::{device_code, obtain, ari_check, busy};
 
 #[cfg(feature = "https")]
 pub mod client {
@@ -437,10 +437,15 @@ pub mod client {
 
   /// Get a certificate for *.<code>.<zone> (or renew the one we have) and load it.
   /// Returns Ok(summary) or Err(message); either way state.json says what happened.
+  static BUSY: std::sync::Mutex<()> = std::sync::Mutex::new(());
+  /// True while a certificate is being fetched.
+  pub fn busy() -> bool { BUSY.try_lock().is_err() }
+
   pub fn obtain() -> Result<String, String> {
-    static BUSY: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let _g = BUSY.try_lock().map_err(|_| "already working on it".to_string())?;
     let s = settings();
+    // Without a name server nothing can be proved: say so before contacting the CA.
+    if s.nbdns.is_empty() { return Err("nbdns: Newbound's name server isn't set up on this device yet".into()); }
     let code = device_code().ok_or("this device has no peer key")?;
     let name = format!("*.{}.{}", code, s.zone);
     let rng = SystemRandom::new();
