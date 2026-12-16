@@ -502,6 +502,41 @@
 .system-settings .ss-al-sound.ss-al-mute .ss-al-vol, .system-settings .ss-al-sound.ss-al-mute .ss-al-play { opacity: 0.4; pointer-events: none; }
 .system-settings .ss-al-note { display: flex; gap: 10px; margin-top: 16px; font-size: 12.5px; line-height: 18px; color: var(--text-dim); }
 .system-settings .ss-al-note svg { flex: none; margin-top: 1px; color: var(--text-faint); }
+
+/* Settings → Secure address (reuses the Alerts state box, box and note) */
+.system-settings .ss-sa-lead { margin: 0 0 12px; }
+.system-settings .ss-al-state.ss-sa-failed .ss-al-dot { background: var(--danger); box-shadow: 0 0 0 3px rgba(193, 90, 90, 0.18); }
+.system-settings .ss-al-state.ss-sa-expired .ss-al-dot { background: #d9a441; box-shadow: 0 0 0 3px rgba(217, 164, 65, 0.18); }
+.system-settings .ss-sa-spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--accent); border-top-color: transparent; animation: ss-sa-spin .9s linear infinite; flex: none; }
+@keyframes ss-sa-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .system-settings .ss-sa-spin { animation-duration: 3s; } }
+.system-settings .ss-sa-tos { margin-top: 6px; font-size: 12px; line-height: 18px; color: var(--text-faint); }
+.system-settings .ss-sa-tos a { color: var(--text-dim); }
+.system-settings .ss-sa-steps:empty { display: none; }
+.system-settings .ss-sa-steps { margin-top: 8px; display: grid; gap: 6px; padding: 12px; border-radius: var(--border-radius-sm); background: var(--panel-2); border: 1px solid var(--line-soft); font-size: 13px; }
+.system-settings .ss-sa-step { display: flex; align-items: center; gap: 10px; color: var(--text-faint); }
+.system-settings .ss-sa-step.ss-sa-done { color: var(--text-dim); }
+.system-settings .ss-sa-step.ss-sa-done svg { color: var(--good); }
+.system-settings .ss-sa-step.ss-sa-now { color: var(--text); }
+.system-settings .ss-sa-mark { width: 16px; height: 16px; flex: none; display: flex; align-items: center; justify-content: center; }
+.system-settings .ss-sa-mark i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.system-settings .ss-sa-addrs { margin-top: 16px; }
+.system-settings .ss-sa-list { border: 1px solid var(--line); border-radius: var(--border-radius-sm); background: var(--ground); }
+.system-settings .ss-sa-row { padding: 10px 8px 10px 12px; }
+.system-settings .ss-sa-row + .ss-sa-row { border-top: 1px solid var(--line-soft); }
+.system-settings .ss-sa-top { display: flex; align-items: center; gap: 4px; }
+.system-settings .ss-sa-net { flex: 1; min-width: 0; font-size: 14px; line-height: 20px; color: var(--text); }
+.system-settings .ss-sa-net span { font-family: var(--mono); font-size: 12px; color: var(--text-faint); margin-left: 6px; }
+.system-settings .ss-sa-url { font-family: var(--mono); font-size: 12px; line-height: 17px; color: var(--text-dim); overflow-wrap: break-word; margin-top: 2px; padding-right: 4px; }
+.system-settings .ss-sa-url b { color: var(--text); font-weight: 400; }
+.system-settings .ss-sa-ib { width: 30px; height: 30px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--border-radius-sm); border: none; background: none; color: var(--text-dim); cursor: pointer; }
+.system-settings .ss-sa-ib:hover { background: var(--panel-3); color: var(--text); }
+.system-settings .ss-sa-copied { font-size: 12px; color: var(--good); margin-right: 4px; }
+.system-settings .ss-sa-code { font-family: var(--mono); font-size: 12px; color: var(--text-dim); overflow-wrap: anywhere; }
+.system-settings .ss-sa-ib.ss-sa-on { background: var(--panel-3); color: var(--text); }
+.system-settings .ss-sa-qr { display: flex; align-items: center; gap: 14px; margin-top: 10px; padding: 10px; border-radius: var(--border-radius-sm); background: var(--panel-2); }
+.system-settings .ss-sa-qr svg { flex: none; border-radius: 4px; }
+.system-settings .ss-sa-qr p { margin: 0; font-size: 13px; line-height: 19px; color: var(--text-dim); }
 @media (max-width: 480px) {
   .system-settings .ss-al-state { flex-wrap: wrap; }
   .system-settings .ss-al-btns { width: 100%; }

@@ -224,6 +224,8 @@ pub fn http_listen() {
   if b { save_config(config.clone()); }
 
   system.put_boolean("http_ready", true);
+  // HTTPS on the same port, when the owner turned it on (Settings → Secure address).
+  crate::app::https::listener::startup();
 
   #[cfg(not(feature = "webview"))]
   if !config.has("headless") || !(Data::as_string(config.get_property("headless")) == "true".to_string()) {
@@ -275,6 +277,13 @@ pub fn http_listen() {
     let _x = stream.set_read_timeout(Some(max_keep_alive));
     thread::spawn(move || {
       let remote_addr = stream.peer_addr().unwrap();
+      // HTTPS on the same port: a TLS connection is served through a
+      // decrypting loopback stream; remote_addr stays the real client.
+      match crate::app::https::listener::wrap(&stream) {
+        crate::app::https::listener::Wrapped::Tls(inner) => { stream = inner; }
+        crate::app::https::listener::Wrapped::Drop => { return; }
+        crate::app::https::listener::Wrapped::Plain => {}
+      }
 //      let mut keepalivecount = 0;
       loop {
 //        if keepalivecount > 0 { println!("keepalivecount {}", keepalivecount); }
