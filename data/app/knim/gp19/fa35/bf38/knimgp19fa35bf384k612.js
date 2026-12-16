@@ -97,7 +97,8 @@ function nodeSpec(n, opts) {
     if (isObj(n.dir)) spec.light.dir = { x: n.dir.x ?? 0, y: n.dir.y ?? -1, z: n.dir.z ?? 0 };
   }
   if (n.kind === "text") {
-    spec.text = { text: String(params.text ?? ""), size: Number(params.size ?? 1) };
+    spec.text = { text: String(params.text ?? ""), size: Number(params.size ?? 1),
+      wrap: Number(params.wrap ?? 0) };
     delete spec.params;
   }
   if (isObj(n.affordances)) spec.affordances = n.affordances;
@@ -215,6 +216,7 @@ function deltaFor(doc, id, path, computed, theme) {
   if (kind === "text") {
     if (path === "text") return { path: "text", value: String(propOf(hit.entry, kind, "text", computed, id)) };
     if (path === "size") return { path: "size", value: Number(propOf(hit.entry, kind, "size", computed, id)) };
+    if (path === "wrap") return { path: "wrap", value: Number(propOf(hit.entry, kind, "wrap", computed, id)) };
   }
   if (kind === "light" && path === "intensity") {
     return { path: "light.intensity", value: Number(propOf(hit.entry, kind, "intensity", computed, id)) };
