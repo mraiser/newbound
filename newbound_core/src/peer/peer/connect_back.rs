@@ -87,6 +87,16 @@ pub const MAX_TARGETS: usize = 8;
 /// Reported addresses kept per peer, and how long they stay usable.
 const SEEN_PER_PEER: usize = 4;
 const SEEN_TTL_MS: i64 = 600_000;
+/// Serializes every read and write of the peer_seen global. Maintenance runs
+/// one thread per connected peer and each calls record_seen for the same
+/// targets; DataObject::objects() snapshots entries without holding a
+/// reference, so an entry replaced or removed by another thread meanwhile
+/// is freed under the reader (panic "Heap::incr: Invalid index").
+static SEEN_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn seen_lock() -> std::sync::MutexGuard<'static, ()> {
+  SEEN_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 /// A usable direct-connection IP: an IP literal (IPv4-mapped IPv6 becomes
 /// IPv4) that is not loopback, unspecified, multicast, broadcast or
@@ -289,6 +299,7 @@ pub fn record_seen(reporter: &str, seen: &DataObject) {
   let system = DataStore::globals().get_object("system");
   let me = system.get_object("apps").get_object("app").get_object("runtime").get_string("uuid");
   let users = system.get_object("users");
+  let _seen_guard = seen_lock();
   let mut g = DataStore::globals();
   if !g.has("peer_seen") { g.put_object("peer_seen", DataObject::new()); }
   let mut all = g.get_object("peer_seen");
@@ -330,6 +341,7 @@ fn prune_seen(per: &mut DataObject, now: i64) {
 /// Recent reported addresses for a peer (or ourselves), newest first:
 /// (ip, observed UDP port if any).
 pub fn seen_for(target: &str) -> Vec<(String, Option<i64>)> {
+  let _seen_guard = seen_lock();
   let g = DataStore::globals();
   if !g.has("peer_seen") { return Vec::new(); }
   let all = g.get_object("peer_seen");
