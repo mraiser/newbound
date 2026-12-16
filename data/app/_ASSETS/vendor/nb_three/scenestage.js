@@ -430,7 +430,9 @@ class SceneStage {
       own so the colour follows its orb. */
   _buildRing(o) {
     if (!o.ring) {
-      const face = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05 });
+      // fronts glow a little (emissive) so the name stays near-white under
+      // any scene's lights; the sides stay lit-only and carry the depth
+      const face = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05, emissiveIntensity: 0.45 });
       const side = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.1 });
       const yaw = new THREE.Group();
       o.group.add(yaw);
@@ -455,6 +457,7 @@ class SceneStage {
     if (!o.ring) return;
     const c = new THREE.Color((o.spec.material || {}).color || "#c9d1da");
     o.ring.face.color.copy(c).lerp(new THREE.Color(0xffffff), 0.82);
+    o.ring.face.emissive.copy(o.ring.face.color);
     o.ring.side.color.copy(c).multiplyScalar(0.58);
   }
 
@@ -465,12 +468,26 @@ class SceneStage {
   }
 
   /** Every rendered frame: each name ring turns its front to the camera —
-      undoing any spin of its parent (the orb) — and stays level. */
+      pointed AT the camera (so off-centre orbs keep the whole name in view)
+      and rolled to the camera's up (so the letters read level on screen
+      from any angle, top views included) — undoing any spin of its parent
+      (the orb): local = parentWorld⁻¹ · lookAt(camera, ring, cameraUp). */
   _faceRings() {
-    const cam = this.camera.position;
+    let cam = null, up = null, at = null, m = null, q = null, pq = null;
     for (const o of this.objects.values()) {
       if (!o.ring) continue;
-      o.ring.yaw.lookAt(cam);
+      if (!cam) {
+        this.camera.updateMatrixWorld();
+        cam = this.camera.getWorldPosition(new THREE.Vector3());
+        up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.camera.getWorldQuaternion(new THREE.Quaternion()));
+        at = new THREE.Vector3(); m = new THREE.Matrix4();
+        q = new THREE.Quaternion(); pq = new THREE.Quaternion();
+      }
+      o.group.getWorldPosition(at);
+      m.lookAt(cam, at, up);              // +z from the ring toward the camera
+      q.setFromRotationMatrix(m);
+      o.group.getWorldQuaternion(pq);
+      o.ring.yaw.quaternion.copy(pq.invert().multiply(q));
       o.ring.yaw.updateMatrixWorld(true);
     }
   }
