@@ -533,6 +533,10 @@
 .system-settings .ss-sa-ib:hover { background: var(--panel-3); color: var(--text); }
 .system-settings .ss-sa-copied { font-size: 12px; color: var(--good); margin-right: 4px; }
 .system-settings .ss-sa-code { font-family: var(--mono); font-size: 12px; color: var(--text-dim); overflow-wrap: anywhere; }
+.system-settings .ss-sa-ib.ss-sa-on { background: var(--panel-3); color: var(--text); }
+.system-settings .ss-sa-qr { display: flex; align-items: center; gap: 14px; margin-top: 10px; padding: 10px; border-radius: var(--border-radius-sm); background: var(--panel-2); }
+.system-settings .ss-sa-qr svg { flex: none; border-radius: 4px; }
+.system-settings .ss-sa-qr p { margin: 0; font-size: 13px; line-height: 19px; color: var(--text-dim); }
 @media (max-width: 480px) {
   .system-settings .ss-al-state { flex-wrap: wrap; }
   .system-settings .ss-al-btns { width: 100%; }
