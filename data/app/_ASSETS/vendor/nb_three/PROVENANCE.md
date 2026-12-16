@@ -67,3 +67,21 @@ npx esbuild@0.25.0 package/build/three.module.js \
     --banner:js="$(cat banner.txt)" --outfile=three.module.js
 ```
 `banner.txt` is the license header at the top of the file.
+
+## `textfont.js` + `fonts/` — 3D letters for wrapped text
+
+`scenestage.js` draws a `text` spec with `text.wrap > 0` as extruded 3D
+letters on a level ring that faces the camera (the Peers orb names).
+`textfont.js` builds those letters: a small ESM port of three.js's
+`examples/jsm/loaders/FontLoader.js` `Font`/`createPath` (MIT, Copyright
+2010-2025 three.js authors) over the bundled `ShapePath`/`ExtrudeGeometry`.
+
+- `fonts/noto_sans_regular.typeface.json` — Noto Sans Regular (version
+  2.004, Copyright 2015 Google LLC, SIL Open Font License 1.1 with no
+  Reserved Font Name; licence text in `fonts/OFL.txt`) converted to the
+  three.js typeface layout, subset to Basic Latin, Latin-1, Latin Extended
+  A/B and Additional, Greek, Cyrillic and common punctuation/currency
+  (1277 glyphs). Converted with a dependency-free TrueType reader
+  (`ttf2typeface.py`, kept with the feature's spec outside this repo; same
+  output layout as facetype.js). Text with any other glyph (CJK, Arabic,
+  emoji…) falls back to the flat DOM label.
