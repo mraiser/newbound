@@ -59,6 +59,7 @@ class SceneStage {
     this._hover = null;
     this._anchored = new Map();   // DOM el -> object id (anchorEl / unanchorEl)
     this._fly = 0;
+    this._inset = 0;              // px of the right edge a panel covers (setViewInset)
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, 2));
@@ -740,6 +741,29 @@ class SceneStage {
 
   onCameraChange(cb) { this._camCb = cb; }
 
+  /** Keep the right `px` of the canvas for a panel drawn over it: the
+      picture's centre (the orbit target) moves to the middle of the part
+      still visible, so orbiting turns round what the viewer is looking at.
+      0 clears it. Picking, anchors and labels follow (they read the same
+      projection). */
+  setViewInset(px) {
+    px = Math.max(0, Math.round(Number(px) || 0));
+    if (px === this._inset) return;
+    this._inset = px;
+    this._applyInset();
+    if (this._camCb) this._camCb();
+    this._requestRender();
+  }
+
+  _applyInset() {
+    const w = this.host.clientWidth || 1, h = this.host.clientHeight || 1;
+    const px = this._inset || 0;
+    for (const cam of [this.persp, this.ortho]) {
+      if (px > 0 && px < w) cam.setViewOffset(w, h, px / 2, 0, w, h);
+      else if (cam.view && cam.view.enabled) cam.clearViewOffset();
+    }
+  }
+
   getPose() {
     const t = this.orbit.target;
     return { target: { x: t.x, y: t.y, z: t.z }, dist: this.orbit.dist,
@@ -976,6 +1000,12 @@ class SceneStage {
     }
     const d = this._down;
     const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (d.kind === "node" && !d.draggable && Math.hypot(dx, dy) >= TAP_SLOP) {
+      // a node with no drag of its own (a tap target such as a peer orb):
+      // past the tap slop the gesture belongs to the camera — an orbit, or a
+      // pan with shift — and its release is no longer a tap
+      d.kind = e.shiftKey && !d.alt ? "pan" : "orbit";
+    }
     if (d.kind === "orbit") {
       if (this.cameraMode === "front") {   // the 2D picture doesn't rotate — pan instead
         const scale = this.orbit.dist * 0.0016;
@@ -1055,6 +1085,7 @@ class SceneStage {
     this.renderer.setSize(w, h, false);
     this.persp.aspect = w / h;
     this.persp.updateProjectionMatrix();
+    if (this._inset) this._applyInset();   // the inset is in px of the old size
     if (this.cameraMode === "front") this._applyOrbit();
     this._requestRender();
   }
