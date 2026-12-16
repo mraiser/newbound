@@ -13,7 +13,16 @@ let list: Option<DataArray> = match targets {
   d if d.is_array() => Some(d.array()),
   Data::DString(s) => {
     let t = s.trim().to_string();
-    if t.starts_with('[') && t.ends_with(']') { Some(DataArray::from_string(&t)) } else { None }
+    if t.starts_with('[') && t.ends_with(']') {
+      match std::panic::catch_unwind(|| DataArray::from_string(&t)) {
+        Ok(a) => Some(a),
+        Err(_) => {
+          o.put_string("status", "err");
+          o.put_string("msg", "targets isn't a valid JSON list.");
+          return o;
+        }
+      }
+    } else { None }
   }
   _ => None,
 };
