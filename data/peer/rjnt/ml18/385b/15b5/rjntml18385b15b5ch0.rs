@@ -6,7 +6,9 @@ let mut live = Vec::new();
   let now = time();
   let pcons = P2PConnection::list();
   for id in pcons {
-    let con = P2PConnection::get(id);
+    // Shutting down a dead TCP link also removes the relays riding through
+    // it, so an id later in this snapshot may already be gone.
+    let con = match P2PConnection::try_get(id) { Some(c) => c, None => continue };
     if !con.alive.load(std::sync::atomic::Ordering::SeqCst) || con.last_contact() < now - pollx2 {
       let _x = con.shutdown(&con.uuid, id as i64);
     }
