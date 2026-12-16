@@ -5,6 +5,7 @@ Each app has two pages: a **guide** for everyone and a **how it works** page for
 | App | Prefix | Guide | How it works |
 |---|---|---|---|
 | Applications | `APPS` | [guide](applications/guide.md) | [how it works](applications/how-it-works.md) |
+| Peers | `PEERS` | [guide](peers/guide.md) | [how it works](peers/how-it-works.md) |
 | Calls | `CALLS` | [guide](https://github.com/alex89romanov/newbound-calls/blob/main/docs/guide.md) | [how it works](https://github.com/alex89romanov/newbound-calls/blob/main/docs/how-it-works.md) |
 
 Calls is a separate app with its own repository, so its pages live there.
