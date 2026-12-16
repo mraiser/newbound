@@ -7,7 +7,9 @@
 //
 // Materials arrive RESOLVED ({color, opacity?, flat?, emissive?} — the token
 // table lives in assets/scenetokens.js); `text` kinds render as DOM-anchored
-// labels; rendering is ON-DEMAND (a frame on scene/camera/drag change; the
+// labels — or, with text.wrap > 0, as 3D letters on a level ring of that
+// radius that always turns to face the camera (the peer orb's name; see
+// textfont.js); rendering is ON-DEMAND (a frame on scene/camera/drag change; the
 // runtime drives animation frames itself via applyDelta + requestRender).
 //
 // POOLED since R-4 (the scenestage convergence, docs/great-refactoring.md
@@ -25,6 +27,7 @@
 
 import * as THREE from "./three.module.js";
 import { InstancePool, LinePool, TubePool } from "./pools.js";
+import { loadFont, fontReady, fontFailed, canDraw, ringLetters } from "./textfont.js";
 
 const TAP_SLOP = 5;
 
@@ -358,32 +361,135 @@ class SceneStage {
       group.add(ring);
       o.mesh = ring;
     } else if (spec.kind === "text") {
-      const el = document.createElement("div");
-      el.className = this.opts.labelClass || "ss-label";
-      el.textContent = spec.text?.text ?? "";
-      el.style.position = "absolute";
-      el.style.transform = "translate(-50%, -100%)";
-      el.style.fontSize = `${Math.max(9, 13 * (spec.text?.size ?? 1))}px`;
-      // A label is DOM sitting on top of the canvas, so it eats any click
-      // that lands on it. That is only acceptable when the label's own node
-      // is interactive; a decorative caption must be transparent to the
-      // pointer, or it silently swallows taps meant for whatever is behind
-      // it. Same rule _pick already applies to decorative geometry in
-      // `affordant` mode — the ray passes through to the interactive thing.
-      // It bites hardest at scale: one label over a sparse scene is a near
-      // miss, a hundred of them tile the view and the scene stops
-      // responding to the pointer at all.
-      const tappable = this.pickMode === "all" ||
-        !!(spec.affordances && (spec.affordances.tap || spec.affordances.hover));
-      el.style.pointerEvents = tappable ? "auto" : "none";
-      if (tappable) el.addEventListener("click", (e) => {
-        e.stopPropagation();
-        this._emitTap(spec.id);
-      });
-      this.host.appendChild(el);
-      o.label = el;
+      this._syncText(o);
     }
     this.objects.set(spec.id, o);
+  }
+
+  // ── text: flat DOM label, or the wrapped 3D name ring ─────────────────────
+
+  /** A text node shows ONE of: a DOM label (wrap 0 — every scene until now),
+      or 3D letters on a ring (wrap > 0). The ring falls back to the label
+      when the font failed to load or lacks a glyph of this text (é, Cyrillic
+      …), so a name is never drawn as "???". While the font is still loading
+      the node shows nothing; the load re-syncs every ring. */
+  _syncText(o) {
+    const t = o.spec.text || {};
+    const wrap = Number(t.wrap) || 0;
+    let mode = "label";
+    if (wrap > 0 && !fontFailed()) {
+      if (!fontReady()) {
+        mode = "wait";
+        if (!this._fontWait) this._fontWait = loadFont().then(() => {
+          this._fontWait = null;
+          if (this._disposed) return;
+          for (const x of this.objects.values()) if (x.spec.kind === "text" && Number(x.spec.text?.wrap) > 0) this._syncText(x);
+          this._requestRender();
+        });
+      } else if (canDraw(t.text ?? "")) mode = "ring";
+    }
+    if (mode !== "label" && o.label) { o.label.remove(); o.label = null; }
+    if (mode !== "ring" && o.ring) this._dropRing(o);
+    if (mode === "label") {
+      if (o.label) {
+        o.label.textContent = t.text ?? "";
+        o.label.style.fontSize = `${Math.max(9, 13 * (t.size ?? 1))}px`;
+      } else this._makeLabel(o);
+    } else if (mode === "ring") this._buildRing(o);
+  }
+
+  _makeLabel(o) {
+    const el = document.createElement("div");
+    el.className = this.opts.labelClass || "ss-label";
+    el.textContent = o.spec.text?.text ?? "";
+    el.style.position = "absolute";
+    el.style.transform = "translate(-50%, -100%)";
+    el.style.fontSize = `${Math.max(9, 13 * (o.spec.text?.size ?? 1))}px`;
+    // A label is DOM sitting on top of the canvas, so it eats any click
+    // that lands on it. That is only acceptable when the label's own node
+    // is interactive; a decorative caption must be transparent to the
+    // pointer, or it silently swallows taps meant for whatever is behind
+    // it. Same rule _pick already applies to decorative geometry in
+    // `affordant` mode — the ray passes through to the interactive thing.
+    // It bites hardest at scale: one label over a sparse scene is a near
+    // miss, a hundred of them tile the view and the scene stops
+    // responding to the pointer at all.
+    const tappable = this.pickMode === "all" ||
+      !!(o.spec.affordances && (o.spec.affordances.tap || o.spec.affordances.hover));
+    el.style.pointerEvents = tappable ? "auto" : "none";
+    if (tappable) el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this._emitTap(o.spec.id);
+    });
+    this.host.appendChild(el);
+    o.label = el;
+  }
+
+  /** Lay the letters (rebuilt on text/wrap/size change). Geometry is shared
+      per (letter, size) in textfont.js; the two materials are this node's
+      own so the colour follows its orb. */
+  _buildRing(o) {
+    if (!o.ring) {
+      // fronts glow a little (emissive) so the name stays near-white under
+      // any scene's lights; the sides stay lit-only and carry the depth
+      const face = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05, emissiveIntensity: 0.45 });
+      const side = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.1 });
+      const yaw = new THREE.Group();
+      o.group.add(yaw);
+      o.ring = { yaw, face, side, meshes: [] };
+      this._tintRing(o);
+    }
+    for (const m of o.ring.meshes) o.ring.yaw.remove(m);
+    o.ring.meshes = [];
+    const t = o.spec.text || {};
+    for (const L of ringLetters(t.text ?? "", Number(t.wrap), { scale: Number(t.size ?? 1) || 1 })) {
+      const m = new THREE.Mesh(L.geometry, [o.ring.face, o.ring.side]);
+      m.position.set(L.x, 0, L.z);
+      m.rotation.y = L.rotY;
+      m.userData.sid = o.spec.id;
+      o.ring.yaw.add(m);
+      o.ring.meshes.push(m);
+    }
+  }
+
+  /** Orb colour: near-white fronts, darker sides of the same hue. */
+  _tintRing(o) {
+    if (!o.ring) return;
+    const c = new THREE.Color((o.spec.material || {}).color || "#c9d1da");
+    o.ring.face.color.copy(c).lerp(new THREE.Color(0xffffff), 0.82);
+    o.ring.face.emissive.copy(o.ring.face.color);
+    o.ring.side.color.copy(c).multiplyScalar(0.58);
+  }
+
+  _dropRing(o) {
+    o.group.remove(o.ring.yaw);
+    o.ring.face.dispose(); o.ring.side.dispose();   // geometry is shared — kept
+    o.ring = null;
+  }
+
+  /** Every rendered frame: each name ring turns its front to the camera —
+      pointed AT the camera (so off-centre orbs keep the whole name in view)
+      and rolled to the camera's up (so the letters read level on screen
+      from any angle, top views included) — undoing any spin of its parent
+      (the orb): local = parentWorld⁻¹ · lookAt(camera, ring, cameraUp). */
+  _faceRings() {
+    let cam = null, up = null, at = null, m = null, q = null, pq = null;
+    for (const o of this.objects.values()) {
+      if (!o.ring) continue;
+      if (!cam) {
+        this.camera.updateMatrixWorld();
+        cam = this.camera.getWorldPosition(new THREE.Vector3());
+        up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.camera.getWorldQuaternion(new THREE.Quaternion()));
+        at = new THREE.Vector3(); m = new THREE.Matrix4();
+        q = new THREE.Quaternion(); pq = new THREE.Quaternion();
+      }
+      o.group.getWorldPosition(at);
+      m.lookAt(cam, at, up);              // +z from the ring toward the camera
+      q.setFromRotationMatrix(m);
+      o.group.getWorldQuaternion(pq);
+      o.ring.yaw.quaternion.copy(pq.invert().multiply(q));
+      o.ring.yaw.updateMatrixWorld(true);
+    }
   }
 
   _attach(id) {
@@ -395,6 +501,7 @@ class SceneStage {
 
   _destroyObject(o) {
     if (o.label) o.label.remove();
+    if (o.ring) this._dropRing(o);
     if (o.linkTube) { o.linkTube.remove(o.spec.id); return; }
     if (o.linkPool) { o.linkPool.remove(o.spec.id); return; }
     if (o.pooled) {
@@ -451,6 +558,12 @@ class SceneStage {
     } else if (path === "visible") {
       o.group.visible = value !== false;
       o.spec.visible = value;
+    } else if (path === "material" && o.spec.kind === "text") {
+      // the name ring's colour (no-op for a DOM label). Hosts re-send their
+      // per-node overrides every frame, so an unchanged colour is skipped.
+      if ((o.spec.material || {}).color === (value || {}).color) return;
+      o.spec.material = value;
+      this._tintRing(o);
     } else if (path === "material") {
       const prevKey = o.pooled ? o.pooled.key : null;
       o.spec.material = value;
@@ -485,12 +598,12 @@ class SceneStage {
         const geom = this._geometry(o.spec);
         if (geom) { o.mesh.geometry.dispose(); o.mesh.geometry = geom; }
       }
-    } else if (path === "text") {
-      if (o.label) o.label.textContent = String(value);
-      o.spec.text = { ...(o.spec.text || {}), text: value };
-    } else if (path === "size") {
-      if (o.label) o.label.style.fontSize = `${Math.max(9, 13 * Number(value || 1))}px`;
-      o.spec.text = { ...(o.spec.text || {}), size: value };
+    } else if (path === "text" || path === "size" || path === "wrap") {
+      // re-sent every frame by hosts' per-node overrides: a ring rebuild is
+      // real work, so an unchanged value is a no-op
+      if (o.spec.text && o.spec.text[path] === value) return;
+      o.spec.text = { ...(o.spec.text || {}), [path]: value };
+      if (o.spec.kind === "text") this._syncText(o);
     } else if (path === "light.intensity") {
       if (o.light) o.light.intensity = Number(value);
     }
@@ -727,6 +840,12 @@ class SceneStage {
     this.raycaster.setFromCamera(ndc, this.camera);
     const meshes = [];
     for (const o of this.objects.values()) {
+      if (o.ring && o.group.visible) {
+        // name-ring letters pick as their text node (its tap affordance)
+        const a = o.spec.affordances;
+        if (this.pickMode !== "affordant" || (a && (a.tap || a.drag || a.hover))) meshes.push(...o.ring.meshes);
+        continue;
+      }
       if (!o.mesh || !o.group || !o.group.visible) continue;
       if (o.mesh.userData.gizmo && !this.showSlots) continue;
       // affordant mode: decorative geometry never intercepts the pointer —
@@ -949,6 +1068,7 @@ class SceneStage {
       this._needs = false;
       if (this._disposed) return;
       this._sweepPooled();
+      this._faceRings();
       if (this._emph && this._emph.update) this._emph.update();
       this._updateLinks();
       this.renderer.render(this.scene, this.camera);

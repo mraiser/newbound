@@ -55,7 +55,9 @@ const KINDS = {
   cylinder: { params: { radius: 0.5, height: 1 } },
   cone:     { params: { radius: 0.5, height: 1 } },
   plane:    { params: { w: 1, h: 1 } },
-  text:     { params: { text: "", size: 1 } },
+  // wrap > 0: 3D letters on a level ring of that radius, facing the camera
+  // (the peer orb's name); 0 = the flat DOM label
+  text:     { params: { text: "", size: 1, wrap: 0 } },
   light:    { params: { intensity: 1 } },
   slot:     { params: {} },
   // link (design §2.2/Part X): a world-space connector tracking its two

@@ -67,3 +67,18 @@ npx esbuild@0.25.0 package/build/three.module.js \
     --banner:js="$(cat banner.txt)" --outfile=three.module.js
 ```
 `banner.txt` is the license header at the top of the file.
+
+## `textfont.js` + `fonts/` — 3D letters for wrapped text
+
+`scenestage.js` draws a `text` spec with `text.wrap > 0` as extruded 3D
+letters on a level ring that faces the camera (the Peers orb names).
+`textfont.js` builds those letters: a small ESM port of three.js's
+`examples/jsm/loaders/FontLoader.js` `Font`/`createPath` (MIT, Copyright
+2010-2025 three.js authors) over the bundled `ShapePath`/`ExtrudeGeometry`.
+
+- `fonts/helvetiker_regular.typeface.json` — the Helvetiker typeface font
+  three.js ships in `examples/fonts/`, byte-identical to the copy in
+  `app/_ASSETS/threejs/`. Copyright (c) 2004 Magenta Ltd, MgOpen font
+  license (free redistribution; the notice travels inside the JSON's
+  `original_font_information`). Latin, Greek and common symbols only: text with
+  any other glyph falls back to the flat DOM label.
