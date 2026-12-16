@@ -33,6 +33,12 @@ jobs:
       # --workspace: a plain `cargo test` would skip newbound_core.
       - name: Test
         run: cargo test --release --features=serde_support --workspace
+      # The optional https feature (rustls + ring) must build on every OS too.
+      # Its unit tests run here; the steps below go back to the plain build.
+      - name: Build with the https feature
+        run: |
+          cargo build --release --features=serde_support,https
+          cargo test --release --features=serde_support,https -p newbound_core --lib app::https
       - name: Regenerate from the store, then build again
         run: |
           ./target/release/newbound rebuild
