@@ -1,6 +1,6 @@
 # Newbound platform design spec
 
-**v1.0 · 2026-12-17 · decided by Alex (UI owner)**
+**v1.1 · 2026-12-17 · decided by Alex (UI owner)**
 
 This is Newbound's design standard: what we build and what we ship. Anyone running Newbound can restyle their own install however they like; this is the default.
 
@@ -118,6 +118,13 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 - `--text-faint` is for disabled states, dividers and decoration only. Readable text uses `--text-dim` or brighter. Placeholders use `--text-dim`.
 - **Paper** (`--paper`, `--ink`) is only for the user's own content: Dev's control cards, file previews, flow nodes. Everything else is graphite.
 - No pure black: canvases and video backgrounds use `--ground`.
+- **Avatar colours:** eight muted pairs, a circle colour and a name colour, kept away from amber (selection) and red (danger). A person's colour is a hash of their peer id, mod 8. Only avatars and the sender's name in a group chat use them. Initials on the circle (`--text`) are 5.4–7.6:1; names on `--panel`/`--panel-2` are 5.0–9.3:1.
+
+  | Token | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+  |---|---|---|---|---|---|---|---|---|
+  | `--avatar-N` (circle) | `#3C4C5D` | `#3C3E5D` | `#4A3C5D` | `#5D3C5B` | `#5D3C44` | `#5D423C` | `#3C5D3C` | `#3C5D55` |
+  | `--avatar-N-text` (name) | `#90B2D5` | `#9096D5` | `#AD90D5` | `#D590CF` | `#D590A1` | `#D59E90` | `#90D590` | `#90D5C4` |
+
 - The favicon stays the 2023 green N for now. It's the one allowed exception to the palette.
 - **The Newbound green and the spheres** are Marc's. Their place in the palette is still to be discussed with him; until then nothing here changes them.
 
@@ -125,15 +132,17 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 
 | Role | Face | Size / weight | Use |
 |---|---|---|---|
-| Display | **Newbound Sans**; until it ships, system sans | 16 / 500 | App titles |
+| Display | **Newbound Sans** | 16 / 500 | App titles |
 | Wordmark | same face | 26 / 500, letterspaced .06em, lowercase | Login screen only |
-| Body | system sans (`--sans`) | 14 / 400, line height 1.5 | Text and descriptions (buttons: §X.10) |
+| Body | Newbound Sans (`--sans`) | 14 / 400, line height 1.5 | Text and descriptions (buttons: §X.10) |
 | Mono | Newbound Mono (`--mono`) | as needed | Platform object names, IDs, code, data, small labels |
 
 - `body` sets the font in both `app.tokens` and `app.ui`, so nothing falls back to Times New Roman. Buttons and form fields inherit it, so nothing renders in Arial.
 - **Size scale:** 11, 13, 14, 16, 20, 26 px, and no others (today there are 15). 11 for mono labels; 13 for buttons, fields, labels, list rows and help text (colour tells labels and help apart); 14 for body and tabs; 16 for app and drawer titles; 20 for a page heading; 26 for the wordmark.
+- **Weights:** 400 and 500, and no others. The one exception is bold that people write themselves (`<strong>` in chat messages, docs and notes), which uses 700. Names, titles and counts use 500, never 600 or 700.
+- **Avatar initials** are the one text off the size scale: they're part of the picture, sized to the circle at 40% of its height (the circle is a size container, the initials `font-size: 40cqh`), Newbound Sans 500.
 - The bench rule holds: things that *name* a platform object are mono; things that *explain* are sans.
-- **Newbound Sans:** made with ChatGPT, the way Newbound Mono was made, and shipped from the store so it looks the same on Linux, macOS, Windows and a Pi. Two files, Regular (400) and Medium (500), with accented Latin letters from the start. In progress. Its licence is decided together with Newbound Mono's, which is still TBD.
+- **Newbound Sans:** made with ChatGPT, the way Newbound Mono was made, and shipped from the store so it looks the same on Linux, macOS, Windows and a Pi. Three files: Regular (400) and Medium (500) for the UI, Bold (700) for people's own bold text, all with accented Latin letters. Its licence is decided together with Newbound Mono's, which is still TBD.
 
 ### X.9 Words
 
@@ -191,12 +200,15 @@ Which kind to use depends on the size of the content:
 - **Corners:** 8 px for controls (buttons, fields, tags), 10 px for cards, panels and dialogs. App tiles keep 25% (the icon system). Status dots and pills are fully round. `app.ui`'s 3/6/12 px radii change to match.
 - **App tiles are see-through:** no plate fill, just the 1 px outline, so a tile takes the colour of whatever it sits on. This is [`icons.md`](icons.md) v1.1.
 - **Depth:** graphite panels get a 1 px `--line`, no shadow. Popovers and menus get the line plus `0 12px 32px rgba(0,0,0,.6)`. Drawers get the heaviest, `-18px 0 40px rgba(0,0,0,.55)`. Paper cards get the bench spec's `0 6px 22px rgba(0,0,0,.45)`. This follows bench §5.4; the old `app.ui` "no shadows" note is corrected.
+- **Badges and pills** are fully round (`999px`) with a fixed height and padding on the sides only, so the text is centred by the height, not by padding: **count** 18 px tall, 4 px sides, 11/500; **pill** 24 px, 8 px sides, 13; **banner** 32 px, 12 px sides, 13. A red count is `--danger-text` on `--danger-tint` with a 1 px `--danger` outline (5.2:1), not white on red.
+- **Text over video and images:** no text shadows. Labels sit on the glass plate (`--glass`, 1 px `--glass-edge`, 14 px blur, §X.6). A bar along the top or bottom of a video fades from `--ground` to clear: `linear-gradient(color-mix(in srgb, var(--ground) 85%, transparent), transparent)`.
 - **Spacing:** every gap, margin and padding is one of 4, 8, 12, 16, 24, 32 px. 4 keeps a label tight on its field; 12 is for the header and footers. Today 10, 14 and 18 px appear too, from hand-written CSS.
 
 ### X.15 Code: one stylesheet, one header
 
 - `app.tokens` is the only file that declares colours, fonts and radii. No app declares its own colours. The 89 hard-coded colours found in the audit each map to a token.
 - Every app page links `app.tokens` + `app.ui` and uses the shared `app:header`.
+- **No backup values in `var()`:** write `var(--accent)`, not `var(--accent, #f0a63c)`. A piece that shows up on other apps' pages (the ring banner, tiles, alerts) makes sure `app.tokens` is loaded, and adds the link itself if it isn't.
 - `docs/kit.md`, which `app.tokens` points to, is written as part of phase 2 or the pointer is removed.
 
 **Phases** (each its own PR, on a branch, merged only with Marc's OK):
@@ -205,17 +217,16 @@ Which kind to use depends on the size of the content:
 2. **Shared header:** `app:header`, with ⌂, title, path/tabs, page action, search, Show details, ⚙, `?`. Try it on one app (Security).
 3. **App by app** onto the header and `app.tokens` + `app.ui`: Applications, Camera, Automations, Nebula, Files, Calls, Peerchat, Agent, then Atlas and Peers (the 3D variants). **Dev is left as it is for now** (Marc's area).
 4. **Login** wordmark.
-5. **Newbound Sans** swapped in when it ships.
+5. **Newbound Sans:** shipped (PR #89).
 
 Plain fixes ride along in the phase that touches each file: the opaque tile plates in Agent, Calls, Camera, Files and Nebula become see-through (icons v1.1), Peers' lime `#83BC00` and black canvases, Dev's title weight, the shared fallback tile for Atlas and Peerchat, and the `#3B4550` tile edge.
 
 ### X.16 Open
 
 - **Font licence** for Newbound Mono and Newbound Sans: TBD (Newbound LLC).
-- **Newbound Sans:** being made (§X.8).
 - **The Newbound green and the spheres:** to discuss with Marc (§X.7).
 - **The rename's details:** Marc (§X.9).
 
 ---
 
-*History: decided by Alex on 2026-12-16/17, from a 22-row decisions doc, three rounds of mockups and three audits of all 12 apps (an inventory, a brand check and a UI audit).*
+*History: decided by Alex on 2026-12-16/17, from a 22-row decisions doc, three rounds of mockups and three audits of all 12 apps (an inventory, a brand check and a UI audit). v1.1 adds six rules the design check needed (weights, avatar colours and initials, badges, text over video, no backup colours), decided by Alex on 2026-12-17.*
