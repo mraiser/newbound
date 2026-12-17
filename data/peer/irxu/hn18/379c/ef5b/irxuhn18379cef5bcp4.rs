@@ -1552,19 +1552,34 @@ pub fn handshake(stream: &mut P2PStream, peer: Option<String>) -> Option<(i64, P
 }
 
 fn do_listen(ipaddr: String, port: i64) -> i64 {
-    let socket_address = format!("{}:{}", ipaddr, port);
-    let listener = match TcpListener::bind(&socket_address) {
-        Ok(l) => l,
-        Err(_) => return -1,
+    let system_globals = DataStore::globals().get_object("system");
+    let config = system_globals.get_object("config");
+    let http_port: u16 = if config.has("http_port") { Data::as_string(config.get_property("http_port")).trim().parse().unwrap_or(0) } else { 0 };
+
+    #[allow(unused_mut)]
+    let mut want: u16 = if port > 0 && port < 65536 { port as u16 } else { 0 };
+    // Windows reserves ports from 49152 up in blocks at boot (Hyper-V, WSL,
+    // WinNAT): an OS-assigned P2P port saved from there works until the day it
+    // doesn't. Move it below while it still binds.
+    #[cfg(windows)]
+    if want >= 49152 {
+        println!("P2P port {} is in the range Windows can reserve at boot; moving it below 49152", want);
+        want = 0;
+    }
+    // TCP and UDP share the P2P port, so both must bind; never the HTTP port.
+    let listener: TcpListener = match crate::app::service::init::bind_port(&ipaddr, want, true, &[http_port]) {
+        Ok((l, note)) => { if !note.is_empty() { println!("P2P {}", note); } l }
+        Err(e) => { println!("P2P could not listen: {}", e); return -1; }
     };
 
     let actual_port = listener.local_addr().unwrap().port();
 
-    let system_globals = DataStore::globals().get_object("system");
     let mut peer_runtime_config = system_globals.get_object("apps").get_object("peer").get_object("runtime");
     peer_runtime_config.put_int("port", actual_port as i64);
 
-    if port == 0 {
+    // The P2P port is the platform's own pick, not the owner's: keep the one
+    // it ended up on (first start, or a fallback) for the next start.
+    if actual_port as i64 != port {
         let properties_path = Path::new("runtime").join("peer").join("botd.properties");
         if let Some(parent_dir) = properties_path.parent() {
             let _ = fs::create_dir_all(parent_dir);

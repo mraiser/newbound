@@ -85,6 +85,7 @@
 # Per-instance local state inside tracked runtime/dev
 runtime/dev/libraries/
 runtime/dev/repos.json
+runtime/dev/ffi_heal.json
 runtime/dev/plugins.json
 # Peer-push overlay markers (dev.git.overlay): which libraries here hold a push from a peer
 runtime/dev/peer_overlays.json

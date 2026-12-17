@@ -29,10 +29,14 @@ if b {
 let x = ipaddr.to_owned();
 let port = listen(x, port);
 
-thread::spawn(move || {
-  thread::sleep(Duration::from_millis(3000));
-  listen_udp(ipaddr, port);
-});
+// listen answers -1 when no port would bind: UDP has nothing to share then.
+if port > 0 {
+  thread::spawn(move || {
+    thread::sleep(Duration::from_millis(3000));
+    listen_udp(ipaddr, port);
+  });
+}
+else { println!("P2P UDP not started: P2P TCP has no port"); }
 
 discovery();
   
