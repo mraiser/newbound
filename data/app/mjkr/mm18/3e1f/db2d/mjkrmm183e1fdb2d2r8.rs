@@ -909,6 +909,40 @@ pub fn http_listen() {
           }
           else { len = body_content.len() as i64; }
 
+          // Range requests on files (RFC 9110 §14): one byte range gets 206
+          // and just those bytes, so a browser can seek in a long video and a
+          // download can resume. Several ranges, a malformed header or a
+          // non-200 response get the whole file, as the RFC allows; a range
+          // that starts past the end gets 416 and no body.
+          let mut code = code;
+          let mut msg = msg;
+          let mut len = len;
+          let mut range: Option<(u64, u64)> = None;
+          let mut no_body = false;
+          if isfile && code == 200 && len >= 0 && (method == "GET" || method == "HEAD") {
+            response_headers.put_string("Accept-Ranges", "bytes");
+            if let Ok(r) = headers.try_get_string("RANGE") {
+              let total = len as u64;
+              match byte_range(&r, total) {
+                Some(Ok((a, b))) => {
+                  range = Some((a, b));
+                  code = 206;
+                  msg = "Partial Content".to_string();
+                  len = (b - a + 1) as i64;
+                  response_headers.put_string("Content-Range", &format!("bytes {}-{}/{}", a, b, total));
+                }
+                Some(Err(())) => {
+                  code = 416;
+                  msg = "Range Not Satisfiable".to_string();
+                  len = 0;
+                  no_body = true;
+                  response_headers.put_string("Content-Range", &format!("bytes */{}", total));
+                }
+                None => {}
+              }
+            }
+          }
+
           let date = RFC2822Date::new(now).to_string();
 
           response_headers.put_string("Date", &date);
@@ -947,8 +981,25 @@ pub fn http_listen() {
           }
           reshead = reshead + "\r\n";
 
-          if method == "HEAD" {
+          if method == "HEAD" || no_body {
             let _x = stream.write(reshead.as_bytes());
+          }
+          else if let (true, Some((a, b))) = (isfile, range) {
+            let _x = stream.write(reshead.as_bytes());
+            if let Ok(mut file) = fs::File::open(&body_content) {
+              use std::io::Seek;
+              if file.seek(std::io::SeekFrom::Start(a)).is_ok() {
+                let mut left = b - a + 1;
+                let mut buf = vec![0u8; 65024];
+                while left > 0 {
+                  let want = core::cmp::min(left, buf.len() as u64) as usize;
+                  let n = match std::io::Read::read(&mut file, &mut buf[..want]) { Ok(n) => n, Err(_) => break };
+                  if n == 0 { break; }
+                  if stream.write_all(&buf[..n]).is_err() { break; }
+                  left -= n as u64;
+                }
+              }
+            }
           }
           else if isfile {
             let _x = stream.write(reshead.as_bytes());
@@ -1976,6 +2027,27 @@ fn write_upload_file(path: &Path, data: &[u8]) -> std::io::Result<()> {
     { use std::os::unix::fs::OpenOptionsExt; o.mode(0o600); }
     let mut f = o.open(path)?;
     f.write_all(data)
+}
+
+// One byte range from a Range header (RFC 9110 §14.1.2) over a file of
+// `total` bytes: "bytes=a-b", "bytes=a-" or "bytes=-n". Some(Ok((first,
+// last))) inclusive; Some(Err(())) when it starts past the end (416); None
+// when the header is not one plain byte range (serve the whole file).
+pub fn byte_range(h: &str, total: u64) -> Option<Result<(u64, u64), ()>> {
+  let spec = h.trim().strip_prefix("bytes=")?.trim();
+  if spec.contains(',') { return None; }
+  let (a, b) = spec.split_once('-')?;
+  let (a, b) = (a.trim(), b.trim());
+  if a.is_empty() {
+    let n: u64 = b.parse().ok()?;
+    if n == 0 { return Some(Err(())); }
+    if total == 0 { return Some(Err(())); }
+    return Some(Ok((total.saturating_sub(n), total - 1)));
+  }
+  let first: u64 = a.parse().ok()?;
+  if first >= total { return Some(Err(())); }
+  let last = if b.is_empty() { total - 1 } else { let l: u64 = b.parse().ok()?; if l < first { return None; } l.min(total - 1) };
+  Some(Ok((first, last)))
 }
 
 // The client's filename reduced to a DISPLAY name: the text after the last / or \,
