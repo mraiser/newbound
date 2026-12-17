@@ -29,15 +29,17 @@ rounded:
 
 # Newbound Icon Design System
 
-**v1.2 · 2026-12-18 · decided by Alex.** Scope: icon assets only.
+**v1.3 · 2026-12-18 · decided by Alex.** Scope: icon assets only.
+
+- **v1.3** takes in kit 1.5.0: every tile is see-through in the kit itself, and Calls joins the catalog (42 entries, 41 designs).
 
 - **v1.2** takes in the icon kit's 1.4.0 release: new colour families, the two Newbound greens on the core apps, a raspberry pair for Raspberry Pi, 41 catalog entries and two Newbound marks. Alex settled the greens on 2026-12-18; Marc may still change them.
-- **v1.1** (2026-12-17): app tiles are **see-through**. The plate has no fill, only its 1 px outline, so the tile takes the colour of the surface it sits on. This still holds: kit 1.4.0 ships filled plates, so until its next release, strip the fill (`fill="none"`) from any tile you use.
+- **v1.1** (2026-12-17): app tiles are **see-through**. The plate has no fill, only its 1 px outline, so the tile takes the colour of the surface it sits on. Since kit 1.5.0 the kit ships them that way.
 - The authoring kit (`build.py`, `templates/`, `tokens.json`, `validate.py`, `verify.py`, the PNGs and the galleries) lives outside the repo, in `design/newbound-icon-design-system/` of the working copy.
 
 ## Overview
 
-This document preserves the Newbound icon style approved by the owner. Its visual authority is the kit's current release, **1.4.0**: one catalog of 41 app entries (40 designs), 37 actions and 6 editor facets, each in a dark and a light version. Earlier releases are archived outside the kit.
+This document preserves the Newbound icon style approved by the owner. Its visual authority is the kit's current release, **1.5.0**: one catalog of 42 app entries (41 designs), 37 actions and 6 editor facets, each in a dark and a light version. Earlier releases are archived outside the kit.
 
 The character is calm, clear, technical, and approachable. Colored rounded line drawings sit inside a thin rounded outline, on whatever graphite or paper surface holds them. An app's purpose is carried by a recognizable shape: a lens for Camera, a fork for Workflow, a raspberry for Raspberry Pi. Color makes the family easy to scan while the silhouettes remain distinct. Small details support the main metaphor rather than competing with it.
 
@@ -84,7 +86,7 @@ One glyph uses one identity ink. Filled details use that same ink. Do not add a 
 
 - **Applications** is the four-colour hub: top-left square blue, top-right coral, bottom-left violet, the plus rose.
 - **The Newbound greens** are the original 2023 brand greens. Lime reads well on graphite but not on paper (2.3:1), so light assets use the dark green instead. Never give a light-theme tile a dark plate to keep the lime.
-- **The two Newbound marks** are kept as separate choices. *Connected N*: an upright N, a path from (7,25) through (7,7) and (25,25) to (25,7), with 2.5-radius rings at (7,7) and (25,25), no orbit; dark-green line with lime rings on dark, dark green throughout on light; transparent glyphs break the line at the rings instead of patching it with a surface colour. *Original*: the 2023 favicon redrawn as a vector, the dark-green stroke with the lime wave-arrow on dark, all dark green on light. The original 32 px `favicon.ico` is kept in the kit's `reference/`.
+- **The two Newbound marks** are kept as separate choices. *Connected N*: an upright N, a path from (7,25) through (7,7) and (25,25) to (25,7), with 2.5-radius rings at (7,7) and (25,25), no orbit; dark-green line with lime rings on dark, dark green throughout on light; the line breaks at the rings instead of being hidden by a patch in the surface colour. (Kit 1.5.0's glyphs do this; its two Connected N tiles still fill the rings with the plate colour, to fix in its next release.) *Original*: the 2023 favicon redrawn as a vector, the dark-green stroke with the lime wave-arrow on dark, all dark green on light. The original 32 px `favicon.ico` is kept in the kit's `reference/`.
 - **OneShotLoRA** keeps its exact aperture, colours and exports. Gudrun is the same mark under a second file name, not a second design.
 - **Raspberry Pi** uses our raspberry pair: `#c51d4a` on paper and the lighter `#e4567a` on graphite.
 - The jade pair `#62bd8c` / `#27784d` is no longer an app colour. It stays as the 3D facet colour.
@@ -104,7 +106,7 @@ One glyph uses one identity ink. Filled details use that same ink. Do not add a 
 | Atlas | `atlas` | |
 | Peerchat | `peerchat` | |
 | Automations | `automation` | |
-| Calls | `calls` | Not in kit 1.4.0 yet. The live `calls.svg` (blue handset with two arcs) is the reference; it must stay distinct from Peerchat and Messages at 24 px. |
+| Calls | `calls` | Blue handset with two arcs (kit 1.5.0). |
 
 ### Interaction accent — fixed
 
@@ -125,7 +127,7 @@ Facet colors preserve the editor's semantics. Do not generalize facet yellow int
 
 ### Contrast checks
 
-Use WCAG sRGB relative luminance: linearize channels at 0.04045, weight linear channels 0.2126/0.7152/0.0722, and calculate `(lighter + .05) / (darker + .05)`. Require at least **3:1** for meaningful glyph ink against the surface the tile sits on (in dark: `--ground` #171a1e and `--panel` #1f242a; check both). In light, check against `--paper` #f6f4ee. Current pairs: on dark, **3.78:1** (Newbound dark green on `--panel`) to **12.89:1** (neutral on `--ground`); on paper, **3.76:1** (dark green) to **8.79:1** (neutral). The dark green is the faintest ink in both themes, so new core-app icons need a clear, open silhouette. The kit's `validation.json` holds every measurement. The subtle tile border is framing; do not require it to behave like the glyph foreground.
+Use WCAG sRGB relative luminance: linearize channels at 0.04045, weight linear channels 0.2126/0.7152/0.0722, and calculate `(lighter + .05) / (darker + .05)`. Require at least **3:1** for meaningful glyph ink against the surface the tile sits on (in dark: `--ground` #171a1e and `--panel` #1f242a; check both, and black #000000 where an icon sits on the Peers canvas). In light, check against `--paper` #f6f4ee. Current pairs: on dark, **3.78:1** (Newbound dark green on `--panel`) to **12.89:1** (neutral on `--ground`); on paper, **3.76:1** (dark green) to **8.79:1** (neutral). The dark green is the faintest ink in both themes, so new core-app icons need a clear, open silhouette. The kit's `validation.json` holds every measurement. The subtle tile border is framing; do not require it to behave like the glyph foreground.
 
 ## Layout
 
