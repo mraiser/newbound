@@ -283,8 +283,17 @@ pub fn bind_port(ip: &str, want: u16, udp: bool, avoid: &[u16]) -> Result<(TcpLi
       Err(e) => return Err(format!("port {}: {}", want, e)),
     }
   }
+  // A scanned port must be free on the wildcard address too: Windows lets a
+  // specific address (127.0.0.1) bind beside another process's 0.0.0.0 on the
+  // same port, and that process then answers everywhere but here.
+  let unspecified = if ip.contains(':') { "::" } else { "0.0.0.0" };
+  let free_everywhere = |p: u16| -> bool {
+    if ip == unspecified { return true; }
+    TcpListener::bind((unspecified, p)).is_ok()
+      && (!udp || std::net::UdpSocket::bind((unspecified, p)).is_ok())
+  };
   for p in 5773u16..49152 {
-    if p == want || avoid.contains(&p) { continue; }
+    if p == want || avoid.contains(&p) || !free_everywhere(p) { continue; }
     if let Ok(l) = try_port(p) {
       if !note.is_empty() { note = format!("{}; using {} instead", note, p); }
       return Ok((l, note));
