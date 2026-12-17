@@ -423,13 +423,22 @@ function NbCargoArgs {
 
 function NbParkExe {
     # A running newbound.exe is locked and cargo could not replace it.
-    # Windows allows renaming it: move it aside and put a copy (timestamp
-    # kept) back, so an unchanged build stays fresh.
-    $exe = Join-Path $script:InstallDir 'target\release\newbound.exe'
-    if (-not (Test-Path $exe)) { return }
-    Get-ChildItem "$exe.old-*" -ErrorAction SilentlyContinue | Remove-Item -ErrorAction SilentlyContinue
-    $park = "$exe.old-installer-" + [guid]::NewGuid().ToString('N').Substring(0, 8)
-    try { Move-Item -LiteralPath $exe -Destination $park -ErrorAction Stop; Copy-Item -LiteralPath $park -Destination $exe } catch { }
+    # Windows allows renaming it: move each image aside and put a copy
+    # (timestamp kept) back, so an unchanged build stays fresh. cargo links
+    # into build\newbound\<hash>\out\ (deps\ before cargo 1.100) and
+    # hard-links the result to target\release\; a hard link shares the
+    # lock, so every name of the image moves.
+    $rel = Join-Path $script:InstallDir 'target\release'
+    if (-not (Test-Path $rel)) { return }
+    $images = @(Join-Path $rel 'newbound.exe')
+    $images += @(Get-ChildItem (Join-Path $rel 'deps\newbound-*.exe') -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+    $images += @(Get-ChildItem (Join-Path $rel 'build\newbound') -Directory -ErrorAction SilentlyContinue | ForEach-Object { Join-Path $_.FullName 'out\newbound.exe' })
+    foreach ($exe in $images) {
+        if (-not (Test-Path -LiteralPath $exe)) { continue }
+        Get-ChildItem "$exe.old-*" -ErrorAction SilentlyContinue | Remove-Item -ErrorAction SilentlyContinue
+        $park = "$exe.old-installer-" + [guid]::NewGuid().ToString('N').Substring(0, 8)
+        try { Move-Item -LiteralPath $exe -Destination $park -ErrorAction Stop; Copy-Item -LiteralPath $park -Destination $exe } catch { }
+    }
 }
 
 function NbBuild {
@@ -568,14 +577,24 @@ function NbWriteLauncher {
         }
     }
     $l += @(
-        'rem A running newbound.exe is locked: move it aside and put an unlocked',
-        'rem copy back, so cargo can relink it.',
-        'set "EXE=target\release\newbound.exe"',
-        'if not exist "%EXE%" goto run',
-        'del /q "%EXE%.old-*" >nul 2>&1',
-        'set "PARK=%EXE%.old-launcher-%RANDOM%%RANDOM%"',
-        'move /y "%EXE%" "%PARK%" >nul 2>&1 || goto run',
-        'copy /y "%PARK%" "%EXE%" >nul',
+        'rem A running newbound.exe is locked: move each name of the image aside',
+        'rem (cargo hard-links target\release\newbound.exe to its build output)',
+        'rem and put an unlocked copy back, so cargo can relink it.',
+        'set "REL=target\release"',
+        'if not exist "%REL%" goto run',
+        'call :park "%REL%\newbound.exe"',
+        'for %%F in ("%REL%\deps\newbound-*.exe") do call :park "%%~F"',
+        'for /d %%D in ("%REL%\build\newbound\*") do call :park "%%~D\out\newbound.exe"',
+        'goto run',
+        '',
+        ':park',
+        'if not exist "%~1" goto :eof',
+        'del /q "%~1.old-*" >nul 2>&1',
+        'set "PARK=%~1.old-launcher-%RANDOM%%RANDOM%"',
+        'move /y "%~1" "%PARK%" >nul 2>&1 || goto :eof',
+        'copy /y "%PARK%" "%~1" >nul',
+        'goto :eof',
+        '',
         ':run',
         $run
     )
