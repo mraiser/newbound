@@ -207,7 +207,7 @@ Which kind to use depends on the size of the content:
 4. **Login** wordmark.
 5. **Newbound Sans** swapped in when it ships.
 
-Plain fixes ride along in the phase that touches each file: the opaque tile plates in Agent, Camera, Files and Nebula become see-through (icons v1.1), Peers' lime `#83BC00` and black canvases, Dev's title weight, the shared fallback tile for Atlas and Peerchat, and the `#3B4550` tile edge.
+Plain fixes ride along in the phase that touches each file: the opaque tile plates in Agent, Calls, Camera, Files and Nebula become see-through (icons v1.1), Peers' lime `#83BC00` and black canvases, Dev's title weight, the shared fallback tile for Atlas and Peerchat, and the `#3B4550` tile edge.
 
 ### X.16 Open
 
