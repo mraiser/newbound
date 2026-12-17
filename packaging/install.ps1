@@ -442,6 +442,14 @@ function NbBuild {
             NbParkExe
             NbInfo ("cargo " + ($a -join ' ') + " $step")
             & cargo @a $step
+            # recompile exits 1 when some library crate did not build (one that
+            # cannot build on Windows, say); cargo itself failing to build
+            # Newbound is 101. The libraries that built are in place, and
+            # Newbound retries the rest when it starts (newbound heal).
+            if ($step -eq 'recompile' -and $LASTEXITCODE -eq 1) {
+                NbWarn 'Some library crates did not build (above); the rest are in place. Newbound retries them when it starts, or run: newbound heal'
+                continue
+            }
             if ($LASTEXITCODE -ne 0) { NbFail "cargo $($a -join ' ') $step failed (exit code $LASTEXITCODE)." }
             NbOk "$((Get-Culture).TextInfo.ToTitleCase($step)) complete"
         }
@@ -484,7 +492,7 @@ function NbImportRepos {
         # The answer is the last line; the build output before it is noise
         # unless something failed.
         $answer = ($out | Where-Object { $_ -match '\S' } | Select-Object -Last 1)
-        if ($answer -match 'ERROR') {
+        if ($answer -match 'ERROR|"status":"err"') {
             $failed++
             $out | Select-Object -Last 25 | ForEach-Object { Write-Host "    $_" }
             NbWarn "$name did not install cleanly (above); the rest carry on."
