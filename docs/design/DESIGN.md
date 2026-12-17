@@ -188,8 +188,8 @@ Which kind to use depends on the size of the content:
 
 ### X.14 Shape and depth
 
-- **Corners:** 8 px for controls (buttons, fields, tags), 10 px for cards, panels and dialogs. App tiles keep 25% (the icon system).
-- **App tiles are see-through:** no plate fill, just the 1 px outline, so a tile takes the colour of whatever it sits on. This is [`icons.md`](icons.md) v1.1. Status dots and pills are fully round. `app.ui`'s 3/6/12 px radii change to match.
+- **Corners:** 8 px for controls (buttons, fields, tags), 10 px for cards, panels and dialogs. App tiles keep 25% (the icon system). Status dots and pills are fully round. `app.ui`'s 3/6/12 px radii change to match.
+- **App tiles are see-through:** no plate fill, just the 1 px outline, so a tile takes the colour of whatever it sits on. This is [`icons.md`](icons.md) v1.1.
 - **Depth:** graphite panels get a 1 px `--line`, no shadow. Popovers and menus get the line plus `0 12px 32px rgba(0,0,0,.6)`. Drawers get the heaviest, `-18px 0 40px rgba(0,0,0,.55)`. Paper cards get the bench spec's `0 6px 22px rgba(0,0,0,.45)`. This follows bench §5.4; the old `app.ui` "no shadows" note is corrected.
 - **Spacing:** every gap, margin and padding is one of 4, 8, 12, 16, 24, 32 px. 4 keeps a label tight on its field; 12 is for the header and footers. Today 10, 14 and 18 px appear too, from hand-written CSS.
 
