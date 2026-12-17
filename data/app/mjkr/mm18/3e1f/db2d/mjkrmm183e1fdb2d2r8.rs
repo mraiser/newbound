@@ -208,15 +208,66 @@ pub fn read_chunked_body(stream: &mut TcpStream, max_body: usize) -> Result<Vec<
   }
 }
 
+// A listener on a port this machine will actually let us use: `want` first
+// (0 = no preference). When the OS refuses `want` outright (PermissionDenied:
+// on Windows a port inside a range Hyper-V, WSL or WinNAT reserved at boot -
+// which can take a working port away after any restart; elsewhere a
+// privileged port), the first port from 5773 up that binds. Fallbacks stay
+// below 49152: Windows hands out the ports above and reserves them in blocks,
+// so one saved from there can go bad later. A port another program holds
+// (AddrInUse) is not replaced - that is usually a second Newbound on the same
+// folder - and comes back as Err. `udp`: the port must bind for UDP as well
+// (P2P uses one number for both). The String is a note for the log when the
+// port is not the one asked for, else empty.
+pub fn bind_port(ip: &str, want: u16, udp: bool, avoid: &[u16]) -> Result<(TcpListener, String), String> {
+  let try_port = |p: u16| -> std::io::Result<TcpListener> {
+    let l = TcpListener::bind((ip, p))?;
+    if udp { std::net::UdpSocket::bind((ip, l.local_addr()?.port()))?; }
+    Ok(l)
+  };
+  let mut note = String::new();
+  if want != 0 {
+    match try_port(want) {
+      Ok(l) => return Ok((l, note)),
+      Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
+        note = format!("port {} is not available on this machine ({})", want, e);
+      }
+      Err(e) => return Err(format!("port {}: {}", want, e)),
+    }
+  }
+  // A scanned port must be free on the wildcard address too: Windows lets a
+  // specific address (127.0.0.1) bind beside another process's 0.0.0.0 on the
+  // same port, and that process then answers everywhere but here.
+  let unspecified = if ip.contains(':') { "::" } else { "0.0.0.0" };
+  let free_everywhere = |p: u16| -> bool {
+    if ip == unspecified { return true; }
+    TcpListener::bind((unspecified, p)).is_ok()
+      && (!udp || std::net::UdpSocket::bind((unspecified, p)).is_ok())
+  };
+  for p in 5773u16..49152 {
+    if p == want || avoid.contains(&p) || !free_everywhere(p) { continue; }
+    if let Ok(l) = try_port(p) {
+      if !note.is_empty() { note = format!("{}; using {} instead", note, p); }
+      return Ok((l, note));
+    }
+  }
+  Err(if note.is_empty() { "no free port below 49152".to_string() } else { note })
+}
+
 pub fn http_listen() {
   let mut system = DataStore::globals().get_object("system");
   let mut config = system.get_object("config");
   let ipaddr = config.get_string("http_address");
   let port_str = config.get_string("http_port"); // Renamed to avoid conflict with port variable
-  let socket_address = ipaddr + ":" + &port_str;
 
   let b = port_str == "0";
-  let listener = TcpListener::bind(socket_address).unwrap();
+  // A configured port the OS refuses is replaced for this run only: the
+  // config keeps the owner's choice, and the log says where to go instead.
+  let want: u16 = port_str.trim().parse().unwrap_or(0);
+  let listener = match bind_port(&ipaddr, want, false, &[]) {
+    Ok((l, note)) => { if !note.is_empty() { println!("HTTP {}", note); } l }
+    Err(e) => panic!("HTTP could not listen: {}", e),
+  };
   let port = listener.local_addr().unwrap().port();
   println!("HTTP TCP listening on port {}", port);
 
