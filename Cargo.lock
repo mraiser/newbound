@@ -1847,8 +1847,11 @@ version = "0.1.0"
 dependencies = [
  "flowlang",
  "ndata",
+ "ring",
+ "rustls",
  "serde",
  "serde_json",
+ "webpki-roots",
  "wry",
 ]
 
