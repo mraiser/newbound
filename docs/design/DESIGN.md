@@ -1,6 +1,6 @@
 # Newbound platform design spec
 
-**v1.1 · 2026-12-17 · decided by Alex (UI owner)**
+**v1.2 · 2026-12-17 · decided by Alex (UI owner)**
 
 This is Newbound's design standard: what we build and what we ship. Anyone running Newbound can restyle their own install however they like; this is the default.
 
@@ -86,6 +86,7 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 - 280 px wide, `--panel`, 1 px `--line` on its right.
 - A search field on top if the list can grow long.
 - Rows are 40 px. The selected row gets `--panel-2` and a 2 px amber bar on its left edge.
+- **Chat lists** (Peerchat) use 56 px rows on two lines: a 36 px avatar, the name over the last message, and the time over the unread count at the right. The last message is what people scan a chat list for.
 - Section labels are small UPPERCASE mono (§X.9).
 - Row layout (already shared by Files, Calls and Peerchat): status dot, name, meta in `--text-dim`, time in mono at the right.
 - **Phones (under 760 px):** the list becomes the app's first page. Tapping an item opens it full screen, and the path is the way back: `⌂ Peerchat ▸ Marc`.
@@ -116,6 +117,7 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 - **Add** these, so no app needs a raw value: `--on-accent: #1A1408` (text on amber), `--accent-tint: rgba(240,166,60,.10)` and `--danger-tint: rgba(193,90,90,.12)` (hovers), `--glass: rgba(31,36,42,.62)` and `--glass-edge: rgba(255,255,255,.07)` (§X.6).
 - **Add** `--danger-text: #E08585` (5.85:1 on `--panel`) for error messages and danger button labels. `--danger` stays for outlines and fills.
 - `--text-faint` is for disabled states, dividers and decoration only. Readable text uses `--text-dim` or brighter. Placeholders use `--text-dim`.
+- **Wallpapers** that ship with an app (Peerchat's Dusk, Lake and Pine) are pictures, like a photo, and keep their own colours. Everything drawn on top of them uses tokens and the glass plate.
 - **Paper** (`--paper`, `--ink`) is only for the user's own content: Dev's control cards, file previews, flow nodes. Everything else is graphite.
 - No pure black: canvases and video backgrounds use `--ground`.
 - **Avatar colours:** eight muted pairs, a circle colour and a name colour, kept away from amber (selection) and red (danger). A person's colour is a hash of their peer id, mod 8. Only avatars and the sender's name in a group chat use them. Initials on the circle (`--text`) are 5.4–7.6:1; names on `--panel`/`--panel-2` are 5.0–9.3:1.
@@ -140,7 +142,8 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 - `body` sets the font in both `app.tokens` and `app.ui`, so nothing falls back to Times New Roman. Buttons and form fields inherit it, so nothing renders in Arial.
 - **Size scale:** 11, 13, 14, 16, 20, 26 px, and no others (today there are 15). 11 for mono labels; 13 for buttons, fields, labels, list rows and help text (colour tells labels and help apart); 14 for body and tabs; 16 for app and drawer titles; 20 for a page heading; 26 for the wordmark.
 - **Weights:** 400 and 500, and no others. The one exception is bold that people write themselves (`<strong>` in chat messages, docs and notes), which uses 700. Names, titles and counts use 500, never 600 or 700.
-- **Avatar initials** are the one text off the size scale: they're part of the picture, sized to the circle at 40% of its height (the circle is a size container, the initials `font-size: 40cqh`), Newbound Sans 500.
+- **Avatar initials** are off the size scale: they're part of the picture, sized to the circle at 40% of its height (the circle is a size container, the initials `font-size: 40cqh`), Newbound Sans 500.
+- **Big emoji:** a message that is only emoji (up to three) shows them at 48 px. Like avatar initials they're a picture, not text, and the only other size off the scale.
 - The bench rule holds: things that *name* a platform object are mono; things that *explain* are sans.
 - **Newbound Sans:** made with ChatGPT, the way Newbound Mono was made, and shipped from the store so it looks the same on Linux, macOS, Windows and a Pi. Three files: Regular (400) and Medium (500) for the UI, Bold (700) for people's own bold text, all with accented Latin letters. Its licence is decided together with Newbound Mono's, which is still TBD.
 
@@ -162,7 +165,7 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 | **Quiet** | text in `--text-dim`, no border | `--text`, `--panel-2` fill | same as hover | 45% |
 | **Danger** | `--danger` outline, `--danger-text` label | faint red tint | same as hover | 45% |
 
-- All buttons: 32 px tall, 14 px side padding, 8 px corners, 13/500 in the body font.
+- All buttons: 32 px tall, 14 px side padding, 8 px corners, 13/500 in the body font. The 14 px is on purpose: it's the one padding off the spacing scale (§X.14).
 - At most one main button per screen or dialog, on the right.
 - Danger follows bench §5.6, with its label in the body font, sentence case, like every button: never next to the main button, and an inline type-the-name confirm, not a pop-up.
 - **Icon buttons** (⌂, ⚙, `?`, ✕) are buttons too: on focus they show their hover look.
@@ -202,7 +205,7 @@ Which kind to use depends on the size of the content:
 - **Depth:** graphite panels get a 1 px `--line`, no shadow. Popovers and menus get the line plus `0 12px 32px rgba(0,0,0,.6)`. Drawers get the heaviest, `-18px 0 40px rgba(0,0,0,.55)`. Paper cards get the bench spec's `0 6px 22px rgba(0,0,0,.45)`. This follows bench §5.4; the old `app.ui` "no shadows" note is corrected.
 - **Badges and pills** are fully round (`999px`) with a fixed height and padding on the sides only, so the text is centred by the height, not by padding: **count** 18 px tall, 4 px sides, 11/500; **pill** 24 px, 8 px sides, 13; **banner** 32 px, 12 px sides, 13. A red count is `--danger-text` on `--danger-tint` with a 1 px `--danger` outline (5.2:1), not white on red.
 - **Text over video and images:** no text shadows. Labels sit on the glass plate (`--glass`, 1 px `--glass-edge`, 14 px blur, §X.6). A bar along the top or bottom of a video fades from `--ground` to clear: `linear-gradient(color-mix(in srgb, var(--ground) 85%, transparent), transparent)`.
-- **Spacing:** every gap, margin and padding is one of 4, 8, 12, 16, 24, 32 px. 4 keeps a label tight on its field; 12 is for the header and footers. Today 10, 14 and 18 px appear too, from hand-written CSS.
+- **Spacing:** every gap, margin and padding is one of 4, 8, 12, 16, 24, 32 px, except a button's 14 px side padding (§X.10). 4 keeps a label tight on its field; 12 is for the header and footers. Today 10, 14 and 18 px appear too, from hand-written CSS.
 
 ### X.15 Code: one stylesheet, one header
 
@@ -229,4 +232,4 @@ Plain fixes ride along in the phase that touches each file: the opaque tile plat
 
 ---
 
-*History: decided by Alex on 2026-12-16/17, from a 22-row decisions doc, three rounds of mockups and three audits of all 12 apps (an inventory, a brand check and a UI audit). v1.1 adds six rules the design check needed (weights, avatar colours and initials, badges, text over video, no backup colours), decided by Alex on 2026-12-17.*
+*History: decided by Alex on 2026-12-16/17, from a 22-row decisions doc, three rounds of mockups and three audits of all 12 apps (an inventory, a brand check and a UI audit). v1.1 adds six rules the design check needed (weights, avatar colours and initials, badges, text over video, no backup colours), decided by Alex on 2026-12-17. v1.2 adds three rules from bringing Peerchat onto the standard (chat rows, big emoji, wallpapers) and says plainly that the button padding is the one off the spacing scale, decided by Alex on 2026-12-17.*
