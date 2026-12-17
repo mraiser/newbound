@@ -77,6 +77,35 @@
   /* semantic state */
   --good: #4fae6e;
   --danger: #c15a5a;
+  --danger-text: #E08585;   /* red text and danger labels: 5.85:1 on --panel */
+  --danger-tint: rgba(193,90,90,.12);
+
+  /* tints and text on amber (DESIGN.md §X.7) */
+  --accent-tint: rgba(240,166,60,.10);
+  --on-accent: #1A1408;
+
+  /* the see-through plate: bars over a map, labels over video (§X.6, §X.14) */
+  --glass: rgba(31,36,42,.62);
+  --glass-edge: rgba(255,255,255,.07);
+
+  /* people: a circle and a name colour each, picked by a hash of the peer id
+     mod 8. Only avatars and a sender's name in a group chat use them (§X.7). */
+  --avatar-1: #3C4C5D;
+  --avatar-1-text: #90B2D5;
+  --avatar-2: #3C3E5D;
+  --avatar-2-text: #9096D5;
+  --avatar-3: #4A3C5D;
+  --avatar-3-text: #AD90D5;
+  --avatar-4: #5D3C5B;
+  --avatar-4-text: #D590CF;
+  --avatar-5: #5D3C44;
+  --avatar-5-text: #D590A1;
+  --avatar-6: #5D423C;
+  --avatar-6-text: #D59E90;
+  --avatar-7: #3C5D3C;
+  --avatar-7-text: #90D590;
+  --avatar-8: #3C5D55;
+  --avatar-8-text: #90D5C4;
 
   /* type roles */
   --sans: "Newbound Sans", "Newbound Mono Symbols", system-ui, "Segoe UI", Roboto, sans-serif;
