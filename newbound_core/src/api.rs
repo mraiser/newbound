@@ -1695,6 +1695,24 @@ pub mod peer {
             ::flowlang::rustcmd::RustCmd::call("ihhmto1a23bf18a31j3f", d).get_object("a")
         }
 
+        pub fn watch_links() -> String {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("shxjgz1a27ecd63dfr1", d).get_string("a")
+        }
+
+        pub fn public_address(refresh: Data) -> DataObject {
+            let mut d = DataObject::new();
+            d.set_property("refresh", refresh);
+            ::flowlang::rustcmd::RustCmd::call("sqhhvg1a280005411o1", d).get_object("a")
+        }
+
+        pub fn connect(uuid: String, targets: Data) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("uuid", &uuid);
+            d.set_property("targets", targets);
+            ::flowlang::rustcmd::RustCmd::call("rtwygl1a280045792z1", d).get_object("a")
+        }
+
     }
     pub mod peer_model {
         use ::ndata::dataobject::DataObject;

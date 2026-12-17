@@ -23,7 +23,7 @@
     </div>
     <div class='localcopystatus' role='status'></div>
     <div class='localdevactions'>
-      <button type='button' class='copyinfobutton localdevbtn' title='Copy my connection info (ID, public key, address, port) to give to another device' aria-label='Copy my connection info'><img src='../app/asset/app/icons/ui/dark/copy.svg' class='mediumicon' alt=''></button>
+      <button type='button' class='copyinfobutton localdevbtn' title='My connection code: show the code to give to another device' aria-label='My connection code'><img src='../app/asset/app/icons/ui/dark/copy.svg' class='mediumicon' alt=''></button>
       <button type='button' class='addpeerbutton localdevbtn popupmenu' title='Add connection' aria-label='Add connection' data-popup='{"selector":".addusercard","closeselector":".close-add-user","modal":true}'><img src='../app/asset/app/icons/ui/dark/user-add.svg' class='mediumicon' alt=''></button>
       <button type='button' class='updateallpeersbutton localdevbtn popupmenu' title='Update peers' aria-label='Update peers' data-popup='{"selector":".updateallpeerscard","closeselector":".close-update-peers","modal":true}'><img src='../app/asset/app/icons/ui/dark/upload.svg' class='mediumicon' alt=''></button>
     </div>
@@ -50,13 +50,65 @@
       </div>
       <div class = "navbar navbar-dark addusernavbar">
         <div class = "navbar-tab autab autab1 selected" data-id='autab1'>LAN</div>
-        <div class = "navbar-tab autab autab2" data-id='autab2'>Connect</div>
+        <div class = "navbar-tab autab autab3" data-id='autab3'>Code</div>
+        <div class = "navbar-tab autab autab2" data-id='autab2'>Manual</div>
       </div>
     </div>
     <div class='tab-content autab1 selected' id='autab1'>
         <div class="discovered"></div>
     </div>
+    <!-- FC5: the connection code. Your code (QR + text + Copy), their code,
+         Connect; after Connect the same tab shows Waiting / Connected /
+         Not connected yet (.codestate) in place of the form. -->
+    <div class='tab-content autab3' id='autab3'>
+      <div class='padme codetab'>
+        <div class='codeform'>
+          <span class='textinputlabel codelbl'>Your code</span>
+          <div class='codemine'>
+            <div class='codeqr' role='img' aria-label='Your connection code as a QR code'></div>
+            <div class='codemine-text'>
+              <div class='codebox' tabindex='0' aria-label='Your connection code'></div>
+              <button type='button' class='codecopy'>Copy code</button>
+            </div>
+          </div>
+          <div class='codestatus' role='status'><span class='codedot'></span><span class='codestatustext'>Looking up your public address…</span></div>
+          <div class='codehint'></div>
+          <div class='codesep'></div>
+          <label class='textinputlabel codelbl' for='au-code'>Their code</label>
+          <textarea class='textinput codepaste' id='au-code' placeholder='Paste the code they sent you' autocomplete='off' spellcheck='false'></textarea>
+          <div class='codesummary hideme' role='status'></div>
+          <div class='codegrid'>
+            <div class='aufield codename-field hideme'>
+              <label class='textinputlabel' for='au-code-name'>Device name</label>
+              <input type='text' class='textinput codename' id='au-code-name' autocomplete='off'>
+            </div>
+            <div class='aufield'>
+              <label class='textinputlabel' for='au-code-group'>Select group</label>
+              <select class='textinput groupselect addusergroup codegroup' id='au-code-group'></select>
+            </div>
+            <div class='aufield aufield-check'>
+              <label class="plaincheckbox">
+                <input type='checkbox' id='codekeepalive' checked>
+                <span>Keep Connection Alive</span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class='codestate hideme' role='status' aria-live='polite'>
+          <div class='codestate-ic'></div>
+          <div class='codestate-body'>
+            <div class='codestate-title'></div>
+            <div class='codestate-text'></div>
+          </div>
+        </div>
+      </div>
+      <div class="card-button-wrap codefoot">
+        <button type='button' class="clearbutton coderemove hideme">Remove</button>
+        <button type='button' class="clearbutton codeconnect" disabled>Connect</button>
+      </div>
+    </div>
     <div class='tab-content autab2' id='autab2'>
+
       <div class='padme'>
         <!-- D8: a two-column grid (css .adduserform) in place of the old
              <table>, whose columns were spaced with different <br>
