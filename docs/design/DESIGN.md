@@ -178,7 +178,7 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 - At most one main button per screen or dialog, on the right.
 - Danger follows bench §5.6, with its label in the body font, sentence case, like every button: never next to the main button, and an inline type-the-name confirm, not a pop-up.
 - **Icon buttons** (⌂, ⚙, `?`, ✕) are buttons too, with the same focus ring.
-- **Focus is for the keyboard.** Buttons, icon buttons, tabs, the Show details switch and list rows get a 2 px amber ring, 2 px outside them, on `:focus-visible` only; a mouse click shows none. The ring says where the keyboard is; the main button's amber fill says what Enter does. 7.6:1 on `--panel`. A white ring was the other candidate (15.6:1); amber keeps one colour for "you can act here".
+- **Focus is for the keyboard.** Buttons, icon buttons, tabs, the Show details switch and list rows get a 2 px amber ring on `:focus-visible` only, 2 px outside buttons and the switch, inside tabs and list rows (they fill their bar); a mouse click shows none. The ring says where the keyboard is; the main button's amber fill says what Enter does. 7.6:1 on `--panel`. A white ring was the other candidate (15.6:1); amber keeps one colour for "you can act here".
 
 ### X.11 Forms
 
