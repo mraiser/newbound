@@ -108,7 +108,7 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 ### X.6 Full-screen 3D apps
 
 - **Atlas:** the standard header and side list, **see-through** over the map: `--glass` with a 14 px blur, and a `--glass-edge` border instead of `--line`. The map fills the whole window behind them.
-- **Peers:** fully 3D, no bar. ⌂ + title float top-left, and Show details, ⚙ and `?` float top-right, in exactly the spots they have in a normal header. Each group sits on a small see-through plate, the same material as Atlas's bars.
+- **Peers:** fully 3D, no bar. ⌂ + title float top-left, and Show details, ⚙ and `?` float top-right, in exactly the spots they have in a normal header. Each group sits on a small see-through plate, the same material as Atlas's bars. After the title comes a pill with the online count, "● 3 of 6 online" (§X.14 pill): it's about the whole app, so it sits with the app's name, not with the controls on the right.
 - Browsers without `backdrop-filter` get solid `--panel` plates (`@supports not (backdrop-filter: blur(1px))`).
 - **Peers canvas:** pure black (`--canvas-3d`, `#000000`) with the floor grid in Newbound dark green (`--grid-3d`, `#4B8C2A`). It's the one place black is allowed (§X.7): on graphite the scene looked washed out. Atlas's map keeps its own look.
 - **Moons (Peers):** small spheres round a peer's orb, one for each add-on that has something to show.
@@ -117,6 +117,11 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
   - A **corner badge** says what the number counts: a dark circle with a thin ring, and the add-on's icon in the moon's colour, so colour is never the only signal. It turns `--danger-text` when the moon needs attention (low disk).
   - A recording camera shows a light dot instead of a number. "Not shared" (lock) and "+N" (more) moons are grey stone.
   - Orbs, their labels and the Nebula lines are Marc's and don't change.
+- **This device (Peers):** a card bottom-left on the glass plate, 380 px wide in both states so it never jumps.
+  - **By default, values only:** the device name (20/500 in `--this-device`, lime, 7.9:1 on the plate), the device ID right under it (13 px mono, `--text-dim`, with a copy button), then each address on its own line, the ports as "4243 · 5773", and three icon buttons: My code, Add device, Update all. Hovering a value names it.
+  - **With Show details:** the same card gains its titles: "This device" above the name, "ID" before the ID, "Home network", "Nebula" and "Ports" before the values, and the words on the three buttons.
+  - "Home network" is the LAN address; "Nebula" shows only when the device is on a Nebula network. Docker and link-local addresses aren't shown.
+  - The online count is not on the card (see the title pill above).
 
 ### X.7 Colour
 
@@ -127,7 +132,7 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 - **Wallpapers** that ship with an app (Peerchat's Dusk, Lake and Pine) are pictures, like a photo, and keep their own colours. Everything drawn on top of them uses tokens and the glass plate.
 - **Paper** (`--paper`, `--ink`) is only for the user's own content: Dev's control cards, file previews, flow nodes. Everything else is graphite.
 - No pure black, except the Peers canvas (§X.6): other canvases and video backgrounds use `--ground`.
-- **Add** `--canvas-3d: #000000` and `--grid-3d: #4B8C2A` for the Peers scene, and the five moon colours as `--moon-alerts`, `--moon-chats`, `--moon-camera`, `--moon-fillmore`, `--moon-files` (§X.6).
+- **Add** `--canvas-3d: #000000` and `--grid-3d: #4B8C2A` for the Peers scene, `--this-device: #83BC00` for your own device's name in Peers, and the five moon colours as `--moon-alerts`, `--moon-chats`, `--moon-camera`, `--moon-fillmore`, `--moon-files` (§X.6).
 - **Avatar colours:** eight muted pairs, a circle colour and a name colour, kept away from amber (selection) and red (danger). A person's colour is a hash of their peer id, mod 8. Only avatars and the sender's name in a group chat use them. Initials on the circle (`--text`) are 5.4–7.6:1; names on `--panel`/`--panel-2` are 5.0–9.3:1.
 
   | Token | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
@@ -135,7 +140,7 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
   | `--avatar-N` (circle) | `#3C4C5D` | `#3C3E5D` | `#4A3C5D` | `#5D3C5B` | `#5D3C44` | `#5D423C` | `#3C5D3C` | `#3C5D55` |
   | `--avatar-N-text` (name) | `#90B2D5` | `#9096D5` | `#AD90D5` | `#D590CF` | `#D590A1` | `#D59E90` | `#90D590` | `#90D5C4` |
 
-- **The Newbound greens** are dark green `#4B8C2A` and lime `#83BC00`, the 2023 brand colours. They belong to the icons: Development, Peers, Security and Terminal are dark green; Agent and Browser are lime on graphite and dark green on paper; the two Newbound marks use both ([`icons.md`](icons.md) v1.3). Decided by Alex on 2026-12-18; Marc may still change it. In the interface they are not tokens, except the Peers floor grid (`--grid-3d`): a green state uses `--good`.
+- **The Newbound greens** are dark green `#4B8C2A` and lime `#83BC00`, the 2023 brand colours. They belong to the icons: Development, Peers, Security and Terminal are dark green; Agent and Browser are lime on graphite and dark green on paper; the two Newbound marks use both ([`icons.md`](icons.md) v1.3). Decided by Alex on 2026-12-18; Marc may still change it. In the interface they are not tokens, except two places in Peers: the floor grid (`--grid-3d`) and your own device's name (`--this-device`, lime, meaning "this one is you"). A green state (online, success) still uses `--good`.
 - The favicon stays the 2023 `favicon.ico` until one of the two Newbound marks in `icons.md` is picked to replace it.
 - **The spheres** are Marc's; nothing here changes them.
 
@@ -256,4 +261,4 @@ Each rule rides along in the phase that touches the page (§X.15), and the desig
 
 ---
 
-*History: decided by Alex on 2026-12-16/17, from a 22-row decisions doc, three rounds of mockups and three audits of all 12 apps (an inventory, a brand check and a UI audit). v1.1 adds six rules the design check needed (weights, avatar colours and initials, badges, text over video, no backup colours), decided by Alex on 2026-12-17. v1.2 adds three rules from bringing Peerchat onto the standard (chat rows, big emoji, wallpapers) and says plainly that the button padding is the one off the spacing scale, decided by Alex on 2026-12-17. v1.3 takes in the icon kit's 1.4.0 release through `icons.md` v1.2: the Newbound greens on the core apps, the icon colour families and the two Newbound marks, while tiles stay see-through, decided by Alex on 2026-12-18. v1.4 brings the Peers moons back to colour ("Before, fixed"), puts the Peers scene on black with a green grid, moves focus to a keyboard-only amber ring (the hover look failed WCAG), and adds the accessibility section from the Dec 18 re-scan: field rules always shown, banners in the page, sheets on phones, the page template first; decided by Alex on 2026-12-18. v1.5 takes in icon kit 1.5.1 through `icons.md` v1.3: the kit's tiles are see-through themselves and Calls has its icon, on 2026-12-18.*
+*History: decided by Alex on 2026-12-16/17, from a 22-row decisions doc, three rounds of mockups and three audits of all 12 apps (an inventory, a brand check and a UI audit). v1.1 adds six rules the design check needed (weights, avatar colours and initials, badges, text over video, no backup colours), decided by Alex on 2026-12-17. v1.2 adds three rules from bringing Peerchat onto the standard (chat rows, big emoji, wallpapers) and says plainly that the button padding is the one off the spacing scale, decided by Alex on 2026-12-17. v1.3 takes in the icon kit's 1.4.0 release through `icons.md` v1.2: the Newbound greens on the core apps, the icon colour families and the two Newbound marks, while tiles stay see-through, decided by Alex on 2026-12-18. v1.4 brings the Peers moons back to colour ("Before, fixed"), puts the Peers scene on black with a green grid, moves focus to a keyboard-only amber ring (the hover look failed WCAG), and adds the accessibility section from the Dec 18 re-scan: field rules always shown, banners in the page, sheets on phones, the page template first; decided by Alex on 2026-12-18. v1.5 takes in icon kit 1.5.1 through `icons.md` v1.3: the kit's tiles are see-through themselves and Calls has its icon, and adds the Peers "this device" card (values first, titles with Show details, the name in lime, the online count next to the title), on 2026-12-18.*
