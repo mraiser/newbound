@@ -1435,26 +1435,30 @@ pub fn handshake(stream: &mut P2PStream, peer: Option<String>) -> Option<(i64, P
   let (my_session_private, my_session_public) = generate_x25519_keypair();
 
   let init = peer.is_some();
-  if init { let _x = stream.write(&my_session_public, "HANDSHAKE".to_string()).unwrap(); }
+  // Every read/write below can fail on a live socket (30 s read / 15 s write
+  // timeouts surface as WouldBlock, a peer can hang up mid-handshake) and every
+  // decoded value comes from the remote end: a failure ends the handshake
+  // (None), it never panics the thread.
+  if init { stream.write(&my_session_public, "HANDSHAKE".to_string()).ok()?; }
 
   let mut bytes = vec![0u8; 32];
   if stream.read_exact(&mut bytes).is_err() { return None;}
-  
-  let remote_session_public: [u8; 32] = bytes.try_into().unwrap();
 
-  if !init { let _x = stream.write(&my_session_public, "HANDSHAKE".to_string()).unwrap(); }
+  let remote_session_public: [u8; 32] = bytes.try_into().ok()?;
+
+  if !init { stream.write(&my_session_public, "HANDSHAKE".to_string()).ok()?; }
 
   let shared_secret = x25519(my_session_private, remote_session_public);
   let cipher = Aes256::new(&shared_secret);
 
   let bytes = encrypt(&cipher, my_uuid.as_bytes());
-  let _x = stream.write(&bytes, "HANDSHAKE".to_string()).unwrap();
+  stream.write(&bytes, "HANDSHAKE".to_string()).ok()?;
 
   let mut bytes = vec![0u8; 48];
-  let _x = stream.read_exact(&mut bytes).unwrap();
+  stream.read_exact(&mut bytes).ok()?;
   let mut bytes = decrypt(&cipher, &bytes);
   bytes.resize(36, 0);
-  let uuid = String::from_utf8(bytes).unwrap();
+  let uuid = String::from_utf8(bytes).ok()?;
   if init && peer.unwrap().to_owned() != uuid { return None; }
 
   let user = get_user(&uuid);
@@ -1464,7 +1468,7 @@ pub fn handshake(stream: &mut P2PStream, peer: Option<String>) -> Option<(i64, P
 
     let my_step;
     if havekey { my_step = 1; } else { my_step = 0; }
-    let _x = stream.write(&[my_step], "HANDSHAKE".to_string()).unwrap();
+    stream.write(&[my_step], "HANDSHAKE".to_string()).ok()?;
 
     let mut bytes = vec![0u8; 1];
     if stream.read_exact(&mut bytes).is_err() { return None; }
@@ -1472,8 +1476,8 @@ pub fn handshake(stream: &mut P2PStream, peer: Option<String>) -> Option<(i64, P
     let remote_step = bytes[0];
 
     if remote_step == 0 {
-      let bytes = encrypt(&cipher, &decode_hex(&my_public).unwrap());
-      let _x = stream.write(&bytes, "HANDSHAKE".to_string()).unwrap();
+      let bytes = encrypt(&cipher, &decode_hex(&my_public).ok()?);
+      stream.write(&bytes, "HANDSHAKE".to_string()).ok()?;
     }
     else if remote_step != 1 {
       return None;
@@ -1483,14 +1487,14 @@ pub fn handshake(stream: &mut P2PStream, peer: Option<String>) -> Option<(i64, P
     let mut saveme = false;
     if !havekey {
       let mut bytes = vec![0u8; 32];
-      let _x = stream.read_exact(&mut bytes).unwrap();
+      stream.read_exact(&mut bytes).ok()?;
       peer_public_string = to_hex(&decrypt(&cipher, &bytes));
       saveme = true;
     }
     else { peer_public_string = user.get_string("publickey"); }
 
-    let peer_public = decode_hex(&peer_public_string).unwrap();
-    let peer_public: [u8; 32] = peer_public.try_into().unwrap();
+    let peer_public = decode_hex(&peer_public_string).ok()?;
+    let peer_public: [u8; 32] = peer_public.try_into().ok()?;
 
     let shared_secret = x25519(my_private, peer_public);
     let cipher = Aes256::new(&shared_secret);
@@ -1498,28 +1502,27 @@ pub fn handshake(stream: &mut P2PStream, peer: Option<String>) -> Option<(i64, P
     let isok;
     if init {
       let mut bytes = vec![0u8; 16];
-      let _x = stream.read_exact(&mut bytes).unwrap();
+      stream.read_exact(&mut bytes).ok()?;
       let mut bytes = decrypt(&cipher, &bytes);
       bytes.resize(16, 0);
-      let sig = String::from_utf8(bytes).unwrap();
-      if sig != "What's good, yo?" { isok = false; }
+      // A wrong key decrypts to garbage, which is rarely UTF-8: compare bytes.
+      if bytes != b"What's good, yo?" { isok = false; }
       else {
         let buf = encrypt(&cipher, b"All is good now!");
-        let _x = stream.write(&buf, "HANDSHAKE".to_string()).unwrap();
+        stream.write(&buf, "HANDSHAKE".to_string()).ok()?;
         isok = true;
       }
     }
     else {
       let buf = encrypt(&cipher, b"What's good, yo?");
-      let _x = stream.write(&buf, "HANDSHAKE".to_string()).unwrap();
+      stream.write(&buf, "HANDSHAKE".to_string()).ok()?;
 
       let mut bytes = vec![0u8; 16];
-      let _x = stream.read_exact(&mut bytes).unwrap();
+      stream.read_exact(&mut bytes).ok()?;
       let mut bytes = decrypt(&cipher, &bytes);
       bytes.resize(16, 0);
-      let sig = String::from_utf8(bytes).unwrap();
 
-      isok = sig == "All is good now!"
+      isok = bytes == b"All is good now!"
     }
 
     if isok {
