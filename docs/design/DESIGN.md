@@ -1,6 +1,6 @@
 # Newbound platform design spec
 
-**v1.2 · 2026-12-17 · decided by Alex (UI owner)**
+**v1.3 · 2026-12-18 · decided by Alex (UI owner)**
 
 This is Newbound's design standard: what we build and what we ship. Anyone running Newbound can restyle their own install however they like; this is the default.
 
@@ -11,7 +11,7 @@ It extends [`bench.md`](bench.md), the *Shelf & Bench — Frontend Design Specif
 - The bench spec covers Development only. This adds **Part X: every app**, so all 12 apps share one header, one stylesheet and one set of components.
 - Everything in Part X is decided: the doc *Newbound UI and brand spec: decisions* (2026-12-16/17) and three rounds of mockups. Nothing is left marked Proposed.
 - Nine places change the bench spec on purpose. They're listed first.
-- **Marc's concerns are left alone:** the Dev app's UI isn't changed, the 3D apps stay 3D, and the Newbound green and the spheres aren't touched.
+- **Marc's concerns are left alone:** the Dev app's UI isn't changed, the 3D apps stay 3D, and the spheres aren't touched. The Newbound greens are set for the icons only (§X.7).
 - The code follows in small PRs, one phase each (§X.15).
 
 ## What changes in the bench spec
@@ -127,8 +127,9 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
   | `--avatar-N` (circle) | `#3C4C5D` | `#3C3E5D` | `#4A3C5D` | `#5D3C5B` | `#5D3C44` | `#5D423C` | `#3C5D3C` | `#3C5D55` |
   | `--avatar-N-text` (name) | `#90B2D5` | `#9096D5` | `#AD90D5` | `#D590CF` | `#D590A1` | `#D59E90` | `#90D590` | `#90D5C4` |
 
-- The favicon stays the 2023 green N for now. It's the one allowed exception to the palette.
-- **The Newbound green and the spheres** are Marc's. Their place in the palette is still to be discussed with him; until then nothing here changes them.
+- **The Newbound greens** are dark green `#4B8C2A` and lime `#83BC00`, the 2023 brand colours. They belong to the icons: Development, Peers, Security and Terminal are dark green; Agent and Browser are lime on graphite and dark green on paper; the two Newbound marks use both ([`icons.md`](icons.md) v1.2). Decided by Alex on 2026-12-18; Marc may still change it. In the interface they are not tokens: a green state uses `--good`.
+- The favicon stays the 2023 `favicon.ico` until one of the two Newbound marks in `icons.md` is picked to replace it.
+- **The spheres** are Marc's; nothing here changes them.
 
 ### X.8 Type
 
@@ -201,7 +202,7 @@ Which kind to use depends on the size of the content:
 ### X.14 Shape and depth
 
 - **Corners:** 8 px for controls (buttons, fields, tags), 10 px for cards, panels and dialogs. App tiles keep 25% (the icon system). Status dots and pills are fully round. `app.ui`'s 3/6/12 px radii change to match.
-- **App tiles are see-through:** no plate fill, just the 1 px outline, so a tile takes the colour of whatever it sits on. This is [`icons.md`](icons.md) v1.1.
+- **App tiles are see-through:** no plate fill, just the 1 px outline, so a tile takes the colour of whatever it sits on ([`icons.md`](icons.md)). The outline is `#3B4550` on graphite and `#D9D2C4` on paper. Those two live in the icon files, not in `app.tokens`, because an icon shown with `<img>` can't read tokens.
 - **Depth:** graphite panels get a 1 px `--line`, no shadow. Popovers and menus get the line plus `0 12px 32px rgba(0,0,0,.6)`. Drawers get the heaviest, `-18px 0 40px rgba(0,0,0,.55)`. Paper cards get the bench spec's `0 6px 22px rgba(0,0,0,.45)`. This follows bench §5.4; the old `app.ui` "no shadows" note is corrected.
 - **Badges and pills** are fully round (`999px`) with a fixed height and padding on the sides only, so the text is centred by the height, not by padding: **count** 18 px tall, 4 px sides, 11/500; **pill** 24 px, 8 px sides, 13; **banner** 32 px, 12 px sides, 13. A red count is `--danger-text` on `--danger-tint` with a 1 px `--danger` outline (5.2:1), not white on red.
 - **Text over video and images:** no text shadows. Labels sit on the glass plate (`--glass`, 1 px `--glass-edge`, 14 px blur, §X.6). A bar along the top or bottom of a video fades from `--ground` to clear: `linear-gradient(color-mix(in srgb, var(--ground) 85%, transparent), transparent)`.
@@ -222,14 +223,14 @@ Which kind to use depends on the size of the content:
 4. **Login** wordmark.
 5. **Newbound Sans:** shipped (PR #89).
 
-Plain fixes ride along in the phase that touches each file: the opaque tile plates in Agent, Calls, Camera, Files and Nebula become see-through (icons v1.1), Peers' lime `#83BC00` and black canvases, Dev's title weight, the shared fallback tile for Atlas and Peerchat, and the `#3B4550` tile edge.
+Plain fixes ride along in the phase that touches each file: the opaque tile plates in Agent, Calls, Camera, Files and Nebula become see-through (icons v1.1), Peers' lime `#83BC00` and black canvases, Dev's title weight, and the shared fallback tile for Atlas and Peerchat (both have their own icons now, `icons.md`).
 
 ### X.16 Open
 
 - **Font licence** for Newbound Mono and Newbound Sans: TBD (Newbound LLC).
-- **The Newbound green and the spheres:** to discuss with Marc (§X.7).
+- **The spheres:** Marc's (§X.7).
 - **The rename's details:** Marc (§X.9).
 
 ---
 
-*History: decided by Alex on 2026-12-16/17, from a 22-row decisions doc, three rounds of mockups and three audits of all 12 apps (an inventory, a brand check and a UI audit). v1.1 adds six rules the design check needed (weights, avatar colours and initials, badges, text over video, no backup colours), decided by Alex on 2026-12-17. v1.2 adds three rules from bringing Peerchat onto the standard (chat rows, big emoji, wallpapers) and says plainly that the button padding is the one off the spacing scale, decided by Alex on 2026-12-17.*
+*History: decided by Alex on 2026-12-16/17, from a 22-row decisions doc, three rounds of mockups and three audits of all 12 apps (an inventory, a brand check and a UI audit). v1.1 adds six rules the design check needed (weights, avatar colours and initials, badges, text over video, no backup colours), decided by Alex on 2026-12-17. v1.2 adds three rules from bringing Peerchat onto the standard (chat rows, big emoji, wallpapers) and says plainly that the button padding is the one off the spacing scale, decided by Alex on 2026-12-17. v1.3 takes in the icon kit's 1.4.0 release through `icons.md` v1.2: the Newbound greens on the core apps, the icon colour families and the two Newbound marks, while tiles stay see-through, decided by Alex on 2026-12-18.*
