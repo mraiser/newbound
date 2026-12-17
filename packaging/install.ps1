@@ -18,6 +18,10 @@ Options:
   -Python / -NoPython
                      Enable / disable the Python runtime (skip the question)
   -InstallPrereqs    Install missing Git, MSVC Build Tools and Rust without asking
+  -CoreOnly          Newbound alone: no newbound-agent and no LLM questions
+  -Import URL[,URL]  Library repositories to bring in with Newbound's own GitHub
+                     import (dev.github.import); on a re-run, ones already
+                     imported are updated instead (dev.github.update)
   -Llm PROVIDER      LLM provider: VLLM | OPENAI | ANTHROPIC | GEMINI | OLLAMA | NONE
   -OpenAIUrl URL     Custom OpenAI-compatible endpoint (implies -Llm OPENAI)
   -Model MODEL       Model name for the chosen provider
@@ -33,6 +37,11 @@ the installer to change providers, or edit that file (restart for LLM=).
 
 Environment overrides: NEWBOUND_DIR, NEWBOUND_REPO, NEWBOUND_AGENT_REPO
 
+Re-running the installer updates everything it installed: Newbound pulls and
+rebuilds, and every imported repository is updated. A library whose crate was
+built against an older flowlang is rebuilt by Newbound itself when it starts
+(or now, with `newbound heal`).
+
 `irm | iex` runs this script inside your own PowerShell session, so it never
 calls `exit` (that would close your window) and keeps its settings local to
 its functions.
@@ -42,6 +51,8 @@ param(
     [switch]$Serde, [switch]$NoSerde,
     [switch]$Python, [switch]$NoPython,
     [switch]$InstallPrereqs,
+    [switch]$CoreOnly,
+    [string[]]$Import = @(),
     [string]$Llm = '',
     [string]$OpenAIUrl = '',
     [string]$Model = '',
@@ -388,6 +399,7 @@ function NbInstallNewbound {
     $parent = Split-Path $script:InstallDir -Parent
     if ($parent -and -not (Test-Path $parent)) { New-Item -ItemType Directory -Path $parent -ErrorAction Stop | Out-Null }
     NbCloneOrUpdate $script:RepoUrl $script:InstallDir @('newbound.cmd')
+    if (-not $script:WithAgent) { return }
 
     $repos = Join-Path $script:InstallDir 'repositories'
     if (-not (Test-Path $repos)) { New-Item -ItemType Directory -Path $repos -ErrorAction Stop | Out-Null }
@@ -434,6 +446,53 @@ function NbBuild {
             NbOk "$((Get-Culture).TextInfo.ToTitleCase($step)) complete"
         }
     } finally { Pop-Location }
+}
+
+function NbRepoName([string]$url) {
+    # The name dev.github.import gives a repository on disk: its URL's last
+    # segment without .git.
+    return ($url.Trim().TrimEnd('/') -split '/')[-1] -replace '\.git$', ''
+}
+
+function NbExec([string]$lib, [string]$ctl, [string]$cmd, [hashtable]$params) {
+    # newbound exec <lib> <ctl> <cmd> <json>, from the install directory. Windows
+    # PowerShell 5.1 (and 7's Legacy mode) drop the quotes inside a native
+    # command's argument unless they are escaped.
+    $json = $params | ConvertTo-Json -Compress
+    $legacy = $PSVersionTable.PSVersion -lt [version]'7.3' -or $PSNativeCommandArgumentPassing -eq 'Legacy'
+    if ($legacy) { $json = $json -replace '"', '\"' }
+    $exe = Join-Path $script:InstallDir 'target\release\newbound.exe'
+    Push-Location $script:InstallDir
+    try { $out = & $exe exec $lib $ctl $cmd $json 2>&1 | ForEach-Object { "$_" } }
+    finally { Pop-Location }
+    return ,@($out)
+}
+
+function NbImportRepos {
+    if ($script:ImportUrls.Count -eq 0) { return }
+    NbSection 'Importing library repositories'
+    $failed = 0
+    foreach ($url in $script:ImportUrls) {
+        $name = NbRepoName $url
+        if (Test-Path (Join-Path $script:InstallDir "repositories\$name\.git")) {
+            NbInfo "Updating $name"
+            $out = NbExec 'dev' 'github' 'update' @{ lib = $name }
+        } else {
+            NbInfo "Importing $url"
+            $out = NbExec 'dev' 'github' 'import' @{ url = $url }
+        }
+        # The answer is the last line; the build output before it is noise
+        # unless something failed.
+        $answer = ($out | Where-Object { $_ -match '\S' } | Select-Object -Last 1)
+        if ($answer -match 'ERROR') {
+            $failed++
+            $out | Select-Object -Last 25 | ForEach-Object { Write-Host "    $_" }
+            NbWarn "$name did not install cleanly (above); the rest carry on."
+        } else {
+            NbOk "$name ready"
+        }
+    }
+    if ($failed) { NbWarn "$failed repositor$(if ($failed -eq 1) { 'y' } else { 'ies' }) had problems; re-run the installer, or use the dev app's GitHub panel, to try again." }
 }
 
 function NbWriteUtf8([string]$path, [string]$text) {
@@ -522,6 +581,7 @@ function NbSummary {
     NbSection 'Newbound installed successfully'
     Write-Host "  Location:  $($script:InstallDir)"
     Write-Host "  Features:  $features"
+    if ($script:ImportUrls.Count) { Write-Host ("  Imported:  " + (($script:ImportUrls | ForEach-Object { NbRepoName $_ }) -join ', ')) }
     if ($script:OptLlm -and $script:OptLlm -ne 'NONE') {
         Write-Host "  LLM:       $($script:OptLlm) ($($script:OptModel))"
         Write-Host "  Config:    $(Join-Path $script:InstallDir 'runtime\agent\botd.properties')"
@@ -535,6 +595,9 @@ function NbSummary {
     Write-Host '  connections: allow it so peers on your network can find this one.'
     if ($script:OptLlm -and $script:OptLlm -ne 'NONE') {
         Write-Host '  Then open the Agent app and start chatting - the LLM settings are already in place.'
+    }
+    if (-not $script:WithAgent -and $script:ImportUrls.Count -eq 0) {
+        Write-Host '  Add libraries from the dev app (GitHub), or re-run with -Import <repository URL>.'
     }
     Write-Host '  If cargo is not found in a new window, open a new PowerShell window (rustup updates PATH for new ones).'
     Write-Host ''
@@ -553,7 +616,7 @@ function Invoke-NewboundInstall {
     # Windows PowerShell 5.1 can default to old TLS versions for downloads.
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-    Write-Host 'Newbound installer - Newbound + newbound-agent (Windows)'
+    Write-Host $(if ($script:WithAgent) { 'Newbound installer - Newbound + newbound-agent (Windows)' } else { 'Newbound installer (Windows)' })
 
     NbSection 'Checking prerequisites'
     if ($env:OS -ne 'Windows_NT') { NbWarn 'This is the Windows installer; on Linux and macOS use install.sh.' }
@@ -562,17 +625,20 @@ function Invoke-NewboundInstall {
     NbCheckRust
 
     NbChooseFeatures
-    NbChooseLlm
+    if ($script:WithAgent) { NbChooseLlm }
 
     NbSection 'Ready to install'
     Write-Host "  Directory: $($script:InstallDir)"
     Write-Host ('  Features:  ' + $(if ($script:Features.Count) { $script:Features -join ' ' } else { 'none' }))
-    if ($script:OptLlm -and $script:OptLlm -ne 'NONE') { Write-Host "  LLM:       $($script:OptLlm)  model: $($script:OptModel)" }
+    if (-not $script:WithAgent) { Write-Host '  Agent:     not installed (-CoreOnly)' }
+    elseif ($script:OptLlm -and $script:OptLlm -ne 'NONE') { Write-Host "  LLM:       $($script:OptLlm)  model: $($script:OptModel)" }
     else { Write-Host '  LLM:       (configure later in runtime\agent\botd.properties)' }
+    if ($script:ImportUrls.Count) { Write-Host ("  Import:    " + ($script:ImportUrls -join ' ')) }
     if (-not (NbAskYesNo 'Proceed?' 'y')) { NbInfo 'Cancelled. No changes made.'; return $true }
 
     NbInstallNewbound
     NbBuild
+    NbImportRepos
     NbWriteBotd
     NbWriteLauncher
     NbSummary
@@ -588,6 +654,7 @@ Newbound installer for Windows
   & ([scriptblock]::Create((irm https://newbound.com/install.ps1))) -Llm OLLAMA -Model qwen3 -Yes
 
 Options: -Dir DIR  -Serde|-NoSerde  -Python|-NoPython  -InstallPrereqs
+         -CoreOnly  -Import URL[,URL...]
          -Llm VLLM|OPENAI|ANTHROPIC|GEMINI|OLLAMA|NONE  -OpenAIUrl URL  -Model M
          -ApiKey KEY  -NoApiKey  -Yes  -NoColor  -Help
 Environment: NEWBOUND_DIR, NEWBOUND_REPO, NEWBOUND_AGENT_REPO
@@ -607,6 +674,13 @@ Environment: NEWBOUND_DIR, NEWBOUND_REPO, NEWBOUND_AGENT_REPO
     $script:OptEffort = ''; $script:OptKeepAlive = ''
     $script:Features = @()
     $script:RepoUrl = if ($env:NEWBOUND_REPO) { $env:NEWBOUND_REPO } else { 'https://github.com/mraiser/newbound.git' }
+    # -Import a,b and -Import a -Import b both arrive here; commas inside one
+    # string (a quoted list) are split too.
+    $script:ImportUrls = @($Import | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    # The agent comes in by -Import too: then the built-in agent step would
+    # collide with it ("already a Library named agent").
+    $script:WithAgent = -not $CoreOnly -and -not ($script:ImportUrls | Where-Object { (NbRepoName $_) -eq 'newbound-agent' })
+    if (-not $script:WithAgent) { $script:OptLlm = '' }
     $script:AgentRepoUrl = if ($env:NEWBOUND_AGENT_REPO) { $env:NEWBOUND_AGENT_REPO } else { 'https://github.com/mraiser/newbound-agent.git' }
     $d = if ($Dir) { $Dir } elseif ($env:NEWBOUND_DIR) { $env:NEWBOUND_DIR } else { Join-Path (Get-Location).Path 'newbound' }
     $script:InstallDir = [IO.Path]::GetFullPath($(if ([IO.Path]::IsPathRooted($d)) { $d } else { Join-Path (Get-Location).Path $d }))
