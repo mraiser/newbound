@@ -543,9 +543,27 @@ me.ready = function(){
       syncPeers();
       startFeed();
       if (me.listMode) renderPeerList();
+      deepLink();
     });
   });
 };
+
+// A link to one peer, peer/index.html#peer=<uuid> (Peerchat's "Open in
+// Peers"), opens that peer's panel once the peers are loaded and its orb (or
+// list row) is there. The hash is dropped so a reload shows the whole view.
+function deepLink(){
+  var m = /^#(?:peer=)?([0-9a-fA-F-]{36})$/.exec(location.hash);
+  if (!m) return;
+  var id = m[1];
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (x) {}
+  var tries = 0;
+  (function go(){
+    var known = peerList().some(function(p){ return p.id == id; });
+    var ready = me.listMode || (me.host && me.host.byId && me.host.byId(id));
+    if (known && ready) { if (me.listMode) me.listFocus = id; onSceneFocus(id); return; }
+    if (++tries < 80) setTimeout(go, 100);
+  })();
+}
 
 // Add a peer_model instance per connected peer; remove the ones that left.
 // The host's call — each orb then drives itself (physics, tint, label, click).
