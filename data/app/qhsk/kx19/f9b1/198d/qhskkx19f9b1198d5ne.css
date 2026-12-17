@@ -6,17 +6,37 @@
    Values may tune; names only ever get added. The [hidden] rule and the
    reduced-motion block are part of the contract too. */
 
-/* Newbound Mono: our own monospace, letters and symbols drawn together, so
-   the Dev screen looks the same on every OS. "Newbound Mono Symbols" is the
-   same file limited to the UI's symbols, for symbols inside sans-serif text. */
+/* Newbound Sans and Newbound Mono: our own fonts, served from the store so
+   every OS shows the same letters. Newbound Sans (400, 500, 700) is the UI's
+   text and display face. "Newbound Mono Symbols" is the Mono file limited to
+   the UI's symbols; it sits after Newbound Sans in --sans and draws the Dev
+   symbols Sans doesn't have (some arrows, boxes, ⌘ ⎇ ⏯ …). */
+@font-face {
+  font-family: "Newbound Sans";
+  src: url("/app/asset/app/fonts/newbound-sans-400.woff2?v=0.3.0") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "Newbound Sans";
+  src: url("/app/asset/app/fonts/newbound-sans-500.woff2?v=0.3.0") format("woff2");
+  font-weight: 500;
+  font-display: block;
+}
+@font-face {
+  font-family: "Newbound Sans";
+  src: url("/app/asset/app/fonts/newbound-sans-700.woff2?v=0.3.0") format("woff2");
+  font-weight: 700;
+  font-display: block;
+}
 @font-face {
   font-family: "Newbound Mono";
-  src: url("/app/asset/app/fonts/newbound-mono.woff2?v=0.5.0") format("woff2");
+  src: url("/app/asset/app/fonts/newbound-mono.woff2?v=0.6.0") format("woff2");
   font-display: block;
 }
 @font-face {
   font-family: "Newbound Mono Symbols";
-  src: url("/app/asset/app/fonts/newbound-mono.woff2?v=0.5.0") format("woff2");
+  src: url("/app/asset/app/fonts/newbound-mono.woff2?v=0.6.0") format("woff2");
   unicode-range: U+2190-21FF, U+2205, U+2212, U+2260, U+2264-2265, U+2295,
                  U+2301, U+2315, U+2318, U+2387, U+23EF, U+2500, U+25A0-25FF,
                  U+2691, U+2699, U+26A0, U+26C3, U+26E8, U+26F6, U+2713, U+2715,
@@ -59,10 +79,10 @@
   --danger: #c15a5a;
 
   /* type roles */
-  --sans: "Newbound Mono Symbols", system-ui, "Segoe UI", Roboto, sans-serif;
+  --sans: "Newbound Sans", "Newbound Mono Symbols", system-ui, "Segoe UI", Roboto, sans-serif;
   --mono: "Newbound Mono", ui-monospace, monospace;
   font-variant-emoji: text; /* keep ⚙ ⚠ ⏯ ✳ as text, never colour emoji */
-  --disp: "Futura", "Avenir Next", "URW Gothic", "Century Gothic", "Trebuchet MS", sans-serif;
+  --disp: var(--sans);
 }
 
 /* ── global base ─────────────────────────────────────────── */
