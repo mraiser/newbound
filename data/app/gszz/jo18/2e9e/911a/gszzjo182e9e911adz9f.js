@@ -6,7 +6,7 @@ var ME = document.getElementById(me.UUID);
 me.uiReady = function(ui) {
   me.ui = ui;
   ui.initPopups(ME);
-  ME.querySelector('.wrap').style.display = 'block';
+  ME.querySelector('.wrap').style.display = 'flex'; // a column: titlebar, then the scrolling .padme
 
   // Dark-mode toggle retired: graphite is the one theme (ui doctrine, 2026-09).
   json('../app/read', 'lib=runtime&id=metabot_applist_filters', function(result) {
