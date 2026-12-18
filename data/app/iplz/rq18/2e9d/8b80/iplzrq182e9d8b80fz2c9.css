@@ -120,6 +120,9 @@
 }
 
 /* --- Base Styles --- */
+/* Every page has a doctype (standards mode). Quirks mode drew text fields and
+   text areas border-box; keep that, so width: 100% stays inside the box. */
+input:not([type="image" i]), textarea { box-sizing: border-box; }
 html, body {
   height: 100%; /* Ensure body fills the viewport */
   margin: 0;

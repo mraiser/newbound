@@ -40,6 +40,9 @@
 .applist {
   text-align: center;
 }
+/* Standards mode (doctype): inline-blocks sit on the text baseline and
+   leave a descender gap under each row. Top-align them, as quirks mode did. */
+.applist-filters label, .appcard-wrap { vertical-align: top; }
 .appwrap {
   height:100%;
   overflow-y:auto;
