@@ -58,7 +58,7 @@ function showlogin() {
 
 // A failed login says so in the message line itself (WCAG 3.3.1, 4.1.3,
 // 1.4.1): new words, an icon, error colour, announced, both fields invalid.
-var LOGIN_HINT = 'Please enter your username and password to log in.';
+var LOGIN_HINT = 'Enter your username and password to sign in.';
 function loginError(on) {
   var msg = ME.querySelector('.loginmsg');
   msg.classList.toggle('loginmsg-err', on);

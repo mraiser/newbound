@@ -29,8 +29,9 @@ rounded:
 
 # Newbound Icon Design System
 
-**v1.3 · 2026-12-18 · decided by Alex.** Scope: icon assets only.
+**v1.4 · 2026-12-18 · decided by Alex.** Scope: icon assets only.
 
+- **v1.4**: the Original is the Newbound mark, used for the favicon and on Login (Alex picked it on 2026-12-18). Connected N stays an icon.
 - **v1.3** takes in kit 1.5.1: every tile is see-through in the kit itself, and Calls joins the catalog (42 entries, 41 designs).
 
 - **v1.2** takes in the icon kit's 1.4.0 release: new colour families, the two Newbound greens on the core apps, a raspberry pair for Raspberry Pi, 41 catalog entries and two Newbound marks. Alex settled the greens on 2026-12-18; Marc may still change them.
@@ -52,7 +53,7 @@ The guide distinguishes two kinds of rules:
 - **Fixed:** values and construction already present in the approved files.
 - **Authoring guidance:** recommendations for drawing new members so they fit. These do not justify changing approved exceptions.
 
-This guide does not specify the whole Newbound interface or the fonts. It does hold the two Newbound marks as icons (below); which one becomes the favicon and logo is not decided here. The icons must work alongside the interface without redefining it.
+This guide does not specify the whole Newbound interface or the fonts. It does hold the two Newbound marks as icons (below); the Original is the favicon and the logo (DESIGN.md §X.7). The icons must work alongside the interface without redefining it.
 
 ## Colors
 
@@ -86,7 +87,7 @@ One glyph uses one identity ink. Filled details use that same ink. Do not add a 
 
 - **Applications** is the four-colour hub: top-left square blue, top-right coral, bottom-left violet, the plus rose.
 - **The Newbound greens** are the original 2023 brand greens. Lime reads well on graphite but not on paper (2.3:1), so light assets use the dark green instead. Never give a light-theme tile a dark plate to keep the lime.
-- **The two Newbound marks** are kept as separate choices. *Connected N*: an upright N, a path from (7,25) through (7,7) and (25,25) to (25,7), with 2.5-radius rings at (7,7) and (25,25), no orbit; dark-green line with lime rings on dark, dark green throughout on light; the line breaks at the rings instead of being hidden by a patch in the surface colour, and the rings are unfilled. *Original*: the 2023 favicon redrawn as a vector, the dark-green stroke with the lime wave-arrow on dark, all dark green on light. The original 32 px `favicon.ico` is kept in the kit's `reference/`.
+- **The two Newbound marks** are kept as separate choices. *Connected N*: an upright N, a path from (7,25) through (7,7) and (25,25) to (25,7), with 2.5-radius rings at (7,7) and (25,25), no orbit; dark-green line with lime rings on dark, dark green throughout on light; the line breaks at the rings instead of being hidden by a patch in the surface colour, and the rings are unfilled. *Original*: the 2023 favicon redrawn as a vector, the dark-green stroke with the lime wave-arrow on dark, all dark green on light. The original 32 px `favicon.ico` is kept in the kit's `reference/`. **The Original is the Newbound mark** (picked by Alex on 2026-12-18): Newbound's `favicon.ico` (16, 32, 48), `favicon.svg` (the dark variant on dark browser themes, the light one on light) and the home-screen icons are drawn from it, and it sits beside the wordmark on Login.
 - **OneShotLoRA** keeps its exact aperture, colours and exports. Gudrun is the same mark under a second file name, not a second design.
 - **Raspberry Pi** uses our raspberry pair: `#c51d4a` on paper and the lighter `#e4567a` on graphite.
 - The jade pair `#62bd8c` / `#27784d` is no longer an app colour. It stays as the 3D facet colour.
