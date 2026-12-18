@@ -10,12 +10,14 @@ colors:
   blue-light: "#216596"
   coral-dark: "#e2725b"
   coral-light: "#ab4430"
-  green-dark: "#62bd8c"
-  green-light: "#27784d"
-  pink-dark: "#d96ba0"
-  pink-light: "#a13168"
-  purple-dark: "#a78bda"
-  purple-light: "#7550ac"
+  rose-dark: "#d96ba0"
+  rose-light: "#a13168"
+  violet-dark: "#a78bda"
+  violet-light: "#7550ac"
+  newbound-green: "#4b8c2a"
+  newbound-lime: "#83bc00"
+  raspberry-dark: "#e4567a"
+  raspberry-light: "#c51d4a"
   mint-dark: "#38ef7d"
   mint-light: "#147f43"
   neutral-dark: "#d8dee6"
@@ -27,17 +29,22 @@ rounded:
 
 # Newbound Icon Design System
 
-**v1.1 · 2026-12-17.** Changed from v1.0: app tiles are **see-through**. The plate has no fill, only its 1 px outline, so the tile takes the colour of the surface it sits on (Alex's decision). The rest of v1.0 holds. The authoring kit this spec mentions (`templates/`, `tokens.json`, `verify.py`, the reference tiles) is kept outside the repo for now; its templates and `verify.py` still describe the opaque plate and need the same change.
+**v1.4 · 2026-12-18 · decided by Alex.** Scope: icon assets only.
 
-Specification 1.0.0 · Recorded 2026-11-05 · Scope: icon assets only.
+- **v1.4**: the Original is the Newbound mark, used for the favicon and on Login (Alex picked it on 2026-12-18). Connected N stays an icon.
+- **v1.3** takes in kit 1.5.1: every tile is see-through in the kit itself, and Calls joins the catalog (42 entries, 41 designs).
+
+- **v1.2** takes in the icon kit's 1.4.0 release: new colour families, the two Newbound greens on the core apps, a raspberry pair for Raspberry Pi, 41 catalog entries and two Newbound marks. Alex settled the greens on 2026-12-18; Marc may still change them.
+- **v1.1** (2026-12-17): app tiles are **see-through**. The plate has no fill, only its 1 px outline, so the tile takes the colour of the surface it sits on. Since kit 1.5.0 the kit ships them that way.
+- The authoring kit (`build.py`, `templates/`, `tokens.json`, `validate.py`, `verify.py`, the PNGs and the galleries) lives outside the repo, in `design/newbound-icon-design-system/` of the working copy.
 
 ## Overview
 
-This document preserves the Newbound icon style approved by the owner. Its visual authority is the supplied, rendered SVG family: **Newbound Icons 1.0.2**, and **Newbound App Icons — Expansion 1.0.0**. Frozen copies of both packages are in `reference/`. The expansion's four adapted identities and 24 stock options are the latest approved examples. The core set establishes the shared framing, action vocabulary, facet colors, and original product identities.
+This document preserves the Newbound icon style approved by the owner. Its visual authority is the kit's current release, **1.5.1**: one catalog of 42 app entries (41 designs), 37 actions and 6 editor facets, each in a dark and a light version. Earlier releases are archived outside the kit.
 
-The character is calm, clear, technical, and approachable. Colored rounded line drawings sit on flat graphite or warm-paper tiles. An app's purpose is carried by a recognizable shape: a lens for Camera, a fork for Workflow, paired leaves for Raspberry Pi. Color makes the family easy to scan while the silhouettes remain distinct. Small details support the main metaphor rather than competing with it.
+The character is calm, clear, technical, and approachable. Colored rounded line drawings sit inside a thin rounded outline, on whatever graphite or paper surface holds them. An app's purpose is carried by a recognizable shape: a lens for Camera, a fork for Workflow, a raspberry for Raspberry Pi. Color makes the family easy to scan while the silhouettes remain distinct. Small details support the main metaphor rather than competing with it.
 
-This is a specification for extending an existing family. Preserve approved geometry and colors unless the owner explicitly commissions a redesign. Prefer an existing identity when it already means the same thing. Camera in the expansion deliberately reuses the core Camera geometry.
+This is a specification for extending an existing family. Preserve approved geometry and colors unless the owner explicitly commissions a redesign. Prefer an existing identity when it already means the same thing.
 
 **Authority order:** explicit new user instructions; approved reference SVG geometry and manifests; this specification and `tokens.json`; new interpretation. If these disagree, report the specific mismatch and preserve the approved reference pending a decision. Preview sheets help judge appearance; SVGs and generator source hold the exact geometry.
 
@@ -46,7 +53,7 @@ The guide distinguishes two kinds of rules:
 - **Fixed:** values and construction already present in the approved files.
 - **Authoring guidance:** recommendations for drawing new members so they fit. These do not justify changing approved exceptions.
 
-This guide does not specify the whole Newbound interface, corporate logo, or Newbound Mono font. The icons must work alongside those systems without redefining them.
+This guide does not specify the whole Newbound interface or the fonts. It does hold the two Newbound marks as icons (below); the Original is the favicon and the logo (DESIGN.md §X.7). The icons must work alongside the interface without redefining it.
 
 ## Colors
 
@@ -62,21 +69,45 @@ This guide does not specify the whole Newbound interface, corporate logo, or New
 
 ### App identity pairs — fixed
 
-| Family | Dark asset ink | Light asset ink | Approved expansion examples |
+| Family | Dark ink | Light ink | Apps |
 | --- | --- | --- | --- |
-| Blue | `#56a3d9` | `#216596` | Camera, Files, Cloud, Analytics, Backup |
-| Coral | `#e2725b` | `#ab4430` | App Builder, Calendar, Video, Packages |
-| Green | `#62bd8c` | `#27784d` | Raspberry Pi, Messages, Smart Home, Sensors |
-| Pink | `#d96ba0` | `#a13168` | Terminal, Automation, Music, Robot |
-| Purple | `#a78bda` | `#7550ac` | Database, Gallery, Browser, Games |
-| Mint / product green | `#38ef7d` | `#147f43` | Swirl; core OneShotLoRA |
-| Neutral | `#d8dee6` | `#394652` | Notes, Library; core Application fallback |
+| Newbound dark green | `#4b8c2a` | `#4b8c2a` | Development, Peers, Security, Terminal |
+| Newbound lime | `#83bc00` | `#4b8c2a` | Agent, Browser |
+| Blue | `#56a3d9` | `#216596` | Camera, Files, Calls, Peerchat, Messages, Cloud, Mail, Backup |
+| Coral | `#e2725b` | `#ab4430` | Automation, App Builder, Workflow, Calendar, Maps, Smart Home, Sensors, Robot, Wallet, Packages |
+| Rose | `#d96ba0` | `#a13168` | Music, Video, Gallery, Games |
+| Violet | `#a78bda` | `#7550ac` | Nebula, Atlas, Database, Analytics, Swirl |
+| Neutral | `#d8dee6` | `#394652` | Application (fallback), Notes, Library |
+| Raspberry | `#e4567a` | `#c51d4a` | Raspberry Pi |
+| OneShot mint | `#38ef7d` | `#147f43` | OneShotLoRA (and Gudrun, its alias) |
 
-Core manifest hue names map to expansion names as follows: `dev-neutral-blue` → blue; `html` → coral; `3d` → green; `cmd` → pink; `data` → purple; `oneshot` → mint. The aliases are historical metadata; do not rename existing files or rewrite manifests merely for consistency.
+One glyph uses one identity ink. Filled details use that same ink. Do not add a second decorative hue, shading, or alternate color for each small component. Choose an existing family for a new app and say why. Families are groupings, not meanings: a green app icon does not mean "success" (that is `--good` in the interface).
 
-One glyph uses one identity ink. Filled details use that same ink. Do not add a second decorative hue, multicolor shading, or alternate color for each small component. Choose an existing pair for a new app and document why. Categories above are examples, not exclusive semantic assignments: purple is used for both data and media; green app identities do not mean “success.” Preserve existing assignments.
+**Exceptions, each on purpose:**
 
-Mint is a stronger visual signal. The core OneShotLoRA mark retains its exact product geometry and color. Swirl is a separate, approved curved reference adaptation. Do not substitute either for the other. Do not automatically use mint for every new AI or developer app.
+- **Applications** is the four-colour hub: top-left square blue, top-right coral, bottom-left violet, the plus rose.
+- **The Newbound greens** are the original 2023 brand greens. Lime reads well on graphite but not on paper (2.3:1), so light assets use the dark green instead. Never give a light-theme tile a dark plate to keep the lime.
+- **The two Newbound marks** are kept as separate choices. *Connected N*: an upright N, a path from (7,25) through (7,7) and (25,25) to (25,7), with 2.5-radius rings at (7,7) and (25,25), no orbit; dark-green line with lime rings on dark, dark green throughout on light; the line breaks at the rings instead of being hidden by a patch in the surface colour, and the rings are unfilled. *Original*: the 2023 favicon redrawn as a vector, the dark-green stroke with the lime wave-arrow on dark, all dark green on light. The original 32 px `favicon.ico` is kept in the kit's `reference/`. **The Original is the Newbound mark** (picked by Alex on 2026-12-18): Newbound's `favicon.ico` (16, 32, 48), `favicon.svg` (the dark variant on dark browser themes, the light one on light) and the home-screen icons are drawn from it, and it sits beside the wordmark on Login.
+- **OneShotLoRA** keeps its exact aperture, colours and exports. Gudrun is the same mark under a second file name, not a second design.
+- **Raspberry Pi** uses our raspberry pair: `#c51d4a` on paper and the lighter `#e4567a` on graphite.
+- The jade pair `#62bd8c` / `#27784d` is no longer an app colour. It stays as the 3D facet colour.
+
+**Apps in Newbound and their icons:**
+
+| App | Icon id | Note |
+| --- | --- | --- |
+| Applications | `applications` | |
+| Development | `development` | |
+| Peers | `peers` | |
+| Security | `security` | |
+| Agent | `agent` | |
+| Nebula | `nebula` | |
+| Camera | `camera` | |
+| Files | `files` | |
+| Atlas | `atlas` | |
+| Peerchat | `peerchat` | |
+| Automations | `automation` | |
+| Calls | `calls` | Blue handset with two arcs (kit 1.5.0). |
 
 ### Interaction accent — fixed
 
@@ -97,7 +128,7 @@ Facet colors preserve the editor's semantics. Do not generalize facet yellow int
 
 ### Contrast checks
 
-Use WCAG sRGB relative luminance: linearize channels at 0.04045, weight linear channels 0.2126/0.7152/0.0722, and calculate `(lighter + .05) / (darker + .05)`. Require at least **3:1** for meaningful glyph ink against the surface the tile sits on (in dark: `--ground` #171a1e and `--panel` #1f242a; check both). The approved expansion pairs range from **4.60:1 to 11.54:1**. Exact pair measurements are in its `validation.json`. The subtle tile border is framing; do not require it to behave like the glyph foreground.
+Use WCAG sRGB relative luminance: linearize channels at 0.04045, weight linear channels 0.2126/0.7152/0.0722, and calculate `(lighter + .05) / (darker + .05)`. Require at least **3:1** for meaningful glyph ink against the surface the tile sits on (in dark: `--ground` #171a1e and `--panel` #1f242a; check both, and black #000000 where an icon sits on the Peers canvas). In light, check against `--paper` #f6f4ee. Current pairs: on dark, **3.78:1** (Newbound dark green on `--panel`) to **12.89:1** (neutral on `--ground`); on paper, **3.76:1** (dark green) to **8.79:1** (neutral). The dark green is the faintest ink in both themes, so new core-app icons need a clear, open silhouette. The kit's `validation.json` holds every measurement. The subtle tile border is framing; do not require it to behave like the glyph foreground.
 
 ## Layout
 
@@ -121,7 +152,7 @@ Balance by visible ink, silhouette, and negative space. Round icons may need a d
 
 ### Display sizes
 
-The expansion ships app tile PNGs at **32, 64, 128, 256, and 512 px**. Core app PNGs originally ship at 64, 128, 256, and 512 px. Action PNGs ship at **24 and 48 px**. The gallery demonstrates app tiles at 80 and **24 px**; review the latter at native size.
+The kit ships app tile PNGs at **32, 64, 128, 256, and 512 px**. Action PNGs ship at **24 and 48 px**. The gallery demonstrates app tiles at 80 and **24 px**; review the latter at native size.
 
 App glyphs are most comfortable at 24–32 px or larger. Small tile use needs native-size inspection; do not assume that a 512 px render proves a 16 px result. If a host needs 16 px, test it explicitly. Do not silently replace an existing glyph with a simplified small-size variant. Propose a separately named size-specific asset if needed.
 
@@ -155,7 +186,7 @@ Use recognizable primitives: rounded windows, folders, circles, arcs, ellipses, 
 
 Use one primary metaphor plus, at most, one supporting cue. A folder has a tab; a robot has an antenna and face; a builder has a window plus a gear. Small circles, short lines, and limited filled details are allowed when they survive the intended size. Leave enough negative space that neighboring strokes do not close up at 24 px. Inspect the drawing instead of enforcing a fabricated universal gap number.
 
-Filled product marks are approved exceptions to the predominantly outlined family. The existing OneShotLoRA aperture stays exact. The expansion Swirl uses five filled, curved vanes and an open center. Do not turn all stock glyphs into filled logos to match those exceptions.
+Filled product marks are approved exceptions to the predominantly outlined family. The OneShotLoRA aperture and the Original Newbound mark stay exact. Swirl uses five filled, curved vanes and an open center. Do not turn all stock glyphs into filled logos to match those exceptions.
 
 ## Components
 
@@ -172,15 +203,15 @@ png/dark/{32,64,128,256,512}/<id>.png
 png/light/{32,64,128,256,512}/<id>.png
 ```
 
-The brace notation describes five separate folders. Core and expansion package layouts are both preserved; use the expansion layout for new stock app work unless instructed otherwise. Theme variants share shape and differ only in ink/plate/border. Use one source body to generate them.
+The brace notation describes five separate folders. There is one catalog layout. Theme variants share shape and differ only in ink/plate/border. Use one source body to generate them.
 
-Add the ID, label, primary meaning, palette family, category, and relative theme paths to the manifest. Show the icon in the local gallery alongside existing references. Keep source geometry in the generator, not solely in a graphics editor's opaque file.
+Add the ID, label, primary meaning, colour family, resolved theme colours, and relative theme paths to the manifest. Aliases are explicit (`gudrun.aliasOf = oneshotlora`) and not counted as extra designs. Show the icon in the local gallery alongside existing references. Keep source geometry in the generator, not solely in a graphics editor's opaque file.
 
 `templates/app-tile-dark.svg`, `app-tile-light.svg`, `app-glyph-dark.svg`, and `app-glyph-light.svg` are complete, renderable Camera examples. Duplicate them and replace only the title, inner body, and approved palette pair. Camera's miniature highlight and 2.5-unit indicator stroke are existing local details; they are not replacements for the 1.8-unit base stroke.
 
 ### Actions and facets
 
-Core actions use `ui/<id>.svg` as the dark default, plus `ui/dark/`, `ui/light/`, `ui/accent/`, a sprite symbol, CSS helper, and 24/48 px PNGs. The sprite and CSS masks inherit host color. A standalone `<img>` does not inherit its parent's color, so explicit themed SVGs are required. Facets use their dedicated palette and 24-unit geometry. Inspect the frozen core generator before adding either family.
+Core actions use `ui/<id>.svg` as the dark default, plus `ui/dark/`, `ui/light/`, `ui/accent/`, a sprite symbol, CSS helper, and 24/48 px PNGs. The sprite and CSS masks inherit host color. A standalone `<img>` does not inherit its parent's color, so explicit themed SVGs are required. Facets use their dedicated palette and 24-unit geometry. Inspect the kit's `build.py` before adding either family.
 
 ### Host integration and accessibility
 
@@ -190,9 +221,9 @@ Do not rely on color alone to distinguish apps or communicate a control's state.
 
 ### Preservation, delivery, and source
 
-Keep approved SVGs byte-for-byte when extending the family. Work from copies; add new filenames. Keep the core and expansion product marks separate. This guide's `reference/` copies are frozen evidence; make new work outside them. The top-level `CHECKSUMS.sha256` records the preservation baseline.
+Keep approved SVGs byte-for-byte when extending the family. Work from copies; add new filenames. `shape-baseline.json` checks the approved geometry and `oneshot-baseline.json` the exact OneShot exports. The top-level `CHECKSUMS.sha256` records the delivered files; a deliberate change means a new release with new checksums.
 
-`AUTHORING.md` contains the drawing workflow, detailed checks, build instructions, and release procedure. `FUTURE-AI-PROMPT.md` is the copy/paste handoff. `tokens.json` is the machine-readable numeric/color contract. Package version numbers describe their own artifacts, not the whole Newbound product.
+`AUTHORING.md` contains the drawing workflow, detailed checks, build instructions, and release procedure. `FUTURE-AI-PROMPT.md` is the copy/paste handoff. `COLOR-GUIDELINES.md`, `color-policy.json` and `tokens.json` are the machine-readable colour contract. Package version numbers describe their own artifacts, not the whole Newbound product.
 
 ## Do's and Don'ts
 
