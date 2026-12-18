@@ -22,6 +22,7 @@ me.adding = {};
 // dots always read as the same colour. Hues are tint()'s, frozen at full
 // strength (hsl 132/212/48, s .46/.48/.60, l .54) as one hex per kind.
 var STATUS_COLORS = { tcp: '#54c069', udp: '#5186c2', relay: '#d0b443', down: '#9e9e9e' };
+var STATUS_LABELS = { tcp: 'TCP', udp: 'UDP', relay: 'Relay', down: 'Disconnected' };
 document.body.peerstatus = function(p, now){
   p = p || {};
   if (!now) now = Date.now();
@@ -33,7 +34,18 @@ document.body.peerstatus = function(p, now){
     else if (age < 900000) f = 1 - (age - 30000) / (900000 - 30000);
   }
   var dots = kind == 'down' ? 0 : age <= 30000 ? 3 : age <= 300000 ? 2 : 1;
-  return { kind: kind, color: STATUS_COLORS[kind], freshness: f, dots: dots };
+  // FC5: added by code or address, knocking, never connected yet (a peer
+  // that ever connected has a latency from peer info). label and detail are
+  // the words the list AND the panel say, so one state has one name.
+  var waiting = kind == 'down' && peerHasKnock(p) && !p.latency;
+  var label = waiting ? 'Waiting for first connection' : STATUS_LABELS[kind];
+  var detail = waiting
+    ? ((p.knock_state && p.knock_state.since_ms >= 600000) ? 'trying every few minutes' : 'trying every 30 s')
+    : 'last check ' + (!isFinite(age) ? 'unknown'
+      : age < 60000 ? Math.round(age / 1000) + ' s ago'
+      : age < 3600000 ? Math.round(age / 60000) + ' min ago'
+      : Math.round(age / 3600000) + ' h ago');
+  return { kind: kind, color: STATUS_COLORS[kind], freshness: f, dots: dots, waiting: waiting, label: label, detail: detail };
 };
 
 me.uiReady = function(ui){
@@ -402,17 +414,15 @@ function renderPeerList(){
   var focusPeer = ae && list.contains(ae) ? ae.dataset.peer : null;
   list.innerHTML = '';
   var now = Date.now();
-  var labels = { tcp: 'TCP', udp: 'UDP', relay: 'Relay', down: 'Disconnected' };
   var peers = peerList();
   var shown = 0;
   for (var i = 0; i < peers.length; i++) {
     var p = peers[i];
     if (me.info && p.id == me.info.uuid) continue;
     var st = document.body.peerstatus(p, now);
-    // FC5: added by code or address, knocking, never connected yet (a peer
-    // that ever connected has a latency from peer info).
-    var waiting = st.kind == 'down' && peerHasKnock(p) && !p.latency;
-    var kindText = waiting ? 'Waiting for first connection' : labels[st.kind];
+    // FC5: waiting = never connected yet; peerstatus names the state.
+    var waiting = st.waiting;
+    var kindText = st.label;
     var dotColor = waiting ? 'var(--accent)' : st.color;
     // A real button (WCAG 2.1.1): Enter/Space open the panel like a click.
     var row = document.createElement('button');
@@ -443,12 +453,7 @@ function renderPeerList(){
     row.appendChild(kind);
     var last = document.createElement('span');
     last.className = 'pl-last';
-    var ago = p.last_contact ? Math.max(0, now - p.last_contact) : -1;
-    if (waiting) last.textContent = (p.knock_state && p.knock_state.since_ms >= 600000) ? 'trying every few minutes' : 'trying every 30 s';
-    else last.textContent = 'last check ' + (ago < 0 ? 'unknown'
-      : ago < 60000 ? Math.round(ago / 1000) + ' s ago'
-      : ago < 3600000 ? Math.round(ago / 60000) + ' min ago'
-      : Math.round(ago / 3600000) + ' h ago');
+    last.textContent = st.detail;
     row.appendChild(last);
     row.setAttribute('aria-label', p.name + ', ' + kindText + ', ' + last.textContent);
     row.addEventListener('click', listRowClick);
@@ -707,11 +712,13 @@ function buildUpdateDialog(){
       checkForUpdates(p);
     }
   }
-  if (me.upPending == 0) { me.upPending = 1; checkDone(); }
+  // Wire Select all BEFORE checkDone: with no connected peer it swaps the
+  // table for "All connected peers are up to date", and the box is gone.
   el.querySelector('.toggleallupdates').addEventListener('click', function(){
     var b = this.checked;
     el.querySelectorAll('.libupdate').forEach(function(box){ box.checked = b; });
   });
+  if (me.upPending == 0) { me.upPending = 1; checkDone(); }
 }
 
 // F3 helper: the chips' close button, shared by every chip builder below.

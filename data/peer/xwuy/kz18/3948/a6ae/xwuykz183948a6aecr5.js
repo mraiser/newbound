@@ -873,16 +873,20 @@ me.update = function(){
     var st = ps ? ps(ME.DATA, Date.now()) : null;
     var inds = ME.querySelectorAll('.connectionindicator');
     if (st) {
+      // FC5: a peer that never connected gets the list's colour and words
+      // ("Waiting for first connection"), not grey "Disconnected".
+      var dc = st.waiting ? 'var(--accent)' : st.color;
       for (var di = 0; di < inds.length; di++) {
         var lit = st.kind == 'down' || di < st.dots;
-        inds[di].style.backgroundColor = lit ? st.color : 'transparent';
-        inds[di].style.border = '1px solid ' + (lit ? st.color : st.color + '66');
+        inds[di].style.backgroundColor = lit ? dc : 'transparent';
+        inds[di].style.border = '1px solid ' + (lit ? dc : st.color + '66');
       }
       var labels = { tcp: 'TCP', udp: 'UDP', relay: 'Relay', down: 'Disconnected' };
       var ago = ME.DATA.last_contact ? Math.max(0, Date.now() - ME.DATA.last_contact) : -1;
       var agoTxt = ago < 0 ? 'unknown' : ago < 60000 ? Math.round(ago/1000) + ' s ago'
         : ago < 3600000 ? Math.round(ago/60000) + ' min ago' : Math.round(ago/3600000) + ' h ago';
-      inds[0].parentElement.title = labels[st.kind] + ' · last check ' + agoTxt;
+      inds[0].parentElement.title = st.label ? st.label + ' · ' + st.detail
+        : labels[st.kind] + ' · last check ' + agoTxt;
     }
     else {
       // peerstatus not published (panel mounted outside the peer page): the
