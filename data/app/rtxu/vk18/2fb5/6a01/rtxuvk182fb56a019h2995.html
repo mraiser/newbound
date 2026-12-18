@@ -17,7 +17,17 @@
         <button class="app-edit-button appbutton accentbutton">Edit</button>        
         <button class="app-activate-button appbutton accentbutton">activate</button>        
         <button class="app-deactivate-button appbutton accentbutton">deactivate</button>        
-        <button class="app-uninstall-button appbutton accentbutton">uninstall</button>        
+        <button type="button" class="app-uninstall-button appbutton ai-btn ai-btn-danger" aria-expanded="false">Uninstall…</button>
+      </div>
+      <!-- Uninstall asks for the app's ID first, inline (no browser confirm()). -->
+      <div class='ai-un-confirm' hidden>
+        <div class='ai-un-msg'>Type <b class='ai-un-want'></b> to uninstall it. Its libraries stay on this device.</div>
+        <input type='text' class='textinput ai-un-name' autocomplete='off' autocapitalize='off' autocorrect='off' spellcheck='false'>
+        <div class='ai-un-err' role='alert' hidden></div>
+        <div class='ai-un-row'>
+          <button type='button' class='ai-btn ai-btn-secondary ai-un-cancel'>Cancel</button>
+          <button type='button' class='ai-btn ai-btn-danger ai-un-go' disabled>Uninstall <span class='ai-un-want'></span></button>
+        </div>
       </div>
       <div class='prog-info hideme'>
         <div class='prog-info-text'>&nbsp;</div>
