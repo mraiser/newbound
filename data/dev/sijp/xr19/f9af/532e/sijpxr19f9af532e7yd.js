@@ -2019,7 +2019,10 @@ async function init(host, { lib, ctlId, toast }) {
     const rows = host.querySelector(".wb-cmd-rows");
     if (rows.childElementCount > 0) return;
     openSub = null;
-    for (const cmdEntry of record.cmd ?? []) rows.appendChild(commandRow(cmdEntry));
+    // Alphabetical by name (a sorted copy — record.cmd keeps store order).
+    const sorted = [...(record.cmd ?? [])].sort((a, b) =>
+      String(a.name ?? "").localeCompare(String(b.name ?? ""), undefined, { sensitivity: "base", numeric: true }));
+    for (const cmdEntry of sorted) rows.appendChild(commandRow(cmdEntry));
     // (No "View a sample flow" link: #/flow/sample has no specimen to show in
     // the platform-served IDE, so dev.frame only says it is unavailable.)
   }

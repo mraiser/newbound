@@ -111,9 +111,12 @@ class SceneStage {
     }
     if (this._grid) { this.scene.remove(this._grid); this._grid = null; }
     if (env.grid !== false) {
-      this._grid = new THREE.GridHelper(10, 20, 0x4a5563, 0x323a44);
+      // env.grid may be an object: {color, center, opacity} (CSS colours) —
+      // Peers draws its floor in the Newbound dark green (DESIGN.md §X.6)
+      const g = (env.grid && typeof env.grid === "object") ? env.grid : {};
+      this._grid = new THREE.GridHelper(10, 20, g.center || g.color || 0x4a5563, g.color || 0x323a44);
       this._grid.material.transparent = true;
-      this._grid.material.opacity = 0.5;
+      this._grid.material.opacity = typeof g.opacity === "number" ? g.opacity : 0.5;
       this.scene.add(this._grid);
     }
     if (env.camera && env.camera.home) {

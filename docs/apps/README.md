@@ -2,6 +2,8 @@
 
 Each app has two pages: a **guide** for everyone and a **how it works** page for technical readers. Every feature has an ID, and the how-it-works page turns each ID into a check a person or a test can run.
 
+Write and review these pages by [`docs/voice/VOICE.md`](../voice/VOICE.md).
+
 | App | Prefix | Guide | How it works |
 |---|---|---|---|
 | Applications | `APPS` | [guide](applications/guide.md) | [how it works](applications/how-it-works.md) |

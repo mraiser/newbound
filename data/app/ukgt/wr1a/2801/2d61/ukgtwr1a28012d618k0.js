@@ -1,6 +1,14 @@
 var me = this;
 var ME = document.getElementById(me.UUID);
 if (ME) ME.style.display = 'none';
+// No backup values in var() (DESIGN.md §X.15): this piece shows on other apps'
+// pages, so it checks the tokens are there and loads app.tokens if they aren't.
+if (!getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()) {
+  var nbTokens = document.createElement('div');
+  nbTokens.hidden = true;
+  document.body.appendChild(nbTokens);
+  installControl(nbTokens, 'app', 'tokens', function(){});
+}
 // app.https: the "open securely" card. Browsers keep camera, mic and alerts
 // off on a plain-http address from another device. When this Newbound has a
 // secure address, a page that needs them (Calls) calls NBSecure.offer() and

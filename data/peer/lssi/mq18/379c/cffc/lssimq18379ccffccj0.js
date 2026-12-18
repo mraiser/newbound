@@ -22,6 +22,7 @@ me.adding = {};
 // dots always read as the same colour. Hues are tint()'s, frozen at full
 // strength (hsl 132/212/48, s .46/.48/.60, l .54) as one hex per kind.
 var STATUS_COLORS = { tcp: '#54c069', udp: '#5186c2', relay: '#d0b443', down: '#9e9e9e' };
+var STATUS_LABELS = { tcp: 'TCP', udp: 'UDP', relay: 'Relay', down: 'Disconnected' };
 document.body.peerstatus = function(p, now){
   p = p || {};
   if (!now) now = Date.now();
@@ -33,7 +34,18 @@ document.body.peerstatus = function(p, now){
     else if (age < 900000) f = 1 - (age - 30000) / (900000 - 30000);
   }
   var dots = kind == 'down' ? 0 : age <= 30000 ? 3 : age <= 300000 ? 2 : 1;
-  return { kind: kind, color: STATUS_COLORS[kind], freshness: f, dots: dots };
+  // FC5: added by code or address, knocking, never connected yet (a peer
+  // that ever connected has a latency from peer info). label and detail are
+  // the words the list AND the panel say, so one state has one name.
+  var waiting = kind == 'down' && peerHasKnock(p) && !p.latency;
+  var label = waiting ? 'Waiting for first connection' : STATUS_LABELS[kind];
+  var detail = waiting
+    ? ((p.knock_state && p.knock_state.since_ms >= 600000) ? 'trying every few minutes' : 'trying every 30 s')
+    : 'last check ' + (!isFinite(age) ? 'unknown'
+      : age < 60000 ? Math.round(age / 1000) + ' s ago'
+      : age < 3600000 ? Math.round(age / 60000) + ' min ago'
+      : Math.round(age / 3600000) + ' h ago');
+  return { kind: kind, color: STATUS_COLORS[kind], freshness: f, dots: dots, waiting: waiting, label: label, detail: detail };
 };
 
 me.uiReady = function(ui){
@@ -357,6 +369,12 @@ function stopHudWatch(){
 // with WebGL — the test switch, also handy on slow machines.
 me.listMode = false;
 
+// §X.6: the floor grid in Newbound dark green (--grid-3d) on the black canvas
+function peersGrid(){
+  var c = getComputedStyle(document.documentElement).getPropertyValue('--grid-3d').trim();
+  return { color: c, center: c, opacity: 0.42 };
+}
+
 function probeWebGL(){
   try {
     var c = document.createElement('canvas');
@@ -396,17 +414,15 @@ function renderPeerList(){
   var focusPeer = ae && list.contains(ae) ? ae.dataset.peer : null;
   list.innerHTML = '';
   var now = Date.now();
-  var labels = { tcp: 'TCP', udp: 'UDP', relay: 'Relay', down: 'Disconnected' };
   var peers = peerList();
   var shown = 0;
   for (var i = 0; i < peers.length; i++) {
     var p = peers[i];
     if (me.info && p.id == me.info.uuid) continue;
     var st = document.body.peerstatus(p, now);
-    // FC5: added by code or address, knocking, never connected yet (a peer
-    // that ever connected has a latency from peer info).
-    var waiting = st.kind == 'down' && peerHasKnock(p) && !p.latency;
-    var kindText = waiting ? 'Waiting for first connection' : labels[st.kind];
+    // FC5: waiting = never connected yet; peerstatus names the state.
+    var waiting = st.waiting;
+    var kindText = st.label;
     var dotColor = waiting ? 'var(--accent)' : st.color;
     // A real button (WCAG 2.1.1): Enter/Space open the panel like a click.
     var row = document.createElement('button');
@@ -437,12 +453,7 @@ function renderPeerList(){
     row.appendChild(kind);
     var last = document.createElement('span');
     last.className = 'pl-last';
-    var ago = p.last_contact ? Math.max(0, now - p.last_contact) : -1;
-    if (waiting) last.textContent = (p.knock_state && p.knock_state.since_ms >= 600000) ? 'trying every few minutes' : 'trying every 30 s';
-    else last.textContent = 'last check ' + (ago < 0 ? 'unknown'
-      : ago < 60000 ? Math.round(ago / 1000) + ' s ago'
-      : ago < 3600000 ? Math.round(ago / 60000) + ' min ago'
-      : Math.round(ago / 3600000) + ' h ago');
+    last.textContent = st.detail;
     row.appendChild(last);
     row.setAttribute('aria-label', p.name + ', ' + kindText + ', ' + last.textContent);
     row.addEventListener('click', listRowClick);
@@ -491,7 +502,7 @@ me.ready = function(){
         syncPeers();
         startFeed();
       });
-    }, {});
+    }, { env: { grid: peersGrid() } });
   }
 
   subscribe_event("peer", "UPDATE", function(data){
@@ -516,8 +527,10 @@ me.ready = function(){
       me.info = result.data;
       ME.querySelector('.localpeername').textContent = result.data.name;
       ME.querySelector('.localpeerid').textContent = result.data.uuid;
-      ME.querySelector('.localpeerport').textContent = "P2P Port: "+result.data.p2p_port;
-      ME.querySelector('.localhttpport').textContent = "HTTP Port: "+result.data.http_port;
+      ME.querySelector('.localpeerport').textContent = result.data.p2p_port;
+      ME.querySelector('.localhttpport').textContent = result.data.http_port;
+      showAddresses(result.data.addresses || []);
+      updateOnline();
 
       json('../app/libs', null, function(result) {
         document.body.locallibraries = result.data;
@@ -568,6 +581,7 @@ function deepLink(){
 // Add a peer_model instance per connected peer; remove the ones that left.
 // The host's call — each orb then drives itself (physics, tint, label, click).
 function syncPeers(){
+  updateOnline();
   if (!me.host) return;
   var want = {};
   var list = peerList();
@@ -698,11 +712,13 @@ function buildUpdateDialog(){
       checkForUpdates(p);
     }
   }
-  if (me.upPending == 0) { me.upPending = 1; checkDone(); }
+  // Wire Select all BEFORE checkDone: with no connected peer it swaps the
+  // table for "All connected peers are up to date", and the box is gone.
   el.querySelector('.toggleallupdates').addEventListener('click', function(){
     var b = this.checked;
     el.querySelectorAll('.libupdate').forEach(function(box){ box.checked = b; });
   });
+  if (me.upPending == 0) { me.upPending = 1; checkDone(); }
 }
 
 // F3 helper: the chips' close button, shared by every chip builder below.
@@ -1900,3 +1916,82 @@ ME.querySelector('#addconnection').addEventListener('click', function(){
     });
   }
 });
+
+// §X.6: the online count, a pill after the Peers title ("3 of 6 online").
+// Online = linked by TCP, UDP or a relay; your own device isn't counted.
+function updateOnline(){
+  var pill = ME.querySelector('.peers-online');
+  if (!pill) return;
+  var list = peerList(), n = 0, on = 0;
+  for (var i in list) {
+    var p = list[i];
+    if (me.info && p.id == me.info.uuid) continue;
+    n++;
+    if (p.tcp || p.udp || p.relay || p.connected) on++;
+  }
+  pill.hidden = n == 0;
+  pill.classList.toggle('none', on == 0);
+  pill.querySelector('.peers-online-text').textContent = on + ' of ' + n + ' online';
+}
+
+// §X.6: "Home network" is the LAN address; "Nebula" shows only when this
+// device is on a running Nebula network (asked from the Nebula app, when it
+// is installed). Docker, link-local and other IPv6 addresses aren't shown.
+function showAddresses(addrs){
+  function row(cls, value){
+    var t = ME.querySelector('.' + cls + '-t'), d = ME.querySelector('.' + cls);
+    t.hidden = d.hidden = !value;
+    d.textContent = value || '';
+  }
+  function lan(nebula){
+    var v4 = addrs.filter(function(a){ return /^\d+\.\d+\.\d+\.\d+$/.test(a) && nebula.indexOf(a) < 0; });
+    function first(re){ for (var i in v4) if (re.test(v4[i])) return v4[i]; return null; }
+    // 192.168/16 and 10/8 first; 172.16/12 without Docker's 172.17/16
+    return first(/^192\.168\./) || first(/^10\./) || first(/^172\.(1[68-9]|2\d|3[01])\./);
+  }
+  row('thisdev-home', lan([]));
+  json('../nebula/info', null, function(r){
+    if (!r || r.status != 'ok' || !r.data || !r.data.networks) return;
+    var ips = [];
+    r.data.networks.forEach(function(n){
+      var ip = n && n.running && n.config && n.config.ip_address;
+      if (ip) ips.push(String(ip).split('/')[0]);
+    });
+    if (!ips.length) return;
+    row('thisdev-nebula', ips[0]);
+    row('thisdev-home', lan(ips));
+  });
+}
+
+// Show details (§X.13): one switch; the card gains its titles and the
+// buttons their words. Kept per app in this browser, like app.header.
+(function(){
+  var sw = ME.querySelector('.peers-sw'), card = ME.querySelector('.thisdev');
+  if (!sw || !card) return;
+  var KEY = 'nb-details:Peers';
+  function set(on){
+    sw.setAttribute('aria-checked', on ? 'true' : 'false');
+    card.classList.toggle('det', on);
+    document.body.classList.toggle('nb-details', on);
+    try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
+  }
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  set(saved == '1');
+  sw.addEventListener('click', function(){ set(sw.getAttribute('aria-checked') != 'true'); });
+})();
+
+// Copy the device ID (the button next to it)
+(function(){
+  var b = ME.querySelector('.thisdev-copy');
+  if (!b) return;
+  b.addEventListener('click', function(){
+    var id = ME.querySelector('.localpeerid').textContent;
+    var st = ME.querySelector('.localcopystatus');
+    function said(t){ st.textContent = t; setTimeout(function(){ if (st.textContent == t) st.textContent = ''; }, 2000); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(id).then(function(){ said('Device ID copied'); }, function(){ said('Copy didn’t work: select the ID and copy it'); });
+    }
+    else said('Copy didn’t work: select the ID and copy it');
+  });
+})();
