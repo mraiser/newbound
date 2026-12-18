@@ -1,50 +1,11 @@
 use ndata::dataobject::DataObject;
 use ndata::dataarray::DataArray;
 pub fn execute(o: DataObject) -> DataObject {
-    use std::panic;
-    for p in ["repo", "branch"] {
-        if !o.has(p) {
-            let mut e = DataObject::new();
-            e.put_string("status", "err");
-            e.put_string("msg", &format!("missing required parameter: {}", p));
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", e);
-            return result_obj;
-        }
-    }
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+    ::flowlang::rustcmd::guard(&o, &["repo", "branch"], || {
         let arg_0: String = o.get_string("repo");
         let arg_1: String = o.get_string("branch");
         merge_to_master(arg_0, arg_1)
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_object("a", ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn merge_to_master(repo: String, branch: String) -> DataObject {
@@ -112,9 +73,31 @@ let default = if locals.iter().any(|b| b == "master") { "master".to_string() }
 if default == branch { return fail("branch to merge is already the default branch"); }
 
 let mut steps = DataArray::new();
+// local-only files (skip-worktree): git never overwrites one, so a checkout or
+// merge that changes one would refuse. dev.git.local_only sets this box's
+// copies aside for the trip to the default branch and puts them back once the
+// repo is on the feature branch again.
+let lo = |op: &str, steps: &mut DataArray| {
+    let r = crate::dev::git::local_only::local_only(op.to_string(), repo.clone());
+    for k in ["steps", "errors"] {
+        if let Ok(a) = r.try_get_array(k) {
+            for s in a.objects() { if let ndata::data::Data::DString(x) = s { steps.push_string(&x); } }
+        }
+    }
+};
+// step back to the feature branch after a failure; the copies go back only when that worked
+let back_out = |steps: &mut DataArray| -> &'static str {
+    let b = crate::dev::git::write::write(repo.clone(), "checkout".to_string(), sargs(&[&branch]));
+    if b.try_get_string("status").unwrap_or_default() == "ok" { lo("unpark", steps); "" }
+    else { " (could not check the branch out again; this box's local-only files stay set aside - dev.git.local_only unpark puts them back)" }
+};
+lo("park", &mut steps);
 // checkout default - git refuses if a dirty file differs between the two branches; then nothing has changed
 let r = crate::dev::git::write::write(repo.clone(), "checkout".to_string(), sargs(&[&default]));
-if let Err(e) = ok_step(&format!("checkout {}", default), r) { return fail(&format!("{} - still on '{}', nothing merged", e, branch)); }
+if let Err(e) = ok_step(&format!("checkout {}", default), r) {
+    lo("unpark", &mut steps);
+    return fail(&format!("{} - still on '{}', nothing merged", e, branch));
+}
 steps.push_string(&format!("checkout {}", default));
 // merge the feature branch
 let r = crate::dev::git::write::write(repo.clone(), "merge".to_string(), sargs(&["--no-ff", "-m", &format!("merge {}", branch), &branch]));
@@ -122,11 +105,11 @@ match ok_step(&format!("merge {}", branch), r) {
     Ok(_) => steps.push_string(&format!("merge {}", branch)),
     Err(e) => {
         if ref_exists(&repo, "MERGE_HEAD") {
-            return fail(&format!("{} — left on '{}' mid-merge; resolve then commit, or merge --abort", e, default));
+            return fail(&format!("{} — left on '{}' mid-merge; resolve then commit, or merge --abort. This box's local-only files stay set aside meanwhile; once back on '{}', dev.git.local_only unpark (or the next update from master) puts them back", e, default, branch));
         }
         // git refused before starting (typically an uncommitted edit the merge would overwrite): nothing changed
-        let _ = crate::dev::git::write::write(repo.clone(), "checkout".to_string(), sargs(&[&branch]));
-        return fail(&format!("{} — nothing merged, back on '{}'", e, branch));
+        let note = back_out(&mut steps);
+        return fail(&format!("{} — nothing merged, back on '{}'{}", e, branch, note));
     }
 }
 // push default upstream
@@ -134,14 +117,14 @@ let r = crate::dev::git::remote_op::remote_op(repo.clone(), "push".to_string(), 
 match ok_step("push", r) {
     Ok(_) => steps.push_string(&format!("push origin {}", default)),
     Err(e) => {
-        let _ = crate::dev::git::write::write(repo.clone(), "checkout".to_string(), sargs(&[&branch]));
-        return fail(&format!("{} — merged locally but not pushed; back on '{}'", e, branch));
+        let note = back_out(&mut steps);
+        return fail(&format!("{} — merged locally but not pushed; back on '{}'{}", e, branch, note));
     }
 }
 // return to the feature branch
 let back = crate::dev::git::write::write(repo.clone(), "checkout".to_string(), sargs(&[&branch]));
 let back_ok = back.try_get_string("status").unwrap_or_default() == "ok";
-if back_ok { steps.push_string(&format!("checkout {}", branch)); }
+if back_ok { steps.push_string(&format!("checkout {}", branch)); lo("unpark", &mut steps); }
 
 // the merge made a commit on the default branch that this branch lacks: fold it
 // straight back in (update_from_master: fetch, merge, install step, push), so the
@@ -163,7 +146,7 @@ if back_ok {
 } else {
     update.put_string("status", "err");
     update.put_string("msg", "skipped: could not check the branch out again");
-    update_note = format!("; could not return to '{}' - still on '{}', branch not updated", branch, default);
+    update_note = format!("; could not return to '{}' - still on '{}', branch not updated; this box's local-only files stay set aside (dev.git.local_only unpark puts them back)", branch, default);
 }
 
 let mut o = DataObject::new();

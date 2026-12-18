@@ -187,6 +187,11 @@ async function init(host) {
       const wb = await mount("workbench", slot, { lib, ctlId, toast });
       stageApi = wb;
       setCrumb(lib, wb.name ?? "…");
+      // #/bench/<lib>/<ctlId>/cmd/<name> or …/facet/<name>: a link from
+      // another app (Atlas's "Open in Development") lands on that command or
+      // facet tab, not just the control.
+      const [, , , , what, which] = location.hash.split("/");
+      if (which && (what === "cmd" || what === "facet")) revealInBench(what, decodeURIComponent(which));
     } else {
       if (!shelfApi) {
         stage.replaceChildren();
@@ -203,6 +208,26 @@ async function init(host) {
         shelfApi.showAll?.();
       }
     }
+  }
+
+  // Press the facet's tab (or the commands tab, then the command's row) once
+  // the workbench has drawn them, the way a person would. Gives up quietly
+  // after 8 s, or as soon as the user navigates elsewhere.
+  function revealInBench(what, name) {
+    const at = location.hash;
+    const t0 = Date.now();
+    let tabbed = false;
+    const tick = () => {
+      if (location.hash !== at || Date.now() - t0 > 8000) return;
+      const tab = stage.querySelector('.wb-chip[id$="-tab-' + (what === "cmd" ? "cmd" : name) + '"]');
+      if (!tab) return setTimeout(tick, 60);
+      if (!tabbed) { tabbed = true; tab.click(); }
+      if (what !== "cmd") return;
+      const hit = [...stage.querySelectorAll(".wb-cmd-main")]
+        .find((b) => b.querySelector(".cname")?.textContent === name);
+      if (hit) hit.click(); else setTimeout(tick, 60);
+    };
+    tick();
   }
 
   window.addEventListener("hashchange", route);

@@ -73,6 +73,34 @@
           </div>
         </section>
 
+        <section class='ss-section ss-alerts' id='settings-alerts' hidden>
+          <div class='ss-sec-head'>
+            <span class='ss-sec-title'>Alerts</span>
+            <span class='ss-tag ss-hint'>Applies at once</span>
+          </div>
+          <div class='ss-al-state' aria-live='polite'></div>
+          <div class='ss-al-box'></div>
+          <div class='ss-field'>
+            <div class='textinputlabel ss-label ss-al-label'><span>Alert me about</span><span class='ss-al-scope'>every browser</span></div>
+            <div class='ss-al-kinds'></div>
+            <div class='ss-help ss-hint'>Apps add their own lines here when you install them. Switching one off stops its pop-ups and notifications; the app itself still shows everything when you open it.</div>
+          </div>
+          <div class='ss-field'>
+            <div class='textinputlabel ss-label ss-al-label'><span>Sound</span><span class='ss-al-scope'>this browser</span></div>
+            <div class='ss-al-sound'>
+              <select class='textinput ss-al-snd' aria-label='Alert sound'>
+                <option value='chime'>Chime</option>
+                <option value='soft'>Soft</option>
+                <option value='none'>No sound</option>
+              </select>
+              <span class='ss-al-vol'><input type='range' min='0' max='100' step='5' class='ss-al-range' aria-label='Volume'><output class='ss-al-pct'></output></span>
+              <button type='button' class='ss-al-play' title='Play it' aria-label='Play the sound'><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg></button>
+            </div>
+            <div class='ss-help ss-hint'>Calls ring with their own ringtone at this volume. Browsers keep a page silent until you click it once; until then, the notification’s own sound covers it.</div>
+          </div>
+          <div class='ss-al-note'><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg><span>Alerts reach you while a Newbound tab is open in this browser. With the browser closed, nothing can alert you.</span></div>
+        </section>
+
         <section class='ss-section'>
           <div class='ss-sec-head'>
             <span class='ss-sec-title'>Network</span>
@@ -123,6 +151,28 @@
           </div>
           <div class='ss-warn ss-warn-remote'>You're using this page from another device. After the restart you won't be able to open it from here.</div>
           <div class='ss-warn ss-warn-port0'>Newbound will pick a new port at start. You'll find it in config.properties (http_port).</div>
+        </section>
+
+        <section class='ss-section ss-secure' id='settings-secure' hidden>
+          <div class='ss-sec-head'>
+            <span class='ss-sec-title'>Secure address</span>
+            <span class='ss-tag ss-hint'>Applies at once</span>
+          </div>
+          <div class='ss-help ss-sa-lead'>Lets phones and other computers use camera, mic and alerts here, with no browser warning.</div>
+          <div class='ss-al-state ss-sa-state' aria-live='polite'></div>
+          <div class='ss-al-box ss-sa-box'></div>
+          <div class='ss-sa-steps'></div>
+          <div class='ss-field ss-sa-addrs' hidden>
+            <div class='textinputlabel ss-label ss-al-label'><span>Secure addresses</span><span class='ss-al-scope'>for other devices</span></div>
+            <div class='ss-sa-list'></div>
+            <div class='ss-help ss-hint'>One address per network this device is on. If an address changes, its secure address follows by itself. The “open securely” card uses them, so nobody has to type one.</div>
+          </div>
+          <div class='ss-field ss-hint ss-sa-codef' hidden>
+            <div class='textinputlabel ss-label'>Device code</div>
+            <div class='ss-sa-code'></div>
+            <div class='ss-help'>Made from this device’s peer key, so only this device can get certificates for its addresses.</div>
+          </div>
+          <div class='ss-al-note'><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg><span>localhost and plain http keep working as before, offline too.</span></div>
         </section>
 
         <details class='ss-adv crate-section' style='display:none;'>

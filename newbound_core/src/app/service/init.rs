@@ -39,39 +39,10 @@ use crate::security::security::init::log_in;
 #[cfg(not(feature = "webview"))]
 use flowlang::flowlang::system::system_call::system_call;
 
-pub fn execute(_: DataObject) -> DataObject {
-    use std::panic;
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+pub fn execute(o: DataObject) -> DataObject {
+    ::flowlang::rustcmd::guard(&o, &[], || {
         init()
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_string("a", &ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn init() -> String {
@@ -285,15 +256,66 @@ pub fn read_chunked_body(stream: &mut TcpStream, max_body: usize) -> Result<Vec<
   }
 }
 
+// A listener on a port this machine will actually let us use: `want` first
+// (0 = no preference). When the OS refuses `want` outright (PermissionDenied:
+// on Windows a port inside a range Hyper-V, WSL or WinNAT reserved at boot -
+// which can take a working port away after any restart; elsewhere a
+// privileged port), the first port from 5773 up that binds. Fallbacks stay
+// below 49152: Windows hands out the ports above and reserves them in blocks,
+// so one saved from there can go bad later. A port another program holds
+// (AddrInUse) is not replaced - that is usually a second Newbound on the same
+// folder - and comes back as Err. `udp`: the port must bind for UDP as well
+// (P2P uses one number for both). The String is a note for the log when the
+// port is not the one asked for, else empty.
+pub fn bind_port(ip: &str, want: u16, udp: bool, avoid: &[u16]) -> Result<(TcpListener, String), String> {
+  let try_port = |p: u16| -> std::io::Result<TcpListener> {
+    let l = TcpListener::bind((ip, p))?;
+    if udp { std::net::UdpSocket::bind((ip, l.local_addr()?.port()))?; }
+    Ok(l)
+  };
+  let mut note = String::new();
+  if want != 0 {
+    match try_port(want) {
+      Ok(l) => return Ok((l, note)),
+      Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
+        note = format!("port {} is not available on this machine ({})", want, e);
+      }
+      Err(e) => return Err(format!("port {}: {}", want, e)),
+    }
+  }
+  // A scanned port must be free on the wildcard address too: Windows lets a
+  // specific address (127.0.0.1) bind beside another process's 0.0.0.0 on the
+  // same port, and that process then answers everywhere but here.
+  let unspecified = if ip.contains(':') { "::" } else { "0.0.0.0" };
+  let free_everywhere = |p: u16| -> bool {
+    if ip == unspecified { return true; }
+    TcpListener::bind((unspecified, p)).is_ok()
+      && (!udp || std::net::UdpSocket::bind((unspecified, p)).is_ok())
+  };
+  for p in 5773u16..49152 {
+    if p == want || avoid.contains(&p) || !free_everywhere(p) { continue; }
+    if let Ok(l) = try_port(p) {
+      if !note.is_empty() { note = format!("{}; using {} instead", note, p); }
+      return Ok((l, note));
+    }
+  }
+  Err(if note.is_empty() { "no free port below 49152".to_string() } else { note })
+}
+
 pub fn http_listen() {
   let mut system = DataStore::globals().get_object("system");
   let mut config = system.get_object("config");
   let ipaddr = config.get_string("http_address");
   let port_str = config.get_string("http_port"); // Renamed to avoid conflict with port variable
-  let socket_address = ipaddr + ":" + &port_str;
 
   let b = port_str == "0";
-  let listener = TcpListener::bind(socket_address).unwrap();
+  // A configured port the OS refuses is replaced for this run only: the
+  // config keeps the owner's choice, and the log says where to go instead.
+  let want: u16 = port_str.trim().parse().unwrap_or(0);
+  let listener = match bind_port(&ipaddr, want, false, &[]) {
+    Ok((l, note)) => { if !note.is_empty() { println!("HTTP {}", note); } l }
+    Err(e) => panic!("HTTP could not listen: {}", e),
+  };
   let port = listener.local_addr().unwrap().port();
   println!("HTTP TCP listening on port {}", port);
 
@@ -301,6 +323,8 @@ pub fn http_listen() {
   if b { save_config(config.clone()); }
 
   system.put_boolean("http_ready", true);
+  // HTTPS on the same port, when the owner turned it on (Settings → Secure address).
+  crate::app::https::listener::startup();
 
   #[cfg(not(feature = "webview"))]
   if !config.has("headless") || !(Data::as_string(config.get_property("headless")) == "true".to_string()) {
@@ -352,6 +376,13 @@ pub fn http_listen() {
     let _x = stream.set_read_timeout(Some(max_keep_alive));
     thread::spawn(move || {
       let remote_addr = stream.peer_addr().unwrap();
+      // HTTPS on the same port: a TLS connection is served through a
+      // decrypting loopback stream; remote_addr stays the real client.
+      match crate::app::https::listener::wrap(&stream) {
+        crate::app::https::listener::Wrapped::Tls(inner) => { stream = inner; }
+        crate::app::https::listener::Wrapped::Drop => { return; }
+        crate::app::https::listener::Wrapped::Plain => {}
+      }
 //      let mut keepalivecount = 0;
       loop {
 //        if keepalivecount > 0 { println!("keepalivecount {}", keepalivecount); }
@@ -926,6 +957,40 @@ pub fn http_listen() {
           }
           else { len = body_content.len() as i64; }
 
+          // Range requests on files (RFC 9110 §14): one byte range gets 206
+          // and just those bytes, so a browser can seek in a long video and a
+          // download can resume. Several ranges, a malformed header or a
+          // non-200 response get the whole file, as the RFC allows; a range
+          // that starts past the end gets 416 and no body.
+          let mut code = code;
+          let mut msg = msg;
+          let mut len = len;
+          let mut range: Option<(u64, u64)> = None;
+          let mut no_body = false;
+          if isfile && code == 200 && len >= 0 && (method == "GET" || method == "HEAD") {
+            response_headers.put_string("Accept-Ranges", "bytes");
+            if let Ok(r) = headers.try_get_string("RANGE") {
+              let total = len as u64;
+              match byte_range(&r, total) {
+                Some(Ok((a, b))) => {
+                  range = Some((a, b));
+                  code = 206;
+                  msg = "Partial Content".to_string();
+                  len = (b - a + 1) as i64;
+                  response_headers.put_string("Content-Range", &format!("bytes {}-{}/{}", a, b, total));
+                }
+                Some(Err(())) => {
+                  code = 416;
+                  msg = "Range Not Satisfiable".to_string();
+                  len = 0;
+                  no_body = true;
+                  response_headers.put_string("Content-Range", &format!("bytes */{}", total));
+                }
+                None => {}
+              }
+            }
+          }
+
           let date = RFC2822Date::new(now).to_string();
 
           response_headers.put_string("Date", &date);
@@ -964,8 +1029,25 @@ pub fn http_listen() {
           }
           reshead = reshead + "\r\n";
 
-          if method == "HEAD" {
+          if method == "HEAD" || no_body {
             let _x = stream.write(reshead.as_bytes());
+          }
+          else if let (true, Some((a, b))) = (isfile, range) {
+            let _x = stream.write(reshead.as_bytes());
+            if let Ok(mut file) = fs::File::open(&body_content) {
+              use std::io::Seek;
+              if file.seek(std::io::SeekFrom::Start(a)).is_ok() {
+                let mut left = b - a + 1;
+                let mut buf = vec![0u8; 65024];
+                while left > 0 {
+                  let want = core::cmp::min(left, buf.len() as u64) as usize;
+                  let n = match std::io::Read::read(&mut file, &mut buf[..want]) { Ok(n) => n, Err(_) => break };
+                  if n == 0 { break; }
+                  if stream.write_all(&buf[..n]).is_err() { break; }
+                  left -= n as u64;
+                }
+              }
+            }
           }
           else if isfile {
             let _x = stream.write(reshead.as_bytes());
@@ -1766,49 +1848,14 @@ pub fn handle_command(d: DataObject, sid: String) -> DataObject {
     if b_cmd_found {
       let command = Command::new(&ctldb, &id);
       if check_security(&command, &sid) {
-        let response_container = DataObject::new(); // Renamed response to response_container
-        let dataref = response_container.data_ref;
-        let r_return_type = command.return_type.to_owned(); // Renamed r to r_return_type
-
-        let result = panic::catch_unwind(|| {
-          let mut p_response_target = DataObject::get(dataref); // Renamed p to p_response_target
-          // Arguments that do not fit the declared types, and a failed flow, are error
-          // results ({status: "err", msg, ...}), not panics.
-          if let Err(m) = command.try_cast_params(params.clone()) {
-            let mut e = DataObject::new();
-            e.put_string("status", "err");
-            e.put_string("msg", &m);
-            p_response_target.put_object("err", e);
-            return;
-          }
-          match command.execute(params) {
-            Ok(cmd_output) => p_response_target.put_object("a", cmd_output), // Renamed o to cmd_output
-            // A failed flow: what failed and where, with the details under flow_error.
-            Err(e) => p_response_target.put_object("err", e.to_envelope()),
-          }
-        });
-
-        match result {
-          Ok(_x) if response_container.has("err") => {
-            o_result = response_container.get_object("err");
-            o_result.put_string("nn_return_type", "500");
-          },
-          Ok(_x) => {
-            let oo_inner_result = response_container.get_object("a"); // Renamed oo to oo_inner_result
-            o_result = format_result(command, oo_inner_result);
-            o_result.put_string("nn_return_type", &r_return_type);
-          },
-          Err(e) => {
-            let msg_panic = match e.downcast::<String>() { // Renamed msg to msg_panic
-              Ok(panic_msg) => format!("{}", panic_msg),
-              Err(x) => format!("Unknown Error {:?}", x)
-            };
-            o_result = DataObject::new();
-            o_result.put_string("status", "err");
-            o_result.put_string("msg", &msg_panic);
-            o_result.put_string("nn_return_type", "500");
-          },
-        }
+        // One response shape for every surface (HTTP, websocket, peer calls): flowlang's
+        // Command::respond casts the arguments, runs the command and never panics. A real
+        // failure (panic, missing or ill-typed argument, failed flow) is {status: "err", msg};
+        // a value the command returned stays a value.
+        let r_return_type = command.return_type.to_owned();
+        let (resp, failed) = command.respond(params);
+        o_result = resp;
+        o_result.put_string("nn_return_type", if failed { "500" } else { &r_return_type });
       }
       else {
         o_result = DataObject::new();
@@ -1927,43 +1974,8 @@ fn read_line_as_bytes<R: Read>(reader: &mut R) -> std::io::Result<Vec<u8>> {
 }
 
 pub fn format_result(command:Command, o:DataObject) -> DataObject {
-  let mut d_formatted_result; // Renamed d to d_formatted_result
-
-  if o.has("status") && o.get_string("status") == "err" {
-      d_formatted_result = o;
-  }
-  else if command.return_type == "FLAT" {
-    if command.lang == "flow" && o.clone().keys().len() > 1 {
-      d_formatted_result = o;
-    }
-    else {
-      if o.has("a") { d_formatted_result = o.get_object("a"); }
-      else if o.has("data") { d_formatted_result = o.get_object("data"); }
-      else if o.clone().keys().is_empty() { d_formatted_result = o; } // nothing delivered (e.g. a flow that terminated before any output): {status:ok}, not an index panic
-      else { d_formatted_result = o.objects()[0].1.object(); } // panics if the only value is not an object
-    }
-  }
-  else {
-    d_formatted_result = DataObject::new();
-    let oo_data_prop; // Renamed oo to oo_data_prop
-    if o.has("a") { oo_data_prop = o.get_property("a"); }
-    else if o.has("data") { oo_data_prop = o.get_property("data"); }
-    else if o.has("msg") { oo_data_prop = o.get_property("msg"); }
-    else if o.clone().keys().is_empty() { oo_data_prop = Data::DNull; } // nothing delivered (e.g. a flow that terminated before any output): data null, not an index panic
-    else if command.lang == "flow" && o.clone().keys().len() > 1 { oo_data_prop = Data::DObject(o.data_ref); } // a multi-output flow: the whole result, never one key picked in HashMap order
-    else { oo_data_prop = o.objects()[0].1.clone(); }
-
-    if command.return_type == "String" {
-      d_formatted_result.set_property("msg", oo_data_prop.clone());
-    }
-    else {
-      d_formatted_result.set_property("data", oo_data_prop.clone());
-    }
-  }
-
-  if !d_formatted_result.has("status") { d_formatted_result.put_string("status", "ok"); }
-
-  d_formatted_result
+  // The one response shape lives in flowlang (Command::format_result); kept here for callers.
+  command.format_result(o)
 }
 
 // Helper to parse MIME part headers
@@ -2063,6 +2075,27 @@ fn write_upload_file(path: &Path, data: &[u8]) -> std::io::Result<()> {
     { use std::os::unix::fs::OpenOptionsExt; o.mode(0o600); }
     let mut f = o.open(path)?;
     f.write_all(data)
+}
+
+// One byte range from a Range header (RFC 9110 §14.1.2) over a file of
+// `total` bytes: "bytes=a-b", "bytes=a-" or "bytes=-n". Some(Ok((first,
+// last))) inclusive; Some(Err(())) when it starts past the end (416); None
+// when the header is not one plain byte range (serve the whole file).
+pub fn byte_range(h: &str, total: u64) -> Option<Result<(u64, u64), ()>> {
+  let spec = h.trim().strip_prefix("bytes=")?.trim();
+  if spec.contains(',') { return None; }
+  let (a, b) = spec.split_once('-')?;
+  let (a, b) = (a.trim(), b.trim());
+  if a.is_empty() {
+    let n: u64 = b.parse().ok()?;
+    if n == 0 { return Some(Err(())); }
+    if total == 0 { return Some(Err(())); }
+    return Some(Ok((total.saturating_sub(n), total - 1)));
+  }
+  let first: u64 = a.parse().ok()?;
+  if first >= total { return Some(Err(())); }
+  let last = if b.is_empty() { total - 1 } else { let l: u64 = b.parse().ok()?; if l < first { return None; } l.min(total - 1) };
+  Some(Ok((first, last)))
 }
 
 // The client's filename reduced to a DISPLAY name: the text after the last / or \,

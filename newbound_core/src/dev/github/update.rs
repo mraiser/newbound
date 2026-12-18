@@ -7,49 +7,10 @@ use crate::dev::dev::compile::build_compile_command;
 use crate::dev::dev::compile::execute_compile_command;
 
 pub fn execute(o: DataObject) -> DataObject {
-    use std::panic;
-    for p in ["lib"] {
-        if !o.has(p) {
-            let mut e = DataObject::new();
-            e.put_string("status", "err");
-            e.put_string("msg", &format!("missing required parameter: {}", p));
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", e);
-            return result_obj;
-        }
-    }
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+    ::flowlang::rustcmd::guard(&o, &["lib"], || {
         let arg_0: String = o.get_string("lib");
         update(arg_0)
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_string("a", &ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn update(lib: String) -> String {
@@ -104,7 +65,20 @@ a.push_string("-C");
 a.push_string(&repodir.to_owned().into_os_string().into_string().unwrap());
 a.push_string("pull");
 a.push_string("--ff-only");
+// local-only files (skip-worktree): git never overwrites one, so a pull that
+// changes one would refuse. dev.git.local_only sets this box's copies aside
+// for the pull and puts them back after it, pulled or not.
+let mut lo = |op: &str| {
+  let r = crate::dev::git::local_only::local_only(op.to_string(), repodir.to_string_lossy().to_string());
+  for k in ["steps", "errors"] {
+    if let Ok(a) = r.try_get_array(k) {
+      for s in a.objects() { if let ndata::data::Data::DString(x) = s { ovlines.push(x); } }
+    }
+  }
+};
+lo("park");
 let res = system_call(a);
+lo("unpark");
 let out = res.get_string("out") + &res.get_string("err");
 
 let moved = out.contains("Updating") || out.contains("Fast-forward");

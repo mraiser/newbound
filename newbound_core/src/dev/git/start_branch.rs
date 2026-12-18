@@ -1,50 +1,11 @@
 use ndata::dataobject::DataObject;
 use ndata::dataarray::DataArray;
 pub fn execute(o: DataObject) -> DataObject {
-    use std::panic;
-    for p in ["repo", "branch"] {
-        if !o.has(p) {
-            let mut e = DataObject::new();
-            e.put_string("status", "err");
-            e.put_string("msg", &format!("missing required parameter: {}", p));
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", e);
-            return result_obj;
-        }
-    }
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+    ::flowlang::rustcmd::guard(&o, &["repo", "branch"], || {
         let arg_0: String = o.get_string("repo");
         let arg_1: String = o.get_string("branch");
         start_branch(arg_0, arg_1)
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_object("a", ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn start_branch(repo: String, branch: String) -> DataObject {
@@ -122,9 +83,25 @@ if branch == default { return fail("the default branch is not a working branch")
 
 let old_head = outs(&crate::dev::git::read::read(repo.clone(), "rev-parse".to_string(), sargs(&["HEAD"]))).trim().to_string();
 // onto the default branch (git refuses if an uncommitted edit would be overwritten; then nothing has changed)
+// local-only files (skip-worktree): git never overwrites one, so the checkout or
+// the fast-forward would refuse when it has to change one. dev.git.local_only
+// sets this box's copies aside for the trip through the default branch and puts
+// them back once the new branch is cut - and on every failure on the way.
+let lo = |op: &str, steps: &mut DataArray| {
+    let r = crate::dev::git::local_only::local_only(op.to_string(), repo.clone());
+    for k in ["steps", "errors"] {
+        if let Ok(a) = r.try_get_array(k) {
+            for s in a.objects() { if let ndata::data::Data::DString(x) = s { steps.push_string(&x); } }
+        }
+    }
+};
+lo("park", &mut steps);
 if cur != default {
     let r = crate::dev::git::write::write(repo.clone(), "checkout".to_string(), sargs(&[&default]));
-    if !okr(&r) { return fail(&format!("checkout {} failed: {} - still on '{}'", default, errs(&r), cur)); }
+    if !okr(&r) {
+        lo("unpark", &mut steps);
+        return fail(&format!("checkout {} failed: {} - still on '{}'", default, errs(&r), cur));
+    }
     steps.push_string(&format!("checkout {}", default));
 }
 // fast-forward it to origin's (never merge: a diverged local default is an error to see, not to paper over)
@@ -133,14 +110,19 @@ if has_origin && ref_exists(&repo, &format!("refs/remotes/{}", remote_ref)) {
     let r = crate::dev::git::write::write(repo.clone(), "merge".to_string(), sargs(&["--ff-only", &remote_ref]));
     if !okr(&r) {
         if cur != default { let _ = crate::dev::git::write::write(repo.clone(), "checkout".to_string(), sargs(&[&cur])); }
+        lo("unpark", &mut steps);
         return fail(&format!("local {} could not fast-forward to {}: {} - back on '{}'", default, remote_ref, errs(&r), cur));
     }
     steps.push_string(&format!("merge --ff-only {}", remote_ref));
 }
 // cut and publish
 let r = crate::dev::git::write::write(repo.clone(), "checkout".to_string(), sargs(&["-b", &branch]));
-if !okr(&r) { return fail(&format!("checkout -b {} failed: {} - now on '{}'", branch, errs(&r), default)); }
+if !okr(&r) {
+    lo("unpark", &mut steps);
+    return fail(&format!("checkout -b {} failed: {} - now on '{}'", branch, errs(&r), default));
+}
 steps.push_string(&format!("checkout -b {}", branch));
+lo("unpark", &mut steps);
 let mut published = false;
 let mut publish_err = String::new();
 if has_origin {

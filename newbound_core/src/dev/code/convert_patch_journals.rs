@@ -2,53 +2,14 @@ use ndata::dataobject::DataObject;
 use flowlang::datastore::DataStore;
 use ndata::dataarray::DataArray;
 pub fn execute(o: DataObject) -> DataObject {
-    use std::panic;
-    for p in ["lib", "ctl", "limit", "dry_run", "nn_sessionid"] {
-        if !o.has(p) {
-            let mut e = DataObject::new();
-            e.put_string("status", "err");
-            e.put_string("msg", &format!("missing required parameter: {}", p));
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", e);
-            return result_obj;
-        }
-    }
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+    ::flowlang::rustcmd::guard(&o, &["lib", "ctl", "limit", "dry_run", "nn_sessionid"], || {
         let arg_0: String = o.get_string("lib");
         let arg_1: String = o.get_string("ctl");
         let arg_2: i64 = o.get_int("limit");
         let arg_3: bool = o.get_boolean("dry_run");
         let arg_4: String = o.get_string("nn_sessionid");
         convert_patch_journals(arg_0, arg_1, arg_2, arg_3, arg_4)
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_object("a", ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn convert_patch_journals(lib: String, ctl: String, limit: i64, dry_run: bool, nn_sessionid: String) -> DataObject {
@@ -59,7 +20,7 @@ let store = DataStore::new();
 let mut out = DataObject::new(); out.put_string("status", "ok");
 let mut results = DataArray::new();
 let mut converted = 0i64; let mut candidates = 0i64; let mut skipped = 0i64; let mut failed = 0i64; let mut entries = 0i64; let mut processed = 0i64;
-for lm in crate::api::new().app.app.libs().objects() {
+for lm in crate::api::app::app::libs().objects() {
     let slib = lm.object().get_string("id");
     if slib == "runtime" || (!lib.trim().is_empty() && lib != "*" && slib != lib) { continue; }
     if !store.exists(&slib, "controls") { continue; }

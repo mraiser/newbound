@@ -3,39 +3,10 @@ use flowlang::datastore::DataStore;
 use ndata::data::Data;
 use ndata::dataarray::DataArray;
 
-pub fn execute(_: DataObject) -> DataObject {
-    use std::panic;
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+pub fn execute(o: DataObject) -> DataObject {
+    ::flowlang::rustcmd::guard(&o, &[], || {
         available()
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_object("a", ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn available() -> DataObject {
@@ -69,7 +40,7 @@ for (k, v) in registry.objects() {
 }
 
 let mut lib_ids: Vec<String> = Vec::new();
-for l in crate::api::new().app.app.libs().objects() {
+for l in crate::api::app::app::libs().objects() {
     if let Data::DObject(_) = l {
         let id = field(&l.object(), "id");
         if !id.is_empty() { lib_ids.push(id); }

@@ -30,8 +30,7 @@ let author = {
 // section the body patch cannot reach. Flow commands have no import field
 // and are refused. Journaled on the control's patch journal (facet
 // "command", op "imports") once the compile has run.
-let api = crate::api::new();
-let ctlid = api.dev.editcontrol.lookup_id(lib.clone(), ctl.clone());
+let ctlid = crate::api::dev::editcontrol::lookup_id(lib.clone(), ctl.clone());
 
 let store = DataStore::new();
 if !store.exists(&lib, &ctlid) {

@@ -1,5 +1,5 @@
 let store = DataStore::new();
-let real_id = crate::api::new().dev.editcontrol.lookup_id(lib.clone(), ctl.clone());
+let real_id = crate::api::dev::editcontrol::lookup_id(lib.clone(), ctl.clone());
 let ctlobj = store.get_data(&lib, &real_id).get_object("data");
 let cmds = if ctlobj.has("cmd") { ctlobj.get_array("cmd") } else { DataArray::new() };
 

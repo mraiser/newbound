@@ -66,8 +66,7 @@ fn move_rec(store: &DataStore, from: &str, to: &str, id: &str) -> bool {
     true
 }
 
-let api = crate::api::new();
-let ctlid = api.dev.editcontrol.lookup_id(lib.clone(), ctl.clone());
+let ctlid = crate::api::dev::editcontrol::lookup_id(lib.clone(), ctl.clone());
 let store = DataStore::new();
 
 if lib == to_lib {

@@ -5,39 +5,10 @@ use crate::peer::service::listen::get_tcp;
 use crate::peer::service::listen::get_relay;
 use crate::peer::service::listen::get_udp;
 
-pub fn execute(_: DataObject) -> DataObject {
-    use std::panic;
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+pub fn execute(o: DataObject) -> DataObject {
+    ::flowlang::rustcmd::guard(&o, &[], || {
         peers()
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_array("a", ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn peers() -> DataArray {
@@ -103,6 +74,12 @@ pub fn user_to_peer(o:DataObject, id:String) -> DataObject {
   o.put_boolean("relay", relay);  
   o.put_boolean("connected", connected);  
   o.put_int("last_contact", last_contact);
+  // FC5: where first-connection knocking stands (tries, last try), for the
+  // Add Connection dialog's Waiting state; only for peers with a knock list.
+  if o.has("knock") {
+    let ks = crate::peer::peer::connect::knock_status(&id);
+    if ks.has("tries") { o.put_object("knock_state", ks); }
+  }
 
   // F13: a dialled-in peer's saved address is empty - report the IP actually
   // on the wire. TCP first (matching last_contact), then UDP; relay has no

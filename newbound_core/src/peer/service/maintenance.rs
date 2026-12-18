@@ -23,39 +23,10 @@ use crate::peer::service::exec::exec_over;
 use crate::security::security::init::get_user;
 use crate::peer::peer::connect_back::{direct_candidates, attempt_direct, record_seen, seen_for, learn_mappings, parse_targets, my_uuid, link_key};
 
-pub fn execute(_: DataObject) -> DataObject {
-    use std::panic;
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+pub fn execute(o: DataObject) -> DataObject {
+    ::flowlang::rustcmd::guard(&o, &[], || {
         maintenance()
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_string("a", &ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn maintenance() -> String {
@@ -67,7 +38,9 @@ let mut live = Vec::new();
   let now = time();
   let pcons = P2PConnection::list();
   for id in pcons {
-    let con = P2PConnection::get(id);
+    // Shutting down a dead TCP link also removes the relays riding through
+    // it, so an id later in this snapshot may already be gone.
+    let con = match P2PConnection::try_get(id) { Some(c) => c, None => continue };
     if !con.alive.load(std::sync::atomic::Ordering::SeqCst) || con.last_contact() < now - pollx2 {
       let _x = con.shutdown(&con.uuid, id as i64);
     }
@@ -292,6 +265,15 @@ for (uuid, user) in users.objects(){
       st.put_boolean("busy", false);
     });
   }
+}
+
+// First connection: "Stay connected" peers added with a knock list (from a
+// connection code or a typed address) that have no link at all yet - no TCP,
+// UDP or relay - get knocked on: every 30 s at first, then less often.
+// peer.peer.connect owns the schedule, shared with its own immediate try.
+for (uuid, user) in users.objects() {
+  if uuid.len() != 36 { continue; }
+  crate::peer::peer::connect::maintain(&uuid, &user.object());
 }
 
 // Ask about ourselves too: updated peers then report where they see us
