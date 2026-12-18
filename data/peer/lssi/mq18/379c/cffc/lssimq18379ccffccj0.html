@@ -7,28 +7,37 @@
   <div class='peerlist'></div>
 </div>
 <div class="wrap" style="display:none;">
-  <div class='topleftcorner'>
-    <div class='bigtext'>
-      <div class='data-control' data-control='app:home:{}' style='display:contents'></div>
-      <span class='nb-title'>Peers</span>
-    </div>
+  <!-- §X.6: no bar. ⌂ + title + the online pill float top-left, Show details
+       and ? top-right, each group on a see-through plate. -->
+  <div class='topleftcorner peers-plate'>
+    <div class='data-control' data-control='app:home:{}' style='display:contents'></div>
+    <h1 class='peers-title'>Peers</h1>
+    <span class='peers-online' role='status' hidden><span class='peers-online-dot' aria-hidden='true'></span><span class='peers-online-text'></span></span>
   </div>
-  <div class='bottomleftcorner'>
-    <div class='localdevlabel'>Local Device</div>
-    <div class='localdevinfo'>
-      <div class='localpeername'></div>
-      <div class='localpeerid'></div>
-      <div class='localpeerport'></div>
-      <div class='localhttpport'></div>
+  <div class='toprightcorner peers-plate'>
+    <button type='button' class='peers-sw' role='switch' aria-checked='false'><i aria-hidden='true'></i><span class='peers-sw-label'>Show details</span></button>
+    <a class='peers-ib' href='https://github.com/mraiser/newbound/blob/master/docs/apps/peers/guide.md' target='_blank' rel='noopener' aria-label='Help' title='Help'>?</a>
+  </div>
+  <!-- This device (§X.6): values only; Show details adds the titles and the
+       button words. 380 px in both states. -->
+  <div class='bottomleftcorner thisdev'>
+    <div class='thisdev-label'>This device</div>
+    <div class='localpeername'></div>
+    <div class='thisdev-id'><span class='thisdev-t'>ID</span><code class='localpeerid'></code><button type='button' class='thisdev-copy' aria-label='Copy device ID' title='Copy device ID'><img src='../app/asset/app/icons/ui/dark/copy.svg' alt=''></button></div>
+    <div class='thisdev-rule'></div>
+    <dl class='thisdev-kv'>
+      <dt class='thisdev-home-t' hidden>Home network</dt><dd class='thisdev-home' title='Home network' hidden></dd>
+      <dt class='thisdev-nebula-t' hidden>Nebula</dt><dd class='thisdev-nebula' title='Nebula' hidden></dd>
+      <dt>Ports</dt><dd title='P2P port · web port'><span class='thisdev-bl'>p2p </span><span class='localpeerport'></span><span class='thisdev-sep' aria-hidden='true'>·</span><span class='thisdev-bl'>web </span><span class='localhttpport'></span></dd>
+    </dl>
+    <div class='localdevactions'>
+      <button type='button' class='copyinfobutton localdevbtn' title='My code' aria-label='My code'><img src='../app/asset/app/icons/ui/dark/copy.svg' alt=''><span class='thisdev-bl'>My code</span></button>
+      <button type='button' class='addpeerbutton localdevbtn popupmenu' title='Add device' aria-label='Add device' data-popup='{"selector":".addusercard","closeselector":".close-add-user","modal":true}'><img src='../app/asset/app/icons/ui/dark/user-add.svg' alt=''><span class='thisdev-bl'>Add device</span></button>
+      <button type='button' class='updateallpeersbutton localdevbtn popupmenu' title='Update all' aria-label='Update all' data-popup='{"selector":".updateallpeerscard","closeselector":".close-update-peers","modal":true}'><img src='../app/asset/app/icons/ui/dark/upload.svg' alt=''><span class='thisdev-bl'>Update all</span></button>
     </div>
     <div class='localcopystatus' role='status'></div>
-    <div class='localdevactions'>
-      <button type='button' class='copyinfobutton localdevbtn' title='My connection code: show the code to give to another device' aria-label='My connection code'><img src='../app/asset/app/icons/ui/dark/copy.svg' class='mediumicon' alt=''></button>
-      <button type='button' class='addpeerbutton localdevbtn popupmenu' title='Add connection' aria-label='Add connection' data-popup='{"selector":".addusercard","closeselector":".close-add-user","modal":true}'><img src='../app/asset/app/icons/ui/dark/user-add.svg' class='mediumicon' alt=''></button>
-      <button type='button' class='updateallpeersbutton localdevbtn popupmenu' title='Update peers' aria-label='Update peers' data-popup='{"selector":".updateallpeerscard","closeselector":".close-update-peers","modal":true}'><img src='../app/asset/app/icons/ui/dark/upload.svg' class='mediumicon' alt=''></button>
-    </div>
   </div>
-  
+
   <div class='card hideme updateallpeerscard'>
     <div class='dialog-header'>
       <div class='padme'>
