@@ -1,6 +1,6 @@
 # Newbound platform design spec
 
-**v1.5 · 2026-12-18 · decided by Alex (UI owner)**
+**v1.6 · 2026-12-18 · decided by Alex (UI owner)**
 
 This is Newbound's design standard: what we build and what we ship. Anyone running Newbound can restyle their own install however they like; this is the default.
 
@@ -140,8 +140,8 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
   | `--avatar-N` (circle) | `#3C4C5D` | `#3C3E5D` | `#4A3C5D` | `#5D3C5B` | `#5D3C44` | `#5D423C` | `#3C5D3C` | `#3C5D55` |
   | `--avatar-N-text` (name) | `#90B2D5` | `#9096D5` | `#AD90D5` | `#D590CF` | `#D590A1` | `#D59E90` | `#90D590` | `#90D5C4` |
 
-- **The Newbound greens** are dark green `#4B8C2A` and lime `#83BC00`, the 2023 brand colours. They belong to the icons: Development, Peers, Security and Terminal are dark green; Agent and Browser are lime on graphite and dark green on paper; the two Newbound marks use both ([`icons.md`](icons.md) v1.3). Decided by Alex on 2026-12-18; Marc may still change it. In the interface they are not tokens, except two places in Peers: the floor grid (`--grid-3d`) and your own device's name (`--this-device`, lime, meaning "this one is you"). A green state (online, success) still uses `--good`.
-- The favicon stays the 2023 `favicon.ico` until one of the two Newbound marks in `icons.md` is picked to replace it.
+- **The Newbound greens** are dark green `#4B8C2A` and lime `#83BC00`, the 2023 brand colours. They belong to the icons: Development, Peers, Security and Terminal are dark green; Agent and Browser are lime on graphite and dark green on paper; the two Newbound marks use both ([`icons.md`](icons.md) v1.4). Decided by Alex on 2026-12-18; Marc may still change it. In the interface they are not tokens, except two places in Peers: the floor grid (`--grid-3d`) and your own device's name (`--this-device`, lime, meaning "this one is you"). A green state (online, success) still uses `--good`.
+- **The Newbound mark is the Original** (Alex picked it on 2026-12-18): the 2023 favicon redrawn as a vector, dark green with the lime wave-arrow on graphite, all dark green on paper ([`icons.md`](icons.md)). It is the favicon (`favicon.ico` at 16, 32 and 48 px, and `favicon.svg`, which follows the browser's light or dark theme), the home-screen icons (180, 192 and 512 px on a graphite plate) and the mark beside the wordmark on Login. Connected N stays in the kit as an icon.
 - **The spheres** are Marc's; nothing here changes them.
 
 ### X.8 Type
@@ -149,7 +149,7 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 | Role | Face | Size / weight | Use |
 |---|---|---|---|
 | Display | **Newbound Sans** | 16 / 500 | App titles |
-| Wordmark | same face | 26 / 500, letterspaced .06em, lowercase | Login screen only |
+| Wordmark | same face | 26 / 500, letterspaced .06em, lowercase | Login screen only, with the Newbound mark beside it (§X.7) |
 | Body | Newbound Sans (`--sans`) | 14 / 400, line height 1.5 | Text and descriptions (buttons: §X.10) |
 | Mono | Newbound Mono (`--mono`) | as needed | Platform object names, IDs, code, data, small labels |
 
@@ -237,7 +237,7 @@ Which kind to use depends on the size of the content:
 1. **Tokens:** body and button fonts, `--danger-text` and the other new tokens (§X.7), radii, the faint-grey uses, `app.ui`'s shadow note.
 2. **Shared header:** `app:header`, with ⌂, title, path/tabs, page action, search, Show details, ⚙, `?`. Try it on one app (Security).
 3. **App by app** onto the header and `app.tokens` + `app.ui`: Applications, Camera, Automations, Nebula, Files, Calls, Peerchat, Agent, then Atlas and Peers (the 3D variants). **Dev is left as it is for now** (Marc's area).
-4. **Login** wordmark.
+4. **Login** wordmark and the Newbound mark; the favicon.
 5. **Newbound Sans:** shipped (PR #89).
 
 Plain fixes ride along in the phase that touches each file: the opaque tile plates in Agent, Calls, Camera, Files and Nebula become see-through (icons v1.1), Dev's title weight, and the shared fallback tile for Atlas and Peerchat (both have their own icons now, `icons.md`).
@@ -261,4 +261,4 @@ Each rule rides along in the phase that touches the page (§X.15), and the desig
 
 ---
 
-*History: decided by Alex on 2026-12-16/17, from a 22-row decisions doc, three rounds of mockups and three audits of all 12 apps (an inventory, a brand check and a UI audit). v1.1 adds six rules the design check needed (weights, avatar colours and initials, badges, text over video, no backup colours), decided by Alex on 2026-12-17. v1.2 adds three rules from bringing Peerchat onto the standard (chat rows, big emoji, wallpapers) and says plainly that the button padding is the one off the spacing scale, decided by Alex on 2026-12-17. v1.3 takes in the icon kit's 1.4.0 release through `icons.md` v1.2: the Newbound greens on the core apps, the icon colour families and the two Newbound marks, while tiles stay see-through, decided by Alex on 2026-12-18. v1.4 brings the Peers moons back to colour ("Before, fixed"), puts the Peers scene on black with a green grid, moves focus to a keyboard-only amber ring (the hover look failed WCAG), and adds the accessibility section from the Dec 18 re-scan: field rules always shown, banners in the page, sheets on phones, the page template first; decided by Alex on 2026-12-18. v1.5 takes in icon kit 1.5.1 through `icons.md` v1.3: the kit's tiles are see-through themselves and Calls has its icon, and adds the Peers "this device" card (values first, titles with Show details, the name in lime, the online count next to the title), on 2026-12-18.*
+*History: decided by Alex on 2026-12-16/17, from a 22-row decisions doc, three rounds of mockups and three audits of all 12 apps (an inventory, a brand check and a UI audit). v1.1 adds six rules the design check needed (weights, avatar colours and initials, badges, text over video, no backup colours), decided by Alex on 2026-12-17. v1.2 adds three rules from bringing Peerchat onto the standard (chat rows, big emoji, wallpapers) and says plainly that the button padding is the one off the spacing scale, decided by Alex on 2026-12-17. v1.3 takes in the icon kit's 1.4.0 release through `icons.md` v1.2: the Newbound greens on the core apps, the icon colour families and the two Newbound marks, while tiles stay see-through, decided by Alex on 2026-12-18. v1.4 brings the Peers moons back to colour ("Before, fixed"), puts the Peers scene on black with a green grid, moves focus to a keyboard-only amber ring (the hover look failed WCAG), and adds the accessibility section from the Dec 18 re-scan: field rules always shown, banners in the page, sheets on phones, the page template first; decided by Alex on 2026-12-18. v1.5 takes in icon kit 1.5.1 through `icons.md` v1.3: the kit's tiles are see-through themselves and Calls has its icon, and adds the Peers "this device" card (values first, titles with Show details, the name in lime, the online count next to the title), on 2026-12-18. v1.6 makes the Original the Newbound mark: the favicon, the home-screen icons and the mark on Login, picked by Alex on 2026-12-18.*
