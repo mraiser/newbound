@@ -5,10 +5,25 @@ mod common;
 
 use common::Instance;
 use std::net::{SocketAddr, TcpStream};
+use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
+
+/// An instance asked for "any free port" gets the first free one from 5773
+/// up (app.service.init bind_port, since #92), not a random one. Tests that
+/// run side by side can then be handed the same port one after the other,
+/// and the port check below would knock on another test's instance. The
+/// tests in this file take turns. (Other test files run after this one, never
+/// beside it, so they need no lock.)
+static TURN: Mutex<()> = Mutex::new(());
+
+fn my_turn() -> MutexGuard<'static, ()> {
+    // A test that panicked still hands the turn on.
+    TURN.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 #[test]
 fn instance_boots_answers_and_cleans_up() {
+    let _turn = my_turn();
     let mut inst = Instance::start();
     let dir = inst.dir.clone();
     let port = inst.port;
@@ -37,6 +52,7 @@ fn instance_boots_answers_and_cleans_up() {
 
 #[test]
 fn instances_are_independent() {
+    let _turn = my_turn();
     let a = Instance::start();
     let b = Instance::start();
     assert_ne!(a.dir, b.dir);
@@ -56,6 +72,7 @@ fn instances_are_independent() {
 
 #[test]
 fn fixture_users_log_in() {
+    let _turn = my_turn();
     let inst = Instance::start();
     let mut admin = inst.login_admin();
     let mut user = inst.login_user();

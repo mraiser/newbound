@@ -382,6 +382,56 @@ pub mod app {
         }
 
     }
+    pub mod https {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn listener() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("igsptr1a28012d633s1", d).get_object("a")
+        }
+
+        pub fn renew() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("hmwstz1a280189cddp1", d).get_object("a")
+        }
+
+        pub fn status() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("xxwiqs1a2801b2c31q1", d).get_object("a")
+        }
+
+        pub fn enable() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("gkwiyv1a2801b402fn1", d).get_object("a")
+        }
+
+        pub fn disable() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("xlwoss1a2801b554dj1", d).get_object("a")
+        }
+
+        pub fn check() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("nzpwtn1a2801b693fg1", d).get_object("a")
+        }
+
+        pub fn secure_url(host: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("host", &host);
+            ::flowlang::rustcmd::RustCmd::call("homhwj1a2801b7c99j1", d).get_object("a")
+        }
+
+    }
+    pub mod header {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
 }
 
 pub mod dev {
@@ -1451,6 +1501,13 @@ pub mod dev {
             ::flowlang::rustcmd::RustCmd::call("ktslky1a1fba9bd72u1", d).get_object("a")
         }
 
+        pub fn local_only(op: String, repo: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("op", &op);
+            d.put_string("repo", &repo);
+            ::flowlang::rustcmd::RustCmd::call("hjzvoy1a27fa6fe35z1", d).get_object("a")
+        }
+
     }
     pub mod flownode {
         use ::ndata::dataobject::DataObject;
@@ -1693,6 +1750,24 @@ pub mod peer {
             d.put_int("port", port);
             d.put_object("nn_session", nn_session);
             ::flowlang::rustcmd::RustCmd::call("ihhmto1a23bf18a31j3f", d).get_object("a")
+        }
+
+        pub fn watch_links() -> String {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("shxjgz1a27ecd63dfr1", d).get_string("a")
+        }
+
+        pub fn public_address(refresh: Data) -> DataObject {
+            let mut d = DataObject::new();
+            d.set_property("refresh", refresh);
+            ::flowlang::rustcmd::RustCmd::call("sqhhvg1a280005411o1", d).get_object("a")
+        }
+
+        pub fn connect(uuid: String, targets: Data) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("uuid", &uuid);
+            d.set_property("targets", targets);
+            ::flowlang::rustcmd::RustCmd::call("rtwygl1a280045792z1", d).get_object("a")
         }
 
     }

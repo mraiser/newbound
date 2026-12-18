@@ -60,6 +60,12 @@ pub fn user_to_peer(o:DataObject, id:String) -> DataObject {
   o.put_boolean("relay", relay);  
   o.put_boolean("connected", connected);  
   o.put_int("last_contact", last_contact);
+  // FC5: where first-connection knocking stands (tries, last try), for the
+  // Add Connection dialog's Waiting state; only for peers with a knock list.
+  if o.has("knock") {
+    let ks = crate::peer::peer::connect::knock_status(&id);
+    if ks.has("tries") { o.put_object("knock_state", ks); }
+  }
 
   // F13: a dialled-in peer's saved address is empty - report the IP actually
   // on the wire. TCP first (matching last_contact), then UDP; relay has no

@@ -36,6 +36,16 @@ fn main() {
         return;
       }
 
+      // newbound heal: rebuild every library crate that is stale for this
+      // host (see heal_ffi_libs), including ones an earlier boot gave up on.
+      if x == "heal" {
+        init_globals();
+        let (healed, failed) = heal_ffi_libs(true);
+        println!("{} rebuilt, {} failed{}", healed, failed.len(),
+          if failed.is_empty() { String::new() } else { format!(" ({})", failed.join(", ")) });
+        std::process::exit(if failed.is_empty() { 0 } else { 1 });
+      }
+
       if x == "recompile" {
         let lib = if params.len() > 2 { Some(params[2].to_owned()) } else { None };
         recompile(lib);
@@ -103,6 +113,8 @@ fn main() {
         }
       }
     }
+
+    spawn_boot_heal();
 
     #[cfg(not(feature = "webview"))]
     run();
@@ -222,6 +234,153 @@ fn recompile(only: Option<String>) {
   println!("{} compiled, {} failed{}", libs.len() - failed.len(), failed.len(),
     if failed.is_empty() { String::new() } else { format!(" ({})", failed.join(", ")) });
   if !failed.is_empty() { std::process::exit(1); }
+}
+
+// Library crates that went stale under the host, rebuilt in place.
+//
+// A library with its own Rust crate (meta.json cargo.ffi) runs as a dylib the
+// host hot-loads (flowlang::hotswap). Pulling core can move flowlang, and then
+// every such dylib was built against the old one: hotswap refuses those that
+// carry the ABI contract symbol ("ABI contract mismatch") and loads older ones
+// unchecked. Nothing rebuilt them - dev.git.after_update skips the instance's
+// own checkout, and a library repo's update only rebuilds what changed in it.
+//
+// A crate root is stale when hotswap did not load it, or when its Cargo.lock
+// names a flowlang other than the host's. Each stale root goes through the
+// platform's own activation (dev.dev.activate_lib: re-pin flowlang and ndata,
+// regenerate, build the crate, hot-load it) - no restart.
+//
+// The server runs this in the background at boot; `newbound heal` runs it in
+// the foreground. A root that fails is remembered against the host's ABI
+// contract in runtime/dev/ffi_heal.json, so a crate that cannot build here (a
+// Unix-only one on Windows) is not rebuilt on every start; it is tried again
+// once flowlang moves, or by `newbound heal`. NEWBOUND_FFI_HEAL=0 turns the
+// boot pass off.
+
+struct StaleLib { lib: String, root: String, why: String }
+
+fn host_flowlang() -> String {
+  let c = flowlang::hotswap::contract();
+  c.split(';').next().unwrap_or("").trim_start_matches("flowlang=").to_string()
+}
+
+// The flowlang version in a crate's Cargo.lock: what its dylib was last built
+// against.
+fn locked_flowlang(dir: &std::path::Path) -> Option<String> {
+  let s = std::fs::read_to_string(dir.join("Cargo.lock")).ok()?;
+  let mut in_flowlang = false;
+  for line in s.lines() {
+    let l = line.trim();
+    if l == "[[package]]" { in_flowlang = false; }
+    else if l == "name = \"flowlang\"" { in_flowlang = true; }
+    else if in_flowlang && l.starts_with("version = ") {
+      return Some(l["version = ".len()..].trim_matches('"').to_string());
+    }
+  }
+  None
+}
+
+fn stale_ffi_libs() -> Vec<StaleLib> {
+  use flowlang::datastore::DataStore;
+  let store = DataStore::new();
+  let host = host_flowlang();
+  let loaded: Vec<String> = flowlang::hotswap::loaded().into_iter().map(|(root, _)| root).collect();
+
+  let mut libs = Vec::new();
+  if let Ok(entries) = std::fs::read_dir(&store.root) {
+    for e in entries.flatten() {
+      if !e.path().join("meta.json").exists() { continue; }
+      if let Some(name) = e.file_name().to_str() { libs.push(name.to_string()); }
+    }
+  }
+  libs.sort();
+
+  // Several libraries can share one crate root (oneshot_base): one build each.
+  let mut seen = std::collections::HashSet::new();
+  let mut stale = Vec::new();
+  for lib in libs {
+    let (root, ffi) = store.lib_crate_info(&lib);
+    if !ffi || !seen.insert(root.clone()) { continue; }
+    let dir = store.get_lib_root(&lib);
+    if !dir.join("Cargo.toml").exists() { continue; }
+    let why = if !loaded.contains(&root) {
+      "not loaded".to_string()
+    } else {
+      match locked_flowlang(&dir) {
+        Some(v) if v != host => format!("built against flowlang {}, host has {}", v, host),
+        _ => continue,
+      }
+    };
+    stale.push(StaleLib { lib, root, why });
+  }
+  stale
+}
+
+// Returns how many crate roots were rebuilt and the libraries that failed.
+// `force` retries roots an earlier pass gave up on under this same contract.
+fn heal_ffi_libs(force: bool) -> (usize, Vec<String>) {
+  use flowlang::datastore::DataStore;
+  use newbound_core::dev::dev::activate_lib::activate_lib;
+
+  let contract = flowlang::hotswap::contract().to_string();
+  let file = DataStore::new().root.parent().unwrap().join("runtime").join("dev").join("ffi_heal.json");
+  let mut gave_up = std::fs::read_to_string(&file).ok()
+    .and_then(|s| DataObject::try_from_string(&s).ok())
+    .unwrap_or_else(DataObject::new);
+  let mut changed = false;
+  let mut healed = 0;
+  let mut failed = Vec::new();
+
+  for s in stale_ffi_libs() {
+    if !force && gave_up.has(&s.root) && gave_up.get_property(&s.root).is_string()
+      && gave_up.get_string(&s.root) == contract {
+      println!("heal: skipping {} ({}): it failed to build for this host before; `newbound heal` retries", s.lib, s.why);
+      continue;
+    }
+    println!("heal: rebuilding {} ({})", s.lib, s.why);
+    let lib = s.lib.clone();
+    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| activate_lib(lib)))
+      .unwrap_or_else(|_| "ERROR: activation panicked".to_string());
+    if r.starts_with("OK") {
+      healed += 1;
+      println!("heal: {} is live", s.lib);
+      if gave_up.has(&s.root) { gave_up.remove_property(&s.root); changed = true; }
+    } else {
+      // A failed build answers with cargo's whole output: keep the tail.
+      let lines: Vec<&str> = r.lines().collect();
+      let tail = lines[lines.len().saturating_sub(12)..].join("\n");
+      println!("heal: {} failed:\n{}", s.lib, tail);
+      gave_up.put_string(&s.root, &contract);
+      changed = true;
+      failed.push(s.lib);
+    }
+  }
+
+  if changed {
+    if let Some(dir) = file.parent() { let _ = std::fs::create_dir_all(dir); }
+    let _ = std::fs::write(&file, gave_up.to_string());
+  }
+  (healed, failed)
+}
+
+// The boot pass: after the server is up (HTTP listening, or a minute gone),
+// on its own thread - a rebuild takes minutes and the server needs none of it
+// to serve; each library comes live when its build finishes.
+fn spawn_boot_heal() {
+  if env::var("NEWBOUND_FFI_HEAL").map(|v| v == "0").unwrap_or(false) { return; }
+  std::thread::spawn(|| {
+    use flowlang::datastore::DataStore;
+    let globals = DataStore::globals();
+    for _ in 0..240 {
+      if globals.has("system") && globals.get_object("system").has("http_ready") { break; }
+      std::thread::sleep(std::time::Duration::from_millis(250));
+    }
+    let (healed, failed) = heal_ffi_libs(false);
+    if healed > 0 || !failed.is_empty() {
+      println!("heal: {} rebuilt, {} failed{}", healed, failed.len(),
+        if failed.is_empty() { String::new() } else { format!(" ({})", failed.join(", ")) });
+    }
+  });
 }
 
 // flowlang::mcp::mcp::mcp::run, plus the session. Commands called over MCP

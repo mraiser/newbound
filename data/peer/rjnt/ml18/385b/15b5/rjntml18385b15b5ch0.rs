@@ -235,6 +235,15 @@ for (uuid, user) in users.objects(){
   }
 }
 
+// First connection: "Stay connected" peers added with a knock list (from a
+// connection code or a typed address) that have no link at all yet - no TCP,
+// UDP or relay - get knocked on: every 30 s at first, then less often.
+// peer.peer.connect owns the schedule, shared with its own immediate try.
+for (uuid, user) in users.objects() {
+  if uuid.len() != 36 { continue; }
+  crate::peer::peer::connect::maintain(&uuid, &user.object());
+}
+
 // Ask about ourselves too: updated peers then report where they see us
 // (our public address and UDP mapping) under "seen". Older peers just find
 // no match for the hash.
