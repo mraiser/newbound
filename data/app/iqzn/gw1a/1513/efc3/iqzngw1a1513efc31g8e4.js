@@ -112,7 +112,8 @@ var readyP = new Promise(function (res) { me.ready = res; }).then(async () => {
   const env = ME.DATA.env || {};
   stage.setScene([], {
     lights: env.lights === "none" ? "none" : "default",
-    grid: env.grid !== false,
+    // a grid object ({color, center, opacity}) passes through to the stage
+    grid: (env.grid && typeof env.grid === "object") ? env.grid : env.grid !== false,
     camera: (env.camera && typeof env.camera === "object") ? env.camera : null,
   });
 
