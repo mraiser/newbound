@@ -1,3 +1,56 @@
 .installprogress{
   width:300px;
 }
+
+/* Buttons for the uninstall confirm, in DESIGN.md §X.10's kinds: 32 px, 14 px
+   sides, 8 px corners, 13/500 in the body font, sentence case. */
+.appinfo .ai-btn {
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 30px;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color .2s;
+}
+.appinfo .ai-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.appinfo .ai-btn:disabled { opacity: .45; cursor: default; }
+.appinfo .ai-btn-danger { background: transparent; border-color: var(--danger); color: var(--danger-text); }
+.appinfo .ai-btn-danger:not(:disabled):hover { background: var(--danger-tint); }
+.appinfo .ai-btn-secondary { background: var(--panel-2); border-color: var(--line); color: var(--text); }
+.appinfo .ai-btn-secondary:not(:disabled):hover { background: var(--panel-3); }
+/* Uninstall sits apart from the other buttons (§X.10: danger is never next to the main button). */
+.appinfo .appactions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.appinfo .app-uninstall-button { margin-left: 12px; }
+
+.appinfo .ai-un-confirm {
+  max-width: 420px;
+  margin: 8px 0 5px;
+  padding: 16px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-card);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--text-dim);
+}
+.appinfo .ai-un-confirm[hidden] { display: none; }
+.appinfo .ai-un-msg b { color: var(--text); font-family: var(--mono); font-weight: 500; overflow-wrap: anywhere; }
+.appinfo .ai-un-name {
+  box-sizing: border-box;
+  height: 32px;
+  margin-top: 8px;
+  padding: 0 12px;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.appinfo .ai-un-err { margin-top: 8px; color: var(--danger-text); }
+.appinfo .ai-un-err[hidden] { display: none; }
+.appinfo .ai-un-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.appinfo .ai-un-go .ai-un-want { font-family: var(--mono); }
