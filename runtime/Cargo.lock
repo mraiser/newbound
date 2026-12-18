@@ -461,9 +461,9 @@ checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
 
 [[package]]
 name = "flowlang"
-version = "0.3.52"
+version = "0.3.53"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "421c5de60a9075a8742fb2263a8e1696d6ef6d1807281d26d91a2d90ca1b9405"
+checksum = "cceaddf3d2770c658d855907bfd8cdd2022e0fa8abc96b34e7d7099692ae5166"
 dependencies = [
  "deno_core",
  "libc",

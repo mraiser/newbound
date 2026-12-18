@@ -108,3 +108,5 @@ runtime/security/botd.properties
 
 # Per-device alert switches (app.alerts)
 runtime/app/alerts/
+# newbound_core api.rs holds only the core libraries (flowlang 0.3.53 uses lists), so it is tracked
+!/newbound_core/src/api.rs

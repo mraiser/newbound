@@ -721,6 +721,14 @@ pub mod dev {
             ::flowlang::rustcmd::RustCmd::call("wjhsqs19720f20d2ct8d", d).get_object("a")
         }
 
+        pub fn scan_uses(lib: String, skip: String, write: bool) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("lib", &lib);
+            d.put_string("skip", &skip);
+            d.put_boolean("write", write);
+            ::flowlang::rustcmd::RustCmd::call("gwkguy1a28ac11685q3", d).get_object("a")
+        }
+
     }
     pub mod plugins {
         use ::ndata::dataobject::DataObject;

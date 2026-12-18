@@ -516,6 +516,8 @@ async function init(host, { openLib, openControl, toast }) {
       panel.querySelector(".fs-ffi").disabled = !writable;
       panel.querySelector(".fs-types").value = (cfg.library_types ?? []).join(", ");
       panel.querySelector(".fs-deps").value = cfg.library_dependencies ?? "";
+      // a library that declares no uses list gets every library: shown as *
+      panel.querySelector(".fs-uses").value = (cfg.uses ?? ["*"]).join(", ");
       panel.querySelector(".fs-save").hidden = !writable;
     };
     panel.onsubmit = async (ev) => {
@@ -530,6 +532,7 @@ async function init(host, { openLib, openControl, toast }) {
           ffi: panel.querySelector(".fs-ffi").checked,
           library_types: types,
           library_dependencies: panel.querySelector(".fs-deps").value,
+          uses: panel.querySelector(".fs-uses").value,
         },
       });
       if (saved instanceof Error || saved.envelope.status !== "ok") {
