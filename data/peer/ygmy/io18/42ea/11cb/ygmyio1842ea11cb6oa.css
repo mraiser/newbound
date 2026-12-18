@@ -13,7 +13,7 @@
   font-size: 12px;
   line-height: 16px;
   overflow-wrap: anywhere;
-  color: var(--text, #ddd);
+  color: var(--text);
 }
 
 .rebootstatus:empty {
@@ -50,5 +50,5 @@
   padding: 6px 8px;
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.06);
-  color: var(--text-dim, #8a94a0);
+  color: var(--text-dim);
 }
