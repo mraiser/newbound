@@ -18,7 +18,7 @@ https = ["newbound_core/https"]
 [dependencies]
 newbound_core = { path = "./newbound_core" }
 
-flowlang = { version="0.3.52" }
+flowlang = { version="0.3.53" }
 ndata = "0.3.17"
 
 serde = { version = "^1.0", features = ["derive"], optional = true }
