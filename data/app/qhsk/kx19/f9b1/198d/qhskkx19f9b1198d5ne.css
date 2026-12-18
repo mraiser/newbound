@@ -107,6 +107,51 @@
   --avatar-8: #3C5D55;
   --avatar-8-text: #90D5C4;
 
+  /* the Peers scene (§X.6, §X.7): the one black canvas, its floor grid in
+     Newbound dark green, your own device's name in lime, and one colour per
+     moon (never amber; the moon's icon is the second signal) */
+  --canvas-3d: #000000;
+  --grid-3d: #4B8C2A;
+  --this-device: #83BC00;
+  --moon-alerts: #E2725B;
+  --moon-chats: #56A3D9;
+  --moon-camera: #E4567A;
+  --moon-fillmore: #A78BDA;
+  --moon-files: #38EF7D;
+
+  /* depth (§X.14): graphite panels have a 1 px line and no shadow; only what
+     floats gets one */
+  --shadow-popover: 0 12px 32px rgba(0,0,0,.6);
+  --shadow-drawer: -18px 0 40px rgba(0,0,0,.55);
+  --shadow-paper: 0 6px 22px rgba(0,0,0,.45);
+
+  /* shape (§X.14) */
+  --radius-control: 8px;   /* buttons, fields, tags, icon buttons */
+  --radius-card: 10px;     /* cards, panels, popovers, dialogs */
+  --radius-tile: 25%;      /* app tiles (the icon system) */
+  --radius-round: 999px;   /* dots, avatars, counts, pills, banners */
+
+  /* sizes (§X.2–§X.5, §X.10–§X.14) */
+  --header-height: 52px;
+  --control-height: 32px;  /* buttons, fields, the search box */
+  --row-height: 40px;      /* side-list rows, tables, the narrow tab row */
+  --group-height: 36px;    /* group headers in a side list */
+  --count-height: 18px;    /* count badge: 4 px sides, 11/500 */
+  --pill-height: 24px;     /* pill: 8 px sides, 13 px */
+  --banner-height: 32px;   /* banner: 12 px sides, 13 px */
+  --sidelist-width: 280px;
+  --drawer-width: 420px;
+  --content-narrow: 860px; /* forms, settings, reading */
+  --content-wide: 1056px;  /* galleries */
+
+  /* spacing (§X.14): every gap is one of these, except a button's 14 px sides */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+
   /* type roles */
   --sans: "Newbound Sans", "Newbound Mono Symbols", system-ui, "Segoe UI", Roboto, sans-serif;
   --mono: "Newbound Mono", ui-monospace, monospace;
