@@ -1,10 +1,10 @@
-/* Page: titlebar on top, the rest fills the window; only the user list scrolls. */
+/* Page: the shared header on top, the rest fills the window; only the user list scrolls. */
 .wrap {
   height: 100%;
   display: flex; /* uiReady shows it as flex */
   flex-direction: column;
 }
-.wrap > .titlebar { flex: none; }
+.wrap > .sec-header { flex: none; }
 
 .sec-main {
   flex: 1;
