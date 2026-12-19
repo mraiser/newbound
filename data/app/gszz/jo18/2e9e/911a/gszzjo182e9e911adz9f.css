@@ -1,17 +1,15 @@
-/* Ensure the root control itself takes full height and uses flexbox for layout */
-#<%= me.UUID %> {
-  height: 100%; /* Take the full height of its parent container */
-  display: flex;
-  flex-direction: column; /* Arrange children (the app:ui control and .wrap) vertically */
-}
-
-/* The .wrap div should fill the remaining vertical space after the app:ui control (if it takes space) */
-/* It also needs to be a flex container to manage its own children (titlebar and padme) */
+/* .wrap is the page: the window's height (app.ui makes html and body 100%
+   and overflow: hidden), a flex column (the JS shows it as flex), so the
+   titlebar stays put and .padme takes the rest and scrolls. It used to lean
+   on a #<%= me.UUID %> root rule, which nothing fills in, and on quirks mode
+   stretching .appwrap's height: 100% up to the window; with the doctype
+   (standards mode) that stopped, the panel grew to its content, and the page
+   could not scroll. */
 .wrap {
+  height: 100%;
   display: flex;
   flex-direction: column;
-  flex-grow: 1; /* Allow .wrap to take all available vertical space */
-  overflow: hidden; /* Prevent .wrap itself from showing scrollbars; .padme will handle scrolling */
+  overflow: hidden; /* .wrap never scrolls; .padme does */
 }
 
 /* Ensure the titlebar maintains its height and doesn"t shrink */
