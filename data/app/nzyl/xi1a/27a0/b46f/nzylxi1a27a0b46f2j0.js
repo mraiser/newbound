@@ -657,8 +657,8 @@ function settingsBody(){
           return '<button type="button" role="tab" id="nba-tab-'+k+'" aria-controls="nba-steps" aria-selected="'+(k == t)+'" data-nba-a="tab" data-b="'+k+'" data-k="tab:'+k+'">'+BNAMES[k]+'</button>'; }).join('') + '</div>'
       + '<div id="nba-steps" role="tabpanel" aria-labelledby="nba-tab-'+t+'"><b>To unblock in '+BNAMES[t]+'</b><ol>' + steps(t, host).map(function(x){ return '<li>'+x+'</li>'; }).join('') + '</ol></div>';
   }
-  else if (st == 'na') box = '<b>Not available on this address.</b> Browsers allow notifications only on <b>localhost</b> or <b>https</b>, and this page is plain http. To get them, open Newbound on the computer it runs on (localhost). Here, calls and messages still pop up while the page is open, with sound once you’ve clicked it.'
-      + hint('Newbound on a machine with no screen, like a Raspberry Pi, can’t alert this way yet. That needs https or the phone app: a later decision.');
+  else if (st == 'na') box = '<b>Not available on this address.</b> Browsers allow notifications only on <b>localhost</b> or <b>https</b>, and this page is plain http. Two ways to get them: open Newbound on the computer it runs on (localhost), or open this device’s <b>Secure address</b>, if it has one (Applications ⚙ → Secure address). Here, calls and messages still pop up while the page is open, with sound once you’ve clicked it.'
+      + hint('For a machine with no screen, like a Raspberry Pi, the Secure address is the way.');
   var act = on ? '<button type="button" class="nba-q nba-test" data-nba-a="test" data-k="s:test">Test</button>'
     : st == 'blocked' ? '<button type="button" class="nba-q nba-test" data-nba-a="recheck" data-k="s:recheck">Check again</button>' : '';
   var snd = sound(), vol = volume(), mute = snd == 'none' ? ' disabled' : '';
