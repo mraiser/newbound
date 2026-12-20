@@ -68,3 +68,5 @@ The header sends these events on its element (they bubble): `nb-header-tab` `{id
 Its element's `api` has `setTitle(text)`, `setActive(id)`, `setPath(steps)`, `setDetails(on)`, `focusSearch()` and `openAlerts(page)`. `page` is `"list"` or `"settings"`: Applications' "Alert settings are under the bell" line uses `openAlerts("settings")`.
 
 Under 1024 px the search box becomes an icon; under 760 px the tabs move to their own row, the action keeps only its icon and Show details only its switch. ⌂, `?`, ⚙ and the bell never move. Keyboard focus is a 2 px amber ring; a mouse click shows none (§X.10).
+
+**The phone breakpoint** is set once, in `app.ui` (§X.15). `document.body.ui.phone` is a `MediaQueryList` that matches under 760 px, and `document.body.ui.PHONE` is 760. Read them there instead of writing a number. Controls load in any order: if `app.ui` isn't there yet, wait for `nb-ui-ready` on `document`. Stylesheets write `@media (max-width: 759px)`, because a media query can't read a CSS variable.
