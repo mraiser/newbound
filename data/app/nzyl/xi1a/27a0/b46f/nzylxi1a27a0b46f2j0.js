@@ -234,7 +234,7 @@ function appIcon(row){
 }
 function render(){
   var shown = TOASTS.slice(-MAX_SHOWN), more = TOASTS.length - shown.length, h = '';
-  if (CARD) h += card();
+  if (!drawBanner() && CARD) h += card();
   h += '<div class="nba-toasts" aria-live="polite">' + (more ? '<div class="nba-more">+'+more+' more</div>' : '')
     + shown.map(function(t){
       var r = t.row, err = r.level == 'error';
@@ -253,6 +253,42 @@ function render(){
 }
 
 // ---------------------------------------------------------------- asking
+// The ask is a banner in the page (DESIGN.md §X.12): right under the shared
+// header (app:header), pushing the content down, so it never covers a
+// control and Tab never lands on something hidden. At least 48 px,
+// --panel-2, a --line under it, 16 px sides, one 13 px line, then a quiet
+// and a secondary button. It shows only while this browser hasn't been asked
+// (and once more when an app that rings arrives). A page not on app:header
+// yet keeps the floating card below until its rollout.
+var BANNER = null;
+function headerBox(){ var h = document.querySelector('.nb-hdr'); return h && h.parentElement; }
+function drawBanner(){
+  var box = CARD && headerBox();
+  var had = !!(BANNER && BANNER.contains(document.activeElement));
+  if (!box) { if (BANNER) { BANNER.remove(); BANNER = null; } return false; }
+  if (!BANNER) { BANNER = document.createElement('div'); BANNER.className = 'nba-banner-box'; }
+  if (box.nextElementSibling !== BANNER) box.insertAdjacentElement('afterend', BANNER);
+  BANNER.innerHTML = banner();
+  // the answer replaces the buttons: keep the keyboard in the banner
+  // (while the browser asks there are none: the banner itself holds it)
+  if (had) (BANNER.querySelector('button') || BANNER.firstChild).focus();
+  return true;
+}
+function banner(){
+  var k = CARD_FROM && CARD_FROM.kind, line, acts = '';
+  var btn = function(a, kind, t){ return '<button type="button" class="nba-bb nba-b'+kind+'" data-nba="'+a+'">'+t+'</button>'; };
+  if (CARD == 'wait') line = '<span class="nba-spin" aria-hidden="true"></span>Your browser is asking. Choose Allow.';
+  else if (CARD == 'ok') { line = 'Alerts are on. Choose which apps alert you in Alert settings.'; acts = btn('test', 'q', 'Send a test') + btn('close', 's', 'Done'); }
+  else if (CARD == 'bad') { line = 'Your browser blocked alerts, so Newbound won’t ask again. Calls and messages still pop up on open pages.'; acts = btn('howto', 'q', 'How to unblock') + btn('close', 's', 'OK'); }
+  else {
+    line = (k ? esc(k.app_name)+' is installed. Let it ring you, even when Newbound is behind other windows?'
+              : 'Get alerts for calls and messages? Newbound can ring you even when it’s behind other windows.')
+      + '<span class="nba-bmore"> Works while a Newbound tab is open.</span>';     // with Show details
+    acts = btn('notnow', 'q', 'Not now') + btn('turnon', 's', 'Turn on');
+  }
+  return '<div class="nba-banner" role="region" aria-label="Alerts" tabindex="-1"><span class="nba-bt" role="status">'+line+'</span>'
+    + (acts ? '<span class="nba-bacts">'+acts+'</span>' : '') + '</div>';
+}
 function card(){
   var top = function(icon, h, p){ return '<div class="nba-top"><div class="nba-badge">'+ic(icon)+'</div><div class="nba-ctext"><div class="nba-h">'+h+'</div><div class="nba-p">'+p+'</div></div></div>'; };
   var foot = '<div class="nba-foot">'+ic('info')+'<span>Works while a Newbound tab is open. Change it in Alert settings.</span></div>';
@@ -324,7 +360,7 @@ function test(opts){
 document.addEventListener('pointerdown', unlock, true);
 document.addEventListener('keydown', unlock, true);
 document.addEventListener('click', function(e){
-  if (!ROOT || !ROOT.contains(e.target)) return;
+  if (!(ROOT && ROOT.contains(e.target)) && !(BANNER && BANNER.contains(e.target))) return;
   var x = e.target.closest('[data-nba-x]');
   if (x) { e.preventDefault(); return drop(x.getAttribute('data-nba-x')); }
   var b = e.target.closest('[data-nba]');
@@ -516,6 +552,7 @@ function mount(box, opts){
   box.appendChild(sep);
   box.appendChild(btn);
   attach(btn, { sep: sep, under: opts.under, onToggle: opts.onToggle });
+  if (CARD) render();     // a header just arrived: the ask moves into it as a banner
   return btn;
 }
 
