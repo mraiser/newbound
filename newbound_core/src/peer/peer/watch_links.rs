@@ -18,7 +18,7 @@ pub fn execute(o: DataObject) -> DataObject {
 
 pub fn watch_links() -> String {
 // Peer links -> Newbound's Alerts: "peer.offline" and "peer.online" (both off
-// until switched on in Settings -> Alerts; kinds in _ASSETS/alerts.json).
+// until switched on in Alert settings, under the bell; kinds in _ASSETS/alerts.json).
 // Runs on a 30 s timer. Links drop and come back by themselves, so a device
 // counts as offline only when it has connected since this start and then
 // stays disconnected for a minute; "back online" only follows such an alert.

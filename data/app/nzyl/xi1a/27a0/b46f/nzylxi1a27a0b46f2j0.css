@@ -7,7 +7,7 @@
    bar's right side (app:header, Peers' plate): a 1 × 20 px line, then a
    32 px icon button like ? and ⚙. It's Newbound's, not the app's; only admin
    sessions see it. The badge counts alerts newer than this browser last saw:
-   coral, 16 px, on the button's top right, with a 2 px ring in --panel. The
+   coral, 16 px, on the button's top right, 2 px clear of the glyph. The
    class names are the header's, so its look and its tests stay as they were. */
 .nb-hdr-vsep, .nb-hdr-bell, .nb-hdr-bell * { box-sizing: border-box; }
 .nb-hdr-vsep { width: 1px; height: 20px; flex: none; background: var(--line); }
@@ -46,8 +46,19 @@
   font-variant-numeric: tabular-nums;
   text-align: center;
   white-space: nowrap;
-  box-shadow: 0 0 0 2px var(--panel);
   pointer-events: none;
+}
+/* The bell's glyph sits low in its 24 grid (the clapper hangs below): 1 px up
+   puts its ink centre on ⌂'s, ?'s and ⚙'s (measured from pixels at 1× and 2×). */
+.nb-hdr-bell img { position: relative; top: -1px; }
+/* The badge's 2 px gap is cut out of the glyph, not drawn in a colour, so it
+   matches whatever is behind: the header's --panel, hover's --panel-2, Peers'
+   glass plate. The cut is the badge's left end (r 8 + 2, centred 25,9 in the
+   button = 18,3 in the lifted 18 px glyph); a wider "9+" only grows rightwards,
+   past the glyph. */
+.nb-hdr-bell.nb-hdr-has-badge img {
+  -webkit-mask-image: radial-gradient(circle at 18px 3px, transparent 10px, #000 10.5px);
+  mask-image: radial-gradient(circle at 18px 3px, transparent 10px, #000 10.5px);
 }
 .nb-hdr-vsep[hidden], .nb-hdr-bell[hidden], .nb-hdr-badge[hidden] { display: none; }
 
@@ -316,7 +327,7 @@
 .nba-play[disabled], .nba-sound input[disabled] { cursor: not-allowed; background: none; }
 .nba-help.nba-shelp { margin-top: 0; padding: 0 var(--space-16) var(--space-8); }
 .nba-hint { display: none; }
-body.nb-details .nba-hint { display: inline; }
+body.nb-details .nba-hint, .nba-pop.nba-hints .nba-hint { display: inline; }
 .nba-box {
   margin: 0 var(--space-16) var(--space-8);
   padding: var(--space-8) var(--space-12);

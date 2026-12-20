@@ -39,7 +39,7 @@ var AC = null, UNREAD = 0, TITLE = null, SWREG = null, CHAN = null, LISTENERS = 
 // The badge counts kept rows (record-only too) newer than "opened", the seq
 // this browser last opened a bell at. "seen" (what pop-ups showed) is apart:
 // another tab's pop-up mustn't clear the badge.
-var GETS = null, SEEN0 = store('seen'), BELLS = [], ROWS = [], LIST_SEQ = -1, NEW = 0, LIST_T = null, POLLS = 0, PANEL = null;
+var GETS = null, SEEN0 = store('seen'), BELLS = [], ROWS = [], LIST_SEQ = -1, NEW = 0, LIST_T = null, LIST_N = 0, POLLS = 0, PANEL = null;
 
 var P = {
   bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
@@ -55,6 +55,11 @@ function pad(n){ return n < 10 ? '0'+n : ''+n; }
 function clock(t){ var d = new Date(t || Date.now()); return pad(d.getHours())+':'+pad(d.getMinutes()); }
 function when(t){ if (!t || Date.now() - t < 60000) return 'now'; var d = new Date(t); return pad(d.getHours())+':'+pad(d.getMinutes()); }
 function ok(r){ return r && r.status == 'ok'; }
+// Only a page on this Newbound (the server already clears other urls; this is a second lock).
+function sameSite(u){
+  if (!u || typeof u != 'string') return '';
+  try { var x = new URL(u, location.href); return (x.protocol == 'http:' || x.protocol == 'https:') && x.origin == location.origin ? u : ''; } catch (e) { return ''; }
+}
 function authErr(r){ return r && /permission|not allowed|unauthori|forbidden|login/i.test(r.msg || ''); }
 
 // Per browser: off (Turn off here), sound, volume, welcomed (time), asked.<kind>, seen (seq).
@@ -235,7 +240,7 @@ function render(){
       var r = t.row, err = r.level == 'error';
       var inner = r.groups
         ? '<div class="nba-title">While you were away</div><div class="nba-list">' + r.groups.map(function(g){
-            return '<a href="'+esc(g.url || '#')+'" data-nba-go="'+esc(g.url || '')+'"><span class="nba-n">'+esc(g.count)+'</span><span>'+esc(g.app_name)+' · '+esc(g.what)+'</span></a>'; }).join('') + '</div>'
+            var u = sameSite(g.url); return '<a href="'+esc(u || '#')+'" data-nba-go="'+esc(u)+'"><span class="nba-n">'+esc(g.count)+'</span><span>'+esc(g.app_name)+' · '+esc(g.what)+'</span></a>'; }).join('') + '</div>'
         : '<div class="nba-title">'+esc(r.title)+'</div>' + (r.body ? '<div class="nba-body">'+esc(r.body)+'</div>' : '')
           + (err && r.url ? '<div class="nba-acts"><button type="button" class="nba-btn nba-sm" data-nba-go="'+esc(r.url)+'">Open</button></div>' : '');
       return '<div class="nba-toast'+(err ? ' nba-err' : '')+(r.test ? ' nba-test' : '')+(t.enter ? ' nba-enter' : '')+'" data-nba-id="'+t.id+'"'+(r.url && !r.groups ? ' data-nba-go="'+esc(r.url)+'"' : '')+' role="'+(err ? 'alert' : 'status')+'">'
@@ -340,7 +345,7 @@ document.addEventListener('click', function(e){
     e.preventDefault();
     var url = go.getAttribute('data-nba-go'), t = go.closest('[data-nba-id]');
     if (t) drop(t.getAttribute('data-nba-id'));
-    if (url) location.href = url;
+    if ((url = sameSite(url))) location.href = url;
   }
 });
 function remember(){
@@ -359,12 +364,15 @@ function poll(){
     if (!ok(r)) { if (authErr(r)) stop(); return; }
     var d = r.data || {};
     gets(true);
-    // the bell's safety net: a missed ALERTS_CHANGED (removals keep the seq)
-    if (BELLS.length && (d.seq != LIST_SEQ || ++POLLS % 6 == 0)) list();
+    // the bell's safety net: a missed ALERTS_CHANGED (removals keep the seq):
+    // every poll while the websocket is down, else once a minute
+    if (BELLS.length && (d.seq != LIST_SEQ || !sockUp() || ++POLLS % 6 == 0)) list();
     if (SEQ < 0 || d.seq < SEQ) { SEQ = d.seq; return; }   // first poll (or the server's list was reset): start from now
     (d.rows || []).forEach(arrive);
   });
 }
+// api.js keeps the page's websocket in SOCK while it's open
+function sockUp(){ try { return !!(window.SOCK && window.SOCK.readyState == 1); } catch (e) { return true; } }
 function stop(){ DEAD = true; clearInterval(window.__nbAlertsPoll); gets(false); }
 function start(){
   cmd('kinds', {}, function(r){
@@ -422,7 +430,9 @@ function opened(){ var v = parseInt(store('opened'), 10); return isNaN(v) ? 0 : 
 function list(){
   clearTimeout(LIST_T);
   LIST_T = setTimeout(function(){     // one fetch for a burst of changes
+    var n = ++LIST_N;      // answers can cross: only the last asked counts
     cmd('list', {}, function(r){
+      if (n != LIST_N) return;
       if (!ok(r)) { if (authErr(r)) stop(); return; }
       var d = r.data || {};
       // what this page read or removed and the server hasn't echoed yet stays so
@@ -451,6 +461,7 @@ function paint(){
     b.btn.title = label;
     var badge = b.btn.querySelector('[data-nb-badge]');
     if (badge) { badge.hidden = !NEW; badge.textContent = NEW > 9 ? '9+' : NEW ? String(NEW) : ''; }
+    b.btn.classList.toggle('nb-hdr-has-badge', !!NEW);
   });
   if (!show && PANEL) closePanel(false);
 }
@@ -519,7 +530,7 @@ var ICONS = '../app/asset/app/icons/';
 var IMG = { close: ICONS+'ui/dark/close.svg', check: ICONS+'ui/dark/check.svg', back: ICONS+'ui/dark/arrow-left.svg', bell: ICONS+'ui/dark/bell.svg', app: ICONS+'application.svg',
   play: ICONS+'ui/dark/play.svg', info: ICONS+'ui/dark/info.svg' };
 var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-var FILTER = 'all', UNDO = null, NAMES = {}, READS = {}, DROPPED = {}, KEYED = false, TICK = null, SCRIM = null;
+var FILTER = 'all', UNDO = null, NAMES = {}, READS = {}, DROPPED = {}, KEYED = false, TICK = null, SCRIM = null, CUR = null;
 function img(src){ return '<img src="'+esc(src)+'" alt="">'; }
 function gone(seq){ return !!(DROPPED[seq] || (UNDO && UNDO.seqs.indexOf(seq) != -1)); }
 function kept(){ return ROWS.filter(function(r){ return !gone(r.seq); }); }
@@ -533,7 +544,8 @@ function ago(t){
   if (sameDay(d, now)) return s < 60 ? 'now' : s < 3600 ? Math.floor(s / 60)+' min ago' : Math.floor(s / 3600)+' h ago';
   return MONTHS[d.getMonth()]+' '+d.getDate()+(d.getFullYear() != now.getFullYear() ? ', '+d.getFullYear() : '');
 }
-function label(r){ return [r.title, r.body, ago(r.at), r.read ? '' : 'Not read'].filter(function(x){ return x; }).join('. '); }
+// what a screen reader says for a row: the app first (sighted people see its icon)
+function label(r){ return [r.app_name, r.title, r.body, ago(r.at), r.read ? '' : 'Not read'].filter(function(x){ return x; }).join('. '); }
 // The apps that have alerts, A–Z by name (the chosen one stays while it's empty).
 function apps(){
   var m = {}, out = [];
@@ -585,15 +597,20 @@ function listBody(){
   if (!list.length)
     return '<div class="nba-empty"><div class="nba-eh">No '+esc(NAMES[FILTER] ? NAMES[FILTER].name : FILTER)+' alerts</div><div class="nba-help">Pick All to see the rest.</div></div>';
   var groups = [['today', 'Today', list.filter(function(r){ return today(r.at); })], ['earlier', 'Earlier', list.filter(function(r){ return !today(r.at); })]];
+  // One Tab stop for the list (the row the keyboard was last on, else the
+  // first); ↑ ↓ Home End move between rows, Tab reaches that row's ✓ ✕.
+  var order = groups[0][2].concat(groups[1][2]), cur = order[0].seq;
+  for (var i = 0; i < order.length; i++) if (order[i].seq == CUR) cur = CUR;
+  var ti = function(r){ return r.seq == cur ? '' : ' tabindex="-1"'; };
   return '<div class="nba-scroll">' + groups.filter(function(g){ return g[2].length; }).map(function(g){
     return '<div class="nba-g" id="nba-g-'+g[0]+'">'+g[1]+'</div><div role="list" aria-labelledby="nba-g-'+g[0]+'">' + g[2].map(function(r){
-      return '<div class="nba-row'+(r.read ? ' read' : '')+'" role="listitem" tabindex="0" data-nba-seq="'+r.seq+'" data-k="row:'+r.seq+'" aria-label="'+esc(label(r))+'">'
+      return '<div class="nba-row'+(r.read ? ' read' : '')+'" role="listitem" tabindex="'+(r.seq == cur ? 0 : -1)+'" data-nba-seq="'+r.seq+'" data-k="row:'+r.seq+'" aria-label="'+esc(label(r))+'">'
         + img(r.img || IMG.app)
         + '<div class="nba-txt"><div class="nba-l1"><span class="nba-t">'+esc(r.title)+'</span><span class="nba-tm" data-at="'+(r.at || 0)+'">'+esc(ago(r.at))+'</span></div>'
         + '<div class="nba-l2"><span class="nba-b">'+esc(r.body)+'</span><span class="nba-dot"></span></div></div>'
         + '<div class="nba-racts">'
-        + (r.read ? '' : '<button type="button" class="nba-ib nba-sm nba-rd" data-nba-a="read" data-seq="'+r.seq+'" data-k="read:'+r.seq+'" aria-label="Mark read" title="Mark read">'+img(IMG.check)+'</button>')
-        + '<button type="button" class="nba-ib nba-sm" data-nba-a="rm" data-seq="'+r.seq+'" data-k="rm:'+r.seq+'" aria-label="Remove" title="Remove">'+img(IMG.close)+'</button></div></div>';
+        + (r.read ? '' : '<button type="button" class="nba-ib nba-sm nba-rd" data-nba-a="read" data-seq="'+r.seq+'" data-k="read:'+r.seq+'"'+ti(r)+' aria-label="Mark read" title="Mark read">'+img(IMG.check)+'</button>')
+        + '<button type="button" class="nba-ib nba-sm" data-nba-a="rm" data-seq="'+r.seq+'" data-k="rm:'+r.seq+'"'+ti(r)+' aria-label="Remove" title="Remove">'+img(IMG.close)+'</button></div></div>';
     }).join('') + '</div>';
   }).join('') + '</div>';
 }
@@ -605,8 +622,9 @@ function undoStrip(){
 // permission plus "Turn off here") and the sound; these live in localStorage.
 // Alert me about: one switch per kind, for every browser on this device
 // (app.alerts set_kind; a kind that's off reaches neither pop-ups nor the
-// list). Explanations (.nba-hint) show with Show details (body.nb-details);
-// what you need to act on is always shown.
+// list). Explanations (.nba-hint) show with Show details (body.nb-details),
+// or always on a page that has no such switch; what you need to act on is
+// always shown.
 var BNAMES = { chrome: 'Chrome', edge: 'Edge', firefox: 'Firefox', safari: 'Safari' };
 var TESTED = false, UTAB = null, SET_HTML = '';
 function steps(b, host){
@@ -618,6 +636,8 @@ function steps(b, host){
   }[b];
 }
 function hint(t){ return '<span class="nba-hint"><br>'+t+'</span>'; }
+// A page with no Show details switch (Applications, Security) always shows them.
+function detailsSwitch(){ return !!document.querySelector('.nb-hdr-sw:not([hidden]), .peers-sw'); }
 function sw(on, attrs, label){
   return '<button type="button" class="nba-sw" role="switch" aria-checked="'+(on ? 'true' : 'false')+'" aria-label="'+esc(label)+'" '+attrs+'><i aria-hidden="true"></i></button>';
 }
@@ -696,6 +716,7 @@ function draw(want){
     SET_HTML = h;
   }
   el.setAttribute('data-page', PANEL.page);
+  el.classList.toggle('nba-hints', !detailsSwitch());
   PANEL.drawn = PANEL.page;
   el.innerHTML = PANEL.page == 'settings' ? h : titleRow() + filterRow() + listBody() + undoStrip();
   if ((sc = el.querySelector('.nba-scroll')) && same) sc.scrollTop = top;
@@ -741,10 +762,11 @@ function markRead(seqs){
 }
 function openRow(seq){
   var r = rowOf(seq); if (!r) return;
-  if (!r.url) return markRead([seq]);
+  var url = sameSite(r.url);
+  if (!url) return markRead([seq]);
   if (!r.read) { READS[seq] = true; r.read = true; send('read', { seqs: [seq] }, true); }
   closePanel(false);
-  location.href = r.url;
+  location.href = url;
 }
 function removeRows(seqs, text, want){
   if (!seqs.length) return;
@@ -827,14 +849,46 @@ function onChange(e){
   changed();
   unlock(); chime(sound());
 }
+// The rows' Tab stop follows the keyboard.
+function setCur(row){
+  CUR = +row.getAttribute('data-nba-seq');
+  [].forEach.call(PANEL.el.querySelectorAll('.nba-row'), function(x){
+    var t = x == row ? 0 : -1;
+    x.tabIndex = t;
+    [].forEach.call(x.querySelectorAll('button'), function(y){ if (t) y.tabIndex = -1; else y.removeAttribute('tabindex'); });
+  });
+}
+function focusables(root){
+  return [].filter.call(root.querySelectorAll('a[href],button,input,select,textarea,[tabindex]'), function(x){
+    return x.tabIndex >= 0 && !x.disabled && x.offsetParent !== null;
+  });
+}
+// The panel sits at the end of the page but belongs right after its button:
+// Tab past its end goes on to what follows the button (and closes it),
+// Shift+Tab before its start goes back to the button (it stays open).
+function tabOut(e){
+  var el = PANEL.el, f = focusables(el), a = document.activeElement;
+  if (e.shiftKey && (a == el || a == f[0])) { e.preventDefault(); PANEL.anchor.focus(); return true; }
+  if (!e.shiftKey && f.length && a == f[f.length - 1]) {
+    e.preventDefault();
+    var anchor = PANEL.anchor, page = focusables(document.body).filter(function(x){ return !el.contains(x); });
+    var next = page[page.indexOf(anchor) + 1];
+    closePanel(!next);
+    if (next) next.focus();
+    return true;
+  }
+  return false;
+}
 function onKey(e){
+  if (e.key == 'Tab' && tabOut(e)) return;
   var row = e.target.classList && e.target.classList.contains('nba-row') ? e.target : null;
   if (!row) return;
   var seq = +row.getAttribute('data-nba-seq');
   if (e.key == 'Enter' || e.key == ' ') { e.preventDefault(); openRow(seq); }
   else if (e.key == 'Delete' || e.key == 'Backspace') { e.preventDefault(); removeRows([seq], 'Removed 1 alert'); }
-  else if (e.key == 'ArrowDown' || e.key == 'ArrowUp') {
-    var all = [].slice.call(PANEL.el.querySelectorAll('.nba-row')), i = all.indexOf(row) + (e.key == 'ArrowDown' ? 1 : -1);
+  else if (e.key == 'ArrowDown' || e.key == 'ArrowUp' || e.key == 'Home' || e.key == 'End') {
+    var all = [].slice.call(PANEL.el.querySelectorAll('.nba-row'));
+    var i = e.key == 'Home' ? 0 : e.key == 'End' ? all.length - 1 : all.indexOf(row) + (e.key == 'ArrowDown' ? 1 : -1);
     if (all[i]) { e.preventDefault(); all[i].focus(); }
   }
 }
@@ -865,7 +919,7 @@ function openPanel(btn, page){
     el.addEventListener('input', onInput);
     el.addEventListener('change', onChange);
     // a row shows ✓ ✕ where the keyboard is, not where a click put the focus
-    el.addEventListener('focusin', function(e){ var r = e.target.closest('.nba-row'); if (r) r.classList.toggle('nba-kf', KEYED || e.target.matches(':focus-visible')); });
+    el.addEventListener('focusin', function(e){ var r = e.target.closest('.nba-row'); if (r) { r.classList.toggle('nba-kf', KEYED || e.target.matches(':focus-visible')); if (r.tabIndex != 0) setCur(r); } });
     el.addEventListener('focusout', function(e){ var r = e.target.closest('.nba-row'); if (r && !r.contains(e.relatedTarget)) r.classList.remove('nba-kf'); });
     if (SCRIM) SCRIM.remove();
     SCRIM = document.createElement('div');
@@ -896,6 +950,7 @@ function closePanel(refocus){
   if (!PANEL) return;
   var p = PANEL;
   PANEL = null;
+  CUR = null;
   clearInterval(TICK);
   p.el.remove();
   // the scrim stays (clear) for the rest of the tap, so it doesn't land on the page
@@ -926,6 +981,11 @@ window.addEventListener('resize', place);
 PHONE.addEventListener('change', place);
 document.addEventListener('keydown', function(e){
   if (PANEL && e.key == 'Escape') { e.preventDefault(); closePanel(true); }
+  // Tab on the open panel's button goes into the panel
+  if (PANEL && e.key == 'Tab' && !e.shiftKey && document.activeElement == PANEL.anchor) {
+    var f = focusables(PANEL.el);
+    if (f.length) { e.preventDefault(); f[0].focus(); }
+  }
 }, true);
 document.addEventListener('pointerdown', function(e){
   if (!PANEL || PANEL.el.contains(e.target)) return;
