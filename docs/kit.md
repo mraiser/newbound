@@ -61,8 +61,10 @@ Pass only what the app has. Everything is optional except `title`.
 | `settings` | ⚙ |
 | `help` | `?`, opening the app's docs |
 
-The header sends these events on its element (they bubble): `nb-header-tab` `{id}`, `nb-header-step` `{index}`, `nb-header-title`, `nb-header-action`, `nb-header-search` `{value}`, `nb-header-settings`, `nb-header-details` `{on}`.
+**The bell** (§X.2) is not a key: there's nothing to pass. The header shows it by itself, with the line before it, in admin sessions (only they get alerts). It asks `NBAlerts` (mounted by ⌂) whether this session gets alerts. The panel, with the list and Alert settings, lives in `app.alerts`; the header holds only the button and the badge.
 
-Its element's `api` has `setTitle(text)`, `setActive(id)`, `setPath(steps)`, `setDetails(on)` and `focusSearch()`.
+The header sends these events on its element (they bubble): `nb-header-tab` `{id}`, `nb-header-step` `{index}`, `nb-header-title`, `nb-header-action`, `nb-header-search` `{value}`, `nb-header-settings`, `nb-header-details` `{on}`, `nb-header-alerts` `{open}` (the bell's panel opened or closed).
 
-Under 1024 px the search box becomes an icon; under 760 px the tabs move to their own row, the action keeps only its icon and Show details only its switch. Keyboard focus is a 2 px amber ring; a mouse click shows none (§X.10).
+Its element's `api` has `setTitle(text)`, `setActive(id)`, `setPath(steps)`, `setDetails(on)`, `focusSearch()` and `openAlerts(page)`. `page` is `"list"` or `"settings"`: Applications' "Alert settings are under the bell" line uses `openAlerts("settings")`.
+
+Under 1024 px the search box becomes an icon; under 760 px the tabs move to their own row, the action keeps only its icon and Show details only its switch. ⌂, `?`, ⚙ and the bell never move. Keyboard focus is a 2 px amber ring; a mouse click shows none (§X.10).
