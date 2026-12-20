@@ -10,9 +10,9 @@
 }
 
 /* §X.6: Peers is fully 3D, with no bar. ⌂ + title float top-left and Show
-   details + ? top-right, where a header would put them (⌂ and ? 16 px from
-   the edges, 12 px from the top), each group on a see-through plate (the
-   glass Atlas's bars use). The online count is a pill after the title: it is
+   details, ?, the line and the bell top-right, where a header would put them
+   (⌂ and the last button 16 px from the edges, 12 px from the top), each
+   group on a see-through plate (the glass Atlas's bars use). The online count is a pill after the title: it is
    about the whole app. No z-index: the peer panel, later in the page, still
    covers the right-hand plate when it opens. */
 .peers-plate{
@@ -33,6 +33,9 @@
 }
 .topleftcorner{ left:12px; padding-right:var(--space-12); }
 .toprightcorner{ right:12px; gap:var(--space-4); }
+/* the bell (app.alerts draws it, admins only): 8 px each side of its line,
+   as in the header; its panel opens 4 px under this plate, right edges lined up */
+.toprightcorner .nb-hdr-vsep{ margin:0 var(--space-4); }
 .peers-plate *{ box-sizing:border-box; }
 
 /* ⌂ comes from app.home; app.ui's older .nb-home look is undone here. The

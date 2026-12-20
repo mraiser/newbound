@@ -1,6 +1,6 @@
 # Newbound platform design spec
 
-**v1.6 · 2026-12-18 · decided by Alex (UI owner)**
+**v1.7 · 2026-12-20 · decided by Alex (UI owner)**
 
 This is Newbound's design standard: what we build and what we ship. Anyone running Newbound can restyle their own install however they like; this is the default.
 
@@ -47,10 +47,10 @@ Full-screen 3D apps (Peers, Atlas) follow §X.6 instead.
 ### X.2 Header
 
 ```
-┌──────────────────────────────────────────────────────────────────────────────────────┐
-│ ⌂  Automations ▸ All  Runs  Vault          [+ New automation] [Search /] ◐ Show details ⚙ ? │
-└──────────────────────────────────────────────────────────────────────────────────────┘
-  left: home · title · path or tabs                 right, from the edge in: ? · ⚙ · Show details · search · page action
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│ ⌂  Automations ▸ All  Runs  Vault     [+ New automation] [Search /] ◐ Show details ⚙ ? ┊ 🔔 │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+  left: home · title · path or tabs     right, from the edge in: 🔔 · line · ? · ⚙ · Show details · search · page action
 ```
 
 - **Size:** 52 px tall, full window width, `--panel` background, 1 px `--line` underneath.
@@ -59,16 +59,19 @@ Full-screen 3D apps (Peers, Atlas) follow §X.6 instead.
 - **Path:** after the title comes ▸, then the tabs (§X.3). The **last item in the line is white**; everything before it is `--text-dim`. With tabs, the active tab is last. With no tabs, the title itself is last, so it's white.
 - **Opened item:** opening one thing (an automation, a user, a recording) replaces the tabs with its name: `⌂ Automations ▸ Daily backup`. Each grey step is a link back. After the title, at most two steps. In Dev the title is "Development" and the steps are the bench breadcrumb in mono, `gudrun ▸ job_card` (a command stays a suffix of its control, per P1). Clicking the title opens the Shelf.
 - **Right side, from the edge in:**
-  1. `?` — opens this app's docs. In every app.
-  2. ⚙ — this app's settings (§X.12). In every app that has any.
-  3. **Show details** switch (§X.13). In every app that has anything to reveal.
-  4. **App toggles**, only in Dev: its `▤ session` and `✦ agent` drawer toggles.
-  5. **Search**, only if the app has one. It opens with `/`; Dev's jump keeps `⌘K` as well.
-  6. **Page action**, only if the app has one: at most one button. It's the main button style (§X.10).
-- **Nothing in the centre.** Gaps: 12 px on the left side, 8 px on the right.
+  1. **The bell** (🔔): alerts from every app on this device, in one list (§X.12). It's Newbound's, not the app's. Admin sessions only, since only they get alerts; anyone else gets no bell and no line.
+  2. **A line**, 1 × 20 px in `--line`, centred top to bottom. It keeps the app's own controls apart from the Newbound-wide one.
+  3. `?` — opens this app's docs. In every app.
+  4. ⚙ — this app's settings (§X.12). In every app that has any.
+  5. **Show details** switch (§X.13). In every app that has anything to reveal.
+  6. **App toggles**, only in Dev: its `▤ session` and `✦ agent` drawer toggles.
+  7. **Search**, only if the app has one. It opens with `/`; Dev's jump keeps `⌘K` as well.
+  8. **Page action**, only if the app has one: at most one button. It's the main button style (§X.10).
+- **The bell's badge:** a coral count on the bell's top right, for alerts newer than this browser last saw (§X.7). Opening the bell clears it. At 0 it's hidden.
+- **Nothing in the centre.** Gaps: 12 px on the left side, 8 px on the right, the line included.
 - **No ⋮ in the header.** Settings and rare actions go behind ⚙. The one frequent action is the page action. Controls that change the current view sit on the view itself (Atlas's Side view and Show as a list go next to its Lens bar). A ⋯ on a *card or row* is still fine (bench §5.6, the app tiles).
-- **Code:** one shared control, `app:header`, used the same way as `app:home` today. Each app passes its title, tabs, page action, search and docs link. No app draws its own header.
-- **Narrower windows:** under 1024 px the search box becomes a search icon. Under 760 px (phones) the tabs move into their own row under the header, the page action keeps only its icon, and Show details keeps only its switch. ⌂, `?`, ⚙ and the 16 px edges never move; a long title shortens with "…".
+- **Code:** one shared control, `app:header`, used the same way as `app:home` today. Each app passes its title, tabs, page action, search and docs link. No app draws its own header. The bell is the one thing an app doesn't pass: the header shows it by itself whenever this session gets alerts.
+- **Narrower windows:** under 1024 px the search box becomes a search icon. Under 760 px (phones) the tabs move into their own row under the header, the page action keeps only its icon, and Show details keeps only its switch. ⌂, `?`, ⚙, the bell and the 16 px edges never move; a long title shortens with "…" first.
 
 ### X.3 Tabs
 
@@ -107,8 +110,8 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 
 ### X.6 Full-screen 3D apps
 
-- **Atlas:** the standard header and side list, **see-through** over the map: `--glass` with a 14 px blur, and a `--glass-edge` border instead of `--line`. The map fills the whole window behind them.
-- **Peers:** fully 3D, no bar. ⌂ + title float top-left, and Show details, ⚙ and `?` float top-right, in exactly the spots they have in a normal header. Each group sits on a small see-through plate, the same material as Atlas's bars. After the title comes a pill with the online count, "● 3 of 6 online" (§X.14 pill): it's about the whole app, so it sits with the app's name, not with the controls on the right.
+- **Atlas:** the standard header and side list, **see-through** over the map: `--glass` with a 14 px blur, and a `--glass-edge` border instead of `--line`. The map fills the whole window behind them. It gets the bell like any header.
+- **Peers:** fully 3D, no bar. ⌂ + title float top-left, and Show details, ⚙, `?`, the line and the bell float top-right, in exactly the spots they have in a normal header. The bell ends the right plate, and its panel opens under the plate, right edges lined up. Each group sits on a small see-through plate, the same material as Atlas's bars. After the title comes a pill with the online count, "● 3 of 6 online" (§X.14 pill): it's about the whole app, so it sits with the app's name, not with the controls on the right.
 - Browsers without `backdrop-filter` get solid `--panel` plates (`@supports not (backdrop-filter: blur(1px))`).
 - **Peers canvas:** pure black (`--canvas-3d`, `#000000`) with the floor grid in Newbound dark green (`--grid-3d`, `#4B8C2A`). It's the one place black is allowed (§X.7): on graphite the scene looked washed out. Atlas's map keeps its own look.
 - **Moons (Peers):** small spheres round a peer's orb, one for each add-on that has something to show.
@@ -133,6 +136,7 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 - **Paper** (`--paper`, `--ink`) is only for the user's own content: Dev's control cards, file previews, flow nodes. Everything else is graphite.
 - No pure black, except the Peers canvas (§X.6): other canvases and video backgrounds use `--ground`.
 - **Add** `--canvas-3d: #000000` and `--grid-3d: #4B8C2A` for the Peers scene, `--this-device: #83BC00` for your own device's name in Peers, and the five moon colours as `--moon-alerts`, `--moon-chats`, `--moon-camera`, `--moon-fillmore`, `--moon-files` (§X.6).
+- **The alert badge** on the bell (§X.2) is `--moon-alerts` with `--ground` text, 5.6:1. 16 px tall, 4 px sides, 11/500, with a 2 px ring in the colour behind it so it stands off the bell. It's 2 px smaller than a count (§X.14) because it sits on the corner of a 32 px button. Above 9 it says "9+"; at 0 it's hidden. **Coral means alerts**, on the bell and on the Peers moons. Amber still means "you can act here" (§X.10).
 - **Avatar colours:** eight muted pairs, a circle colour and a name colour, kept away from amber (selection) and red (danger). A person's colour is a hash of their peer id, mod 8. Only avatars and the sender's name in a group chat use them. Initials on the circle (`--text`) are 5.4–7.6:1; names on `--panel`/`--panel-2` are 5.0–9.3:1.
 
   | Token | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
@@ -202,7 +206,9 @@ Which kind to use depends on the size of the content:
 | Up to ~4 fields, or one choice | A popover **where you clicked**, anchored to the button (Marc's idea) |
 | Longer forms, or editing a whole record | A **right-hand drawer**, 420 px, full height below the header, non-modal (bench §5.7) |
 | Deleting | An **inline type-the-name confirm** (bench §5.6). No pop-up. |
+| Alerts (the bell, §X.2) | One **popover with two pages**, Alerts and Alert settings, ← between them. The one exception to the rows above |
 
+- **The bell's panel** holds a long form, Alert settings, in a popover on purpose: everything about alerts stays in one place, and swapping between a list and a drawer looked sloppy (Alex, 2026-12-20). It's anchored under the bell, 380 px wide and `min(560px, 100% − 64px)` high, and keeps that size on both pages, so nothing jumps. The list and the settings scroll without a scrollbar (wheel, touch and keys still work). On phones it's a full-width sheet from the bottom, 80 % high.
 - Only one is open at a time. Clicking its button again closes it.
 - Every one has a sentence-case title ("Camera settings"), ✕ at the top right, and closes with Escape.
 - Footer: Cancel and Save at the right. Settings that apply instantly have no footer.
@@ -220,7 +226,7 @@ Which kind to use depends on the size of the content:
 - **Corners:** 8 px for controls (buttons, fields, tags), 10 px for cards, panels and dialogs. App tiles keep 25% (the icon system). Status dots and pills are fully round. `app.ui`'s 3/6/12 px radii change to match.
 - **App tiles are see-through:** no plate fill, just the 1 px outline, so a tile takes the colour of whatever it sits on ([`icons.md`](icons.md)). The outline is `#3B4550` on graphite and `#D9D2C4` on paper. Those two live in the icon files, not in `app.tokens`, because an icon shown with `<img>` can't read tokens.
 - **Depth:** graphite panels get a 1 px `--line`, no shadow. Popovers and menus get the line plus `0 12px 32px rgba(0,0,0,.6)`. Drawers get the heaviest, `-18px 0 40px rgba(0,0,0,.55)`. Paper cards get the bench spec's `0 6px 22px rgba(0,0,0,.45)`. This follows bench §5.4; the old `app.ui` "no shadows" note is corrected.
-- **Badges and pills** are fully round (`999px`) with a fixed height and padding on the sides only, so the text is centred by the height, not by padding: **count** 18 px tall, 4 px sides, 11/500; **pill** 24 px, 8 px sides, 13; **banner** 32 px, 12 px sides, 13. A red count is `--danger-text` on `--danger-tint` with a 1 px `--danger` outline (5.2:1), not white on red.
+- **Badges and pills** are fully round (`999px`) with a fixed height and padding on the sides only, so the text is centred by the height, not by padding: **count** 18 px tall, 4 px sides, 11/500 (the bell's alert badge is 16 px, §X.7); **pill** 24 px, 8 px sides, 13; **banner** 32 px, 12 px sides, 13. A red count is `--danger-text` on `--danger-tint` with a 1 px `--danger` outline (5.2:1), not white on red.
 - **Text over video and images:** no text shadows. Labels sit on the glass plate (`--glass`, 1 px `--glass-edge`, 14 px blur, §X.6). A bar along the top or bottom of a video fades from `--ground` to clear: `linear-gradient(color-mix(in srgb, var(--ground) 85%, transparent), transparent)`.
 - **Spacing:** every gap, margin and padding is one of 4, 8, 12, 16, 24, 32 px, except a button's 14 px side padding (§X.10). 4 keeps a label tight on its field; 12 is for the header and footers. Today 10, 14 and 18 px appear too, from hand-written CSS.
 
@@ -261,4 +267,4 @@ Each rule rides along in the phase that touches the page (§X.15), and the desig
 
 ---
 
-*History: decided by Alex on 2026-12-16/17, from a 22-row decisions doc, three rounds of mockups and three audits of all 12 apps (an inventory, a brand check and a UI audit). v1.1 adds six rules the design check needed (weights, avatar colours and initials, badges, text over video, no backup colours), decided by Alex on 2026-12-17. v1.2 adds three rules from bringing Peerchat onto the standard (chat rows, big emoji, wallpapers) and says plainly that the button padding is the one off the spacing scale, decided by Alex on 2026-12-17. v1.3 takes in the icon kit's 1.4.0 release through `icons.md` v1.2: the Newbound greens on the core apps, the icon colour families and the two Newbound marks, while tiles stay see-through, decided by Alex on 2026-12-18. v1.4 brings the Peers moons back to colour ("Before, fixed"), puts the Peers scene on black with a green grid, moves focus to a keyboard-only amber ring (the hover look failed WCAG), and adds the accessibility section from the Dec 18 re-scan: field rules always shown, banners in the page, sheets on phones, the page template first; decided by Alex on 2026-12-18. v1.5 takes in icon kit 1.5.1 through `icons.md` v1.3: the kit's tiles are see-through themselves and Calls has its icon, and adds the Peers "this device" card (values first, titles with Show details, the name in lime, the online count next to the title), on 2026-12-18. v1.6 makes the Original the Newbound mark: the favicon, the home-screen icons and the mark on Login, picked by Alex on 2026-12-18.*
+*History: decided by Alex on 2026-12-16/17, from a 22-row decisions doc, three rounds of mockups and three audits of all 12 apps (an inventory, a brand check and a UI audit). v1.1 adds six rules the design check needed (weights, avatar colours and initials, badges, text over video, no backup colours), decided by Alex on 2026-12-17. v1.2 adds three rules from bringing Peerchat onto the standard (chat rows, big emoji, wallpapers) and says plainly that the button padding is the one off the spacing scale, decided by Alex on 2026-12-17. v1.3 takes in the icon kit's 1.4.0 release through `icons.md` v1.2: the Newbound greens on the core apps, the icon colour families and the two Newbound marks, while tiles stay see-through, decided by Alex on 2026-12-18. v1.4 brings the Peers moons back to colour ("Before, fixed"), puts the Peers scene on black with a green grid, moves focus to a keyboard-only amber ring (the hover look failed WCAG), and adds the accessibility section from the Dec 18 re-scan: field rules always shown, banners in the page, sheets on phones, the page template first; decided by Alex on 2026-12-18. v1.5 takes in icon kit 1.5.1 through `icons.md` v1.3: the kit's tiles are see-through themselves and Calls has its icon, and adds the Peers "this device" card (values first, titles with Show details, the name in lime, the online count next to the title), on 2026-12-18. v1.6 makes the Original the Newbound mark: the favicon, the home-screen icons and the mark on Login, picked by Alex on 2026-12-18. v1.7 adds the bell: one alerts list for all of Newbound at the header's right edge, after a line, for admins; a coral badge; a two-page popover that is also the one home of Alert settings; on the Peers plate too. Decided by Alex on 2026-12-20, from the alerts-bell mockup.*

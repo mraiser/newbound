@@ -6,6 +6,8 @@
 // dependency on this control) or with the admin-only command app.alerts.notify.
 // Each alert that passes the checks is kept in runtime/app/alerts/recent.json and
 // fired as app ALERT to the open pages (app.alerts in every ⌂ header shows it).
+// Any change to the kept list (a new alert, record-only too; read; remove) also fires
+// app ALERTS_CHANGED {seq}, so every open bell updates its badge and list.
 
 pub use ndata::dataobject::DataObject;
 pub use ndata::dataarray::DataArray;
@@ -17,7 +19,7 @@ use std::sync::Mutex;
 use std::sync::MutexGuard;
 use std::path::PathBuf;
 
-/// Alerts kept for "since" and "While you were away".
+/// Alerts kept for the bell's list, "since" and "While you were away".
 pub const MAX_RECENT: usize = 200;
 /// At most this many alerts in one "since" answer.
 pub const MAX_SINCE: usize = 50;
@@ -267,7 +269,63 @@ pub fn raise(a: &DataObject) -> Result<DataObject, String> {
     write_obj("recent.json", &n);
   }
   if !record_only { fire_event("app", "ALERT", row.deep_copy()); }
+  changed(row.get_int("seq"));
   Ok(row)
+}
+
+/// Tells the open pages the kept list changed: app ALERTS_CHANGED {seq}.
+pub fn changed(seq: i64) {
+  let mut d = DataObject::new();
+  d.put_int("seq", seq);
+  fire_event("app", "ALERTS_CHANGED", d);
+}
+
+/// The rows a read or remove names: "all" is None, otherwise the seqs, from an array of
+/// numbers (a JSON array in a string, as a query string sends it, works too).
+pub fn pick(d: &Data) -> Result<Option<Vec<i64>>, String> {
+  let bad = || "seqs must be \"all\" or a list of alert numbers".to_string();
+  let a = match d {
+    Data::DString(s) if s.trim() == "all" => return Ok(None),
+    Data::DString(s) => DataObject::try_from_string(&format!("{{\"a\":{}}}", s)).ok()
+      .and_then(|o| o.try_get_array("a").ok()).ok_or_else(bad)?,
+    Data::DArray(_) => d.array(),
+    _ => return Err(bad()),
+  };
+  let mut v = Vec::new();
+  for x in a.objects() {
+    match x {
+      Data::DInt(i) => v.push(i),
+      Data::DFloat(f) if f.fract() == 0.0 => v.push(f as i64),
+      Data::DString(s) => v.push(s.trim().parse::<i64>().map_err(|_| bad())?),
+      _ => return Err(bad()),
+    }
+  }
+  Ok(Some(v))
+}
+
+/// Changes the kept rows under the file lock. `f` edits them (oldest first) and says how
+/// many it changed; only then is the file written and ALERTS_CHANGED fired. The seq is
+/// kept as it is, so a removed alert's number is never given out again. Returns (seq, n).
+pub fn edit_rows<F: FnOnce(&mut Vec<DataObject>) -> i64>(f: F) -> (i64, i64) {
+  let (seq, n) = {
+    let _g = files();
+    let rec = read_obj("recent.json");
+    let seq = rec.try_get_int("seq").unwrap_or(0);
+    let mut rows: Vec<DataObject> = rec.try_get_array("rows").map(|a| a.objects()).unwrap_or_default()
+      .into_iter().filter(|r| r.is_object()).map(|r| r.object()).collect();
+    let n = f(&mut rows);
+    if n > 0 {
+      let mut a = DataArray::new();
+      for r in rows { a.push_object(r); }
+      let mut o = DataObject::new();
+      o.put_int("seq", seq);
+      o.put_array("rows", a);
+      write_obj("recent.json", &o);
+    }
+    (seq, n)
+  };
+  if n > 0 { changed(seq); }
+  (seq, n)
 }
 
 /// The kept alerts, oldest first, and the newest seq.
