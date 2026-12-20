@@ -408,8 +408,9 @@ function away(cb){
 }
 
 // ---------------------------------------------------------------- the bell
-// The button is the host's (app:header draws it with its line and badge);
-// this keeps them shown or hidden, the badge counted, and the panel.
+// mountBell(box) draws it at the end of a bar's right side (app:header,
+// Peers' plate): the line, the button and its badge. This keeps them shown or
+// hidden, the badge counted, and the panel.
 function hasBell(){ return !!document.querySelector('[data-nb-bell]'); }
 function gets(on){
   if (GETS === on) return;
@@ -468,7 +469,7 @@ function attach(btn, opts){
   opts = opts || {};
   // A browser that never opened a bell starts from what its pop-ups showed.
   if (store('opened') == null) { var s0 = parseInt(SEEN0, 10); store('opened', isNaN(s0) ? 0 : s0); }
-  var b = { btn: btn, sep: opts.sep || null, onToggle: opts.onToggle || null };
+  var b = { btn: btn, sep: opts.sep || null, under: opts.under || null, onToggle: opts.onToggle || null };
   BELLS.push(b);
   btn.setAttribute('aria-haspopup', 'dialog');
   btn.setAttribute('aria-expanded', 'false');
@@ -479,6 +480,32 @@ function attach(btn, opts){
   });
   paint();
   if (GETS) list();
+}
+// The bell's markup, appended to `box`: a 1 × 20 px line, then the button
+// with its badge, hidden until this session is known to get alerts.
+// opts.under: the bar its panel opens under, right edges lined up (Peers'
+// plate); by default the header (or an old title bar) and the button's
+// right edge. opts.onToggle(open). Returns the button.
+function mount(box, opts){
+  if (!box) return null;
+  opts = opts || {};
+  for (var i = 0; i < BELLS.length; i++) if (BELLS[i].btn.parentNode == box) return BELLS[i].btn;
+  var sep = document.createElement('span');
+  sep.className = 'nb-hdr-vsep';
+  sep.setAttribute('aria-hidden', 'true');
+  sep.hidden = true;
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'nb-hdr-bell';
+  btn.setAttribute('data-nb-bell', '');
+  btn.setAttribute('aria-label', 'Alerts');
+  btn.title = 'Alerts';
+  btn.hidden = true;
+  btn.innerHTML = img(IMG.bell) + '<span class="nb-hdr-badge" data-nb-badge hidden></span>';
+  box.appendChild(sep);
+  box.appendChild(btn);
+  attach(btn, { sep: sep, under: opts.under, onToggle: opts.onToggle });
+  return btn;
 }
 
 // The panel (§X.12): a popover under the bell, right edges lined up, 380 px
@@ -885,8 +912,10 @@ function place(){
   if (PHONE.matches) { s.top = s.right = ''; s.height = Math.round(window.innerHeight * .8) + 'px'; }
   else {
     s.height = '';
-    var a = PANEL.anchor.getBoundingClientRect();
-    var bar = PANEL.anchor.closest('.nb-hdr, .titlebar');
+    var b = bellOf(PANEL.anchor), under = b && b.under;
+    // a bell on a plate (Peers): 4 px under the plate, right edges lined up
+    var a = (under || PANEL.anchor).getBoundingClientRect();
+    var bar = under || PANEL.anchor.closest('.nb-hdr, .titlebar');
     // 4 px under the header's line (an old title bar's too: Applications' ⚙), else under the button
     s.top = Math.round((bar ? bar.getBoundingClientRect().bottom : a.bottom) + 4) + 'px';
     s.right = Math.round(document.documentElement.clientWidth - a.right) + 'px';
@@ -927,7 +956,8 @@ window.NBAlerts = {
   onChange: function(f){ LISTENERS.push(f); },
   gets: function(){ return GETS; },                        // true, false, or null (not known yet)
   unseen: function(){ return NEW; },
-  bell: attach,                                             // bell(button, {sep, onToggle(open)})
+  bell: attach,                                             // bell(button, {sep, under, onToggle(open)})
+  mountBell: mount,                                         // mountBell(box, {under, onToggle(open)}): draws line + bell + badge, returns the button
   panel: function(btn, page){ return openPanel(btn, page); },
   settings: function(at){ return settingsAt(at); },          // Alert settings: on the bell, else under `at`
   closePanel: function(){ closePanel(true); }

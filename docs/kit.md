@@ -61,7 +61,7 @@ Pass only what the app has. Everything is optional except `title`.
 | `settings` | ⚙ |
 | `help` | `?`, opening the app's docs |
 
-**The bell** (§X.2) is not a key: there's nothing to pass. The header shows it by itself, with the line before it, in admin sessions (only they get alerts). It asks `NBAlerts` (mounted by ⌂) whether this session gets alerts. The panel, with the list and Alert settings, lives in `app.alerts`; the header holds only the button and the badge.
+**The bell** (§X.2) is not a key: there's nothing to pass. The header shows it by itself, with the line before it, in admin sessions (only they get alerts). It asks `NBAlerts` (mounted by ⌂) whether this session gets alerts. The bell itself (line, button, badge), its look and its panel, with the list and Alert settings, all live in `app.alerts`: the header only calls `NBAlerts.mountBell(box)` at the end of its right side. A bar that isn't `app:header` does the same: Peers calls `NBAlerts.mountBell(plate, {under: plate})` so the panel opens under its plate, right edges lined up (§X.6).
 
 The header sends these events on its element (they bubble): `nb-header-tab` `{id}`, `nb-header-step` `{index}`, `nb-header-title`, `nb-header-action`, `nb-header-search` `{value}`, `nb-header-settings`, `nb-header-details` `{on}`, `nb-header-alerts` `{open}` (the bell's panel opened or closed).
 

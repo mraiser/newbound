@@ -9,9 +9,9 @@ var ME = document.getElementById(me.UUID);
 // nb-header-action, nb-header-search, nb-header-settings, nb-header-details and
 // nb-header-alerts {open} (they bubble). ME.api: setTitle, setActive, setPath,
 // setDetails, focusSearch, openAlerts(page).
-// The bell is not passed: app.alerts (NBAlerts, mounted by ⌂) shows it, with
-// its line and badge, whenever this session gets alerts (admins), and owns
-// its panel.
+// The bell is not passed: app.alerts (NBAlerts, mounted by ⌂) draws it, with
+// its line and badge, at the end of the right side (NBAlerts.mountBell), shows
+// it whenever this session gets alerts (admins), and owns its panel.
 var D = ME.DATA || {};
 var hdr = ME.querySelector('.nb-hdr');
 var titleEl = ME.querySelector('.nb-hdr-title');
@@ -26,8 +26,8 @@ var searchIcon = ME.querySelector('.nb-hdr-searchicon');
 var sw = ME.querySelector('.nb-hdr-sw');
 var gear = ME.querySelector('.nb-hdr-gear');
 var help = ME.querySelector('.nb-hdr-help');
-var bell = ME.querySelector('.nb-hdr-bell');
-var bellSep = ME.querySelector('.nb-hdr-vsep');
+var right = ME.querySelector('.nb-hdr-right');
+var bell = null;    // app.alerts draws it (with its line and badge) at the end of the right side
 var phone = window.matchMedia('(max-width: 759px)');
 var narrow = window.matchMedia('(max-width: 1023px)');
 var tabs = Array.isArray(D.tabs) ? D.tabs : [];
@@ -140,7 +140,7 @@ me.api = {
   focusSearch: function() { openSearch(); },
   // page: "list" or "settings". False when this session gets no alerts.
   openAlerts: function(page) {
-    if (!window.NBAlerts || !NBAlerts.panel || bell.hidden) return false;
+    if (!window.NBAlerts || !NBAlerts.panel || !bell || bell.hidden) return false;
     return NBAlerts.panel(bell, page === 'settings' ? 'settings' : 'list');
   }
 };
@@ -224,9 +224,9 @@ if (D.help) {
 // ⌂ mounts app.alerts after this runs, so wait for it to say it's ready.
 var bellHooked = false;
 function hookBell() {
-  if (bellHooked || !window.NBAlerts || !NBAlerts.bell) return;
+  if (bellHooked || !window.NBAlerts || !NBAlerts.mountBell) return;
   bellHooked = true;
-  NBAlerts.bell(bell, { sep: bellSep, onToggle: function(open) { send('nb-header-alerts', { open: open }); } });
+  bell = NBAlerts.mountBell(right, { onToggle: function(open) { send('nb-header-alerts', { open: open }); } });
 }
 if (window.NBAlerts) hookBell();
 else document.addEventListener('nb-alerts-ready', hookBell);

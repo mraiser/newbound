@@ -124,7 +124,7 @@
 }
 .nb-hdr-right [hidden] { display: none; }
 
-/* icon buttons: ? and ⚙, the search icon and the bell */
+/* icon buttons: ? and ⚙ and the search icon (the bell is app.alerts') */
 .nb-hdr-ib {
   width: 32px;
   height: 32px;
@@ -145,31 +145,8 @@
 .nb-hdr-ib:hover img, .nb-hdr-ib:focus-visible img { opacity: 1; }
 .nb-hdr-gear { font: 19px/1 var(--mono); }
 
-/* the bell (§X.2, §X.7): Newbound's, not the app's, so a 1 × 20 px line keeps
-   it apart from the app's controls. app.alerts shows both in admin sessions
-   only. The badge counts alerts newer than this browser last saw: coral,
-   16 px, on the button's top right, with a 2 px ring in the header's colour. */
-.nb-hdr-vsep { width: 1px; height: 20px; flex: none; background: var(--line); }
-.nb-hdr-bell { position: relative; }
-.nb-hdr-bell[aria-expanded='true'] { background: var(--panel-2); color: var(--text); }
-.nb-hdr-bell[aria-expanded='true'] img { opacity: 1; }
-.nb-hdr-badge {
-  position: absolute;
-  top: 1px;
-  left: 17px;
-  height: 16px;
-  min-width: 16px;
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-round);
-  background: var(--moon-alerts);
-  color: var(--ground);
-  font: 500 11px/16px var(--sans);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  white-space: nowrap;
-  box-shadow: 0 0 0 2px var(--panel);
-  pointer-events: none;
-}
+/* the bell, its line and badge come from app.alerts (NBAlerts.mountBell), which
+   draws and styles them the same in this header and on Peers' plate. */
 
 /* Show details (§X.13) */
 .nb-hdr-sw {
