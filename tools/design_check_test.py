@@ -29,7 +29,7 @@ def rules(text, path="data/calls/x/x.css", fields=()):
 
 class Standard(unittest.TestCase):
     def test_reads_this_repo(self):
-        self.assertEqual(STD.pin, "this repo")
+        self.assertRegex(STD.pin, r"^(mraiser/newbound@[0-9a-f]+|this repo)$")
 
     def test_new_tokens(self):
         t = STD.tokens

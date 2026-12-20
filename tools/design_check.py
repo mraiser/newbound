@@ -150,7 +150,11 @@ class Standard:
         b = (root / BENCH).read_text(encoding="utf-8")
         i = (root / ICONS).read_text(encoding="utf-8")
         m = re.search(r"at commit `([0-9a-f]{40})`", d)
-        self.pin = m.group(1) if m else "this repo"
+        if m:
+            self.pin = m.group(1)
+        else:
+            r = subprocess.run(["git", "-C", str(root), "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
+            self.pin = "mraiser/newbound@" + r.stdout.strip() if r.returncode == 0 else "this repo"
 
         self.sizes = self._nums(d, r"\*\*Size scale:\*\*\s*([\d, ]+(?:and )?\d*) px", "the size scale (X.8)")
         self.spacing = self._nums(d, r"\*\*Spacing:\*\*[^.]*?one of ([\d, ]+(?:and )?\d*) px", "the spacing scale (X.14)")
