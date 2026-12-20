@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Self-tests for tools/design_check.py: each rule finds what it should and
+nothing else. Reads the standard in docs/design/, so a guide change that moves
+its wording fails here first.
+
+    python3 tools/design_check_test.py
+
+Standard library only.
+"""
+import os
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+os.chdir(ROOT)
+import design_check as dc  # noqa: E402
+
+STD = dc.Standard(ROOT)
+
+
+def rules(text, path="data/calls/x/x.css", fields=()):
+    """The rule IDs the check reports for one file's text."""
+    found, _ = dc.Scanner(STD, (), fields).scan(path, text)
+    return sorted(i.rule for i in found)
+
+
+class Standard(unittest.TestCase):
+    def test_reads_this_repo(self):
+        self.assertEqual(STD.pin, "this repo")
+
+    def test_new_tokens(self):
+        t = STD.tokens
+        self.assertEqual(t["--canvas-3d"], "#000000")
+        self.assertEqual(t["--grid-3d"].lower(), "#4b8c2a")
+        self.assertEqual(t["--this-device"].lower(), "#83bc00")
+        self.assertEqual(t["--moon-chats"].lower(), "#56a3d9")
+        self.assertEqual({n for n in t if n.startswith("--moon-")},
+                         {"--moon-alerts", "--moon-chats", "--moon-camera", "--moon-fillmore", "--moon-files"})
+        self.assertEqual(t["--avatar-8-text"].lower(), "#90d5c4")
+        self.assertNotIn("--avatar-N", t)
+
+    def test_numbers(self):
+        self.assertEqual(STD.radii, {8, 10})
+        self.assertEqual(STD.pill_heights, {18, 24, 32})
+        self.assertEqual(STD.phone, 760)
+        self.assertEqual(STD.greens, {"#4b8c2a", "#83bc00"})
+        self.assertIn("#e4567a", STD.icon_colours)  # icons.md v1.3 raspberry
+
+    def test_v18(self):
+        self.assertEqual(STD.tokens["--scrim"], "rgba(23,26,30,.7)")
+        self.assertEqual(STD.breakpoints, {760, 1024})
+        self.assertEqual((STD.comp_spacing, STD.comp_sizes, STD.comp_radii), ({6, 10, 14}, {12}, {4, 6}))
+        self.assertNotIn("--moon-alerts", STD.peers_only)  # v1.7: coral means alerts
+
+
+class V17V18(unittest.TestCase):
+    def test_alert_badge_may_use_coral(self):
+        self.assertEqual(rules(".bell .badge { background: var(--moon-alerts); }"), [])
+
+    def test_mask_is_not_a_colour(self):
+        self.assertEqual(rules(".b { mask-image: radial-gradient(circle, transparent 10px, #000 10.5px); }"), [])
+
+    def test_click_case_is_fine(self):
+        self.assertEqual(rules(".b:focus:not(:focus-visible) { outline: none; }\n"
+                               ".b:focus-visible { outline: 2px solid var(--accent); }"), [])
+
+    def test_breakpoints(self):
+        self.assertEqual(rules("@media (max-width: 640px) { .x { display: none; } }"), ["D21"])
+        self.assertEqual(rules("@media (max-width: 759px) { .x { display: none; } }"), [])
+        self.assertEqual(rules("if (matchMedia('(max-width: 640px)').matches) go();", "data/calls/x/x.js"), ["D21"])
+
+    def test_component_values_only_in_app_ui(self):
+        css = ".nb-tab { padding: 0 10px; } .nb-chip { font-size: 12px; } .nb-menu button { border-radius: 6px; }"
+        self.assertEqual(rules(css, dc.UI_CONTROL + ".css"), [])
+        self.assertEqual(rules(css), ["D04", "D05", "D06"])
+
+    def test_scrim_token(self):
+        self.assertEqual(rules(".s { background: var(--scrim); }"), [])
+        self.assertEqual(rules(".s { background: rgba(0, 0, 0, .5); }"), ["D01"])
+
+
+class FocusRing(unittest.TestCase):  # D14, W02
+    def test_hover_look_alone(self):
+        self.assertEqual(rules(".b:hover, .b:focus-visible { background: var(--panel-2); outline: none; }"), ["D14"])
+
+    def test_ring_is_fine(self):
+        self.assertEqual(rules(".b:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }"), [])
+        self.assertEqual(rules(".b.main:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--panel), "
+                               "0 0 0 4px var(--accent); }"), [])
+
+    def test_focus_within_is_not_focus(self):
+        self.assertEqual(rules(".row:focus-within { outline: none; }"), [])
+
+    def test_click_ring(self):
+        self.assertEqual(rules(".b:focus { outline: 2px solid var(--accent); }"), ["W02"])
+
+    def test_fields_keep_the_ring_on_click(self):
+        self.assertEqual(rules("input:focus, .x-input:focus { outline: 2px solid var(--accent); }"), [])
+        self.assertEqual(rules(".cmp:focus { outline: 2px solid var(--accent); }", fields={"cmp"}), [])
+
+    def test_waiver(self):
+        self.assertEqual(rules(".b:focus-visible { outline: none; } /* design-ok: test */"), [])
+
+
+class FieldRules(unittest.TestCase):  # D15
+    def test_rule_in_placeholder(self):
+        self.assertEqual(rules('<input placeholder="lowercase letters, digits and _ only">', "data/calls/x/x.html"),
+                         ["D15"])
+        self.assertEqual(rules("inp.placeholder = 'At least 8 characters';", "data/calls/x/x.js"), ["D15"])
+
+    def test_pattern_without_help_line(self):
+        self.assertEqual(rules('<input pattern="[a-z_]+" aria-label="Name">', "data/calls/x/x.html"), ["D15"])
+
+    def test_help_line_linked(self):
+        self.assertEqual(rules('<input pattern="[a-z_]+" placeholder="letters only" aria-describedby="h">',
+                               "data/calls/x/x.html"), [])
+
+    def test_plain_placeholder(self):
+        self.assertEqual(rules("h += '<input class=\"x\" placeholder=\"Message '+esc(to)+'\">';", "data/calls/x/x.js"), [])
+
+
+class Banners(unittest.TestCase):  # D16
+    def test_floating(self):
+        self.assertEqual(rules(".x-banner { position: fixed; top: 0; }"), ["D16"])
+
+    def test_in_the_page(self):
+        self.assertEqual(rules(".x-banner { position: sticky; top: 0; }"), [])
+        self.assertEqual(rules(".x-banner button { position: absolute; }"), [])
+
+
+class PhoneSheets(unittest.TestCase):  # D17
+    def test_no_phone_rule(self):
+        self.assertEqual(rules(".pop { position: absolute; width: 340px; }"), ["D17"])
+        self.assertEqual(rules(".x-modal { width: 440px; }\n@media (max-width: 1024px) { .x-modal { width: 400px; } }"),
+                         ["D17"])
+
+    def test_phone_rule(self):
+        self.assertEqual(rules(".pop { position: absolute; width: 340px; }\n"
+                               "@media (max-width: 759px) { .pop { left: 0; right: 0; bottom: 0; width: auto; } }"), [])
+
+    def test_already_a_sheet(self):
+        self.assertEqual(rules(".x-drawer { position: absolute; left: 0; right: 0; bottom: 0; }"), [])
+
+    def test_not_a_dialog(self):
+        self.assertEqual(rules(".x-popular { position: absolute; width: 340px; }"), [])
+
+
+class Pills(unittest.TestCase):  # D18
+    def test_wrong_height(self):
+        self.assertEqual(rules(".count { height: 20px; padding: 0 4px; border-radius: 999px; font-size: 11px; }"), ["D18"])
+
+    def test_right_height(self):
+        self.assertEqual(rules(".count { height: 18px; padding: 0 4px; border-radius: 999px; font-size: 11px; }"), [])
+
+    def test_round_things_without_text(self):
+        self.assertEqual(rules(".sw { width: 36px; height: 20px; border-radius: 999px; }"), [])
+        self.assertEqual(rules(".meter { height: 4px; border-radius: 999px; }"), [])
+        self.assertEqual(rules(".dot { width: 8px; height: 8px; border-radius: 999px; font-size: 11px; }"), [])
+
+
+class PeersOnly(unittest.TestCase):  # D19
+    def test_peers_tokens_elsewhere(self):
+        self.assertEqual(rules(".x { color: var(--this-device); }"), ["D19"])
+        self.assertEqual(rules(".x { background: var(--moon-files); }"), ["D19"])
+
+    def test_peers_tokens_in_peers(self):
+        self.assertEqual(rules(".x { color: var(--this-device); }", "data/peer/x/x.css"), [])
+
+    def test_green_literal(self):
+        self.assertEqual(rules(".x { color: #83BC00; }"), ["D19"])
+
+    def test_green_in_an_icon(self):
+        self.assertEqual(rules('<svg viewBox="0 0 64 64"><path stroke="#4b8c2a"/></svg>', "data/calls/_ASSETS/x.svg"), [])
+
+
+class PageTemplate(unittest.TestCase):  # D20
+    def test_old_page(self):
+        page = ("<html>\n<head>\n<meta name='viewport' content='width=device-width, initial-scale=1, "
+                "maximum-scale=1'>\n</head>\n<body></body>\n</html>\n")
+        self.assertEqual(rules(page, "data/calls/_APPS/calls/src/html/calls/index.html"), ["D20", "D20", "D20"])
+
+    def test_good_page(self):
+        page = ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta name="viewport" '
+                'content="width=device-width, initial-scale=1">\n</head>\n<body></body>\n</html>\n')
+        self.assertEqual(rules(page, "data/calls/x/index.html"), [])
+
+    def test_fragment(self):
+        self.assertEqual(rules('<div class="x"></div>', "data/calls/x/x.html"), [])
+
+
+class Exceptions(unittest.TestCase):  # X.8 big emoji and own bold, X.10 button sides
+    def test_big_emoji(self):
+        self.assertEqual(rules(".msg.emoji-only { font-size: 48px; }"), [])
+        self.assertEqual(rules(".msg { font-size: 48px; }"), ["D04"])
+
+    def test_own_bold(self):
+        self.assertEqual(rules(".msg strong, .msg b { font-weight: 700; }"), [])
+        self.assertEqual(rules(".name { font-weight: 700; }"), ["W01"])
+
+    def test_button_sides(self):
+        self.assertEqual(rules(".x-btn { padding: 0 14px; }"), [])
+        self.assertEqual(rules(".x-row { padding: 0 14px; }"), ["D05"])
+        self.assertEqual(rules(".x-btn { padding: 14px 0; }"), ["D05"])  # sides only
+
+
+if __name__ == "__main__":
+    os.chdir(ROOT)
+    unittest.main(verbosity=1)
