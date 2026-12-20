@@ -84,7 +84,7 @@
   letter-spacing: normal;
   text-align: left;
 }
-.nba-pop:focus { outline: none; }
+.nba-pop:focus { outline: none; } /* design-ok: the panel takes focus only from script when it opens; its rows and buttons show the ring */
 .nba-pop img { display: block; }
 .nba-pop-h {
   flex: none;
@@ -128,7 +128,7 @@
 .nba-ib.nba-sm { width: 28px; height: 28px; }
 /* ⚙ draws low in its em box: lifted 1 px, which puts its ink on the ✕'s
    centre line here (measured from pixels at 1× and 2×) */
-.nba-gear { font: 19px/1 var(--mono); padding: 0 0 2px; }
+.nba-gear { font: 19px/1 var(--mono); padding: 0 0 2px; } /* design-ok: the same 19 px ⚙ as app:header, lifted 2 px (measured) */
 /* quiet buttons: Mark all read, Clear all, Undo */
 .nba-q {
   height: 28px;
@@ -233,7 +233,7 @@
 .nba-row.read .nba-t { font-weight: 400; }
 .nba-row.read .nba-dot { background: transparent; }
 /* ✓ and ✕: their ✕ lines up with the title row's ✕ */
-.nba-racts { flex: none; display: flex; align-items: center; gap: var(--space-4); margin-right: -6px; }
+.nba-racts { flex: none; display: flex; align-items: center; gap: var(--space-4); margin-right: -6px; } /* design-ok: optical, puts this ✕ on the title row's ✕ */
 /* on hover, or where the keyboard is (.nba-kf: not a row a click focused) */
 @media (min-width: 760px) {
   .nba-racts { display: none; }
@@ -263,7 +263,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  padding: 0 10px 0 var(--space-16);
+  padding: 0 10px 0 var(--space-16); /* design-ok: 10 + the switch's 6 = the 16 px edge */
 }
 .nba-srow.nba-one { min-height: var(--row-height); gap: var(--space-12); }
 .nba-sn { flex: none; font: 500 13px/20px var(--sans); }
@@ -275,7 +275,7 @@
   display: inline-flex;
   align-items: center;
   margin: 0;
-  padding: 0 6px;
+  padding: 0 6px; /* design-ok: the switch's track sits 6 px inside its button */
   border: 0;
   border-radius: var(--radius-control);
   background: none;
@@ -322,7 +322,7 @@
 .nba-sound input[type=range] { flex: 1; min-width: 0; margin: 0; accent-color: var(--accent); }
 .nba-sound output { width: 32px; flex: none; text-align: right; font: 400 11px/16px var(--mono); color: var(--text-dim); }
 /* ▶'s glyph ends 2.6 px short of its box: 1 px out puts it on the switches' edge */
-.nba-play { margin-right: -1px; }
+.nba-play { margin-right: -1px; } /* design-ok: optical, the ▶ glyph ends short of its box */
 .nba-sound.nba-mute input, .nba-sound.nba-mute output, .nba-sound.nba-mute .nba-play { opacity: .45; }
 .nba-play[disabled], .nba-sound input[disabled] { cursor: not-allowed; background: none; }
 .nba-help.nba-shelp { margin-top: 0; padding: 0 var(--space-16) var(--space-8); }
@@ -349,7 +349,7 @@ body.nb-details .nba-hint, .nba-pop.nba-hints .nba-hint { display: inline; }
   border-radius: var(--radius-round);
   background: none;
   color: var(--text-dim);
-  font: 400 12px/1 var(--sans);
+  font: 400 13px/1 var(--sans);
   cursor: pointer;
 }
 .nba-tabs button:hover { color: var(--text); }
@@ -359,7 +359,7 @@ body.nb-details .nba-hint, .nba-pop.nba-hints .nba-hint { display: inline; }
   display: flex;
   align-items: center;
   gap: var(--space-12);
-  padding: 0 10px 0 var(--space-16);
+  padding: 0 10px 0 var(--space-16); /* design-ok: 10 + the switch's 6 = the 16 px edge */
   cursor: pointer;
 }
 .nba-kind:hover { background: var(--panel-2); }
@@ -368,7 +368,7 @@ body.nb-details .nba-hint, .nba-pop.nba-hints .nba-hint { display: inline; }
 .nba-kind.nba-off .nba-kw { color: var(--text-dim); }
 .nba-kind.nba-off > img { opacity: .5; }
 .nba-note { display: flex; gap: var(--space-8); margin: var(--space-16) var(--space-16) 0; font: 400 13px/20px var(--sans); color: var(--text-dim); }
-.nba-note img { width: 16px; height: 16px; flex: none; margin-top: 2px; opacity: .5; }
+.nba-note img { width: 16px; height: 16px; flex: none; margin-top: 2px; opacity: .5; } /* design-ok: centres the 16 px icon on the first 20 px line */
 
 /* empty: no alerts at all, or none from the chosen app */
 .nba-empty { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: var(--space-32) var(--space-24); text-align: center; }
@@ -387,7 +387,7 @@ body.nb-details .nba-hint, .nba-pop.nba-hints .nba-hint { display: inline; }
     border-bottom: 0;
     border-radius: var(--radius-card) var(--radius-card) 0 0;
   }
-  .nba-scrim { display: block; position: fixed; inset: 0; z-index: 9990; background: rgba(0, 0, 0, .5); }
+  .nba-scrim { display: block; position: fixed; inset: 0; z-index: 9990; background: rgba(0, 0, 0, .5); } /* design-ok: until --scrim (DESIGN.md v1.8) is in app.tokens */
   .nba-scrim.nba-scrim-off { background: transparent; }
   /* phones: ✕ always there, the time stays, no ✓ (open the alert to read it) */
   .nba-rd { display: none; }
