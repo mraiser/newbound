@@ -15,10 +15,13 @@ if (!getComputedStyle(document.documentElement).getPropertyValue('--accent').tri
 // notification when Newbound is in the background or no open tab can play
 // sound yet. It asks for permission once (the welcome card) and again only
 // when an app that rings arrives while alerts are off. window.NBAlerts is
-// its API for other pages (Settings → Alerts, Calls) and for the bell
+// its API for other pages (Calls, Applications) and for the bell
 // (app:header): NBAlerts.bell(button) shows it in admin sessions and keeps
 // its badge; NBAlerts.panel(button, page) opens its panel: page "list"
-// (the kept alerts: read, remove with Undo, filter by app) or "settings".
+// (the kept alerts: read, remove with Undo, filter by app) or "settings"
+// (Alert settings: this browser's notifications and sound, and a switch per
+// kind). The panel is the one home of alert settings; NBAlerts.settings(at)
+// opens it on a bell if the page has one, else under the given button.
 (function(){
 if (window.__nbAlerts) return;                 // one per page, however many ⌂
 window.__nbAlerts = true;
@@ -247,7 +250,7 @@ function render(){
 // ---------------------------------------------------------------- asking
 function card(){
   var top = function(icon, h, p){ return '<div class="nba-top"><div class="nba-badge">'+ic(icon)+'</div><div class="nba-ctext"><div class="nba-h">'+h+'</div><div class="nba-p">'+p+'</div></div></div>'; };
-  var foot = '<div class="nba-foot">'+ic('info')+'<span>Works while a Newbound tab is open. Change it in Settings → Alerts.</span></div>';
+  var foot = '<div class="nba-foot">'+ic('info')+'<span>Works while a Newbound tab is open. Change it in Alert settings.</span></div>';
   if (CARD == 'first' || CARD == 'install' || CARD == 'wait') {
     var from = CARD == 'wait' ? CARD_FROM : CARD, k = CARD_FROM && CARD_FROM.kind;
     var head = from && from.kind
@@ -258,7 +261,7 @@ function card(){
                         : '<button type="button" class="nba-btn" data-nba="notnow">Not now</button><button type="button" class="nba-btn nba-primary" data-nba="turnon">'+ic('bell')+'Turn on</button>')
       + '</div>' + foot + '</div>';
   }
-  if (CARD == 'ok') return '<div class="nba-card nba-ok" role="status">' + top('check', 'Alerts are on', 'Calls ring and messages pop up, even with Newbound behind other windows. Choose which apps alert you in Settings → Alerts.')
+  if (CARD == 'ok') return '<div class="nba-card nba-ok" role="status">' + top('check', 'Alerts are on', 'Calls ring and messages pop up, even with Newbound behind other windows. Choose which apps alert you in Alert settings.')
     + '<div class="nba-btns"><button type="button" class="nba-btn" data-nba="close">Done</button><button type="button" class="nba-btn" data-nba="test">'+ic('bell')+'Send a test</button></div></div>';
   if (CARD == 'bad') return '<div class="nba-card nba-bad" role="status">' + top('belloff', 'Your browser blocked alerts', 'Newbound won’t ask again. Calls and messages still pop up on open Newbound pages. You can unblock it any time.')
     + '<div class="nba-btns"><button type="button" class="nba-btn" data-nba="close">OK</button><button type="button" class="nba-btn" data-nba="howto">How to unblock</button></div></div>';
@@ -327,7 +330,9 @@ document.addEventListener('click', function(e){
     else if (a == 'turnon') { remember(); ask(CARD_FROM); }
     else if (a == 'close') { CARD = null; render(); }
     else if (a == 'test') { CARD = null; test(); }
-    else if (a == 'howto') { CARD = null; render(); location.href = '../app/index.html#settings-alerts'; }
+    // Alert settings, page 2 of the bell's panel: here if the page has a
+    // bell, else on Applications (it opens the panel from #settings-alerts)
+    else if (a == 'howto') { CARD = null; render(); if (!settingsAt(null)) location.href = '../app/index.html#settings-alerts'; }
     return;
   }
   var go = e.target.closest('[data-nba-go]');
@@ -425,7 +430,7 @@ function list(){
       ROWS.forEach(function(x){ if (READS[x.seq]) x.read = true; if (x.app) NAMES[x.app] = { name: x.app_name || x.app, img: x.img || '' }; });
       LIST_SEQ = d.seq;
       gets(true);
-      if (PANEL) markOpened(); else count();    // what arrives while it's open is seen
+      if (PANEL && PANEL.page == 'list') markOpened(); else count();    // what arrives while the list is open is seen
       if (JSON.stringify(ROWS) != was) draw();  // a redraw mid-click would eat the click
     });
   }, 150);
@@ -479,12 +484,13 @@ function attach(btn, opts){
 // The panel (§X.12): a popover under the bell, right edges lined up, 380 px
 // wide and min(560px, 100% − 64px) high on both pages; on phones a sheet
 // from the bottom over a scrim. One open at a time. Page 1 is the list of
-// kept alerts (app.alerts list); page 2, Alert settings, is phase 4's.
+// kept alerts (app.alerts list); page 2 is Alert settings (⚙ there, ← back).
 // Read is per device (stored on the row). Removing waits 6 s for Undo, then
 // calls remove; leaving the page sends it at once.
 var PHONE = window.matchMedia('(max-width: 759px)');
 var ICONS = '../app/asset/app/icons/';
-var IMG = { close: ICONS+'ui/dark/close.svg', check: ICONS+'ui/dark/check.svg', back: ICONS+'ui/dark/arrow-left.svg', bell: ICONS+'ui/dark/bell.svg', app: ICONS+'application.svg' };
+var IMG = { close: ICONS+'ui/dark/close.svg', check: ICONS+'ui/dark/check.svg', back: ICONS+'ui/dark/arrow-left.svg', bell: ICONS+'ui/dark/bell.svg', app: ICONS+'application.svg',
+  play: ICONS+'ui/dark/play.svg', info: ICONS+'ui/dark/info.svg' };
 var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 var FILTER = 'all', UNDO = null, NAMES = {}, READS = {}, DROPPED = {}, KEYED = false, TICK = null, SCRIM = null;
 function img(src){ return '<img src="'+esc(src)+'" alt="">'; }
@@ -567,6 +573,86 @@ function listBody(){
 function undoStrip(){
   return UNDO ? '<div class="nba-undo" role="status"><span>'+esc(UNDO.text)+'</span><button type="button" class="nba-q nba-undo-b" data-nba-a="undo" data-k="p:undo">Undo</button></div>' : '';
 }
+
+// Page 2, Alert settings. This browser: notifications (the browser's
+// permission plus "Turn off here") and the sound; these live in localStorage.
+// Alert me about: one switch per kind, for every browser on this device
+// (app.alerts set_kind; a kind that's off reaches neither pop-ups nor the
+// list). Explanations (.nba-hint) show with Show details (body.nb-details);
+// what you need to act on is always shown.
+var BNAMES = { chrome: 'Chrome', edge: 'Edge', firefox: 'Firefox', safari: 'Safari' };
+var TESTED = false, UTAB = null, SET_HTML = '';
+function steps(b, host){
+  return {
+    chrome: ['Click the icon at the left end of the address bar (next to <b>'+host+'</b>).', 'Set <b>Notifications</b> to <b>Allow</b>.', 'Reload the page, then press <b>Check again</b>.'],
+    edge: ['Click the lock at the left end of the address bar.', 'Choose <b>Permissions for this site</b> and set <b>Notifications</b> to <b>Allow</b>.', 'Reload the page, then press <b>Check again</b>.'],
+    firefox: ['Click the icon with a line through it at the left end of the address bar.', 'Next to <b>Send notifications</b>, click <b>×</b> to clear “Blocked”.', 'Reload the page and switch <b>Notifications</b> on; Firefox asks again.'],
+    safari: ['Open <b>Safari → Settings → Websites</b>.', 'Click <b>Notifications</b>, find <b>'+host.split(':')[0]+'</b> and set it to <b>Allow</b>.', 'Come back here and press <b>Check again</b>.']
+  }[b];
+}
+function hint(t){ return '<span class="nba-hint"><br>'+t+'</span>'; }
+function sw(on, attrs, label){
+  return '<button type="button" class="nba-sw" role="switch" aria-checked="'+(on ? 'true' : 'false')+'" aria-label="'+esc(label)+'" '+attrs+'><i aria-hidden="true"></i></button>';
+}
+function settingsBody(){
+  var st = state(), b = browser(), host = esc(location.host), on = st == 'on';
+  var granted = window.Notification && Notification.permission == 'granted';
+  var box = '', good = false;
+  if (on && TESTED) { good = true;
+    box = '<b>Test sent.</b> You should hear a chime and see a notification in a corner of your screen. Nothing? Turn off Do Not Disturb (Focus on a Mac) and check that '+BNAMES[b]+' may show notifications in your computer’s settings.'
+      + hint('Windows: Settings → System → Notifications. Mac: System Settings → Notifications. Linux: Settings → Notifications.'); }
+  else if (st == 'off') box = '<b>Off here:</b> no notifications from this browser. Open Newbound pages still pop up alerts, and this list still fills.'
+      + (granted ? hint('Your browser still allows Newbound; switch Notifications on and it shows them again.') : '');
+  else if (st == 'blocked') {
+    var t = UTAB || b;
+    box = '<b>Blocked by '+BNAMES[b]+'.</b> Newbound can’t ask again; you unblock it in the browser.'
+      + '<div class="nba-tabs" role="tablist" aria-label="Your browser">' + Object.keys(BNAMES).map(function(k){
+          return '<button type="button" role="tab" id="nba-tab-'+k+'" aria-controls="nba-steps" aria-selected="'+(k == t)+'" data-nba-a="tab" data-b="'+k+'" data-k="tab:'+k+'">'+BNAMES[k]+'</button>'; }).join('') + '</div>'
+      + '<div id="nba-steps" role="tabpanel" aria-labelledby="nba-tab-'+t+'"><b>To unblock in '+BNAMES[t]+'</b><ol>' + steps(t, host).map(function(x){ return '<li>'+x+'</li>'; }).join('') + '</ol></div>';
+  }
+  else if (st == 'na') box = '<b>Not available on this address.</b> Browsers allow notifications only on <b>localhost</b> or <b>https</b>, and this page is plain http. To get them, open Newbound on the computer it runs on (localhost). Here, calls and messages still pop up while the page is open, with sound once you’ve clicked it.'
+      + hint('Newbound on a machine with no screen, like a Raspberry Pi, can’t alert this way yet. That needs https or the phone app: a later decision.');
+  var act = on ? '<button type="button" class="nba-q nba-test" data-nba-a="test" data-k="s:test">Test</button>'
+    : st == 'blocked' ? '<button type="button" class="nba-q nba-test" data-nba-a="recheck" data-k="s:recheck">Check again</button>' : '';
+  var snd = sound(), vol = volume(), mute = snd == 'none' ? ' disabled' : '';
+  var opt = function(v, t){ return '<option value="'+v+'"'+(snd == v ? ' selected' : '')+'>'+t+'</option>'; };
+  var kinds = KINDS.length ? '<div role="group" aria-labelledby="nba-g-kinds">' + KINDS.map(function(k){
+      return '<label class="nba-kind'+(k.on ? '' : ' nba-off')+'" title="'+esc(k.app_name)+'">'+img(k.img || IMG.app)+'<span class="nba-kw">'+esc(k.what)+'</span>'
+        + sw(k.on, 'data-nba-a="kind" data-kind="'+esc(k.kind)+'" data-k="k:'+esc(k.kind)+'"', k.app_name+': '+k.what) + '</label>';
+    }).join('') + '</div>'
+    : '<div class="nba-help nba-shelp">No installed app sends alerts yet.</div>';
+  return '<div class="nba-g">This browser</div>'
+    + '<div class="nba-srow"><div class="nba-st"><span class="nba-sn">Notifications</span><span class="nba-where">'+BNAMES[b]+' · '+host+'</span></div>' + act
+    + sw(on, 'data-nba-a="notif" data-k="s:notif"'+(st == 'blocked' || st == 'na' ? ' disabled' : '')+(box ? ' aria-describedby="nba-sbox"' : ''), 'Notifications in this browser') + '</div>'
+    + (box ? '<div class="nba-box'+(good ? ' nba-good' : '')+'" id="nba-sbox" role="status">'+box+'</div>' : '')
+    + '<div class="nba-srow nba-one"><span class="nba-sn">Sound</span><div class="nba-sound'+(mute ? ' nba-mute' : '')+'">'
+    +   '<select class="nba-in" data-nba-in="sound" data-k="s:snd" aria-label="Alert sound">'+opt('chime', 'Chime')+opt('soft', 'Soft')+opt('none', 'No sound')+'</select>'
+    +   '<input type="range" min="0" max="100" step="5" value="'+vol+'" data-nba-in="volume" data-k="s:vol" aria-label="Alert volume" aria-valuetext="'+vol+'%"'+mute+'>'
+    +   '<output aria-hidden="true">'+vol+'%</output>'
+    +   '<button type="button" class="nba-ib nba-sm nba-play" data-nba-a="play" data-k="s:play" aria-label="Play the sound" title="Play it"'+mute+'>'+img(IMG.play)+'</button></div></div>'
+    + '<div class="nba-help nba-shelp">Both are for this browser only. Calls ring at this volume.<span class="nba-hint"> Browsers keep a page silent until you click it once; until then, the notification’s own sound covers it.</span></div>'
+    + '<div class="nba-g" id="nba-g-kinds">Alert me about</div>'
+    + '<div class="nba-help nba-shelp">Every browser on this device. Off: no pop-up, and nothing in the list.</div>'
+    + kinds
+    + '<div class="nba-note">'+img(IMG.info)+'<span>Alerts reach you while a Newbound tab is open in this browser. With the browser closed, nothing can alert you.</span></div>';
+}
+// Opening page 2 starts it fresh, with the kinds as the server has them now
+// (another browser may have switched one).
+function toSettings(){
+  TESTED = false; UTAB = null;
+  cmd('kinds', {}, function(r){
+    if (!ok(r)) return;
+    var was = JSON.stringify(KINDS);
+    KINDS = r.data || [];
+    if (JSON.stringify(KINDS) != was) changed();
+  });
+}
+function flipKind(k){
+  var x = kind(k); if (!x) return;
+  var on = !x.on;
+  x.on = on; changed();
+  cmd('set_kind', { kind: k, on: on }, function(r){ if (!ok(r)) { x.on = !on; changed(); } });
+}
 // Draws the open page, keeping the scroll and where the keyboard was.
 function draw(want){
   if (!PANEL) return;
@@ -576,9 +662,16 @@ function draw(want){
   var sc = el.querySelector('.nba-scroll'), top = sc ? sc.scrollTop : 0;
   var ch = el.querySelector('.nba-chips'), left = ch ? ch.scrollLeft : 0;
   if (!kept().length) FILTER = 'all';
+  var same = PANEL.drawn == PANEL.page;      // a page change starts at the top
+  if (PANEL.page == 'settings') {
+    var h = titleRow() + '<div class="nba-scroll nba-set">' + settingsBody() + '</div>';
+    if (same && h == SET_HTML && !want) return;      // nothing changed: keep the DOM (a drag, an open select)
+    SET_HTML = h;
+  }
   el.setAttribute('data-page', PANEL.page);
-  el.innerHTML = PANEL.page == 'settings' ? titleRow() + '<div class="nba-pop-b"></div>' : titleRow() + filterRow() + listBody() + undoStrip();
-  if ((sc = el.querySelector('.nba-scroll'))) sc.scrollTop = top;
+  PANEL.drawn = PANEL.page;
+  el.innerHTML = PANEL.page == 'settings' ? h : titleRow() + filterRow() + listBody() + undoStrip();
+  if ((sc = el.querySelector('.nba-scroll')) && same) sc.scrollTop = top;
   if ((ch = el.querySelector('.nba-chips'))) { ch.scrollLeft = left; over(ch); }
   if (inside || want) refocus(key, order);
 }
@@ -601,6 +694,9 @@ function refocus(key, order){
     }
     t = t || q('p:undo') || usable(el.querySelector('.nba-row')) || q('p:close');
   }
+  // page 2: a control that went (Test, Check again) or got disabled (the
+  // switch, once the browser blocks) hands the focus to the one that's there now
+  if (!t && key && PANEL.page == 'settings') t = q('s:notif') || q('s:recheck') || q('s:test') || q('p:back');
   (t || el).focus({ preventScroll: !t || !/^row:/.test(t.getAttribute('data-k') || '') });
 }
 function start1(){
@@ -657,7 +753,22 @@ window.addEventListener('pagehide', function(){ commit(true); });
 function act(b){
   var a = b.getAttribute('data-nba-a'), seq = +b.getAttribute('data-seq');
   if (a == 'close') return closePanel(true);
-  if (a == 'settings' || a == 'back') { PANEL.page = a == 'back' ? 'list' : 'settings'; draw(); return focusPage(a == 'back' ? 'p:settings' : 'p:back'); }
+  if (a == 'settings' || a == 'back') {
+    PANEL.page = a == 'back' ? 'list' : 'settings';
+    if (a == 'back') markOpened(); else toSettings();
+    draw(); return focusPage(a == 'back' ? 'p:settings' : 'p:back');
+  }
+  // page 2
+  if (a == 'notif') {
+    if (state() == 'on') { TESTED = false; store('off', '1'); changed(); }
+    else if (state() == 'off') ask(null, function(){ draw(); });     // from the click: the browser may ask
+    return draw();
+  }
+  if (a == 'test') { TESTED = true; test({ quiet: true }); return draw(); }
+  if (a == 'recheck') { changed(); return draw(); }
+  if (a == 'tab') { UTAB = b.getAttribute('data-b'); return draw(); }
+  if (a == 'play') { unlock(); return chime(sound()); }
+  if (a == 'kind') return flipKind(b.getAttribute('data-kind'));
   if (a == 'filter') { FILTER = b.getAttribute('data-app') || 'all'; return draw(); }
   if (a == 'markall') return markRead(shown().map(function(r){ return r.seq; }));
   if (a == 'clear') { var s = shown().map(function(r){ return r.seq; }); return removeRows(s, 'Cleared '+s.length+' alert'+(s.length == 1 ? '' : 's'), KEYED ? 'p:undo' : null); }
@@ -671,6 +782,23 @@ function onClick(e){
   if (b) { e.preventDefault(); if (!b.disabled) act(b); return; }
   var row = e.target.closest('.nba-row');
   if (row) openRow(+row.getAttribute('data-nba-seq'));
+}
+// Sound and volume, this browser. The volume is saved as it moves but the
+// page redraws only when it's let go, so the drag isn't cut short.
+function onInput(e){
+  var t = e.target, w = t.getAttribute && t.getAttribute('data-nba-in');
+  if (w != 'volume') return;
+  store('volume', Math.round(Math.max(0, Math.min(100, +t.value))));
+  t.setAttribute('aria-valuetext', t.value+'%');
+  if (t.nextElementSibling) t.nextElementSibling.textContent = t.value+'%';
+}
+function onChange(e){
+  var t = e.target, w = t.getAttribute && t.getAttribute('data-nba-in');
+  if (!w) return;
+  if (w == 'sound') store('sound', t.value == 'soft' || t.value == 'none' ? t.value : 'chime');
+  else onInput(e);
+  changed();
+  unlock(); chime(sound());
 }
 function onKey(e){
   var row = e.target.classList && e.target.classList.contains('nba-row') ? e.target : null;
@@ -707,6 +835,8 @@ function openPanel(btn, page){
     el.tabIndex = -1;
     el.addEventListener('click', onClick);
     el.addEventListener('keydown', onKey);
+    el.addEventListener('input', onInput);
+    el.addEventListener('change', onChange);
     // a row shows ✓ ✕ where the keyboard is, not where a click put the focus
     el.addEventListener('focusin', function(e){ var r = e.target.closest('.nba-row'); if (r) r.classList.toggle('nba-kf', KEYED || e.target.matches(':focus-visible')); });
     el.addEventListener('focusout', function(e){ var r = e.target.closest('.nba-row'); if (r && !r.contains(e.relatedTarget)) r.classList.remove('nba-kf'); });
@@ -716,18 +846,24 @@ function openPanel(btn, page){
     SCRIM.addEventListener('mousedown', function(e){ e.preventDefault(); });   // keeps the focus on the bell
     document.body.appendChild(SCRIM);
     document.body.appendChild(el);
-    PANEL = { el: el, anchor: btn, page: page };
+    PANEL = { el: el, anchor: btn, page: page, drawn: null };
     place();
-    btn.setAttribute('aria-expanded', 'true');
     var b = bellOf(btn);
+    if (b) btn.setAttribute('aria-expanded', 'true');     // another anchor (Applications' ⚙) isn't the panel's button
     if (b && b.onToggle) try { b.onToggle(true); } catch (e) {}
     TICK = setInterval(tick, 30000);
   }
   PANEL.page = page;
-  markOpened();
+  if (page == 'list') markOpened();             // the badge clears when the list is seen
+  else if (fresh || turned) toSettings();
   draw();
   if (fresh || turned) start1();
   return true;
+}
+// Alert settings on the page's bell if it has one, else under `at`.
+function settingsAt(at){
+  for (var i = 0; i < BELLS.length; i++) { var x = BELLS[i].btn; if (x.isConnected && !x.hidden && x.offsetParent !== null) return openPanel(x, 'settings'); }
+  return at ? openPanel(at, 'settings') : false;
 }
 function closePanel(refocus){
   if (!PANEL) return;
@@ -737,8 +873,8 @@ function closePanel(refocus){
   p.el.remove();
   // the scrim stays (clear) for the rest of the tap, so it doesn't land on the page
   if (SCRIM) { var s = SCRIM; SCRIM = null; s.classList.add('nba-scrim-off'); setTimeout(function(){ s.remove(); }, 400); }
-  p.anchor.setAttribute('aria-expanded', 'false');
   var b = bellOf(p.anchor);
+  if (b) p.anchor.setAttribute('aria-expanded', 'false');
   if (b && b.onToggle) try { b.onToggle(false); } catch (e) {}
   if (refocus && !p.anchor.hidden) p.anchor.focus();
 }
@@ -750,8 +886,8 @@ function place(){
   else {
     s.height = '';
     var a = PANEL.anchor.getBoundingClientRect();
-    var bar = PANEL.anchor.closest('.nb-hdr');
-    // 4 px under the header's line (or under the button, off a header)
+    var bar = PANEL.anchor.closest('.nb-hdr, .titlebar');
+    // 4 px under the header's line (an old title bar's too: Applications' ⚙), else under the button
     s.top = Math.round((bar ? bar.getBoundingClientRect().bottom : a.bottom) + 4) + 'px';
     s.right = Math.round(document.documentElement.clientWidth - a.right) + 'px';
   }
@@ -763,7 +899,8 @@ document.addEventListener('keydown', function(e){
   if (PANEL && e.key == 'Escape') { e.preventDefault(); closePanel(true); }
 }, true);
 document.addEventListener('pointerdown', function(e){
-  if (!PANEL || PANEL.el.contains(e.target) || PANEL.anchor.contains(e.target)) return;
+  if (!PANEL || PANEL.el.contains(e.target)) return;
+  if (PANEL.anchor.contains(e.target) && bellOf(PANEL.anchor)) return;   // the bell toggles it itself
   // focus goes back to the bell unless the click lands on something focusable
   closePanel(!(e.target.closest && e.target.closest('a[href],button,input,select,textarea,[tabindex]')));
 }, true);
@@ -792,10 +929,12 @@ window.NBAlerts = {
   unseen: function(){ return NEW; },
   bell: attach,                                             // bell(button, {sep, onToggle(open)})
   panel: function(btn, page){ return openPanel(btn, page); },
+  settings: function(at){ return settingsAt(at); },          // Alert settings: on the bell, else under `at`
   closePanel: function(){ closePanel(true); }
 };
 try { document.dispatchEvent(new CustomEvent('nb-alerts-ready')); } catch (e) {}
 document.addEventListener('visibilitychange', function(){ if (!document.hidden) changed(); });
+LISTENERS.push(function(){ if (PANEL && PANEL.page == 'settings') draw(); });
 
 start();
 })();
