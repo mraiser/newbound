@@ -17,7 +17,8 @@ if (!getComputedStyle(document.documentElement).getPropertyValue('--accent').tri
 // when an app that rings arrives while alerts are off. window.NBAlerts is
 // its API for other pages (Settings → Alerts, Calls) and for the bell
 // (app:header): NBAlerts.bell(button) shows it in admin sessions and keeps
-// its badge; NBAlerts.panel(button, page) opens its panel.
+// its badge; NBAlerts.panel(button, page) opens its panel: page "list"
+// (the kept alerts: read, remove with Undo, filter by app) or "settings".
 (function(){
 if (window.__nbAlerts) return;                 // one per page, however many ⌂
 window.__nbAlerts = true;
@@ -418,16 +419,20 @@ function list(){
     cmd('list', {}, function(r){
       if (!ok(r)) { if (authErr(r)) stop(); return; }
       var d = r.data || {};
-      ROWS = d.rows || [];
+      // what this page read or removed and the server hasn't echoed yet stays so
+      var was = JSON.stringify(ROWS);
+      ROWS = (d.rows || []).filter(function(x){ return !DROPPED[x.seq]; });
+      ROWS.forEach(function(x){ if (READS[x.seq]) x.read = true; if (x.app) NAMES[x.app] = { name: x.app_name || x.app, img: x.img || '' }; });
       LIST_SEQ = d.seq;
       gets(true);
-      count();
+      if (PANEL) markOpened(); else count();    // what arrives while it's open is seen
+      if (JSON.stringify(ROWS) != was) draw();  // a redraw mid-click would eat the click
     });
   }, 150);
 }
 function count(){
   var o = opened();
-  NEW = ROWS.filter(function(r){ return r.seq > o; }).length;
+  NEW = kept().filter(function(r){ return r.seq > o; }).length;
   paint();
 }
 function paint(){
@@ -473,43 +478,265 @@ function attach(btn, opts){
 
 // The panel (§X.12): a popover under the bell, right edges lined up, 380 px
 // wide and min(560px, 100% − 64px) high on both pages; on phones a sheet
-// from the bottom. One open at a time. Phase 3 fills the list, phase 4 the
-// settings page; for now it's the frame.
+// from the bottom over a scrim. One open at a time. Page 1 is the list of
+// kept alerts (app.alerts list); page 2, Alert settings, is phase 4's.
+// Read is per device (stored on the row). Removing waits 6 s for Undo, then
+// calls remove; leaving the page sends it at once.
 var PHONE = window.matchMedia('(max-width: 759px)');
-var CLOSE_IC = '<img src="../app/asset/app/icons/ui/dark/close.svg" alt="">';
+var ICONS = '../app/asset/app/icons/';
+var IMG = { close: ICONS+'ui/dark/close.svg', check: ICONS+'ui/dark/check.svg', back: ICONS+'ui/dark/arrow-left.svg', bell: ICONS+'ui/dark/bell.svg', app: ICONS+'application.svg' };
+var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var FILTER = 'all', UNDO = null, NAMES = {}, READS = {}, DROPPED = {}, KEYED = false, TICK = null, SCRIM = null;
+function img(src){ return '<img src="'+esc(src)+'" alt="">'; }
+function gone(seq){ return !!(DROPPED[seq] || (UNDO && UNDO.seqs.indexOf(seq) != -1)); }
+function kept(){ return ROWS.filter(function(r){ return !gone(r.seq); }); }
+function shown(){ return kept().filter(function(r){ return FILTER == 'all' || r.app == FILTER; }); }
+function rowOf(seq){ for (var i = 0; i < ROWS.length; i++) if (ROWS[i].seq == seq) return ROWS[i]; return null; }
+function sameDay(a, b){ return a.getFullYear() == b.getFullYear() && a.getMonth() == b.getMonth() && a.getDate() == b.getDate(); }
+function today(t){ return sameDay(new Date(t || 0), new Date()); }
+// "now", "12 min ago", "3 h ago" today; "Dec 19" before (local time)
+function ago(t){
+  var d = new Date(t || 0), now = new Date(), s = (now - d) / 1000;
+  if (sameDay(d, now)) return s < 60 ? 'now' : s < 3600 ? Math.floor(s / 60)+' min ago' : Math.floor(s / 3600)+' h ago';
+  return MONTHS[d.getMonth()]+' '+d.getDate()+(d.getFullYear() != now.getFullYear() ? ', '+d.getFullYear() : '');
+}
+function label(r){ return [r.title, r.body, ago(r.at), r.read ? '' : 'Not read'].filter(function(x){ return x; }).join('. '); }
+// The apps that have alerts, A–Z by name (the chosen one stays while it's empty).
+function apps(){
+  var m = {}, out = [];
+  kept().forEach(function(r){ if (r.app && !m[r.app]) { m[r.app] = 1; out.push(r.app); } });
+  if (FILTER != 'all' && !m[FILTER] && NAMES[FILTER]) out.push(FILTER);
+  return out.sort(function(a, b){ return NAMES[a].name.localeCompare(NAMES[b].name); });
+}
+// A command that must reach the server even when the page is going away.
+function send(name, args, cb){
+  if (cb === true && IDS && IDS[name] && window.fetch) {
+    try {
+      var sid = typeof getCookie == 'function' ? getCookie('sessionid') : '';
+      fetch('../app/exec', { method: 'POST', keepalive: true, credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'lib=app&id='+encodeURIComponent(IDS[name])+'&args='+encodeURIComponent(JSON.stringify(args))+(sid ? '&sessionid='+encodeURIComponent(sid) : '') });
+      return;
+    } catch (e) {}
+  }
+  cmd(name, args, typeof cb == 'function' ? cb : null);
+}
+
+function titleRow(){
+  if (PANEL.page == 'settings')
+    return '<div class="nba-pop-h nba-pop-h2">'
+      + '<button type="button" class="nba-ib" data-nba-a="back" data-k="p:back" aria-label="Back to alerts" title="Back to alerts">'+img(IMG.back)+'</button>'
+      + '<h2 class="nba-pop-t" id="nba-pop-t">Alert settings</h2>'
+      + '<button type="button" class="nba-ib" data-nba-a="close" data-k="p:close" aria-label="Close" title="Close">'+img(IMG.close)+'</button></div>';
+  var unread = shown().some(function(r){ return !r.read; });
+  return '<div class="nba-pop-h"><h2 class="nba-pop-t" id="nba-pop-t">Alerts</h2>'
+    + '<button type="button" class="nba-q nba-mark" data-nba-a="markall" data-k="p:markall"'+(unread ? '' : ' disabled')+'>Mark all read</button>'
+    + '<button type="button" class="nba-ib nba-gear" data-nba-a="settings" data-k="p:settings" aria-label="Alert settings" title="Alert settings">&#9881;</button>'
+    + '<button type="button" class="nba-ib" data-nba-a="close" data-k="p:close" aria-label="Close" title="Close">'+img(IMG.close)+'</button></div>';
+}
+function filterRow(){
+  var list = apps();
+  if (!list.length) return '';
+  var chip = function(k, inner, name){
+    return '<button type="button" class="nba-chip'+(FILTER == k ? ' on' : '')+'" data-nba-a="filter" data-app="'+esc(k)+'" data-k="f:'+esc(k)+'" aria-pressed="'+(FILTER == k)+'" aria-label="'+esc(name)+'" title="'+esc(name)+'">'+inner+'</button>';
+  };
+  return '<div class="nba-bar"><div class="nba-chips" role="group" aria-label="Show alerts from">'
+    + chip('all', 'All', 'All apps')
+    + list.map(function(a){ return chip(a, img(NAMES[a].img || IMG.app), NAMES[a].name); }).join('')
+    + '</div><button type="button" class="nba-q nba-clear" data-nba-a="clear" data-k="p:clear"'+(shown().length ? '' : ' disabled')+'>'+(FILTER == 'all' ? 'Clear all' : 'Clear these')+'</button></div>';
+}
+function listBody(){
+  if (!kept().length)
+    return '<div class="nba-empty">'+img(IMG.bell)+'<div class="nba-eh">No alerts</div><div class="nba-help">When something needs you, it shows up here. Choose which apps can alert you with ⚙ above.</div></div>';
+  var list = shown();
+  if (!list.length)
+    return '<div class="nba-empty"><div class="nba-eh">No '+esc(NAMES[FILTER] ? NAMES[FILTER].name : FILTER)+' alerts</div><div class="nba-help">Pick All to see the rest.</div></div>';
+  var groups = [['today', 'Today', list.filter(function(r){ return today(r.at); })], ['earlier', 'Earlier', list.filter(function(r){ return !today(r.at); })]];
+  return '<div class="nba-scroll">' + groups.filter(function(g){ return g[2].length; }).map(function(g){
+    return '<div class="nba-g" id="nba-g-'+g[0]+'">'+g[1]+'</div><div role="list" aria-labelledby="nba-g-'+g[0]+'">' + g[2].map(function(r){
+      return '<div class="nba-row'+(r.read ? ' read' : '')+'" role="listitem" tabindex="0" data-nba-seq="'+r.seq+'" data-k="row:'+r.seq+'" aria-label="'+esc(label(r))+'">'
+        + img(r.img || IMG.app)
+        + '<div class="nba-txt"><div class="nba-l1"><span class="nba-t">'+esc(r.title)+'</span><span class="nba-tm" data-at="'+(r.at || 0)+'">'+esc(ago(r.at))+'</span></div>'
+        + '<div class="nba-l2"><span class="nba-b">'+esc(r.body)+'</span><span class="nba-dot"></span></div></div>'
+        + '<div class="nba-racts">'
+        + (r.read ? '' : '<button type="button" class="nba-ib nba-sm nba-rd" data-nba-a="read" data-seq="'+r.seq+'" data-k="read:'+r.seq+'" aria-label="Mark read" title="Mark read">'+img(IMG.check)+'</button>')
+        + '<button type="button" class="nba-ib nba-sm" data-nba-a="rm" data-seq="'+r.seq+'" data-k="rm:'+r.seq+'" aria-label="Remove" title="Remove">'+img(IMG.close)+'</button></div></div>';
+    }).join('') + '</div>';
+  }).join('') + '</div>';
+}
+function undoStrip(){
+  return UNDO ? '<div class="nba-undo" role="status"><span>'+esc(UNDO.text)+'</span><button type="button" class="nba-q nba-undo-b" data-nba-a="undo" data-k="p:undo">Undo</button></div>' : '';
+}
+// Draws the open page, keeping the scroll and where the keyboard was.
+function draw(want){
+  if (!PANEL) return;
+  var el = PANEL.el, a = document.activeElement, inside = a && a != el && el.contains(a);
+  var key = want || (inside ? a.getAttribute('data-k') : null);
+  var order = [].map.call(el.querySelectorAll('.nba-row'), function(x){ return +x.getAttribute('data-nba-seq'); });
+  var sc = el.querySelector('.nba-scroll'), top = sc ? sc.scrollTop : 0;
+  var ch = el.querySelector('.nba-chips'), left = ch ? ch.scrollLeft : 0;
+  if (!kept().length) FILTER = 'all';
+  el.setAttribute('data-page', PANEL.page);
+  el.innerHTML = PANEL.page == 'settings' ? titleRow() + '<div class="nba-pop-b"></div>' : titleRow() + filterRow() + listBody() + undoStrip();
+  if ((sc = el.querySelector('.nba-scroll'))) sc.scrollTop = top;
+  if ((ch = el.querySelector('.nba-chips'))) { ch.scrollLeft = left; over(ch); }
+  if (inside || want) refocus(key, order);
+}
+// the chips fade at the right while more of them are hidden there
+function over(ch){
+  if (!ch.__nba) { ch.__nba = true; ch.addEventListener('scroll', function(){ over(ch); }, { passive: true }); }
+  ch.classList.toggle('nba-over', ch.scrollLeft + ch.clientWidth < ch.scrollWidth - 1);
+}
+function usable(x){ return x && !x.disabled && x.offsetParent !== null ? x : null; }
+function refocus(key, order){
+  var el = PANEL.el, q = function(k){ return usable(el.querySelector('[data-k="'+k+'"]')); };
+  var t = key && q(key);
+  if (!t && KEYED) {
+    var m = /^(row|read|rm):(\d+)$/.exec(key || '');
+    if (m && m[1] == 'read') t = q('row:'+m[2]);            // the ✓ went with the dot
+    if (!t && m) {                                          // the row went: its neighbour
+      var i = order.indexOf(+m[2]);
+      for (var j = i + 1; !t && i != -1 && j < order.length; j++) t = q('row:'+order[j]);
+      for (j = i - 1; !t && j >= 0; j--) t = q('row:'+order[j]);
+    }
+    t = t || q('p:undo') || usable(el.querySelector('.nba-row')) || q('p:close');
+  }
+  (t || el).focus({ preventScroll: !t || !/^row:/.test(t.getAttribute('data-k') || '') });
+}
+function start1(){
+  var el = PANEL.el, t = PANEL.page == 'settings' ? el.querySelector('[data-k="p:back"]') : (el.querySelector('.nba-row') || el.querySelector('[data-k="p:close"]'));
+  (t || el).focus();
+}
+
+// what the buttons do
+function markRead(seqs){
+  seqs = seqs.filter(function(s){ var r = rowOf(s); return r && !r.read; });
+  if (!seqs.length) return;
+  seqs.forEach(function(s){ READS[s] = true; rowOf(s).read = true; });
+  send('read', { seqs: seqs });
+  draw();
+}
+function openRow(seq){
+  var r = rowOf(seq); if (!r) return;
+  if (!r.url) return markRead([seq]);
+  if (!r.read) { READS[seq] = true; r.read = true; send('read', { seqs: [seq] }, true); }
+  closePanel(false);
+  location.href = r.url;
+}
+function removeRows(seqs, text, want){
+  if (!seqs.length) return;
+  commit();                                    // a second removal sends the first now
+  UNDO = { seqs: seqs, text: text, t: setTimeout(function(){ commit(); }, 6000) };
+  count();
+  draw(want);
+}
+function commit(leaving){
+  if (!UNDO) return;
+  var u = UNDO;
+  UNDO = null;
+  clearTimeout(u.t);
+  u.seqs.forEach(function(s){ DROPPED[s] = true; });
+  send('remove', { seqs: u.seqs, app: null }, leaving ? true : function(r){
+    if (ok(r)) return;
+    u.seqs.forEach(function(s){ delete DROPPED[s]; });   // not removed: show them again
+    count(); draw();
+  });
+  count();
+  draw();
+}
+function undo(){
+  if (!UNDO) return;
+  var first = UNDO.seqs[0];
+  clearTimeout(UNDO.t);
+  UNDO = null;
+  count();
+  draw(KEYED ? 'row:'+first : null);
+}
+window.addEventListener('pagehide', function(){ commit(true); });
+
+function act(b){
+  var a = b.getAttribute('data-nba-a'), seq = +b.getAttribute('data-seq');
+  if (a == 'close') return closePanel(true);
+  if (a == 'settings' || a == 'back') { PANEL.page = a == 'back' ? 'list' : 'settings'; draw(); return focusPage(a == 'back' ? 'p:settings' : 'p:back'); }
+  if (a == 'filter') { FILTER = b.getAttribute('data-app') || 'all'; return draw(); }
+  if (a == 'markall') return markRead(shown().map(function(r){ return r.seq; }));
+  if (a == 'clear') { var s = shown().map(function(r){ return r.seq; }); return removeRows(s, 'Cleared '+s.length+' alert'+(s.length == 1 ? '' : 's'), KEYED ? 'p:undo' : null); }
+  if (a == 'undo') return undo();
+  if (a == 'read') return markRead([seq]);
+  if (a == 'rm') return removeRows([seq], 'Removed 1 alert');
+}
+function focusPage(k){ var t = PANEL && PANEL.el.querySelector('[data-k="'+k+'"]'); if (t) t.focus(); }
+function onClick(e){
+  var b = e.target.closest('[data-nba-a]');
+  if (b) { e.preventDefault(); if (!b.disabled) act(b); return; }
+  var row = e.target.closest('.nba-row');
+  if (row) openRow(+row.getAttribute('data-nba-seq'));
+}
+function onKey(e){
+  var row = e.target.classList && e.target.classList.contains('nba-row') ? e.target : null;
+  if (!row) return;
+  var seq = +row.getAttribute('data-nba-seq');
+  if (e.key == 'Enter' || e.key == ' ') { e.preventDefault(); openRow(seq); }
+  else if (e.key == 'Delete' || e.key == 'Backspace') { e.preventDefault(); removeRows([seq], 'Removed 1 alert'); }
+  else if (e.key == 'ArrowDown' || e.key == 'ArrowUp') {
+    var all = [].slice.call(PANEL.el.querySelectorAll('.nba-row')), i = all.indexOf(row) + (e.key == 'ArrowDown' ? 1 : -1);
+    if (all[i]) { e.preventDefault(); all[i].focus(); }
+  }
+}
+document.addEventListener('keydown', function(){ KEYED = true; }, true);
+document.addEventListener('pointerdown', function(){ KEYED = false; }, true);
+function tick(){
+  if (!PANEL) return;
+  [].forEach.call(PANEL.el.querySelectorAll('.nba-tm[data-at]'), function(x){
+    var r = rowOf(+x.closest('.nba-row').getAttribute('data-nba-seq'));
+    x.textContent = ago(+x.getAttribute('data-at'));
+    if (r) x.closest('.nba-row').setAttribute('aria-label', label(r));
+  });
+}
+
 function openPanel(btn, page){
   if (GETS !== true || !btn) return false;
   page = page == 'settings' ? 'settings' : 'list';
   if (PANEL && PANEL.anchor != btn) closePanel(false);
-  if (!PANEL) {
+  var fresh = !PANEL, turned = PANEL && PANEL.page != page;
+  if (fresh) {
     var el = document.createElement('div');
     el.className = 'nba-pop';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-labelledby', 'nba-pop-t');
     el.tabIndex = -1;
-    el.innerHTML = '<div class="nba-pop-h"><h2 class="nba-pop-t" id="nba-pop-t"></h2>'
-      + '<button type="button" class="nba-ib" data-nba-pop-x aria-label="Close" title="Close">'+CLOSE_IC+'</button></div>'
-      + '<div class="nba-pop-b"></div>';
-    el.querySelector('[data-nba-pop-x]').addEventListener('click', function(){ closePanel(true); });
+    el.addEventListener('click', onClick);
+    el.addEventListener('keydown', onKey);
+    // a row shows ✓ ✕ where the keyboard is, not where a click put the focus
+    el.addEventListener('focusin', function(e){ var r = e.target.closest('.nba-row'); if (r) r.classList.toggle('nba-kf', KEYED || e.target.matches(':focus-visible')); });
+    el.addEventListener('focusout', function(e){ var r = e.target.closest('.nba-row'); if (r && !r.contains(e.relatedTarget)) r.classList.remove('nba-kf'); });
+    if (SCRIM) SCRIM.remove();
+    SCRIM = document.createElement('div');
+    SCRIM.className = 'nba-scrim';
+    SCRIM.addEventListener('mousedown', function(e){ e.preventDefault(); });   // keeps the focus on the bell
+    document.body.appendChild(SCRIM);
     document.body.appendChild(el);
-    PANEL = { el: el, anchor: btn, page: null };
+    PANEL = { el: el, anchor: btn, page: page };
     place();
     btn.setAttribute('aria-expanded', 'true');
     var b = bellOf(btn);
     if (b && b.onToggle) try { b.onToggle(true); } catch (e) {}
-    el.focus();
+    TICK = setInterval(tick, 30000);
   }
   PANEL.page = page;
-  PANEL.el.setAttribute('data-page', page);
-  PANEL.el.querySelector('.nba-pop-t').textContent = page == 'settings' ? 'Alert settings' : 'Alerts';
   markOpened();
+  draw();
+  if (fresh || turned) start1();
   return true;
 }
 function closePanel(refocus){
   if (!PANEL) return;
   var p = PANEL;
   PANEL = null;
+  clearInterval(TICK);
   p.el.remove();
+  // the scrim stays (clear) for the rest of the tap, so it doesn't land on the page
+  if (SCRIM) { var s = SCRIM; SCRIM = null; s.classList.add('nba-scrim-off'); setTimeout(function(){ s.remove(); }, 400); }
   p.anchor.setAttribute('aria-expanded', 'false');
   var b = bellOf(p.anchor);
   if (b && b.onToggle) try { b.onToggle(false); } catch (e) {}
@@ -518,12 +745,17 @@ function closePanel(refocus){
 function place(){
   if (!PANEL) return;
   var s = PANEL.el.style;
-  if (PHONE.matches) { s.top = s.right = ''; return; }
-  var a = PANEL.anchor.getBoundingClientRect();
-  var bar = PANEL.anchor.closest('.nb-hdr');
-  // 4 px under the header's line (or under the button, off a header)
-  s.top = Math.round((bar ? bar.getBoundingClientRect().bottom : a.bottom) + 4) + 'px';
-  s.right = Math.round(document.documentElement.clientWidth - a.right) + 'px';
+  // a whole number of px, so lines stay sharp: 80 % on phones, else the CSS's min()
+  if (PHONE.matches) { s.top = s.right = ''; s.height = Math.round(window.innerHeight * .8) + 'px'; }
+  else {
+    s.height = '';
+    var a = PANEL.anchor.getBoundingClientRect();
+    var bar = PANEL.anchor.closest('.nb-hdr');
+    // 4 px under the header's line (or under the button, off a header)
+    s.top = Math.round((bar ? bar.getBoundingClientRect().bottom : a.bottom) + 4) + 'px';
+    s.right = Math.round(document.documentElement.clientWidth - a.right) + 'px';
+  }
+  var ch = PANEL.el.querySelector('.nba-chips'); if (ch) over(ch);
 }
 window.addEventListener('resize', place);
 PHONE.addEventListener('change', place);

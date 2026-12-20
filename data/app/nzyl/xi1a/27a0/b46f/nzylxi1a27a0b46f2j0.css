@@ -1,11 +1,12 @@
-/* app.alerts: pop-ups, the ask card. Appended to <body> on any Newbound
+/* app.alerts: pop-ups, the ask card and the bell's panel. Appended to <body> on any Newbound
    page; everything is .nba-* and falls back to the kit tokens' values,
    since not every page loads app.tokens. */
 .nba-root { font: 14px/1.5 var(--sans); color: var(--text); }
 
 /* the bell's panel (§X.12), opened from the header's bell: a popover under
    it, right edges lined up, 380 px wide, min(560px, 100% − 64px) high on both
-   pages; on phones a sheet from the bottom, 80 % high. Tokens only. */
+   pages; on phones a sheet from the bottom, 80 % high, over a scrim. Tokens
+   only. Every edge is 16 px in from the panel's sides. */
 .nba-pop, .nba-pop * { box-sizing: border-box; }
 .nba-pop {
   position: fixed;
@@ -14,15 +15,18 @@
   height: min(560px, calc(100vh - 64px));
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-popover);
   color: var(--text);
   font: 400 13px/20px var(--sans);
+  letter-spacing: normal;
   text-align: left;
 }
 .nba-pop:focus { outline: none; }
+.nba-pop img { display: block; }
 .nba-pop-h {
   flex: none;
   height: 48px;
@@ -32,6 +36,7 @@
   padding: 0 var(--space-8) 0 var(--space-16);
   border-bottom: 1px solid var(--line-soft);
 }
+.nba-pop-h2 { padding: 0 var(--space-8); }
 .nba-pop-t {
   flex: 1;
   min-width: 0;
@@ -49,20 +54,157 @@
   flex: none;
   display: inline-grid;
   place-items: center;
+  margin: 0;
   padding: 0;
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-dim);
+  font: 500 16px/1 var(--sans);
   cursor: pointer;
 }
-.nba-ib img { width: 18px; height: 18px; opacity: .6; display: block; }
+.nba-ib img { width: 18px; height: 18px; opacity: .6; }
 .nba-ib:hover { background: var(--panel-2); color: var(--text); }
 .nba-ib:hover img, .nba-ib:focus-visible img { opacity: 1; }
+.nba-ib.nba-sm { width: 28px; height: 28px; }
+/* ⚙ draws low in its em box: lifted 1 px, which puts its ink on the ✕'s
+   centre line here (measured from pixels at 1× and 2×) */
+.nba-gear { font: 19px/1 var(--mono); padding: 0 0 2px; }
+/* quiet buttons: Mark all read, Clear all, Undo */
+.nba-q {
+  height: 28px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 0 var(--space-8);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-dim);
+  font: 500 13px/1 var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nba-q:hover { background: var(--panel-2); color: var(--text); }
+.nba-q[disabled] { opacity: .45; cursor: not-allowed; background: transparent; color: var(--text-dim); }
+.nba-pop .nba-mark { margin-left: auto; }
 .nba-pop :focus:not(:focus-visible) { outline: none; }
 .nba-pop :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .nba-pop-b { flex: 1; min-height: 0; overflow: auto; scrollbar-width: none; }
 .nba-pop-b::-webkit-scrollbar { display: none; }
+
+/* the filter row: All + one icon per app, A–Z; Clear all at the right */
+.nba-bar {
+  flex: none;
+  height: var(--row-height);
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: 0 var(--space-8) 0 var(--space-12);
+  border-bottom: 1px solid var(--line-soft);
+}
+/* full height and 4 px in, so a chip's focus ring isn't cut off */
+.nba-chips {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0 var(--space-4);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nba-chips::-webkit-scrollbar { display: none; }
+.nba-chips.nba-over {
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
+  mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
+}
+.nba-chip {
+  height: 28px;
+  min-width: 28px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-dim);
+  font: 500 13px/1 var(--sans);
+  cursor: pointer;
+}
+.nba-chip:first-child { padding: 0 var(--space-8); }
+.nba-chip img { width: 20px; height: 20px; }
+.nba-chip:hover { background: var(--panel-2); color: var(--text); }
+.nba-chip.on { background: var(--panel-3); border-color: var(--line); color: var(--text); }
+
+/* the list: Today / Earlier, rows of 56 px */
+.nba-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: var(--space-8); scrollbar-width: none; }
+.nba-scroll::-webkit-scrollbar { display: none; }
+.nba-g {
+  height: var(--group-height);
+  display: flex;
+  align-items: flex-end;
+  padding: 0 var(--space-16) var(--space-8);
+  font: 400 11px/16px var(--mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.nba-row {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: 0 var(--space-16);
+  color: var(--text);
+  cursor: pointer;
+}
+.nba-row:hover { background: var(--panel-2); }
+.nba-pop .nba-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--panel-2); }
+.nba-row > img { width: 32px; height: 32px; flex: none; }
+.nba-txt { flex: 1; min-width: 0; }
+.nba-l1, .nba-l2 { height: 20px; display: flex; align-items: center; gap: var(--space-8); }
+.nba-l1 { align-items: baseline; }
+.nba-t { flex: 1; min-width: 0; font: 500 13px/20px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nba-b { flex: 1; min-width: 0; font: 400 13px/20px var(--sans); color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nba-tm { flex: none; font: 400 11px/16px var(--mono); color: var(--text-dim); white-space: nowrap; }
+.nba-dot { width: 8px; height: 8px; flex: none; border-radius: var(--radius-round); background: var(--moon-alerts); }
+.nba-row.read .nba-t { font-weight: 400; }
+.nba-row.read .nba-dot { background: transparent; }
+/* ✓ and ✕: their ✕ lines up with the title row's ✕ */
+.nba-racts { flex: none; display: flex; align-items: center; gap: var(--space-4); margin-right: -6px; }
+/* on hover, or where the keyboard is (.nba-kf: not a row a click focused) */
+@media (min-width: 760px) {
+  .nba-racts { display: none; }
+  .nba-row:hover .nba-racts, .nba-row.nba-kf .nba-racts { display: flex; }
+  .nba-row:hover :is(.nba-tm, .nba-dot), .nba-row.nba-kf :is(.nba-tm, .nba-dot) { display: none; }
+}
+
+/* Undo, for 6 s after a removal */
+.nba-undo {
+  flex: none;
+  height: var(--row-height);
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: 0 var(--space-8) 0 var(--space-16);
+  border-top: 1px solid var(--line-soft);
+  font: 400 13px/20px var(--sans);
+}
+.nba-undo span { flex: 1; min-width: 0; }
+.nba-pop .nba-undo-b { color: var(--accent); }
+
+/* empty: no alerts at all, or none from the chosen app */
+.nba-empty { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: var(--space-32) var(--space-24); text-align: center; }
+.nba-empty img { width: 24px; height: 24px; opacity: .35; margin: 0 auto var(--space-12); }
+.nba-eh { font: 500 14px/20px var(--sans); }
+.nba-help { margin-top: var(--space-4); font: 400 13px/20px var(--sans); color: var(--text-dim); }
+
+.nba-scrim { display: none; }
 @media (max-width: 759px) {
   .nba-pop {
     left: 0;
@@ -73,6 +215,10 @@
     border-bottom: 0;
     border-radius: var(--radius-card) var(--radius-card) 0 0;
   }
+  .nba-scrim { display: block; position: fixed; inset: 0; z-index: 9990; background: rgba(0, 0, 0, .5); }
+  .nba-scrim.nba-scrim-off { background: transparent; }
+  /* phones: ✕ always there, the time stays, no ✓ (open the alert to read it) */
+  .nba-rd { display: none; }
 }
 .nba-ico { width: 18px; height: 18px; flex: none; display: block; }
 .nba-root :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
