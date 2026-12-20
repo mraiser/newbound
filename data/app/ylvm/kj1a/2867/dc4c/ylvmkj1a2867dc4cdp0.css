@@ -1,8 +1,8 @@
 /* app.header — the one header every app shares (DESIGN.md §X.2, §X.3, §X.10).
    52 px, --panel, 1 px --line under it. Left: ⌂ (app.home), the title (the
    page's h1), then ▸ and the tabs or an opened item's path. Right, from the
-   edge in: ? · ⚙ · Show details · search · the one page action. Nothing in the
-   centre. Gaps: 12 px on the left, 8 px on the right; 16 px edges. */
+   edge in: the bell · a line · ? · ⚙ · Show details · search · the one page
+   action. Nothing in the centre. Gaps: 12 px on the left, 8 px on the right; 16 px edges. */
 /* Sizes include borders, whether or not the page loads app.tokens. The bar
    itself is 52 px plus its 1 px line, so 32 px controls sit on whole pixels
    (10 px above and below). */
@@ -124,7 +124,7 @@
 }
 .nb-hdr-right [hidden] { display: none; }
 
-/* icon buttons: ? and ⚙ and the search icon */
+/* icon buttons: ? and ⚙, the search icon and the bell */
 .nb-hdr-ib {
   width: 32px;
   height: 32px;
@@ -144,6 +144,32 @@
 .nb-hdr-ib:hover { background: var(--panel-2); color: var(--text); }
 .nb-hdr-ib:hover img, .nb-hdr-ib:focus-visible img { opacity: 1; }
 .nb-hdr-gear { font: 19px/1 var(--mono); }
+
+/* the bell (§X.2, §X.7): Newbound's, not the app's, so a 1 × 20 px line keeps
+   it apart from the app's controls. app.alerts shows both in admin sessions
+   only. The badge counts alerts newer than this browser last saw: coral,
+   16 px, on the button's top right, with a 2 px ring in the header's colour. */
+.nb-hdr-vsep { width: 1px; height: 20px; flex: none; background: var(--line); }
+.nb-hdr-bell { position: relative; }
+.nb-hdr-bell[aria-expanded='true'] { background: var(--panel-2); color: var(--text); }
+.nb-hdr-bell[aria-expanded='true'] img { opacity: 1; }
+.nb-hdr-badge {
+  position: absolute;
+  top: 1px;
+  left: 17px;
+  height: 16px;
+  min-width: 16px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-round);
+  background: var(--moon-alerts);
+  color: var(--ground);
+  font: 500 11px/16px var(--sans);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: 0 0 0 2px var(--panel);
+  pointer-events: none;
+}
 
 /* Show details (§X.13) */
 .nb-hdr-sw {
@@ -256,7 +282,7 @@
 
 /* narrower windows (§X.2): under 1024 px search is an icon; under 760 px
    the tabs get their own row, the action keeps its icon and the switch its
-   switch. ⌂, ?, ⚙ and the 16 px edges never move. */
+   switch. ⌂, ?, ⚙, the bell and the 16 px edges never move. */
 .nb-hdr.nb-hdr-searching .nb-hdr-search {
   position: absolute;
   left: var(--space-16);

@@ -15,7 +15,9 @@ if (!getComputedStyle(document.documentElement).getPropertyValue('--accent').tri
 // notification when Newbound is in the background or no open tab can play
 // sound yet. It asks for permission once (the welcome card) and again only
 // when an app that rings arrives while alerts are off. window.NBAlerts is
-// its API for other pages (Settings → Alerts, Calls).
+// its API for other pages (Settings → Alerts, Calls) and for the bell
+// (app:header): NBAlerts.bell(button) shows it in admin sessions and keeps
+// its badge; NBAlerts.panel(button, page) opens its panel.
 (function(){
 if (window.__nbAlerts) return;                 // one per page, however many ⌂
 window.__nbAlerts = true;
@@ -28,6 +30,12 @@ var KINDS = [], SEQ = -1, SEEN = {}, DEAD = false, IDS = null;
 var TOASTS = [], CARD = null, CARD_FROM = null, ROOT = null;
 var CLAIMS = {}, PEERS = {}, LEADER = false, SOUNDER = false, SOUND_HELD = false;
 var AC = null, UNREAD = 0, TITLE = null, SWREG = null, CHAN = null, LISTENERS = [];
+// The bell: GETS says whether this session gets alerts (true once a command
+// answers, false when one is refused: only admins get them; null until then).
+// The badge counts kept rows (record-only too) newer than "opened", the seq
+// this browser last opened a bell at. "seen" (what pop-ups showed) is apart:
+// another tab's pop-up mustn't clear the badge.
+var GETS = null, SEEN0 = store('seen'), BELLS = [], ROWS = [], LIST_SEQ = -1, NEW = 0, LIST_T = null, POLLS = 0, PANEL = null;
 
 var P = {
   bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
@@ -344,19 +352,25 @@ function poll(){
   cmd('since', { seq: Math.max(SEQ, 0) }, function(r){
     if (!ok(r)) { if (authErr(r)) stop(); return; }
     var d = r.data || {};
+    gets(true);
+    // the bell's safety net: a missed ALERTS_CHANGED (removals keep the seq)
+    if (BELLS.length && (d.seq != LIST_SEQ || ++POLLS % 6 == 0)) list();
     if (SEQ < 0 || d.seq < SEQ) { SEQ = d.seq; return; }   // first poll (or the server's list was reset): start from now
     (d.rows || []).forEach(arrive);
   });
 }
-function stop(){ DEAD = true; clearInterval(window.__nbAlertsPoll); }
+function stop(){ DEAD = true; clearInterval(window.__nbAlertsPoll); gets(false); }
 function start(){
   cmd('kinds', {}, function(r){
     if (!ok(r)) { if (authErr(r)) stop(); return; }
     KINDS = r.data || [];
+    gets(true);
     changed();
     away(function(){ maybeAsk(); });
   });
   subscribe_event('app', 'ALERT', function(row){ if (SEQ >= 0) arrive(row); });
+  subscribe_event('app', 'ALERTS_CHANGED', function(){ if (BELLS.length && GETS) list(); });
+  window.addEventListener('storage', function(e){ if (e.key == 'nb.alerts.opened') count(); });
   document.addEventListener('nb-socket', function(e){ if (e.detail && e.detail.state == 'open') poll(); });
   window.__nbAlertsPoll = setInterval(poll, POLL_MS);
   if (navigator.locks && navigator.locks.request)
@@ -368,6 +382,7 @@ function start(){
   if (state() == 'on') worker();
 }
 // While you were away: what came while no tab of this browser was open.
+// Where a bell is on the page, the bell's badge says it instead.
 function away(cb){
   var seen = parseInt(store('seen'), 10);
   cmd('away', { seq: isNaN(seen) ? 0 : seen }, function(r){
@@ -375,7 +390,7 @@ function away(cb){
       var d = r.data;
       if (SEQ < 0) SEQ = d.seq;
       var last = parseInt(store('awayshown'), 10);
-      if (d.groups && d.groups.length && !(last >= d.seq)) {
+      if (d.groups && d.groups.length && !(last >= d.seq) && !hasBell()) {
         store('awayshown', d.seq);
         var first = d.groups.reduce(function(m, g){ return Math.min(m, g.at || m); }, Date.now());
         toast({ seq: 'away', groups: d.groups, level: 'info', since_at: first });
@@ -385,6 +400,141 @@ function away(cb){
     if (cb) cb();
   });
 }
+
+// ---------------------------------------------------------------- the bell
+// The button is the host's (app:header draws it with its line and badge);
+// this keeps them shown or hidden, the badge counted, and the panel.
+function hasBell(){ return !!document.querySelector('[data-nb-bell]'); }
+function gets(on){
+  if (GETS === on) return;
+  GETS = on;
+  paint();
+  if (on && BELLS.length) list();
+}
+function opened(){ var v = parseInt(store('opened'), 10); return isNaN(v) ? 0 : v; }
+function list(){
+  clearTimeout(LIST_T);
+  LIST_T = setTimeout(function(){     // one fetch for a burst of changes
+    cmd('list', {}, function(r){
+      if (!ok(r)) { if (authErr(r)) stop(); return; }
+      var d = r.data || {};
+      ROWS = d.rows || [];
+      LIST_SEQ = d.seq;
+      gets(true);
+      count();
+    });
+  }, 150);
+}
+function count(){
+  var o = opened();
+  NEW = ROWS.filter(function(r){ return r.seq > o; }).length;
+  paint();
+}
+function paint(){
+  var show = GETS === true;
+  BELLS.forEach(function(b){
+    b.btn.hidden = !show;
+    if (b.sep) b.sep.hidden = !show;
+    var label = NEW ? 'Alerts, '+NEW+' new' : 'Alerts';
+    b.btn.setAttribute('aria-label', label);
+    b.btn.title = label;
+    var badge = b.btn.querySelector('[data-nb-badge]');
+    if (badge) { badge.hidden = !NEW; badge.textContent = NEW > 9 ? '9+' : NEW ? String(NEW) : ''; }
+  });
+  if (!show && PANEL) closePanel(false);
+}
+// Opening a bell clears its badge in every tab of this browser; what it
+// showed won't come back as "While you were away" either.
+function markOpened(){
+  var s = Math.max(LIST_SEQ, SEQ, opened());
+  if (s > opened()) store('opened', s);
+  var seen = parseInt(store('seen'), 10);
+  if (isNaN(seen) || seen < s) store('seen', s);
+  count();
+}
+function bellOf(btn){ for (var i = 0; i < BELLS.length; i++) if (BELLS[i].btn == btn) return BELLS[i]; return null; }
+function attach(btn, opts){
+  if (!btn || bellOf(btn)) return;
+  opts = opts || {};
+  // A browser that never opened a bell starts from what its pop-ups showed.
+  if (store('opened') == null) { var s0 = parseInt(SEEN0, 10); store('opened', isNaN(s0) ? 0 : s0); }
+  var b = { btn: btn, sep: opts.sep || null, onToggle: opts.onToggle || null };
+  BELLS.push(b);
+  btn.setAttribute('aria-haspopup', 'dialog');
+  btn.setAttribute('aria-expanded', 'false');
+  btn.addEventListener('click', function(e){
+    e.preventDefault();
+    if (PANEL && PANEL.anchor == btn) closePanel(true);
+    else openPanel(btn, 'list');
+  });
+  paint();
+  if (GETS) list();
+}
+
+// The panel (§X.12): a popover under the bell, right edges lined up, 380 px
+// wide and min(560px, 100% − 64px) high on both pages; on phones a sheet
+// from the bottom. One open at a time. Phase 3 fills the list, phase 4 the
+// settings page; for now it's the frame.
+var PHONE = window.matchMedia('(max-width: 759px)');
+var CLOSE_IC = '<img src="../app/asset/app/icons/ui/dark/close.svg" alt="">';
+function openPanel(btn, page){
+  if (GETS !== true || !btn) return false;
+  page = page == 'settings' ? 'settings' : 'list';
+  if (PANEL && PANEL.anchor != btn) closePanel(false);
+  if (!PANEL) {
+    var el = document.createElement('div');
+    el.className = 'nba-pop';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-labelledby', 'nba-pop-t');
+    el.tabIndex = -1;
+    el.innerHTML = '<div class="nba-pop-h"><h2 class="nba-pop-t" id="nba-pop-t"></h2>'
+      + '<button type="button" class="nba-ib" data-nba-pop-x aria-label="Close" title="Close">'+CLOSE_IC+'</button></div>'
+      + '<div class="nba-pop-b"></div>';
+    el.querySelector('[data-nba-pop-x]').addEventListener('click', function(){ closePanel(true); });
+    document.body.appendChild(el);
+    PANEL = { el: el, anchor: btn, page: null };
+    place();
+    btn.setAttribute('aria-expanded', 'true');
+    var b = bellOf(btn);
+    if (b && b.onToggle) try { b.onToggle(true); } catch (e) {}
+    el.focus();
+  }
+  PANEL.page = page;
+  PANEL.el.setAttribute('data-page', page);
+  PANEL.el.querySelector('.nba-pop-t').textContent = page == 'settings' ? 'Alert settings' : 'Alerts';
+  markOpened();
+  return true;
+}
+function closePanel(refocus){
+  if (!PANEL) return;
+  var p = PANEL;
+  PANEL = null;
+  p.el.remove();
+  p.anchor.setAttribute('aria-expanded', 'false');
+  var b = bellOf(p.anchor);
+  if (b && b.onToggle) try { b.onToggle(false); } catch (e) {}
+  if (refocus && !p.anchor.hidden) p.anchor.focus();
+}
+function place(){
+  if (!PANEL) return;
+  var s = PANEL.el.style;
+  if (PHONE.matches) { s.top = s.right = ''; return; }
+  var a = PANEL.anchor.getBoundingClientRect();
+  var bar = PANEL.anchor.closest('.nb-hdr');
+  // 4 px under the header's line (or under the button, off a header)
+  s.top = Math.round((bar ? bar.getBoundingClientRect().bottom : a.bottom) + 4) + 'px';
+  s.right = Math.round(document.documentElement.clientWidth - a.right) + 'px';
+}
+window.addEventListener('resize', place);
+PHONE.addEventListener('change', place);
+document.addEventListener('keydown', function(e){
+  if (PANEL && e.key == 'Escape') { e.preventDefault(); closePanel(true); }
+}, true);
+document.addEventListener('pointerdown', function(e){
+  if (!PANEL || PANEL.el.contains(e.target) || PANEL.anchor.contains(e.target)) return;
+  // focus goes back to the bell unless the click lands on something focusable
+  closePanel(!(e.target.closest && e.target.closest('a[href],button,input,select,textarea,[tabindex]')));
+}, true);
 
 // ---------------------------------------------------------------- the API
 window.NBAlerts = {
@@ -405,8 +555,14 @@ window.NBAlerts = {
   claim: function(tag){ if (tag) { CLAIMS[tag] = true; presence(); } },
   unclaim: function(tag){ delete CLAIMS[tag]; presence(); },
   canSound: function(){ return SOUND_HELD || SOUNDER === true; },
-  onChange: function(f){ LISTENERS.push(f); }
+  onChange: function(f){ LISTENERS.push(f); },
+  gets: function(){ return GETS; },                        // true, false, or null (not known yet)
+  unseen: function(){ return NEW; },
+  bell: attach,                                             // bell(button, {sep, onToggle(open)})
+  panel: function(btn, page){ return openPanel(btn, page); },
+  closePanel: function(){ closePanel(true); }
 };
+try { document.dispatchEvent(new CustomEvent('nb-alerts-ready')); } catch (e) {}
 document.addEventListener('visibilitychange', function(){ if (!document.hidden) changed(); });
 
 start();
