@@ -13,7 +13,7 @@ How an app page gets Newbound's look: two stylesheets and one header. The rules 
 ## The tokens contract (v1)
 
 - The custom-property **names** in `app.tokens` are stable: apps and bricks may rely on them. Values may be tuned. Names are only ever added.
-- `app.ui` keeps its own copy of every token, value for value, so a page that loads only `app:ui` gets them too. When a token is added to `app.tokens`, add it to `app.ui` in the same change.
+- `app.ui` keeps its own copy of every token, value for value, so a page that loads only `app:ui` gets them too. When a token is added to `app.tokens`, add it to `app.ui` in the same change. `tests/tokens.rs` fails if the two differ, or if `app.tokens` differs from a value the design guide writes down. The Design System page and the design team's mockup kit read their values from `app.tokens` too.
 - Write `var(--accent)`, never `var(--accent, #f0a63c)`: no backup values (§X.15). A piece that shows on other apps' pages (alerts, the secure-address card) loads `app:tokens` itself if a page has none.
 - The `[hidden]` rule, the reduced-motion block and the `.lbl` role are part of the contract.
 
@@ -24,6 +24,7 @@ How an app page gets Newbound's look: two stylesheets and one header. The rules 
 | Interaction | `--accent` `--accent-dim` `--accent-tint` `--on-accent` |
 | State | `--good` `--danger` `--danger-text` `--danger-tint` |
 | Glass | `--glass` `--glass-edge` |
+| Backdrop | `--scrim`, behind a phone sheet (§X.12) |
 | People | `--avatar-1` … `--avatar-8`, each with `-text` |
 | Peers scene | `--canvas-3d` `--grid-3d` `--this-device` `--moon-alerts` `--moon-chats` `--moon-camera` `--moon-fillmore` `--moon-files` |
 | Shape | `--radius-control` (8) `--radius-card` (10) `--radius-tile` (25%) `--radius-round` (999) |
@@ -70,3 +71,5 @@ The header sends these events on its element (they bubble): `nb-header-tab` `{id
 Its element's `api` has `setTitle(text)`, `setActive(id)`, `setPath(steps)`, `setDetails(on)`, `focusSearch()` and `openAlerts(page)`. `page` is `"list"` or `"settings"`: Applications' "Alert settings are under the bell" line uses `openAlerts("settings")`.
 
 Under 1024 px the search box becomes an icon; under 760 px the tabs move to their own row, the action keeps only its icon and Show details only its switch. ⌂, `?`, ⚙ and the bell never move. Keyboard focus is a 2 px amber ring; a mouse click shows none (§X.10).
+
+**The phone breakpoint** is set once, in `app.ui` (§X.15). `document.body.ui.phone` is a `MediaQueryList` that matches under 760 px, and `document.body.ui.PHONE` is 760. Read them there instead of writing a number. Controls load in any order: if `app.ui` isn't there yet, wait for `nb-ui-ready` on `document`. Stylesheets write `@media (max-width: 759px)`, because a media query can't read a CSS variable.

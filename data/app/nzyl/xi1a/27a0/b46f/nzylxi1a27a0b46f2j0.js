@@ -562,7 +562,9 @@ function mount(box, opts){
 // kept alerts (app.alerts list); page 2 is Alert settings (⚙ there, ← back).
 // Read is per device (stored on the row). Removing waits 6 s for Undo, then
 // calls remove; leaving the page sends it at once.
-var PHONE = window.matchMedia('(max-width: 759px)');
+// Phone or not is app.ui's call (its one 760 px breakpoint, DESIGN.md §X.15);
+// until app.ui has loaded on this page, place the panel as on a wide window.
+var PHONE = { matches: false };
 var ICONS = '../app/asset/app/icons/';
 var IMG = { close: ICONS+'ui/dark/close.svg', check: ICONS+'ui/dark/check.svg', back: ICONS+'ui/dark/arrow-left.svg', bell: ICONS+'ui/dark/bell.svg', app: ICONS+'application.svg',
   play: ICONS+'ui/dark/play.svg', info: ICONS+'ui/dark/info.svg' };
@@ -1015,7 +1017,15 @@ function place(){
   var ch = PANEL.el.querySelector('.nba-chips'); if (ch) over(ch);
 }
 window.addEventListener('resize', place);
-PHONE.addEventListener('change', place);
+function hookPhone(){
+  var ui = document.body.ui;
+  if (!ui || !ui.phone || PHONE === ui.phone) return;
+  PHONE = ui.phone;
+  PHONE.addEventListener('change', place);
+  place();
+}
+if (document.body.ui && document.body.ui.phone) hookPhone();
+else document.addEventListener('nb-ui-ready', hookPhone);
 document.addEventListener('keydown', function(e){
   if (PANEL && e.key == 'Escape') { e.preventDefault(); closePanel(true); }
   // Tab on the open panel's button goes into the panel

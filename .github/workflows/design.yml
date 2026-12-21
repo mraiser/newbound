@@ -1,0 +1,68 @@
+name: design
+
+# The design check (tools/design_check.py) on every pull request: UI lines the
+# change adds or edits under data/ must follow docs/design/DESIGN.md (colours
+# from app.tokens, the type and spacing scales, corners, shadows, focus ring,
+# icons, breakpoints, page template). Older lines are counted, never failed.
+# A line that breaks a rule on purpose says why: `design-ok: <reason>`.
+#
+# App repos run the same check against this repo's guide with a short workflow:
+#
+#   jobs:
+#     design:
+#       uses: mraiser/newbound/.github/workflows/design.yml@master
+#
+# Python and git only: no AI, no secrets, nothing installed.
+on:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      guide-ref:
+        description: the commit or branch of mraiser/newbound whose guide and check to use
+        type: string
+        default: master
+
+permissions:
+  contents: read
+
+jobs:
+  design:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: app
+          fetch-depth: 0
+          persist-credentials: false
+
+      # An app repo: fetch the guide and the check from here.
+      - uses: actions/checkout@v4
+        if: github.repository != 'mraiser/newbound'
+        with:
+          repository: mraiser/newbound
+          ref: ${{ inputs.guide-ref || 'master' }}
+          path: core
+          sparse-checkout: |
+            tools
+            docs/design
+          persist-credentials: false
+
+      - name: Design check
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [ "$GITHUB_REPOSITORY" = "mraiser/newbound" ]; then
+            cd app
+            python3 tools/design_check_test.py
+            ROOT=""
+          else
+            cd core
+            ROOT="--root ../app"
+          fi
+          if [ -n "$BASE_REF" ]; then
+            python3 tools/design_check.py $ROOT --base "origin/$BASE_REF" --committed
+          else
+            python3 tools/design_check.py $ROOT --all --committed
+          fi
