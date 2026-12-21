@@ -12,25 +12,25 @@
    Mono has, so --sans needs no symbol fallback. */
 @font-face {
   font-family: "Newbound Sans";
-  src: url("/app/asset/app/fonts/newbound-sans-400.woff2?v=0.3.3") format("woff2");
+  src: url("/app/asset/app/fonts/newbound-sans-400.woff2?v=0.4.0") format("woff2");
   font-weight: 400;
   font-display: block;
 }
 @font-face {
   font-family: "Newbound Sans";
-  src: url("/app/asset/app/fonts/newbound-sans-500.woff2?v=0.3.3") format("woff2");
+  src: url("/app/asset/app/fonts/newbound-sans-500.woff2?v=0.4.0") format("woff2");
   font-weight: 500;
   font-display: block;
 }
 @font-face {
   font-family: "Newbound Sans";
-  src: url("/app/asset/app/fonts/newbound-sans-700.woff2?v=0.3.3") format("woff2");
+  src: url("/app/asset/app/fonts/newbound-sans-700.woff2?v=0.4.0") format("woff2");
   font-weight: 700;
   font-display: block;
 }
 @font-face {
   font-family: "Newbound Mono";
-  src: url("/app/asset/app/fonts/newbound-mono.woff2?v=0.6.1") format("woff2");
+  src: url("/app/asset/app/fonts/newbound-mono.woff2?v=0.7.0") format("woff2");
   font-display: block;
 }
 
