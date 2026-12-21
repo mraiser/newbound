@@ -1,6 +1,16 @@
 var me = document.body.ui = this;
 var ME = document.getElementById(me.UUID);
 
+// The one phone breakpoint (DESIGN.md §X.15): a window under 760 px is a
+// phone. It is set here and nowhere else: scripts read document.body.ui.phone
+// (a MediaQueryList) or .PHONE (760) instead of writing their own number, and
+// wait for 'nb-ui-ready' if app.ui hasn't loaded yet. A media query can't read a
+// CSS variable, so stylesheets write @media (max-width: 759px); the design
+// check allows only 760 and 1024 there.
+me.PHONE = 760;
+me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
+try { document.dispatchEvent(new CustomEvent('nb-ui-ready')); } catch (x) {}
+
 // data-* attributes are strings; JSON-looking values parse (what jQuery's
 // .data() did for the popup/tooltip payloads).
 function readData(el, name) {

@@ -28,7 +28,9 @@ var gear = ME.querySelector('.nb-hdr-gear');
 var help = ME.querySelector('.nb-hdr-help');
 var right = ME.querySelector('.nb-hdr-right');
 var bell = null;    // app.alerts draws it (with its line and badge) at the end of the right side
-var phone = window.matchMedia('(max-width: 759px)');
+// Phone or not is app.ui's call (its one 760 px breakpoint, DESIGN.md §X.15);
+// until app.ui has loaded on this page, lay out as a wide window.
+var phone = { matches: false };
 var narrow = window.matchMedia('(max-width: 1023px)');
 var tabs = Array.isArray(D.tabs) ? D.tabs : [];
 var active = D.active || (tabs[0] && tabs[0].id);
@@ -232,5 +234,12 @@ if (window.NBAlerts) hookBell();
 else document.addEventListener('nb-alerts-ready', hookBell);
 
 layout();
-phone.addEventListener('change', layout);
+function hookPhone() {
+  if (!document.body.ui || !document.body.ui.phone || phone === document.body.ui.phone) return;
+  phone = document.body.ui.phone;
+  phone.addEventListener('change', layout);
+  layout();
+}
+if (document.body.ui && document.body.ui.phone) hookPhone();
+else document.addEventListener('nb-ui-ready', hookPhone);
 narrow.addEventListener('change', layout);
