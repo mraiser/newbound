@@ -78,6 +78,10 @@
   --glass: rgba(31,36,42,.62);
   --glass-edge: rgba(255,255,255,.07);
 
+  /* the backdrop behind a phone sheet (§X.7, §X.12): --ground at 70%, never
+     raw black */
+  --scrim: rgba(23,26,30,.7); /* design-ok: app.tokens is where colours are declared */
+
   /* people: a circle and a name colour each, picked by a hash of the peer id
      mod 8. Only avatars and a sender's name in a group chat use them (§X.7). */
   --avatar-1: #3C4C5D;

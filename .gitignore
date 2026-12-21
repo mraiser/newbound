@@ -61,6 +61,8 @@
 # Command reference: the generator and its output (regenerate, never hand-edit)
 !tools/
 !tools/gen-command-reference.py
+!tools/design_check.py
+!tools/design_check_test.py
 !docs/
 !docs/reference/
 !docs/reference/**
