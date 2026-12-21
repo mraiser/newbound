@@ -56,6 +56,7 @@ fn main() {
         init_globals();
         let sid = newbound_core::security::security::init::secure_id();
         newbound_core::security::security::init::admin_session(&sid);
+        spawn_mcp_gc();
         mcp_run(&sid);
         return;
       }
@@ -381,6 +382,20 @@ fn spawn_boot_heal() {
         if failed.is_empty() { String::new() } else { format!(" ({})", failed.join(", ")) });
     }
   });
+}
+
+// ndata frees a dropped object only when gc() runs, and an MCP process runs it
+// only inside a tools/call. Between calls flowlang's hotswap poller still reads
+// every library's meta each tick, so an idle `newbound mcp` grew without bound
+// (about 110 MB an hour with 24 libraries). The HTTP instance collects after
+// every request; this is the same for a process that may get none for hours.
+fn spawn_mcp_gc() {
+  let _ = std::thread::Builder::new()
+    .name("mcp-gc".to_string())
+    .spawn(|| loop {
+      std::thread::sleep(std::time::Duration::from_secs(30));
+      flowlang::datastore::DataStore::gc();
+    });
 }
 
 // flowlang::mcp::mcp::mcp::run, plus the session. Commands called over MCP
