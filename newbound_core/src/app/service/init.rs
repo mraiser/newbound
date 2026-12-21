@@ -256,15 +256,66 @@ pub fn read_chunked_body(stream: &mut TcpStream, max_body: usize) -> Result<Vec<
   }
 }
 
+// A listener on a port this machine will actually let us use: `want` first
+// (0 = no preference). When the OS refuses `want` outright (PermissionDenied:
+// on Windows a port inside a range Hyper-V, WSL or WinNAT reserved at boot -
+// which can take a working port away after any restart; elsewhere a
+// privileged port), the first port from 5773 up that binds. Fallbacks stay
+// below 49152: Windows hands out the ports above and reserves them in blocks,
+// so one saved from there can go bad later. A port another program holds
+// (AddrInUse) is not replaced - that is usually a second Newbound on the same
+// folder - and comes back as Err. `udp`: the port must bind for UDP as well
+// (P2P uses one number for both). The String is a note for the log when the
+// port is not the one asked for, else empty.
+pub fn bind_port(ip: &str, want: u16, udp: bool, avoid: &[u16]) -> Result<(TcpListener, String), String> {
+  let try_port = |p: u16| -> std::io::Result<TcpListener> {
+    let l = TcpListener::bind((ip, p))?;
+    if udp { std::net::UdpSocket::bind((ip, l.local_addr()?.port()))?; }
+    Ok(l)
+  };
+  let mut note = String::new();
+  if want != 0 {
+    match try_port(want) {
+      Ok(l) => return Ok((l, note)),
+      Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
+        note = format!("port {} is not available on this machine ({})", want, e);
+      }
+      Err(e) => return Err(format!("port {}: {}", want, e)),
+    }
+  }
+  // A scanned port must be free on the wildcard address too: Windows lets a
+  // specific address (127.0.0.1) bind beside another process's 0.0.0.0 on the
+  // same port, and that process then answers everywhere but here.
+  let unspecified = if ip.contains(':') { "::" } else { "0.0.0.0" };
+  let free_everywhere = |p: u16| -> bool {
+    if ip == unspecified { return true; }
+    TcpListener::bind((unspecified, p)).is_ok()
+      && (!udp || std::net::UdpSocket::bind((unspecified, p)).is_ok())
+  };
+  for p in 5773u16..49152 {
+    if p == want || avoid.contains(&p) || !free_everywhere(p) { continue; }
+    if let Ok(l) = try_port(p) {
+      if !note.is_empty() { note = format!("{}; using {} instead", note, p); }
+      return Ok((l, note));
+    }
+  }
+  Err(if note.is_empty() { "no free port below 49152".to_string() } else { note })
+}
+
 pub fn http_listen() {
   let mut system = DataStore::globals().get_object("system");
   let mut config = system.get_object("config");
   let ipaddr = config.get_string("http_address");
   let port_str = config.get_string("http_port"); // Renamed to avoid conflict with port variable
-  let socket_address = ipaddr + ":" + &port_str;
 
   let b = port_str == "0";
-  let listener = TcpListener::bind(socket_address).unwrap();
+  // A configured port the OS refuses is replaced for this run only: the
+  // config keeps the owner's choice, and the log says where to go instead.
+  let want: u16 = port_str.trim().parse().unwrap_or(0);
+  let listener = match bind_port(&ipaddr, want, false, &[]) {
+    Ok((l, note)) => { if !note.is_empty() { println!("HTTP {}", note); } l }
+    Err(e) => panic!("HTTP could not listen: {}", e),
+  };
   let port = listener.local_addr().unwrap().port();
   println!("HTTP TCP listening on port {}", port);
 
@@ -272,6 +323,8 @@ pub fn http_listen() {
   if b { save_config(config.clone()); }
 
   system.put_boolean("http_ready", true);
+  // HTTPS on the same port, when the owner turned it on (Settings → Secure address).
+  crate::app::https::listener::startup();
 
   #[cfg(not(feature = "webview"))]
   if !config.has("headless") || !(Data::as_string(config.get_property("headless")) == "true".to_string()) {
@@ -323,6 +376,13 @@ pub fn http_listen() {
     let _x = stream.set_read_timeout(Some(max_keep_alive));
     thread::spawn(move || {
       let remote_addr = stream.peer_addr().unwrap();
+      // HTTPS on the same port: a TLS connection is served through a
+      // decrypting loopback stream; remote_addr stays the real client.
+      match crate::app::https::listener::wrap(&stream) {
+        crate::app::https::listener::Wrapped::Tls(inner) => { stream = inner; }
+        crate::app::https::listener::Wrapped::Drop => { return; }
+        crate::app::https::listener::Wrapped::Plain => {}
+      }
 //      let mut keepalivecount = 0;
       loop {
 //        if keepalivecount > 0 { println!("keepalivecount {}", keepalivecount); }
@@ -897,6 +957,40 @@ pub fn http_listen() {
           }
           else { len = body_content.len() as i64; }
 
+          // Range requests on files (RFC 9110 §14): one byte range gets 206
+          // and just those bytes, so a browser can seek in a long video and a
+          // download can resume. Several ranges, a malformed header or a
+          // non-200 response get the whole file, as the RFC allows; a range
+          // that starts past the end gets 416 and no body.
+          let mut code = code;
+          let mut msg = msg;
+          let mut len = len;
+          let mut range: Option<(u64, u64)> = None;
+          let mut no_body = false;
+          if isfile && code == 200 && len >= 0 && (method == "GET" || method == "HEAD") {
+            response_headers.put_string("Accept-Ranges", "bytes");
+            if let Ok(r) = headers.try_get_string("RANGE") {
+              let total = len as u64;
+              match byte_range(&r, total) {
+                Some(Ok((a, b))) => {
+                  range = Some((a, b));
+                  code = 206;
+                  msg = "Partial Content".to_string();
+                  len = (b - a + 1) as i64;
+                  response_headers.put_string("Content-Range", &format!("bytes {}-{}/{}", a, b, total));
+                }
+                Some(Err(())) => {
+                  code = 416;
+                  msg = "Range Not Satisfiable".to_string();
+                  len = 0;
+                  no_body = true;
+                  response_headers.put_string("Content-Range", &format!("bytes */{}", total));
+                }
+                None => {}
+              }
+            }
+          }
+
           let date = RFC2822Date::new(now).to_string();
 
           response_headers.put_string("Date", &date);
@@ -935,8 +1029,25 @@ pub fn http_listen() {
           }
           reshead = reshead + "\r\n";
 
-          if method == "HEAD" {
+          if method == "HEAD" || no_body {
             let _x = stream.write(reshead.as_bytes());
+          }
+          else if let (true, Some((a, b))) = (isfile, range) {
+            let _x = stream.write(reshead.as_bytes());
+            if let Ok(mut file) = fs::File::open(&body_content) {
+              use std::io::Seek;
+              if file.seek(std::io::SeekFrom::Start(a)).is_ok() {
+                let mut left = b - a + 1;
+                let mut buf = vec![0u8; 65024];
+                while left > 0 {
+                  let want = core::cmp::min(left, buf.len() as u64) as usize;
+                  let n = match std::io::Read::read(&mut file, &mut buf[..want]) { Ok(n) => n, Err(_) => break };
+                  if n == 0 { break; }
+                  if stream.write_all(&buf[..n]).is_err() { break; }
+                  left -= n as u64;
+                }
+              }
+            }
           }
           else if isfile {
             let _x = stream.write(reshead.as_bytes());
@@ -1964,6 +2075,27 @@ fn write_upload_file(path: &Path, data: &[u8]) -> std::io::Result<()> {
     { use std::os::unix::fs::OpenOptionsExt; o.mode(0o600); }
     let mut f = o.open(path)?;
     f.write_all(data)
+}
+
+// One byte range from a Range header (RFC 9110 §14.1.2) over a file of
+// `total` bytes: "bytes=a-b", "bytes=a-" or "bytes=-n". Some(Ok((first,
+// last))) inclusive; Some(Err(())) when it starts past the end (416); None
+// when the header is not one plain byte range (serve the whole file).
+pub fn byte_range(h: &str, total: u64) -> Option<Result<(u64, u64), ()>> {
+  let spec = h.trim().strip_prefix("bytes=")?.trim();
+  if spec.contains(',') { return None; }
+  let (a, b) = spec.split_once('-')?;
+  let (a, b) = (a.trim(), b.trim());
+  if a.is_empty() {
+    let n: u64 = b.parse().ok()?;
+    if n == 0 { return Some(Err(())); }
+    if total == 0 { return Some(Err(())); }
+    return Some(Ok((total.saturating_sub(n), total - 1)));
+  }
+  let first: u64 = a.parse().ok()?;
+  if first >= total { return Some(Err(())); }
+  let last = if b.is_empty() { total - 1 } else { let l: u64 = b.parse().ok()?; if l < first { return None; } l.min(total - 1) };
+  Some(Ok((first, last)))
 }
 
 // The client's filename reduced to a DISPLAY name: the text after the last / or \,

@@ -13,11 +13,12 @@ webview = ["wry","newbound_core/webview"]
 java_runtime = ["flowlang/java_runtime","newbound_core/java_runtime"]
 python_runtime = ["flowlang/python_runtime","newbound_core/python_runtime"]
 javascript_runtime = ["flowlang/javascript_runtime","newbound_core/javascript_runtime"]
+https = ["newbound_core/https"]
 
 [dependencies]
 newbound_core = { path = "./newbound_core" }
 
-flowlang = { version="0.3.52" }
+flowlang = { version="0.3.53" }
 ndata = "0.3.17"
 
 serde = { version = "^1.0", features = ["derive"], optional = true }

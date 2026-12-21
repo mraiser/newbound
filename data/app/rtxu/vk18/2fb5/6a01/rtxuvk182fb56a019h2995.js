@@ -122,14 +122,72 @@ ME.querySelector('.app-install-button').addEventListener('click', function() {
   });
 });
 
-ME.querySelector('.app-uninstall-button').addEventListener('click', function() {
+// Uninstall deletes the app from this device, so it asks first: an inline
+// box where you type the app's ID (the same pattern as Reinstall in
+// Settings; no browser confirm()). Its libraries stay.
+var unBtn = ME.querySelector('.app-uninstall-button');
+var unBox = ME.querySelector('.ai-un-confirm');
+var unName = ME.querySelector('.ai-un-name');
+var unGo = ME.querySelector('.ai-un-go');
+var unCancel = ME.querySelector('.ai-un-cancel');
+var unErr = ME.querySelector('.ai-un-err');
+var unBusy = false;
+var unUid = me.UUID + '-un';
+unName.id = unUid + '-name';
+unErr.id = unUid + '-err';
+unBox.querySelector('.ai-un-msg').id = unUid + '-msg';
+unBtn.setAttribute('aria-controls', unUid + '-box');
+unBox.id = unUid + '-box';
+unName.setAttribute('aria-labelledby', unUid + '-msg');
+unName.setAttribute('aria-describedby', unUid + '-err');
+
+function unMatch() { return unName.value === ME.DATA.id; }
+function unUpdate() { unGo.disabled = unBusy || !unMatch(); unCancel.disabled = unBusy; unName.disabled = unBusy; }
+function unError(msg) { unErr.textContent = msg || ''; unErr.hidden = !msg; }
+function unOpen() {
+  unBox.querySelectorAll('.ai-un-want').forEach(function(el) { el.textContent = ME.DATA.id; });
+  if (unBox.hidden) { unName.value = ''; unError(''); }
+  unBox.hidden = false;
+  unBtn.setAttribute('aria-expanded', 'true');
+  unUpdate();
+  unName.focus();
+}
+function unClose() {
+  if (unBusy) return;
+  unBox.hidden = true;
+  unName.value = '';
+  unError('');
+  unBtn.setAttribute('aria-expanded', 'false');
+  unUpdate();
+  unBtn.focus();
+}
+function unRun() {
+  if (unBusy || !unMatch()) return;
+  unBusy = true;
+  unError('');
+  unUpdate();
   json('../app/uninstall', 'app=' + encodeURIComponent(ME.DATA.id), function(result) {
-    if (result.status != 'ok') alert(result.msg);
-    else {
-      var loc = window.location.href;
-      window.location.href = loc;
+    if (result && result.status == 'ok') {
+      window.location.href = window.location.href;
+      return;
     }
+    unBusy = false;
+    unUpdate();
+    unError('Could not uninstall ' + ME.DATA.id + ': ' + ((result && result.msg) || 'unknown error'));
+    unName.focus();
   });
+}
+unBtn.addEventListener('click', unOpen);
+unName.addEventListener('input', function() { unError(''); unUpdate(); });
+unCancel.addEventListener('click', unClose);
+unGo.addEventListener('click', unRun);
+// Enter in the field uninstalls only when the ID matches. Escape inside the
+// box closes the box, not the Details dialog (app.ui skips a handled key);
+// a second Escape then closes Details as before.
+unBox.addEventListener('keydown', function(e) {
+  if (e.isComposing) return;
+  if (e.key == 'Escape') { e.preventDefault(); unClose(); }
+  else if (e.key == 'Enter' && e.target === unName) { e.preventDefault(); unRun(); }
 });
 
 ME.querySelector('.app-activate-button').addEventListener('click', function() {

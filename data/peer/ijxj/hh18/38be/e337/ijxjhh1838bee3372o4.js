@@ -2,7 +2,8 @@ var me = this;
 var ME = document.getElementById(me.UUID);
 
 // A peer_model IS a 3D object (the scenegraph model, on scenehost). Its shape
-// is the scene facet (sphere orb + text label — data). Its behaviors are HERE,
+// is the scene facet (sphere orb + its name, 3D letters wrapped round the
+// orb's middle — data). Its behaviors are HERE,
 // per-instance, on this control's own js facet — the host (scenehost) calls
 // them as this control's own `me`, with full closure over this facet (no cage).
 //   me.rig    — this instance's transform {pos, rot, scale}; the host syncs it
@@ -75,6 +76,7 @@ me.animate = function (ctx) {
   // a material delta REPLACES the node's material (the stage does not merge
   // it over the token), so restate flat:true or the orb repools smooth-shaded
   ctx.setRig("orb", "material", { color: tint(), flat: true });
+  ctx.setRig("tag", "material", { color: tint() });   // the 3D name takes the orb's colour
 };
 
 // ── render: every frame. The force ON ME from my siblings, applied to my rig —
@@ -130,7 +132,9 @@ me.render = function (ctx, dt) {
   // tint by transport + staleness; spin the orb lazily
   if ((me._tintTick = (me._tintTick || 0) + dt) > 0.5) {
     me._tintTick = 0;
-    ctx.setRig("orb", "material", { color: tint(), flat: true });
+    var c = tint();
+    ctx.setRig("orb", "material", { color: c, flat: true });
+    ctx.setRig("tag", "material", { color: c });       // name ring follows the orb's colour
     var name = me.data.displayname || me.data.name || me.peerId;
     if (me._shownName !== name) { me._shownName = name; ctx.setRig("tag", "text", name); }
   }

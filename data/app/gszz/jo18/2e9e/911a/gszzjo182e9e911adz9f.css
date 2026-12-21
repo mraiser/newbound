@@ -1,17 +1,15 @@
-/* Ensure the root control itself takes full height and uses flexbox for layout */
-#<%= me.UUID %> {
-  height: 100%; /* Take the full height of its parent container */
-  display: flex;
-  flex-direction: column; /* Arrange children (the app:ui control and .wrap) vertically */
-}
-
-/* The .wrap div should fill the remaining vertical space after the app:ui control (if it takes space) */
-/* It also needs to be a flex container to manage its own children (titlebar and padme) */
+/* .wrap is the page: the window's height (app.ui makes html and body 100%
+   and overflow: hidden), a flex column (the JS shows it as flex), so the
+   titlebar stays put and .padme takes the rest and scrolls. It used to lean
+   on a #<%= me.UUID %> root rule, which nothing fills in, and on quirks mode
+   stretching .appwrap's height: 100% up to the window; with the doctype
+   (standards mode) that stopped, the panel grew to its content, and the page
+   could not scroll. */
 .wrap {
+  height: 100%;
   display: flex;
   flex-direction: column;
-  flex-grow: 1; /* Allow .wrap to take all available vertical space */
-  overflow: hidden; /* Prevent .wrap itself from showing scrollbars; .padme will handle scrolling */
+  overflow: hidden; /* .wrap never scrolls; .padme does */
 }
 
 /* Ensure the titlebar maintains its height and doesn"t shrink */
@@ -40,6 +38,9 @@
 .applist {
   text-align: center;
 }
+/* Standards mode (doctype): inline-blocks sit on the text baseline and
+   leave a descender gap under each row. Top-align them, as quirks mode did. */
+.applist-filters label, .appcard-wrap { vertical-align: top; }
 .appwrap {
   height:100%;
   overflow-y:auto;
@@ -300,7 +301,7 @@
 .system-settings .ss-tag {
   font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
   padding: 3px 8px; border-radius: 10px; border: 1px solid var(--line);
-  color: var(--text-faint); white-space: nowrap; transition: all .2s;
+  color: var(--text-dim); white-space: nowrap; transition: all .2s;
 }
 .system-settings .ss-tag.ss-on { color: var(--accent); border-color: var(--accent-dim); background: rgba(240, 166, 60, 0.12); }
 
@@ -330,7 +331,7 @@
 .system-settings .ss-choice input:focus-visible + .ss-choice-box { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(240, 166, 60, 0.25); }
 .system-settings .ss-choice-title { font-size: 14px; color: var(--text); }
 .system-settings .ss-choice-desc { display: block; font-size: 12.5px; color: var(--text-dim); }
-.system-settings .ss-choice-code { font-family: var(--mono); font-size: 12px; color: var(--text-faint); margin-top: 1px; }
+.system-settings .ss-choice-code { font-family: var(--mono); font-size: 12px; color: var(--text-dim); margin-top: 1px; }
 .system-settings .ss-custom-ip { margin-top: 8px; display: none; }
 .system-settings .ss-custom-ip.ss-show { display: block; }
 
@@ -341,7 +342,7 @@
 .system-settings .ss-addr-row { display: grid; gap: 2px; }
 .system-settings .ss-addr-row + .ss-addr-row { margin-top: 8px; }
 .system-settings .ss-addr code { font-family: var(--mono); font-size: 12.5px; color: var(--text); word-break: break-all; }
-.system-settings .ss-addr code.ss-dim { color: var(--text-faint); }
+.system-settings .ss-addr code.ss-dim { color: var(--text-dim); }
 
 /* Advanced · Platform engine */
 .system-settings details.ss-adv { border-top: 1px solid var(--line-soft); margin-top: 20px; }
@@ -378,18 +379,18 @@
 .system-settings .ss-prog.ss-show { display: block; }
 .system-settings .ss-prog.ss-hold { display: none; } /* finished, while a restart is pending */
 .system-settings .ss-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.system-settings .ss-steps li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: center; font-size: 13px; color: var(--text-faint); }
+.system-settings .ss-steps li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: center; font-size: 13px; color: var(--text-dim); }
 .system-settings .ss-steps .ss-st { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--line); }
 .system-settings .ss-steps li.ss-run { color: var(--text); }
 .system-settings .ss-steps li.ss-run .ss-st { border-color: var(--accent); border-top-color: transparent; animation: ss-spin .9s linear infinite; }
 .system-settings .ss-steps li.ss-done { color: var(--text-dim); }
-.system-settings .ss-steps li.ss-done .ss-st { border-color: var(--good, #6fae7c); background: var(--good, #6fae7c); }
+.system-settings .ss-steps li.ss-done .ss-st { border-color: var(--good); background: var(--good); }
 .system-settings .ss-steps li.ss-fail { color: #e08585; }
 .system-settings .ss-steps li.ss-fail .ss-st { border-color: var(--danger); background: var(--danger); }
 .system-settings .ss-steps .ss-step-label { grid-column: 2; font-family: var(--mono); font-size: 12px; color: #e08585; overflow-wrap: anywhere; }
 .system-settings .ss-prog-msg { font-size: 13px; margin-top: 10px; color: var(--text-dim); }
 .system-settings .ss-prog-msg:empty { display: none; }
-.system-settings .ss-prog-msg.ss-ok { color: var(--good, #6fae7c); }
+.system-settings .ss-prog-msg.ss-ok { color: var(--good); }
 .system-settings .ss-prog-msg.ss-bad { color: #e08585; }
 .system-settings .ss-prog-msg .coloredbutton { margin-left: 8px; padding: 6px 12px; vertical-align: middle; }
 .system-settings .ss-prog-err { font-size: 13px; color: #e08585; margin-top: 6px; overflow-wrap: anywhere; }
@@ -457,4 +458,65 @@
   .system-settings .ss-foot-btns { width: 100%; }
   .system-settings .ss-foot-btns button { flex: 1 1 auto; text-align: center; }
   .system-settings .ss-foot-btns .coloredbutton { flex-basis: 100%; }
+}
+
+/* --- Alerts: one line that opens Alert settings in the bell's panel (app.alerts).
+   The state box, box, note and label rules below are Secure address's too. --- */
+.system-settings .ss-al-one { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 20px; color: var(--text-dim); }
+.system-settings .ss-al-state { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--border-radius-sm); background: var(--ground); }
+.system-settings .ss-al-left { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 10px; }
+.system-settings .ss-al-dotbox { height: 20px; display: flex; align-items: center; flex: none; }
+.system-settings .ss-al-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-faint); }
+.system-settings .ss-al-state.ss-al-on .ss-al-dot { background: var(--good); box-shadow: 0 0 0 3px rgba(79, 174, 110, 0.18); }
+.system-settings .ss-al-words { font-size: 14px; line-height: 20px; color: var(--text); }
+.system-settings .ss-al-words b { font-weight: 600; }
+.system-settings .ss-al-where { font-family: var(--mono); font-size: 11px; line-height: 16px; color: var(--text-dim); margin-top: 2px; overflow-wrap: anywhere; }
+.system-settings .ss-al-btns { display: flex; gap: 8px; flex: none; }
+.system-settings .ss-al-btns button { padding: 6px 12px; font-family: inherit; font-size: 0.8rem; line-height: 1.2; white-space: nowrap; }
+.system-settings .ss-al-box { margin-top: 8px; padding: 12px; border-radius: var(--border-radius-sm); background: var(--panel-2); border: 1px solid var(--line-soft); font-size: 13px; line-height: 19px; color: var(--text-dim); }
+.system-settings .ss-al-box:empty { display: none; }
+.system-settings .ss-al-box b { color: var(--text); font-weight: 600; }
+.system-settings .ss-al-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.system-settings .ss-al-scope { color: var(--text-dim); }
+.system-settings .ss-al-note { display: flex; gap: 10px; margin-top: 16px; font-size: 12.5px; line-height: 18px; color: var(--text-dim); }
+.system-settings .ss-al-note svg { flex: none; margin-top: 1px; color: var(--text-faint); }
+
+/* Settings → Secure address (reuses the Alerts state box, box and note) */
+.system-settings .ss-sa-lead { margin: 0 0 12px; }
+.system-settings .ss-al-state.ss-sa-failed .ss-al-dot { background: var(--danger); box-shadow: 0 0 0 3px rgba(193, 90, 90, 0.18); }
+.system-settings .ss-al-state.ss-sa-expired .ss-al-dot { background: #d9a441; box-shadow: 0 0 0 3px rgba(217, 164, 65, 0.18); }
+.system-settings .ss-sa-spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--accent); border-top-color: transparent; animation: ss-sa-spin .9s linear infinite; flex: none; }
+@keyframes ss-sa-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .system-settings .ss-sa-spin { animation-duration: 3s; } }
+.system-settings .ss-sa-tos { margin-top: 6px; font-size: 12px; line-height: 18px; color: var(--text-dim); }
+.system-settings .ss-sa-tos a { color: var(--text-dim); }
+.system-settings .ss-sa-steps:empty { display: none; }
+.system-settings .ss-sa-steps { margin-top: 8px; display: grid; gap: 6px; padding: 12px; border-radius: var(--border-radius-sm); background: var(--panel-2); border: 1px solid var(--line-soft); font-size: 13px; }
+.system-settings .ss-sa-step { display: flex; align-items: center; gap: 10px; color: var(--text-dim); }
+.system-settings .ss-sa-step.ss-sa-done { color: var(--text-dim); }
+.system-settings .ss-sa-step.ss-sa-done svg { color: var(--good); }
+.system-settings .ss-sa-step.ss-sa-now { color: var(--text); }
+.system-settings .ss-sa-mark { width: 16px; height: 16px; flex: none; display: flex; align-items: center; justify-content: center; }
+.system-settings .ss-sa-mark i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.system-settings .ss-sa-addrs { margin-top: 16px; }
+.system-settings .ss-sa-list { border: 1px solid var(--line); border-radius: var(--border-radius-sm); background: var(--ground); }
+.system-settings .ss-sa-row { padding: 10px 8px 10px 12px; }
+.system-settings .ss-sa-row + .ss-sa-row { border-top: 1px solid var(--line-soft); }
+.system-settings .ss-sa-top { display: flex; align-items: center; gap: 4px; }
+.system-settings .ss-sa-net { flex: 1; min-width: 0; font-size: 14px; line-height: 20px; color: var(--text); }
+.system-settings .ss-sa-net span { font-family: var(--mono); font-size: 12px; color: var(--text-dim); margin-left: 6px; }
+.system-settings .ss-sa-url { font-family: var(--mono); font-size: 12px; line-height: 17px; color: var(--text-dim); overflow-wrap: break-word; margin-top: 2px; padding-right: 4px; }
+.system-settings .ss-sa-url b { color: var(--text); font-weight: 400; }
+.system-settings .ss-sa-ib { width: 30px; height: 30px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--border-radius-sm); border: none; background: none; color: var(--text-dim); cursor: pointer; }
+.system-settings .ss-sa-ib:hover { background: var(--panel-3); color: var(--text); }
+.system-settings .ss-sa-copied { font-size: 12px; color: var(--good); margin-right: 4px; }
+.system-settings .ss-sa-code { font-family: var(--mono); font-size: 12px; color: var(--text-dim); overflow-wrap: anywhere; }
+.system-settings .ss-sa-ib.ss-sa-on { background: var(--panel-3); color: var(--text); }
+.system-settings .ss-sa-qr { display: flex; align-items: center; gap: 14px; margin-top: 10px; padding: 10px; border-radius: var(--border-radius-sm); background: var(--panel-2); }
+.system-settings .ss-sa-qr svg { flex: none; border-radius: 4px; }
+.system-settings .ss-sa-qr p { margin: 0; font-size: 13px; line-height: 19px; color: var(--text-dim); }
+@media (max-width: 480px) {
+  .system-settings .ss-al-state { flex-wrap: wrap; }
+  .system-settings .ss-al-btns { width: 100%; }
+  .system-settings .ss-al-btns button { flex: 1; }
 }

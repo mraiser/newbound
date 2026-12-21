@@ -1,22 +1,26 @@
 <div class='data-control' data-control='app:ui:{}'></div>
 <div class='wrap' style='display:none;'>
-  <div class='card modal mydialog'>
-    <div class="padme dialog-header">Log In</div>
-    <form class="pad16" id="loginform">
-      <label class="textinputlabel" for="username">Username</label>
-      <input class="textinput" type="text" id="username" autocomplete="username" aria-describedby="loginmsg">
-      <br><br>
-      <label class="textinputlabel" for="password">Password</label>
-      <input class="textinput" type="password" id="password" autocomplete="current-password" aria-describedby="loginmsg">
-      <br><br>
-      <label class="plaincheckbox">
-        <input type='checkbox' id='remember'>
-        <span>Keep me logged in on this device</span>
-      </label>
-    </form>
-    <div class="loginmsg card-description pad16" id="loginmsg">Please enter your username and password to log in.</div>
-    <div class="card-button-wrap">
-      <button type="submit" form="loginform" class="loginbutton clearbutton button-text-green">log in</button>
+  <main class='login-stage'>
+    <div class='card modal mydialog'>
+      <h1 class='login-brand'><img class='login-mark' src='../app/asset/app/icons/newbound-mark.svg' alt=''><span class='login-wordmark'>newbound</span></h1>
+      <form id="loginform">
+        <div class='login-field'>
+          <label class="login-label" for="username">Username</label>
+          <input class="login-input" type="text" id="username" autocomplete="username" aria-describedby="loginmsg">
+        </div>
+        <div class='login-field'>
+          <label class="login-label" for="password">Password</label>
+          <input class="login-input" type="password" id="password" autocomplete="current-password" aria-describedby="loginmsg">
+        </div>
+        <label class="plaincheckbox login-remember">
+          <input type='checkbox' id='remember'>
+          <span>Keep me signed in on this device</span>
+        </label>
+        <div class="loginmsg" id="loginmsg">Enter your username and password to sign in.</div>
+        <div class="login-foot">
+          <button type="submit" class="loginbutton">Sign in</button>
+        </div>
+      </form>
     </div>
-  </div>
+  </main>
 </div>

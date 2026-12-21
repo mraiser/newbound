@@ -1,0 +1,1 @@
+{"data":{"attachmentkeynames":["rs"],"import":"#![allow(unused_imports)]\nuse ndata::dataobject::DataObject;\nuse crate::app::https::status::{view};\nuse crate::app::https::renew::{set_state};\n","params":[],"returntype":"JSONObject","type":"rust"},"id":"xlwoss1a2801b554dj1","readers":[],"time":1797445604685,"username":"system","writers":[]}

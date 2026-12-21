@@ -61,6 +61,8 @@
 # Command reference: the generator and its output (regenerate, never hand-edit)
 !tools/
 !tools/gen-command-reference.py
+!tools/design_check.py
+!tools/design_check_test.py
 !docs/
 !docs/reference/
 !docs/reference/**
@@ -85,6 +87,7 @@
 # Per-instance local state inside tracked runtime/dev
 runtime/dev/libraries/
 runtime/dev/repos.json
+runtime/dev/ffi_heal.json
 runtime/dev/plugins.json
 # Peer-push overlay markers (dev.git.overlay): which libraries here hold a push from a peer
 runtime/dev/peer_overlays.json
@@ -104,3 +107,8 @@ runtime/app/botd.properties
 runtime/dev/botd.properties
 runtime/peer/botd.properties
 runtime/security/botd.properties
+
+# Per-device alert switches (app.alerts)
+runtime/app/alerts/
+# newbound_core api.rs holds only the core libraries (flowlang 0.3.53 uses lists), so it is tracked
+!/newbound_core/src/api.rs

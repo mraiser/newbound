@@ -107,6 +107,21 @@
         eprintln!("WARN: Missing 'cargo' field in meta.json for '{}'. Cannot retrieve settings like crate_types or dependencies.", library_id);
     }
 
+    // "uses": the other libraries whose commands this library's Rust calls
+    // through crate::api. The builder writes this crate's src/api.rs from it.
+    // A library that declares nothing gets every library, reported as ["*"].
+    let mut uses_output = DataArray::new();
+    let uses_declared = meta_do.has("uses") && meta_do.get_property("uses").is_array();
+    if uses_declared {
+        for v in meta_do.get_array("uses").objects() {
+            if v.is_string() { uses_output.push_string(&v.string()); }
+        }
+    } else {
+        uses_output.push_string("*");
+    }
+    config_response_do.put_array("uses", uses_output);
+    config_response_do.put_boolean("uses_declared", uses_declared);
+
     // library_root is already put as "root"
     config_response_do.put_boolean("ffi", ffi_output);
     config_response_do.put_array("library_types", response_types_array_output); // response_types_array_output is moved

@@ -75,10 +75,25 @@ if dirty > 0 || mid_merge {
 }
 
 // onto the default branch, delete the label
+// local-only files (skip-worktree): git never overwrites one, so a checkout or
+// fast-forward that has to change one would refuse. dev.git.local_only sets
+// this box's copies aside around each of those and puts them straight back;
+// they are this box's builder state, not part of the branch, and survive the abandon.
+let lo = |op: &str, steps: &mut DataArray| {
+    let r = crate::dev::git::local_only::local_only(op.to_string(), repo.clone());
+    for k in ["steps", "errors"] {
+        if let Ok(a) = r.try_get_array(k) {
+            for s in a.objects() { if let ndata::data::Data::DString(x) = s { steps.push_string(&x); } }
+        }
+    }
+};
 if cur != default {
+    lo("park", &mut steps);
     let r = crate::dev::git::write::write(repo.clone(), "checkout".to_string(), sargs(&[&default]));
-    if !okr(&r) { return fail(&format!("checkout {} failed: {}", default, errs(&r))); }
-    steps.push_string(&format!("checkout {}", default));
+    let good = okr(&r);
+    if good { steps.push_string(&format!("checkout {}", default)); }
+    lo("unpark", &mut steps);
+    if !good { return fail(&format!("checkout {} failed: {}", default, errs(&r))); }
 }
 let r = crate::dev::git::write::write(repo.clone(), "branch".to_string(), sargs(&["-D", &branch]));
 if !okr(&r) { return fail(&format!("branch -D {} failed: {} - now on '{}', branch not deleted", branch, errs(&r), default)); }
@@ -125,7 +140,9 @@ if !next_branch.is_empty() {
         let remote_ref = format!("origin/{}", default);
         if ref_exists(&repo, &format!("refs/remotes/{}", remote_ref)) {
             let mid_head = outs(&crate::dev::git::read::read(repo.clone(), "rev-parse".to_string(), sargs(&["HEAD"]))).trim().to_string();
+            lo("park", &mut steps);
             let m = crate::dev::git::write::write(repo.clone(), "merge".to_string(), sargs(&["--ff-only", &remote_ref]));
+            lo("unpark", &mut steps);
             if okr(&m) {
                 steps.push_string(&format!("merge --ff-only {}", remote_ref));
                 let install = crate::dev::git::after_update::after_update(repo.clone(), mid_head, String::new());

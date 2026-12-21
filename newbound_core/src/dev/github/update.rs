@@ -65,7 +65,20 @@ a.push_string("-C");
 a.push_string(&repodir.to_owned().into_os_string().into_string().unwrap());
 a.push_string("pull");
 a.push_string("--ff-only");
+// local-only files (skip-worktree): git never overwrites one, so a pull that
+// changes one would refuse. dev.git.local_only sets this box's copies aside
+// for the pull and puts them back after it, pulled or not.
+let mut lo = |op: &str| {
+  let r = crate::dev::git::local_only::local_only(op.to_string(), repodir.to_string_lossy().to_string());
+  for k in ["steps", "errors"] {
+    if let Ok(a) = r.try_get_array(k) {
+      for s in a.objects() { if let ndata::data::Data::DString(x) = s { ovlines.push(x); } }
+    }
+  }
+};
+lo("park");
 let res = system_call(a);
+lo("unpark");
 let out = res.get_string("out") + &res.get_string("err");
 
 let moved = out.contains("Updating") || out.contains("Fast-forward");

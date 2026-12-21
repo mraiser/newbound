@@ -1,107 +1,226 @@
+/* The scene fills the window. The page has a doctype now, so a 100% height
+   would need every wrapper above it to have one; size it to the window. */
 .viewer {
   width:100%;
-  height:100%;
+  height:100vh;
+  height:100dvh;
   position:relative;
-  background-color:black;
+  /* §X.6: the one black canvas */
+  background-color:var(--canvas-3d);
 }
 
-/* 7.1: the standard app title (app.ui .titlebar + nb-head) is var(--text)
-   at 1.25rem/500 — Dev and Security both use it; the green was this
-   page's own. The floating block stays (a full-width titlebar would
-   cover the scene); colour, size and weight match the standard, and the
-   ⌂ and the word share one baseline. Title, Local Device card and the
-   plain list (F18a) all sit on the same 20px left gutter. */
-.topleftcorner{
+/* §X.6: Peers is fully 3D, with no bar. ⌂ + title float top-left and Show
+   details, ?, the line and the bell top-right, where a header would put them
+   (⌂ and the last button 16 px from the edges, 12 px from the top), each
+   group on a see-through plate (the glass Atlas's bars use). The online count is a pill after the title: it is
+   about the whole app. No z-index: the peer panel, later in the page, still
+   covers the right-hand plate when it opens. */
+.peers-plate{
   position:fixed;
-  top:20px;
-  left:20px;
-  color:var(--text);
-}
-
-.bigtext{
-  font-size:1.25rem;
-  font-weight:500;
+  top:8px;
   display:flex;
-  align-items:baseline;
+  align-items:center;
+  gap:var(--space-8);
+  padding:3px;
+  box-sizing:border-box;
+  background:var(--glass);
+  border:1px solid var(--glass-edge);
+  border-radius:var(--radius-card);
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
+  color:var(--text);
+  font-family:var(--sans);
 }
+.topleftcorner{ left:12px; padding-right:var(--space-12); }
+.toprightcorner{ right:12px; gap:var(--space-4); }
+/* the bell (app.alerts draws it, admins only): 8 px each side of its line,
+   as in the header; its panel opens 4 px under this plate, right edges lined up */
+.toprightcorner .nb-hdr-vsep{ margin:0 var(--space-4); }
+.peers-plate *{ box-sizing:border-box; }
 
+/* ⌂ comes from app.home; app.ui's older .nb-home look is undone here. The
+   glyph draws low in its em box, so it is lifted 2 px (as in app.header). */
+.topleftcorner .nb-home{
+  width:32px;
+  height:32px;
+  flex:none;
+  display:inline-grid;
+  place-items:center;
+  margin:0;
+  padding:0 0 var(--space-4);
+  border-radius:var(--radius-control);
+  color:var(--text-dim);
+  opacity:1;
+  font-size:20px;
+  line-height:1;
+  text-decoration:none;
+}
+.topleftcorner .nb-home:hover{ background:var(--panel-2); color:var(--text); }
+.peers-title{
+  margin:0 0 0 var(--space-4);
+  font:500 16px/24px var(--disp);
+  color:var(--text);
+  white-space:nowrap;
+}
+/* the pill (§X.14): 24 px, 8 px sides, 13 px, a dot plus words */
+.peers-online{
+  height:var(--pill-height);
+  padding:0 var(--space-8);
+  display:inline-flex;
+  align-items:center;
+  gap:var(--space-4);
+  border:1px solid var(--line);
+  border-radius:var(--radius-round);
+  background:var(--panel-2);
+  color:var(--text);
+  font:400 13px/16px var(--sans);
+  white-space:nowrap;
+}
+.peers-online[hidden]{ display:none; }
+.peers-online-dot{ width:8px; height:8px; flex:none; border-radius:var(--radius-round); background:var(--good); }
+.peers-online.none .peers-online-dot{ background:var(--text-dim); }
+
+/* Show details (§X.13) and ? */
+.peers-sw{
+  display:inline-flex;
+  align-items:center;
+  gap:var(--space-8);
+  height:32px;
+  padding:0 var(--space-8);
+  border:0;
+  border-radius:var(--radius-control);
+  background:none;
+  color:var(--text-dim);
+  font:400 13px/16px var(--sans);
+  white-space:nowrap;
+  cursor:pointer;
+}
+.peers-sw:hover{ background:var(--panel-2); color:var(--text); }
+.peers-sw i{ position:relative; flex:none; width:28px; height:16px; border-radius:var(--radius-round); background:var(--panel-3); border:1px solid var(--line); }
+.peers-sw i::after{ content:""; position:absolute; left:2px; top:2px; width:10px; height:10px; border-radius:50%; background:var(--text-dim); }
+.peers-sw[aria-checked='true'] i{ background:var(--accent-dim); border-color:var(--accent-dim); }
+.peers-sw[aria-checked='true'] i::after{ left:14px; background:var(--text); }
+.peers-ib{
+  width:32px;
+  height:32px;
+  flex:none;
+  display:inline-grid;
+  place-items:center;
+  border-radius:var(--radius-control);
+  color:var(--text-dim);
+  font:500 16px/1 var(--sans);
+  text-decoration:none;
+}
+.peers-ib:hover{ background:var(--panel-2); color:var(--text); }
+
+/* This device (§X.6): bottom-left on the glass, 380 px in both states.
+   By default values only; with Show details the titles and button words. */
 .bottomleftcorner{
   position:fixed;
-  bottom:20px;
-  left:20px;
-  color:white;
+  left:12px;
+  bottom:12px;
+  width:380px;
+  max-width:calc(100% - 24px);
+  box-sizing:border-box;
+  padding:var(--space-16);
+  background:var(--glass);
+  border:1px solid var(--glass-edge);
+  border-radius:var(--radius-card);
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
+  color:var(--text);
+  font-family:var(--sans);
 }
-
-/* 7.2: every row of the Local Device card starts at the card's left edge
-   (the old .padme indented the middle rows 24px), on an even rhythm. */
-.localdevlabel{
-  font-family:var(--mono);
-  font-size:10px;
-  letter-spacing:0.14em;
+.thisdev *{ box-sizing:border-box; }
+.thisdev-label{
+  margin-bottom:var(--space-4);
+  font:400 11px/16px var(--mono);
+  letter-spacing:.14em;
   text-transform:uppercase;
   color:var(--text-dim);
 }
-
-.localdevinfo{
-  margin:6px 0 12px;
-}
-
+/* your own device's name: lime, "this one is you" (7.9:1 on the plate) */
 .localpeername{
-  color:#83bc00;
-  font-size:24px;
-  line-height:1.3;
+  font:500 20px/28px var(--sans);
+  color:var(--this-device);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
 }
-
-.localpeerid{
-  font-size:small;
-  margin-bottom:2px;
+.thisdev-id{ display:flex; align-items:center; gap:var(--space-4); margin-top:2px; min-width:0; }
+.thisdev-id code{ font:400 13px/20px var(--mono); color:var(--text-dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.thisdev-t{ margin-right:var(--space-4); font-size:13px; line-height:20px; color:var(--text-dim); }
+.thisdev-copy{
+  width:28px;
+  height:28px;
+  flex:none;
+  display:inline-grid;
+  place-items:center;
+  padding:0;
+  border:0;
+  border-radius:var(--radius-control);
+  background:transparent;
+  cursor:pointer;
 }
-
-.localpeerport, .localhttpport{
-  line-height:1.5;
+.thisdev-copy img{ width:16px; height:16px; display:block; opacity:.6; }
+.thisdev-copy:hover{ background:var(--panel-2); }
+.thisdev-copy:hover img, .thisdev-copy:focus-visible img{ opacity:1; }
+.thisdev-rule{ height:1px; margin:var(--space-12) 0; background:var(--line-soft); }
+.thisdev-kv{
+  display:grid;
+  grid-template-columns:auto 1fr;
+  gap:var(--space-4) var(--space-16);
+  margin:0;
+  font-size:13px;
+  line-height:20px;
 }
+.thisdev-kv dt{ color:var(--text-dim); white-space:nowrap; }
+.thisdev-kv dd{ margin:0; font-family:var(--mono); color:var(--text); white-space:nowrap; }
+.thisdev-kv [hidden]{ display:none; }
+.thisdev-sep{ margin:0 var(--space-8); color:var(--text-faint); }
+.thisdev:not(.det) .thisdev-label,
+.thisdev:not(.det) .thisdev-t,
+.thisdev:not(.det) .thisdev-kv dt,
+.thisdev:not(.det) .thisdev-bl{ display:none; }
+.thisdev:not(.det) .thisdev-kv{ grid-template-columns:1fr; }
 
-/* 7.2: the two actions as the kit's current buttons (.regularbutton's
-   palette: panel-2 ground, 1px line, small radius) instead of the legacy
-   .coloredbutton orange pills — same 40px box, one 8px gap, titles on
-   both. */
-.localdevactions{
-  display:flex;
-  gap:8px;
-}
-
+/* the three actions: secondary buttons (§X.10), icon only until Show details */
+.localdevactions{ display:flex; gap:var(--space-8); margin-top:var(--space-12); }
 .localdevbtn{
-  width:40px;
-  height:40px;
-  padding:8px;
-  box-sizing:border-box;
+  height:var(--control-height);
+  min-width:var(--control-height);
+  padding:0 var(--space-8);
   display:inline-flex;
   align-items:center;
   justify-content:center;
-  background-color:var(--panel-2);
+  gap:var(--space-8);
   border:1px solid var(--line);
-  border-radius:var(--border-radius-sm);
+  border-radius:var(--radius-control);
+  background:var(--panel-2);
+  color:var(--text);
+  font:500 13px/16px var(--sans);
+  white-space:nowrap;
   cursor:pointer;
-  transition:background-color 0.2s ease;
 }
+.localdevbtn:hover{ background:var(--panel-3); }
+.localdevbtn img{ width:16px; height:16px; display:block; }
+.thisdev.det .localdevbtn{ padding:0 var(--space-12); }
+.localcopystatus{ margin-top:var(--space-8); font-size:13px; line-height:16px; color:var(--text-dim); }
+.localcopystatus:empty{ display:none; }
 
-.localdevbtn:hover{
-  background-color:var(--panel-3);
+/* Keyboard focus (§X.10): a 2 px amber ring on :focus-visible only */
+.peers-plate :focus:not(:focus-visible), .thisdev :focus:not(:focus-visible){ outline:none; }
+.peers-plate .nb-home:focus-visible, .peers-sw:focus-visible, .peers-ib:focus-visible,
+.thisdev-copy:focus-visible, .localdevbtn:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+/* no backdrop-filter: solid plates */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .peers-plate, .bottomleftcorner{ background:var(--panel); }
 }
-
-/* 7b fix-up: the buttons read as disabled because the html used the
-   light/ icon set (#394652 strokes, drawn for light grounds) on the
-   panel-2 button — the html uses the dark/ set (#d8dee6, the kit's
-   enabled text colour) now. Keyboard focus gets the kit's accent ring
-   (the .plaincheckbox focus idiom). */
-.localdevbtn:focus-visible{
-  outline:2px solid var(--accent);
-  outline-offset:2px;
-}
-
-.localdevbtn .mediumicon{
-  width:22px;
-  height:22px;
+/* phones: Show details keeps only its switch */
+@media (max-width: 759px){
+  .peers-sw{ padding:0 var(--space-4); }
+  .peers-sw-label{ display:none; }
 }
 
 #headsupdisplay{
@@ -176,7 +295,9 @@
 }
 
 .addusercard .aufield-check .plaincheckbox {
-  padding: 11px 0;
+  /* measured 2026-12-16: 11/11 left the box 3.7px above the select's
+     centre; 14/8 puts box and label within 1px of it (both tabs) */
+  padding: 14px 0 8px;
 }
 
 /* D8: the select's arrow sat against the box's right edge — draw the
@@ -491,3 +612,164 @@
 .hudresizer:hover, .hudresizer.dragging{
   background-color:var(--accent-dim);
 }
+
+/* FC5: the CODE tab (approved mockup 2026-12-16). Your code: QR + text +
+   Copy; their code: paste box, summary, name/group/keep-alive; after
+   Connect: one big state (Waiting / Connected / Not connected yet). */
+.addusercard .codetab .hideme,
+.addusercard .codefoot .hideme { display: none; }
+.addusercard .codelbl { display: block; margin: 0 0 6px; }
+.addusercard .codemine {
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.addusercard .codeqr {
+  width: 132px;
+  height: 132px;
+  background: #fff;
+  border-radius: 3px;
+}
+.addusercard .codeqr svg { display: block; width: 100%; height: 100%; }
+.addusercard .codeqr.codeqr-empty { background: var(--panel-2); border: 1px dashed var(--line); box-sizing: border-box; }
+.addusercard .codebox {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--ground);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 8px 10px;
+  height: 84px;
+  box-sizing: border-box;
+  overflow: hidden;
+  word-break: break-all;
+  -webkit-mask-image: linear-gradient(#000 70%, transparent);
+  mask-image: linear-gradient(#000 70%, transparent);
+}
+.addusercard .codebox:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.addusercard .codecopy {
+  margin-top: 8px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  cursor: pointer;
+}
+.addusercard .codecopy:hover { background-color: rgba(240, 166, 60, 0.12); }
+.addusercard .codecopy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.addusercard .codestatus {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+.addusercard .codedot {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-dim);
+  transform: translateY(-1px);
+}
+.addusercard .codestatus[data-net="normal"] .codedot { background: #83bc00; }
+.addusercard .codestatus[data-net="strict"] .codedot { background: var(--accent); }
+.addusercard .codestatus[data-net="strict"] .codestatustext { color: var(--accent); }
+.addusercard .codehint {
+  margin-top: 6px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+.addusercard .codesep { height: 1px; background: var(--line-soft); margin: 18px 0; }
+.addusercard .codepaste {
+  display: block;
+  width: 100%;
+  height: 64px;
+  box-sizing: border-box;
+  resize: none;
+}
+.addusercard .codesummary {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--panel-2);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.addusercard .codesummary .codeok { color: #83bc00; }
+.addusercard .codesummary .codewarn { color: var(--accent); }
+.addusercard .codesummary .codeid { font-family: var(--mono); font-size: 12px; color: var(--text-dim); }
+.addusercard .codegrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 20px;
+  align-items: start;
+  margin-top: 14px;
+}
+.addusercard .codegrid .textinput { box-sizing: border-box; width: 100%; }
+.addusercard .codestate {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 8px 0 4px;
+}
+.addusercard .codestate-ic {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 700;
+}
+.addusercard .codestate[data-state="wait"] .codestate-ic {
+  border: 2.5px solid var(--line);
+  border-top-color: var(--accent);
+  animation: codespin 1s linear infinite;
+}
+.addusercard .codestate[data-state="done"] .codestate-ic { background: #83bc00; color: var(--panel); }
+.addusercard .codestate[data-state="no"] .codestate-ic { background: #3a2f22; color: var(--accent); border: 1.5px solid var(--accent); }
+@keyframes codespin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .addusercard .codestate[data-state="wait"] .codestate-ic { animation: none; }
+}
+.addusercard .codestate-title { margin: 2px 0 4px; font-size: 18px; font-weight: 500; }
+.addusercard .codestate-text p { margin: 0 0 6px; font-size: 14.5px; line-height: 1.45; }
+.addusercard .codestate-text ul { margin: 6px 0 0; padding-left: 18px; font-size: 14.5px; line-height: 1.45; }
+.addusercard .codestate-text .codetries { color: var(--text-dim); font-size: 13.5px; }
+/* The CODE tab is taller than the LAN/MANUAL ones: let it use the card's
+   height (card max-height minus its ~110px header), and keep Connect in
+   view when it does scroll. */
+.addusercard .tab-content.autab3 { max-height: calc(100vh - 200px); }
+.addusercard .codefoot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  position: sticky;
+  bottom: 0;
+  background: var(--panel);
+}
+.addusercard .codefoot .coderemove { color: var(--text-dim); }
+.addusercard .codeconnect[disabled] { color: var(--text-faint); cursor: default; background: transparent; }
+@media (max-width: 640px) {
+  .addusercard .codemine { grid-template-columns: 1fr; }
+  .addusercard .codeqr { width: 160px; height: 160px; }
+  .addusercard .codegrid { grid-template-columns: 1fr; }
+  .addusercard .codegrid .aufield-check { align-self: start; }
+}
+
+/* FC5: a peer added by code or address that has never connected yet */
+.pl-kind.pl-waiting { color: var(--accent); }
+

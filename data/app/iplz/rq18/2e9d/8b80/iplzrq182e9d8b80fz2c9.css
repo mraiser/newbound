@@ -3,24 +3,37 @@
    restyled onto the bench's graphite palette. Custom-property VALUES
    here are synced from app.tokens (kit contract v1: the token NAMES
    are frozen there; this sheet bridges the legacy names onto them).
+   app.tokens is the one source: every token it declares is repeated
+   below with the same value, and tests/tokens.rs fails if they drift.
    One theme: graphite. body.dark is inert and the dark-mode toggle is
-   retired (ui doctrine, 2026-09). Flat panels, 1px lines, no shadows. */
+   retired (ui doctrine, 2026-09). Flat panels and 1px lines; only what
+   floats (popovers, menus, drawers) gets a shadow (DESIGN.md §X.14). */
 
-/* Newbound Mono: our own monospace, letters and symbols drawn together, so
-   the Dev screen looks the same on every OS. "Newbound Mono Symbols" is the
-   same file limited to the UI's symbols, for symbols inside sans-serif text. */
+/* Newbound Sans and Newbound Mono: our own fonts, served from the store so
+   every OS shows the same letters. Newbound Sans (400, 500, 700) is the UI's
+   text and display face, symbols included: it has every character Newbound
+   Mono has, so --sans needs no symbol fallback. */
 @font-face {
-  font-family: "Newbound Mono";
-  src: url("/app/asset/app/fonts/newbound-mono.woff2?v=0.5.0") format("woff2");
+  font-family: "Newbound Sans";
+  src: url("/app/asset/app/fonts/newbound-sans-400.woff2?v=0.4.0") format("woff2");
+  font-weight: 400;
   font-display: block;
 }
 @font-face {
-  font-family: "Newbound Mono Symbols";
-  src: url("/app/asset/app/fonts/newbound-mono.woff2?v=0.5.0") format("woff2");
-  unicode-range: U+2190-21FF, U+2205, U+2212, U+2260, U+2264-2265, U+2295,
-                 U+2301, U+2315, U+2318, U+2387, U+23EF, U+2500, U+25A0-25FF,
-                 U+2691, U+2699, U+26A0, U+26C3, U+26E8, U+26F6, U+2713, U+2715,
-                 U+2717, U+2733, U+275A, U+27F2-27F3;
+  font-family: "Newbound Sans";
+  src: url("/app/asset/app/fonts/newbound-sans-500.woff2?v=0.4.0") format("woff2");
+  font-weight: 500;
+  font-display: block;
+}
+@font-face {
+  font-family: "Newbound Sans";
+  src: url("/app/asset/app/fonts/newbound-sans-700.woff2?v=0.4.0") format("woff2");
+  font-weight: 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "Newbound Mono";
+  src: url("/app/asset/app/fonts/newbound-mono.woff2?v=0.7.0") format("woff2");
   font-display: block;
 }
 
@@ -42,10 +55,91 @@
   --accent-dim: #a9762e;
   --good: #4fae6e;
   --danger: #c15a5a;
-  --sans: "Newbound Mono Symbols", system-ui, "Segoe UI", Roboto, sans-serif;
+  /* facet identity hues: same values as app.tokens (app tiles and icons use them) */
+  --f-html: #e2725b;
+  --f-css: #56a3d9;
+  --f-js: #ead16c;
+  --f-data: #a78bda;
+  --f-3d: #62bd8c;
+  --f-cmd: #d96ba0;
+  /* paper, the user's own content (§X.7) */
+  --paper: #f6f4ee; /* design-ok: app.tokens copy, tests/tokens.rs */
+  --paper-edge: #d9d2c4; /* design-ok: app.tokens copy, tests/tokens.rs */
+  --ink: #2a2620; /* design-ok: app.tokens copy, tests/tokens.rs */
+  --ink-dim: #7a7264; /* design-ok: app.tokens copy, tests/tokens.rs */
+  /* DESIGN.md v1.1 (§X.7): same values as app.tokens */
+  --danger-text: #E08585;
+  --danger-tint: rgba(193,90,90,.12);
+  --accent-tint: rgba(240,166,60,.10);
+  --on-accent: #1A1408;
+  --glass: rgba(31,36,42,.62);
+  --glass-edge: rgba(255,255,255,.07);
+  --scrim: rgba(23,26,30,.7); /* design-ok: app.tokens copy, tests/tokens.rs */
+  --avatar-1: #3C4C5D;
+  --avatar-1-text: #90B2D5;
+  --avatar-2: #3C3E5D;
+  --avatar-2-text: #9096D5;
+  --avatar-3: #4A3C5D;
+  --avatar-3-text: #AD90D5;
+  --avatar-4: #5D3C5B;
+  --avatar-4-text: #D590CF;
+  --avatar-5: #5D3C44;
+  --avatar-5-text: #D590A1;
+  --avatar-6: #5D423C;
+  --avatar-6-text: #D59E90;
+  --avatar-7: #3C5D3C;
+  --avatar-7-text: #90D590;
+  --avatar-8: #3C5D55;
+  --avatar-8-text: #90D5C4;
+  /* the Peers scene (§X.6, §X.7): the one black canvas, its floor grid in
+     Newbound dark green, your own device's name in lime, and one colour per
+     moon (never amber; the moon's icon is the second signal) */
+  --canvas-3d: #000000;
+  --grid-3d: #4B8C2A;
+  --this-device: #83BC00;
+  --moon-alerts: #E2725B;
+  --moon-chats: #56A3D9;
+  --moon-camera: #E4567A;
+  --moon-fillmore: #A78BDA;
+  --moon-files: #38EF7D;
+
+  /* depth (§X.14): graphite panels have a 1 px line and no shadow; only what
+     floats gets one */
+  --shadow-popover: 0 12px 32px rgba(0,0,0,.6);
+  --shadow-drawer: -18px 0 40px rgba(0,0,0,.55);
+  --shadow-paper: 0 6px 22px rgba(0,0,0,.45);
+
+  /* shape (§X.14) */
+  --radius-control: 8px;   /* buttons, fields, tags, icon buttons */
+  --radius-card: 10px;     /* cards, panels, popovers, dialogs */
+  --radius-tile: 25%;      /* app tiles (the icon system) */
+  --radius-round: 999px;   /* dots, avatars, counts, pills, banners */
+
+  /* sizes (§X.2–§X.5, §X.10–§X.14) */
+  --header-height: 52px;
+  --control-height: 32px;  /* buttons, fields, the search box */
+  --row-height: 40px;      /* side-list rows, tables, the narrow tab row */
+  --group-height: 36px;    /* group headers in a side list */
+  --count-height: 18px;    /* count badge: 4 px sides, 11/500 */
+  --pill-height: 24px;     /* pill: 8 px sides, 13 px */
+  --banner-height: 32px;   /* banner: 12 px sides, 13 px */
+  --sidelist-width: 280px;
+  --drawer-width: 420px;
+  --content-narrow: 860px; /* forms, settings, reading */
+  --content-wide: 1056px;  /* galleries */
+
+  /* spacing (§X.14): every gap is one of these, except a button's 14 px sides */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+
+  --sans: "Newbound Sans", system-ui, "Segoe UI", Roboto, sans-serif;
   --mono: "Newbound Mono", ui-monospace, monospace;
   font-variant-emoji: text; /* keep ⚙ ⚠ ⏯ ✳ as text, never colour emoji */
-  --disp: "Futura", "Avenir Next", "URW Gothic", "Century Gothic", "Trebuchet MS", sans-serif;
+  --disp: var(--sans);
 
   /* legacy kit names, bridged onto the palette */
   --primary-color: var(--accent);
@@ -60,16 +154,20 @@
   --error-color: var(--danger);
   --success-color: var(--good);
   --font-family: var(--sans);
-  --border-radius-sm: 3px;
-  --border-radius-md: 6px;
-  --border-radius-lg: 12px;
-  /* flat look: shadows collapse to borders */
+  /* §X.14: 8 px for controls and tags, 10 px for cards and dialogs */
+  --border-radius-sm: var(--radius-control);
+  --border-radius-md: var(--radius-card);
+  --border-radius-lg: var(--radius-control);
+  /* graphite panels: a 1px line, no shadow (floating pieces use --shadow-popover) */
   --shadow-sm: none;
   --shadow-md: none;
   --shadow-lg: none;
 }
 
 /* --- Base Styles --- */
+/* Every page has a doctype (standards mode). Quirks mode drew text fields and
+   text areas border-box; keep that, so width: 100% stays inside the box. */
+input:not([type="image" i]), textarea { box-sizing: border-box; }
 html, body {
   height: 100%; /* Ensure body fills the viewport */
   margin: 0;
@@ -79,7 +177,11 @@ html, body {
 body {
   background-color: var(--background-color);
   color: var(--text-color);
+  /* §X.8: the page's font is set here too, so nothing falls back to Times */
+  font-family: var(--sans);
 }
+/* buttons and fields take the page's font, so nothing renders in Arial */
+button, input, select, textarea { font-family: inherit; }
 
 /* the uppercase mono label role — shared with the bench (tokens.css) */
 .lbl {
@@ -555,7 +657,7 @@ button.snackbar-action {
   font-weight: 400;
   text-transform: none;
   letter-spacing: normal;
-  color: var(--danger-text, #e08585);
+  color: var(--danger-text);
 }
 .nb-field-err[hidden] { display: none; }
 .nb-field-err svg { flex: none; margin-top: 2px; }
