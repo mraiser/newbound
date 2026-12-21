@@ -63,7 +63,7 @@ At the end the status carries a verdict. If the binary didn't change, no restart
 
 ## Alerts
 
-The Alerts section is drawn from `window.NBAlerts`, the client from the `app.alerts` control, and is hidden when that's missing. The kind switches go to the server and apply to every browser on this device. Sound and volume stay in this browser. `/app/index.html#settings-alerts` opens Settings scrolled to Alerts.
+Alert settings live in the bell's panel, page 2, drawn by the `app.alerts` control (`window.NBAlerts`). Settings keeps one line for them, **Open alert settings**, hidden when `NBAlerts` is missing or the session gets no alerts. It closes Settings, then calls `NBAlerts.settings(gear)`: the panel opens on the page's bell if there is one, else under the ⚙. The kind switches go to the server and apply to every browser on this device. Sound and volume stay in this browser. `/app/index.html#settings-alerts` opens Alert settings the same way.
 
 ## Data
 
@@ -130,11 +130,11 @@ Setup for every check unless it says otherwise: a Newbound instance, A, signed i
 | `APPS-24` | Change the name and the port | "2 changes · restart needed"; **Save and restart** and **Save only** | *none* |
 | `APPS-25` | **Save and restart** with the same port; then with a new port | Page reloads by itself; then a link to the new address | *none* |
 | `APPS-26` | Make `dev.restart_instance` fail after a save | Footer error; button reads **Restart now** | *none* |
-| `APPS-27` | Open Alerts with notifications on, off and blocked | The matching status and buttons each time | *none* |
-| `APPS-28` | Block notifications; open Alerts | Steps to unblock, with browser tabs | *none* |
-| `APPS-29` | Turn a kind off; open Settings in another browser | That kind is off there too | AL `kinds_come_from_installed_libraries`, `the_switch_is_kept_for_this_device` |
+| `APPS-27` | Open Alert settings with notifications on, off and blocked | The matching switch, **Test** or **Check again**, and box each time | *none* |
+| `APPS-28` | Block notifications; open Alert settings | Steps to unblock, with browser tabs | *none* |
+| `APPS-29` | Turn a kind off; open Alert settings in another browser | That kind is off there too | AL `kinds_come_from_installed_libraries`, `the_switch_is_kept_for_this_device` |
 | `APPS-30` | Change **Sound** in one browser; open another | The other browser keeps its own sound | *none* |
-| `APPS-31` | Open `/app/index.html#settings-alerts` | Settings opens at Alerts | *none* |
+| `APPS-31` | Open `/app/index.html#settings-alerts` | Alert settings opens, under the ⚙ | *none* |
 | `APPS-32` | Open Settings with Development active, then inactive | Advanced shows, then doesn't | *none* |
 | `APPS-33` | Change a version; **Update and rebuild** → **Start rebuild** | Checklist runs to a verdict; build log available | *none* |
 | `APPS-34` | Press **Reinstall…**; type a wrong name, then the right one | **Reinstall now** turns on only for the right name | *none* |

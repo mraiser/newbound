@@ -1981,6 +1981,21 @@ function showAddresses(addrs){
   sw.addEventListener('click', function(){ set(sw.getAttribute('aria-checked') != 'true'); });
 })();
 
+// The bell (§X.6): Newbound's, at the end of the right plate after a line.
+// app.alerts (mounted by ⌂) draws it, shows it to admins only, keeps its
+// badge and opens its panel under this plate, right edges lined up.
+(function(){
+  var plate = ME.querySelector('.toprightcorner');
+  if (!plate) return;
+  function hook(){
+    if (!window.NBAlerts || !NBAlerts.mountBell) return;
+    document.removeEventListener('nb-alerts-ready', hook);
+    NBAlerts.mountBell(plate, { under: plate });
+  }
+  if (window.NBAlerts) hook();
+  else document.addEventListener('nb-alerts-ready', hook);
+})();
+
 // Copy the device ID (the button next to it)
 (function(){
   var b = ME.querySelector('.thisdev-copy');

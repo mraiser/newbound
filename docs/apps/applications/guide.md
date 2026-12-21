@@ -77,7 +77,7 @@ During the restart, the page waits and reloads by itself when Newbound is runnin
 
 ### Choose which alerts you get
 
-The **Alerts** part of Settings shows whether this browser can show notifications, and has buttons to turn them on, test them or turn them off. If the browser blocks them, it shows the steps to unblock them in Chrome, Edge, Firefox and Safari.
+Alerts have their own settings, under the bell. In Settings, **Open alert settings** takes you there. **Alert settings** shows whether this browser can show notifications, with a **Notifications** switch and **Test**. If the browser blocks them, it shows the steps to unblock them in Chrome, Edge, Firefox and Safari.
 
 - **Alert me about** has one switch for each kind of alert your installed apps send. These switches apply to every browser on this device.
 - **Sound** (**Chime**, **Soft** or **No sound**) and the volume apply only to this browser.
@@ -136,11 +136,11 @@ Settings
 
 Alerts
 
-- `APPS-27` **Alerts** shows whether notifications are on, off, blocked or not available in this browser, with **Turn on**, **Test**, **Turn off** or **Check again**.
-- `APPS-28` When the browser blocks notifications, Alerts shows the steps to unblock them, with a tab for Chrome, Edge, Firefox and Safari.
+- `APPS-27` **Alert settings** shows whether notifications are on, off, blocked or not available in this browser, with the **Notifications** switch, **Test** or **Check again**.
+- `APPS-28` When the browser blocks notifications, Alert settings shows the steps to unblock them, with a tab for Chrome, Edge, Firefox and Safari.
 - `APPS-29` **Alert me about** has one switch per kind of alert from the installed apps. A switch applies to every browser on this device.
 - `APPS-30` **Sound** and volume apply to this browser only. The play button plays the chosen sound.
-- `APPS-31` The address `/app/index.html#settings-alerts` opens Settings at Alerts.
+- `APPS-31` The address `/app/index.html#settings-alerts` opens Alert settings.
 
 Advanced
 
@@ -174,5 +174,5 @@ Advanced
 | "its libraries are on this device, but none of them carries the app" | The peer's copy of the library doesn't include the app. Ask the peer's owner to publish it from Development. |
 | **Save** can't be pressed | A field has a red message under it, or nothing has changed. |
 | You can't open Newbound after changing the address or port | On the computer it runs on, open the address Settings showed. With port 0, the new port is `http_port` in `config.properties`. |
-| Alerts says **Blocked** | Follow the steps in Alerts for your browser, then press **Check again**. |
-| Alerts says **Not available** on this address | Browsers only allow notifications on `localhost` or HTTPS. Open Newbound at an address that starts with `http://localhost`. |
+| Alert settings says **Blocked** | Follow the steps there for your browser, then press **Check again**. |
+| Alert settings says **Not available** on this address | Browsers only allow notifications on `localhost` or HTTPS. Open Newbound at an address that starts with `http://localhost`. |
