@@ -1,6 +1,6 @@
 # Newbound platform design spec
 
-**v1.10 · 2026-12-22 · decided by Alex (UI owner)**
+**v1.11 · 2026-12-22 · decided by Alex (UI owner)**
 
 This is Newbound's design standard: what we build and what we ship. Anyone running Newbound can restyle their own install however they like; this is the default.
 
@@ -63,7 +63,7 @@ Full-screen 3D apps (Peers, Atlas) follow §X.6 instead.
   2. **A line**, 1 × 20 px in `--line`, centred top to bottom. It keeps the app's own controls apart from the Newbound-wide one.
   3. `?` — opens this app's docs. In every app.
   4. ⚙ — this app's settings (§X.12). In every app that has any.
-  5. **Show details** switch (§X.13). In every app that has anything to reveal.
+  5. **Show details** switch (§X.13). In every app, in this spot. It shows the ⓘ buttons; on a page with nothing to explain it stays, dimmed.
   6. **App toggles**, only in Dev: its `▤ session` and `✦ agent` drawer toggles.
   7. **Search**, only if the app has one. It opens with `/`; Dev's jump keeps `⌘K` as well.
   8. **Page action**, only if the app has one: at most one button. It's the main button style (§X.10).
@@ -195,10 +195,10 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 ### X.11 Forms
 
 - Fields: 32 px tall, `--ground` fill, 1 px `--line`, 8 px corners, 13 px text.
-- The label sits above the field in 13 px `--text-dim`, with help text under it in 13 px `--text-dim`.
+- The label sits above the field in 13 px `--text-dim`. The line under the field, also 13 px `--text-dim`, holds only a rule the value must follow or what a change does ("Saving restarts recording."). Explanations go in the field's ⓘ (§X.13).
 - Native `<select>` is allowed. Native date and colour pickers stay banned (bench §5.4).
 - Fields keep the 2 px amber focus ring, on click too.
-- **Rules a value must follow** ("lowercase letters, digits and _ only") are a help line under the field, always shown and linked with `aria-describedby`. Never only in the placeholder (it vanishes as you type) and never behind Show details. An error message points at the same line.
+- **Rules a value must follow** ("lowercase letters, digits and _ only") are a help line under the field, always shown and linked with `aria-describedby`. Never only in the placeholder (it vanishes as you type) and never inside an ⓘ. An error message points at the same line.
 
 ### X.12 Dialogs and settings
 
@@ -222,7 +222,19 @@ Which kind to use depends on the size of the content:
 
 ### X.13 Show details and help
 
-- **Show details** is P5's mechanism: one switch in the header that reveals help text and technical names across the app. "Show help" and "Show config keys" are renamed to it. It hides only explanations; rules you need to fill something in are always shown (§X.11).
+- **Show details** is P5's mechanism: one switch in the header (§X.2) that shows an **ⓘ** next to anything a newcomer might stop at. Nothing else on the page moves. "Show help" and "Show config keys" become this switch.
+  - **Off by default.** One setting for all of Newbound, saved per browser (`nb-showdetails`). Popovers and drawers follow it; they have no switch of their own.
+  - **In every app,** in the same spot. On a page with nothing to explain it stays, dimmed, with "Nothing to explain on this page".
+- **Always on screen,** switch on or off: labels, values and button words; rules a value must follow (§X.11), errors, ⚠ warnings and fix-it steps; what a change does to your data or to Security ("Saving restarts recording.", "Applies at once"); status, a disabled option's reason, empty states, and a page heading's one line.
+- **The ⓘ** is a 24 × 24 px button with the `info` icon (16 px, `--text-dim`), 6 px after the label, switch, heading or name it explains, centred on its text. Its name says what it's about ("About Format"). There's no ⓘ where nothing needs explaining.
+- **Its popover** opens under the ⓘ (above it when there's no room), 344 px wide, the §X.12 popover look, and closes with Escape or a click outside. On phones it's full width. Top to bottom:
+  1. The thing's name, as a small mono label.
+  2. **1 to 3 plain lines:** what it is, and what changing it does.
+  3. **"How it works"**, when the docs page says more. Anything longer than 3 lines goes there.
+  4. **Technical details**, each with its title above it and a Copy button: the setting key, IDs and fingerprints, addresses and ports, paths on disk, versions. 12 px mono.
+- **Where a technical detail goes:** in the ⓘ of the thing it belongs to (a member's peer ID in that member's ⓘ), with a line saying what it's for ("Open it as a drive with the drive address").
+- **The test, for each piece of text:** a rule, a warning or a consequence → on screen. Help or a technical detail → in an ⓘ. Longer than 3 lines → the docs page.
+- **Exception:** the Peers "This device" card keeps its own rule (§X.6): values by default, its titles and button words with Show details, and no ⓘ. Alex, 2026-12-22.
 - **`?`** opens the app's docs page, which the app **ships in the store** with its code, so it opens locally and works offline. Never a link to GitHub or the web. The product docs project writes one page per app. Until a page exists, `?` opens the app's description.
 
 ### X.14 Shape and depth
@@ -258,7 +270,7 @@ Which kind to use depends on the size of the content:
 
 0. **Page template**, first and small: a doctype on every page (out of quirks mode, then a look over every app, since layouts can shift a pixel or two), `lang="en"`, and pinch-zoom allowed again (no `maximum-scale=1`). It has no app to ride along with (§X.16).
 1. **Tokens:** body and button fonts, `--danger-text` and the other new tokens (§X.7), radii, the faint-grey uses, `app.ui`'s shadow note.
-2. **Shared header:** `app:header`, with ⌂, title, path/tabs, page action, search, Show details, ⚙, `?`. Try it on one app (Security).
+2. **Shared header:** `app:header`, with ⌂, title, path/tabs, page action, search, Show details, ⚙, `?`. It owns the `nb-showdetails` setting and sets `body.nb-details`; `app.ui` gets the ⓘ and its popover as one component, so an app writes only the words and details. Try it on one app (Security).
 3. **App by app** onto the header and `app.tokens` + `app.ui`: Applications, Camera, Automations, Nebula, Files, Calls, Peerchat, Agent, then Atlas and Peers (the 3D variants). **Dev is left as it is for now** (Marc's area).
 4. **Login** wordmark and the Newbound mark; the favicon.
 5. **Newbound Sans:** shipped (PR #89).
@@ -272,7 +284,7 @@ Each rule rides along in the phase that touches the page (§X.15), and the desig
 - **Structure:** the app title in the header is the page's `h1`; section titles ("Users", "Groups") are `h2`, not styled text. The content sits in `<main>`, the header in `<header>`, a side list in `<nav>`.
 - **Page template:** doctype, `lang`, zoom allowed (phase 0).
 - **Images:** every picture that means something has alt text; decorative ones and app tiles next to their name get `alt=""`.
-- **Focus:** the keyboard ring (§X.10). **Field rules:** always shown (§X.11). **Banners** never cover controls, and **dialogs** become sheets on phones (§X.12).
+- **Focus:** the keyboard ring (§X.10). **Field rules:** always shown (§X.11). **ⓘ buttons:** 24 px targets with a name, and Escape puts focus back on the ⓘ (§X.13). **Banners** never cover controls, and **dialogs** become sheets on phones (§X.12).
 - **Colour is never the only signal:** a status dot has a word, a moon has its icon (§X.6), a red count is also a number.
 - **Contrast:** text 4.5:1, large text and the parts of a control 3:1. `--text-faint` is never readable text (§X.7).
 
@@ -284,4 +296,4 @@ Each rule rides along in the phase that touches the page (§X.15), and the desig
 
 ---
 
-*History: decided by Alex on 2026-12-16/17, from a 22-row decisions doc, three rounds of mockups and three audits of all 12 apps (an inventory, a brand check and a UI audit). v1.1 adds six rules the design check needed (weights, avatar colours and initials, badges, text over video, no backup colours), decided by Alex on 2026-12-17. v1.2 adds three rules from bringing Peerchat onto the standard (chat rows, big emoji, wallpapers) and says plainly that the button padding is the one off the spacing scale, decided by Alex on 2026-12-17. v1.3 takes in the icon kit's 1.4.0 release through `icons.md` v1.2: the Newbound greens on the core apps, the icon colour families and the two Newbound marks, while tiles stay see-through, decided by Alex on 2026-12-18. v1.4 brings the Peers moons back to colour ("Before, fixed"), puts the Peers scene on black with a green grid, moves focus to a keyboard-only amber ring (the hover look failed WCAG), and adds the accessibility section from the Dec 18 re-scan: field rules always shown, banners in the page, sheets on phones, the page template first; decided by Alex on 2026-12-18. v1.5 takes in icon kit 1.5.1 through `icons.md` v1.3: the kit's tiles are see-through themselves and Calls has its icon, and adds the Peers "this device" card (values first, titles with Show details, the name in lime, the online count next to the title), on 2026-12-18. v1.6 makes the Original the Newbound mark: the favicon, the home-screen icons and the mark on Login, picked by Alex on 2026-12-18. v1.7 adds the bell: one alerts list for all of Newbound at the header's right edge, after a line, for admins; a coral badge; a two-page popover that is also the one home of Alert settings; on the Peers plate too. Decided by Alex on 2026-12-20, from the alerts-bell mockup. v1.8 writes down the six "decide once" picks from the rollout audits, agreed by Alex on 2026-12-19: no warning colour, a `--scrim` token, the alerts banner fixed once in `app.alerts`, the components' own off-scale values, one 760 px breakpoint, and each app's docs page shipped in the store. (The seventh, `?` at the far right, was already the rule.) v1.9 says which letters the fonts cover: Western and Central European Latin since Newbound Sans 0.4.0 and Newbound Mono 0.7.0 (mraiser/newbound#122), other scripts falling back to the system font; agreed by Alex on 2026-12-21. v1.10 is Marc's pick for the Peers moons: each moon in its app's icon colour with the app's icon on it, the count in a badge on a dark shade of that colour, and a gold Alerts moon, the one place alerts aren't coral; agreed by Alex on 2026-12-22, from the moons-marc mockup.*
+*History: decided by Alex on 2026-12-16/17, from a 22-row decisions doc, three rounds of mockups and three audits of all 12 apps (an inventory, a brand check and a UI audit). v1.1 adds six rules the design check needed (weights, avatar colours and initials, badges, text over video, no backup colours), decided by Alex on 2026-12-17. v1.2 adds three rules from bringing Peerchat onto the standard (chat rows, big emoji, wallpapers) and says plainly that the button padding is the one off the spacing scale, decided by Alex on 2026-12-17. v1.3 takes in the icon kit's 1.4.0 release through `icons.md` v1.2: the Newbound greens on the core apps, the icon colour families and the two Newbound marks, while tiles stay see-through, decided by Alex on 2026-12-18. v1.4 brings the Peers moons back to colour ("Before, fixed"), puts the Peers scene on black with a green grid, moves focus to a keyboard-only amber ring (the hover look failed WCAG), and adds the accessibility section from the Dec 18 re-scan: field rules always shown, banners in the page, sheets on phones, the page template first; decided by Alex on 2026-12-18. v1.5 takes in icon kit 1.5.1 through `icons.md` v1.3: the kit's tiles are see-through themselves and Calls has its icon, and adds the Peers "this device" card (values first, titles with Show details, the name in lime, the online count next to the title), on 2026-12-18. v1.6 makes the Original the Newbound mark: the favicon, the home-screen icons and the mark on Login, picked by Alex on 2026-12-18. v1.7 adds the bell: one alerts list for all of Newbound at the header's right edge, after a line, for admins; a coral badge; a two-page popover that is also the one home of Alert settings; on the Peers plate too. Decided by Alex on 2026-12-20, from the alerts-bell mockup. v1.8 writes down the six "decide once" picks from the rollout audits, agreed by Alex on 2026-12-19: no warning colour, a `--scrim` token, the alerts banner fixed once in `app.alerts`, the components' own off-scale values, one 760 px breakpoint, and each app's docs page shipped in the store. (The seventh, `?` at the far right, was already the rule.) v1.9 says which letters the fonts cover: Western and Central European Latin since Newbound Sans 0.4.0 and Newbound Mono 0.7.0 (mraiser/newbound#122), other scripts falling back to the system font; agreed by Alex on 2026-12-21. v1.11 redefines Show details: the switch, off by default and in every app, shows an ⓘ next to anything that needs explaining; the ⓘ holds 1–3 lines, a link to the docs and the technical details with Copy, while rules, warnings and consequences stay on screen; the Peers "This device" card keeps its own rule. Picked by Alex on 2026-12-22 from three mockups, replacing the 2026-11-19 "help text and technical names" switch.*
