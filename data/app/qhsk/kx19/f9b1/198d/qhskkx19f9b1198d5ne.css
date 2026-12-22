@@ -102,16 +102,18 @@
   --avatar-8-text: #90D5C4;
 
   /* the Peers scene (§X.6, §X.7): the one black canvas, its floor grid in
-     Newbound dark green, your own device's name in lime, and one colour per
-     moon (never amber; the moon's icon is the second signal) */
+     Newbound dark green, your own device's name in lime, and the moons: each
+     in its app's icon colour, the Alerts moon gold (v1.10; never amber; the
+     moon's icon is the second signal). --moon-alerts stays coral: the bell's. */
   --canvas-3d: #000000;
   --grid-3d: #4B8C2A;
   --this-device: #83BC00;
   --moon-alerts: #E2725B;
+  --moon-alerts-gold: #F4C430; /* design-ok: app.tokens is where colours are declared */
   --moon-chats: #56A3D9;
-  --moon-camera: #E4567A;
-  --moon-fillmore: #A78BDA;
-  --moon-files: #38EF7D;
+  --moon-camera: #56A3D9; /* design-ok: app.tokens is where colours are declared */
+  --moon-fillmore: #38EF7D; /* design-ok: app.tokens is where colours are declared */
+  --moon-files: #56A3D9; /* design-ok: app.tokens is where colours are declared */
 
   /* depth (§X.14): graphite panels have a 1 px line and no shadow; only what
      floats gets one */

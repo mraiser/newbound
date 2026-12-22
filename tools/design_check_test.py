@@ -38,7 +38,12 @@ class Standard(unittest.TestCase):
         self.assertEqual(t["--this-device"].lower(), "#83bc00")
         self.assertEqual(t["--moon-chats"].lower(), "#56a3d9")
         self.assertEqual({n for n in t if n.startswith("--moon-")},
-                         {"--moon-alerts", "--moon-chats", "--moon-camera", "--moon-fillmore", "--moon-files"})
+                         {"--moon-alerts", "--moon-alerts-gold", "--moon-chats", "--moon-camera",
+                          "--moon-fillmore", "--moon-files"})
+        # v1.10: moons take their app's icon colour; the Alerts moon is gold, the bell stays coral.
+        self.assertEqual(t["--moon-camera"].lower(), "#56a3d9")
+        self.assertEqual(t["--moon-alerts-gold"].lower(), "#f4c430")
+        self.assertEqual(t["--moon-alerts"].lower(), "#e2725b")
         self.assertEqual(t["--avatar-8-text"].lower(), "#90d5c4")
         self.assertNotIn("--avatar-N", t)
 
@@ -54,6 +59,7 @@ class Standard(unittest.TestCase):
         self.assertEqual(STD.breakpoints, {760, 1024})
         self.assertEqual((STD.comp_spacing, STD.comp_sizes, STD.comp_radii), ({6, 10, 14}, {12}, {4, 6}))
         self.assertNotIn("--moon-alerts", STD.peers_only)  # v1.7: coral means alerts
+        self.assertIn("--moon-alerts-gold", STD.peers_only)  # v1.10: the gold is the Alerts moon's only
 
 
 class V17V18(unittest.TestCase):

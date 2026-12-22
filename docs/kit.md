@@ -26,7 +26,7 @@ How an app page gets Newbound's look: two stylesheets and one header. The rules 
 | Glass | `--glass` `--glass-edge` |
 | Backdrop | `--scrim`, behind a phone sheet (§X.12) |
 | People | `--avatar-1` … `--avatar-8`, each with `-text` |
-| Peers scene | `--canvas-3d` `--grid-3d` `--this-device` `--moon-alerts` `--moon-chats` `--moon-camera` `--moon-fillmore` `--moon-files` |
+| Peers scene | `--canvas-3d` `--grid-3d` `--this-device` `--moon-alerts` (the bell's coral) `--moon-alerts-gold` `--moon-chats` `--moon-camera` `--moon-fillmore` `--moon-files` |
 | Shape | `--radius-control` (8) `--radius-card` (10) `--radius-tile` (25%) `--radius-round` (999) |
 | Size | `--header-height` `--control-height` `--row-height` `--group-height` `--count-height` `--pill-height` `--banner-height` `--sidelist-width` `--drawer-width` `--content-narrow` `--content-wide` |
 | Spacing | `--space-4` `--space-8` `--space-12` `--space-16` `--space-24` `--space-32` |
