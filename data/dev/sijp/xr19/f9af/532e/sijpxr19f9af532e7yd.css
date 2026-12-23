@@ -859,6 +859,37 @@
   overflow: auto;
 }
 .nb-workbench .wp-log[hidden] { display: none; }
+/* changed since the last publish? one row per library */
+.nb-workbench .wp-state { display: flex; flex-direction: column; gap: 6px;
+  font: 11.5px var(--mono); color: var(--text-dim); }
+.nb-workbench .wp-state:empty { display: none; }
+.nb-workbench .wps-row { border: 1px solid var(--line); border-left-width: 4px;
+  border-radius: 6px; padding: 6px 10px; background: var(--panel-2); }
+.nb-workbench .wps-row.clean { border-left-color: var(--ok, #6fae7a); }
+.nb-workbench .wps-row.changed,
+.nb-workbench .wps-row.unpublished { border-left-color: var(--warn, #d08050); }
+.nb-workbench .wps-row.missing,
+.nb-workbench .wps-row.unknown { border-left-color: var(--danger); }
+.nb-workbench .wps-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.nb-workbench .wps-lib { color: var(--text); font-weight: 600; }
+.nb-workbench .wps-pill { border-radius: 9px; padding: 1px 8px; font-size: 10.5px;
+  color: var(--ok, #6fae7a); border: 1px solid currentColor; }
+.nb-workbench .wps-row.changed .wps-pill,
+.nb-workbench .wps-row.unpublished .wps-pill { color: var(--accent-ink, #241a08);
+  background: var(--warn, #d08050); border-color: var(--warn, #d08050); font-weight: 600; }
+.nb-workbench .wps-row.missing .wps-pill,
+.nb-workbench .wps-row.unknown .wps-pill { color: var(--danger); }
+.nb-workbench .wps-sub { font-size: 10.5px; }
+.nb-workbench .wps-more { font: 10.5px var(--mono); color: var(--accent); margin-left: auto; }
+.nb-workbench .wps-diff { margin-top: 6px; max-height: 320px; overflow: auto; }
+.nb-workbench .wps-diff[hidden] { display: none; }
+.nb-workbench .wps-unit { margin-top: 6px; color: var(--text); }
+.nb-workbench .wps-unit a { color: var(--accent); }
+.nb-workbench .wps-item { display: flex; gap: 8px; padding-left: 12px; }
+.nb-workbench .wps-st { flex: 0 0 62px; }
+.nb-workbench .wps-st.new { color: var(--ok, #6fae7a); }
+.nb-workbench .wps-st.modified { color: var(--warn, #d08050); }
+.nb-workbench .wps-st.deleted { color: var(--danger); }
 
 /* ── timers/events panel (G-7) ───────────────────────────── */
 .nb-workbench .wb-wiring {

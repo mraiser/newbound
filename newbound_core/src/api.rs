@@ -567,6 +567,13 @@ pub mod dev {
             ::flowlang::rustcmd::RustCmd::call("ovuvtu1a24328d6c0w5", d).get_object("a")
         }
 
+        pub fn publish_state(libs: String, detail: bool) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("libs", &libs);
+            d.put_boolean("detail", detail);
+            ::flowlang::rustcmd::RustCmd::call("tkonqu1a2a33acef7v1", d).get_object("a")
+        }
+
     }
     pub mod editcommand {
         use ::ndata::dataobject::DataObject;
