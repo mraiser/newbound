@@ -216,7 +216,7 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 - **Groups:** several checkboxes about one thing sit in a `<fieldset>` whose `<legend>` looks like a field label. The rows stack with no gap between them.
 - **Keyboard:** Tab reaches it, Space ticks it, Enter submits the form as usual. Screen readers get the native checkbox: its label, then checked, not checked or mixed.
 - **Phones (under 760 px):** no change. The 32 px row is already a big enough target.
-- **Code:** `app.ui`'s `.plaincheckbox` takes this look; its 3 px corners and `--text-color-light` edge go.
+- **Code:** `app.ui`'s `.plaincheckbox` takes this look; its 3 px corners and old light edge go.
 
 **Switch**
 
