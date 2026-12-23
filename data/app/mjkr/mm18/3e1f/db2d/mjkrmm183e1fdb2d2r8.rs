@@ -345,13 +345,20 @@ pub fn http_listen() {
         let count = line.len();
 //        println!("line len {}", count);
         if count == 0 { break; }
-        line = (&line[0..count-2]).to_string();
-        let count_space = line.find(" ").unwrap(); // Renamed count to count_space
+        // A request line must end in CRLF and read "METHOD SP PATH SP PROTOCOL";
+        // anything else is answered 400 instead of panicking this thread.
+        if !line.ends_with("\r\n") { refuse_head(&mut stream, "400 Bad Request"); return; }
+        line.truncate(count-2);
+        let count_space = match line.find(" ") {
+          Some(i) => i,
+          None => { refuse_head(&mut stream, "400 Bad Request"); return; }
+        };
         let method = (&line[0..count_space]).to_string();
         line = (&line[count_space+1..]).to_string();
         let count_space_opt = line.find(" "); // Renamed count to count_space_opt
         if count_space_opt.is_none() {
           println!("HTTP TCP unexpected request protocol: {}", line);
+          refuse_head(&mut stream, "400 Bad Request");
           return;
         }
 
