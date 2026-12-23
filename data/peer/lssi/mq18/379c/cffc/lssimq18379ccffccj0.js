@@ -1963,21 +1963,29 @@ function showAddresses(addrs){
   });
 }
 
-// Show details (§X.13): one switch; the card gains its titles and the
-// buttons their words. Kept per app in this browser, like app.header.
+// Show details (§X.13): the one Newbound-wide setting ('nb-showdetails',
+// app.ui's ui.details, which sets body.nb-details). Here the card gains its
+// titles and the buttons their words (§X.6, no ⓘ on the card).
 (function(){
   var sw = ME.querySelector('.peers-sw'), card = ME.querySelector('.thisdev');
   if (!sw || !card) return;
-  var KEY = 'nb-details:Peers';
-  function set(on){
+  function show(){
+    var on = document.body.classList.contains('nb-details');
     sw.setAttribute('aria-checked', on ? 'true' : 'false');
     card.classList.toggle('det', on);
-    document.body.classList.toggle('nb-details', on);
-    try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
   }
-  var saved = null;
-  try { saved = localStorage.getItem(KEY); } catch (e) {}
-  set(saved == '1');
+  function set(on){
+    var ui = document.body.ui && document.body.ui.details;
+    if (ui) ui.set(on);
+    else {
+      try { localStorage.setItem('nb-showdetails', on ? '1' : '0'); } catch (e) {}
+      document.body.classList.toggle('nb-details', on);
+      show();
+    }
+  }
+  document.addEventListener('nb-details', show);
+  document.addEventListener('nb-ui-ready', show);
+  show();
   sw.addEventListener('click', function(){ set(sw.getAttribute('aria-checked') != 'true'); });
 })();
 
