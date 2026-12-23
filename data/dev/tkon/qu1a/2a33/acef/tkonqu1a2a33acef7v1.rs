@@ -161,10 +161,22 @@ fn walk(root: &Path, rel: &str, out: &mut Vec<String>) {
         if root.join(&r).is_dir() { walk(root, &r, out); } else { out.push(r); }
     }
 }
-/// Record id -> (label, unit "lib.control", control id) for every record a
-/// library's controls index reaches: controls, their commands and impls,
-/// timer/event components. The store half of dev.git.store_status' resolver.
-pub fn store_labels(lib: &str) -> HashMap<String, (String, String, String)> {
+/// One record a library's controls index reaches. kind: index | control |
+/// component (name = timer | event) | command (name = the command's name,
+/// empty when its record is missing) | impl (lang = rust, python, ...).
+/// unit is "lib.control" (the bare lib for the index).
+pub struct StoreRef {
+    pub kind: &'static str,
+    pub unit: String,
+    pub ctl_id: String,
+    pub ctl_name: String,
+    pub name: String,
+    pub lang: String,
+}
+/// Record id -> StoreRef for every record a library's controls index reaches:
+/// controls, their commands and impls, timer/event components. THE path->store
+/// resolver map: dev.git.store_status and publish_state both label from it.
+pub fn store_labels(lib: &str) -> HashMap<String, StoreRef> {
     let mut m = HashMap::new();
     let store = DataStore::new();
     let has = |id: &str| {
@@ -172,7 +184,11 @@ pub fn store_labels(lib: &str) -> HashMap<String, (String, String, String)> {
         while s.len() < 16 { s.push('_'); }
         store.root.join(lib).join(&s[0..4]).join(&s[4..8]).join(&s[8..12]).join(&s[12..16]).join(id).is_file()
     };
-    m.insert("controls".to_string(), ("controls index".to_string(), lib.to_string(), String::new()));
+    let mk = |kind: &'static str, unit: &str, ctl_id: &str, ctl_name: &str, name: &str, lang: &str| StoreRef {
+        kind, unit: unit.to_string(), ctl_id: ctl_id.to_string(), ctl_name: ctl_name.to_string(),
+        name: name.to_string(), lang: lang.to_string(),
+    };
+    m.insert("controls".to_string(), mk("index", lib, "", "", "", ""));
     if !has("controls") { return m; }
     let d = store.get_data(lib, "controls").get_object("data");
     let list = match d.try_get_array("list").or_else(|_| d.try_get_array("controls")) { Ok(a) => a, _ => return m };
@@ -181,7 +197,7 @@ pub fn store_labels(lib: &str) -> HashMap<String, (String, String, String)> {
         let cid = match co.try_get_string("id") { Ok(s) => s, _ => continue };
         let cname = co.try_get_string("name").unwrap_or_else(|_| cid.clone());
         let unit = format!("{}.{}", lib, cname);
-        m.insert(cid.clone(), (format!("control '{}'", cname), unit.clone(), cid.clone()));
+        m.insert(cid.clone(), mk("control", &unit, &cid, &cname, "", ""));
         if !has(&cid) { continue; }
         let cd = store.get_data(lib, &cid).get_object("data");
         for key in ["cmd", "event", "timer"] {
@@ -193,16 +209,19 @@ pub fn store_labels(lib: &str) -> HashMap<String, (String, String, String)> {
                     _ => continue,
                 };
                 if key != "cmd" {
-                    m.insert(eid, (format!("{} of control '{}'", key, cname), unit.clone(), cid.clone()));
+                    m.insert(eid, mk("component", &unit, &cid, &cname, key, ""));
                     continue;
                 }
-                if !has(&eid) { continue; }
+                if !has(&eid) {
+                    m.insert(eid, mk("command", &unit, &cid, &cname, "", ""));
+                    continue;
+                }
                 let ed = store.get_data(lib, &eid).get_object("data");
                 let cmdname = ed.try_get_string("name").unwrap_or_else(|_| eid.clone());
-                m.insert(eid, (format!("command '{}' record", cmdname), unit.clone(), cid.clone()));
+                m.insert(eid, mk("command", &unit, &cid, &cname, &cmdname, ""));
                 for k in ["rust", "python", "flow", "js", "java", "javascript", "typescript"] {
                     if let Ok(iid) = ed.try_get_string(k) {
-                        if iid.len() >= 8 { m.insert(iid, (format!("command '{}' {}", cmdname, k), unit.clone(), cid.clone())); }
+                        if iid.len() >= 8 { m.insert(iid, mk("impl", &unit, &cid, &cname, &cmdname, k)); }
                     }
                 }
             }
@@ -210,7 +229,16 @@ pub fn store_labels(lib: &str) -> HashMap<String, (String, String, String)> {
     }
     m
 }
-fn describe(lib: &str, rel: &str, labels: &HashMap<String, (String, String, String)>) -> (String, String, String) {
+fn ref_label(r: &StoreRef) -> String {
+    match r.kind {
+        "index" => "controls index".to_string(),
+        "control" => format!("control '{}'", r.ctl_name),
+        "component" => format!("{} of control '{}'", r.name, r.ctl_name),
+        "command" => if r.name.is_empty() { "command record".to_string() } else { format!("command '{}' record", r.name) },
+        _ => format!("command '{}' {}", r.name, r.lang),
+    }
+}
+fn describe(lib: &str, rel: &str, labels: &HashMap<String, StoreRef>) -> (String, String, String) {
     let comps: Vec<&str> = rel.split('/').collect();
     let l = lib.to_string();
     if comps[0] == "meta.json" || comps[0] == "version.txt" { return (l, String::new(), format!("library metadata ({})", comps[0])); }
@@ -222,11 +250,12 @@ fn describe(lib: &str, rel: &str, labels: &HashMap<String, (String, String, Stri
         else { (fname, "") };
     match labels.get(base) {
         None => (l, String::new(), format!("store record {} (not reachable from the controls index)", fname)),
-        Some((label, unit, ctl)) => {
+        Some(r) => {
+            let label = ref_label(r);
             let what = if suffix == "patches" { format!("{} - legacy patch journal", label) }
                 else if suffix.is_empty() { label.clone() }
                 else if label.starts_with("control") { format!("{} facet", suffix) }
                 else { format!("{} source ({})", label, suffix) };
-            (unit.clone(), ctl.clone(), what)
+            (r.unit.clone(), r.ctl_id.clone(), what)
         }
     }
