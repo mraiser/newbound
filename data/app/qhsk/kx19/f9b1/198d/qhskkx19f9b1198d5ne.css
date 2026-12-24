@@ -12,25 +12,25 @@
    Mono has, so --sans needs no symbol fallback. */
 @font-face {
   font-family: "Newbound Sans";
-  src: url("/app/asset/app/fonts/newbound-sans-400.woff2?v=0.3.3") format("woff2");
+  src: url("/app/asset/app/fonts/newbound-sans-400.woff2?v=0.4.0") format("woff2");
   font-weight: 400;
   font-display: block;
 }
 @font-face {
   font-family: "Newbound Sans";
-  src: url("/app/asset/app/fonts/newbound-sans-500.woff2?v=0.3.3") format("woff2");
+  src: url("/app/asset/app/fonts/newbound-sans-500.woff2?v=0.4.0") format("woff2");
   font-weight: 500;
   font-display: block;
 }
 @font-face {
   font-family: "Newbound Sans";
-  src: url("/app/asset/app/fonts/newbound-sans-700.woff2?v=0.3.3") format("woff2");
+  src: url("/app/asset/app/fonts/newbound-sans-700.woff2?v=0.4.0") format("woff2");
   font-weight: 700;
   font-display: block;
 }
 @font-face {
   font-family: "Newbound Mono";
-  src: url("/app/asset/app/fonts/newbound-mono.woff2?v=0.6.1") format("woff2");
+  src: url("/app/asset/app/fonts/newbound-mono.woff2?v=0.7.0") format("woff2");
   font-display: block;
 }
 
@@ -78,6 +78,10 @@
   --glass: rgba(31,36,42,.62);
   --glass-edge: rgba(255,255,255,.07);
 
+  /* the backdrop behind a phone sheet (§X.7, §X.12): --ground at 70%, never
+     raw black */
+  --scrim: rgba(23,26,30,.7);
+
   /* people: a circle and a name colour each, picked by a hash of the peer id
      mod 8. Only avatars and a sender's name in a group chat use them (§X.7). */
   --avatar-1: #3C4C5D;
@@ -98,16 +102,18 @@
   --avatar-8-text: #90D5C4;
 
   /* the Peers scene (§X.6, §X.7): the one black canvas, its floor grid in
-     Newbound dark green, your own device's name in lime, and one colour per
-     moon (never amber; the moon's icon is the second signal) */
+     Newbound dark green, your own device's name in lime, and the moons: each
+     in its app's icon colour, the Alerts moon gold (v1.10; never amber; the
+     moon's icon is the second signal). --moon-alerts stays coral: the bell's. */
   --canvas-3d: #000000;
   --grid-3d: #4B8C2A;
   --this-device: #83BC00;
   --moon-alerts: #E2725B;
+  --moon-alerts-gold: #F4C430;
   --moon-chats: #56A3D9;
-  --moon-camera: #E4567A;
-  --moon-fillmore: #A78BDA;
-  --moon-files: #38EF7D;
+  --moon-camera: #56A3D9;
+  --moon-fillmore: #38EF7D;
+  --moon-files: #56A3D9;
 
   /* depth (§X.14): graphite panels have a 1 px line and no shadow; only what
      floats gets one */

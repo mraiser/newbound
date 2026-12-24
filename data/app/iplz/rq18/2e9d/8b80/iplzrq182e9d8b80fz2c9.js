@@ -1,6 +1,251 @@
 var me = document.body.ui = this;
 var ME = document.getElementById(me.UUID);
 
+// The one phone breakpoint (DESIGN.md §X.15): a window under 760 px is a
+// phone. It is set here and nowhere else: scripts read document.body.ui.phone
+// (a MediaQueryList) or .PHONE (760) instead of writing their own number, and
+// wait for 'nb-ui-ready' if app.ui hasn't loaded yet. A media query can't read a
+// CSS variable, so stylesheets write @media (max-width: 759px); the design
+// check allows only 760 and 1024 there.
+me.PHONE = 760;
+me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
+
+// --- Show details and the ⓘ (DESIGN.md §X.13) ---
+// Show details is one setting for all of Newbound, saved per browser in
+// localStorage 'nb-showdetails' ('1' on; off by default). app.ui applies it
+// to every page as body.nb-details, so a page that has no header switch yet
+// still follows it; app:header draws the switch. The old per-app keys
+// ('nb-details:<app>') meant "help inline" and are dropped, not carried over.
+// ui.details: on(), set(on), count() (ⓘ buttons on the page). The document
+// gets 'nb-details' {on} when it changes (here or in another tab) and
+// 'nb-info-change' {count} when ⓘ buttons come or go.
+var DETAILS_KEY = 'nb-showdetails';
+function detailsSaved() {
+  try { return localStorage.getItem(DETAILS_KEY) === '1'; } catch (x) { return false; }
+}
+function applyDetails(on) {
+  var was = document.body.classList.contains('nb-details');
+  document.body.classList.toggle('nb-details', on);
+  if (!on) closeInfo(false);
+  if (was !== on) document.dispatchEvent(new CustomEvent('nb-details', { detail: { on: on } }));
+}
+me.details = {
+  on: function() { return document.body.classList.contains('nb-details'); },
+  set: function(on) {
+    on = !!on;
+    try { localStorage.setItem(DETAILS_KEY, on ? '1' : '0'); } catch (x) {}
+    applyDetails(on);
+  },
+  count: function() { return infoOnPage().length; }
+};
+try {
+  for (var dk = localStorage.length - 1; dk >= 0; dk--) {
+    var dkey = localStorage.key(dk);
+    if (dkey && dkey.indexOf('nb-details:') === 0) localStorage.removeItem(dkey);
+  }
+} catch (x) {}
+applyDetails(detailsSaved());
+window.addEventListener('storage', function(e) {
+  if (e.key === DETAILS_KEY || e.key === null) applyDetails(detailsSaved());
+});
+
+// The ⓘ: an app writes only the words and the details.
+//   ui.info({name, text, more, details:[{title, value}]}) returns the button's
+//   HTML; ui.infoButton(same) returns the element. Or write it by hand:
+//   <button type="button" class="nb-info" aria-label="About Sound"
+//     data-info='{"text":"…","more":"docs.html#sound","details":[{"title":"Setting key","value":"nb.alerts.sound"}]}'></button>
+// text is 1–3 plain lines (a string, or an array of lines); more is the docs
+// page that says the rest ("How it works"); details are technical details,
+// each copied with its own Copy button. The name defaults to the aria-label
+// without "About ". The button shows only with Show details on (CSS), one
+// listener on the document opens its popover, so markup drawn later works too.
+var INFO_ICONS = '../app/asset/app/icons/ui/dark/';
+function escHTML(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+me.info = function(o) {
+  o = o || {};
+  var data = { name: o.name, text: o.text, more: o.more, details: o.details };
+  return '<button type="button" class="nb-info" aria-label="About ' + escHTML(o.name) + '" aria-haspopup="dialog" aria-expanded="false"'
+    + (o.key ? ' data-k="' + escHTML(o.key) + '"' : '')
+    + " data-info='" + escHTML(JSON.stringify(data)) + "'>"
+    + '<img src="' + INFO_ICONS + 'info.svg" alt=""></button>';
+};
+me.infoButton = function(o) { return fromHTML(me.info(o)); };
+
+var INFO = null;      // { pop, scrim, btn } while a popover is open
+function infoData(btn) {
+  var d = {};
+  try { d = JSON.parse(btn.getAttribute('data-info') || '{}') || {}; } catch (x) {}
+  if (!d.name) d.name = (btn.getAttribute('aria-label') || '').replace(/^About /, '');
+  return d;
+}
+function closeInfo(back) {
+  if (!INFO) return;
+  var i = INFO;
+  INFO = null;
+  i.pop.remove();
+  if (i.scrim) i.scrim.remove();
+  i.btn.setAttribute('aria-expanded', 'false');
+  if (back && i.btn.isConnected) i.btn.focus();
+}
+me.closeInfo = function() { closeInfo(false); };
+function copyText(t) {
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t);
+  // plain http: the old way
+  return new Promise(function(ok, no) {
+    var ta = document.createElement('textarea');
+    ta.value = t;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var done = false;
+    try { done = document.execCommand('copy'); } catch (x) {}
+    ta.remove();
+    if (done) ok(); else no();
+  });
+}
+function placeInfo() {
+  if (!INFO) return;
+  var pop = INFO.pop, btn = INFO.btn;
+  if (!btn.isConnected || !shown(btn)) { closeInfo(false); return; }
+  if (me.phone.matches) { pop.style.left = pop.style.top = ''; return; }
+  var r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+  var vw = document.documentElement.clientWidth, vh = window.innerHeight;
+  var x = Math.min(Math.max(8, r.left - 12), vw - w - 8);
+  var y = r.bottom + 4;
+  if (y + h > vh - 8 && r.top - h - 4 > 8) y = r.top - h - 4;
+  pop.style.left = Math.round(x) + 'px';
+  pop.style.top = Math.round(y) + 'px';
+}
+function openInfo(btn) {
+  closeInfo(false);
+  var d = infoData(btn);
+  var pop = document.createElement('div');
+  pop.className = 'nb-info-pop';
+  pop.setAttribute('role', 'dialog');
+  pop.setAttribute('aria-label', 'About ' + d.name);
+  pop.tabIndex = -1;
+  var lines = Array.isArray(d.text) ? d.text : d.text ? [d.text] : [];
+  var h = '<div class="nb-info-b"><div class="nb-info-head"><div class="nb-info-name">' + escHTML(d.name) + '</div>'
+    + '<button type="button" class="nb-info-x" aria-label="Close"><img src="' + INFO_ICONS + 'close.svg" alt=""></button></div>'
+    + lines.map(function(l) { return '<p>' + escHTML(l) + '</p>'; }).join('')
+    + (d.more ? '<a class="nb-info-more" href="' + escHTML(d.more) + '" target="_blank" rel="noopener">How it works</a>' : '')
+    + '</div>';
+  var rows = Array.isArray(d.details) ? d.details.filter(function(r) { return r && r.value != null && r.value !== ''; }) : [];
+  if (rows.length) {
+    h += '<dl class="nb-info-tech">' + rows.map(function(r, i) {
+      return '<dt>' + escHTML(r.title) + '</dt><dd>' + escHTML(r.value) + '</dd>'
+        + '<button type="button" class="nb-info-copy" data-i="' + i + '" aria-label="Copy ' + escHTML(String(r.title || '').toLowerCase()) + '" title="Copy">'
+        + '<img src="' + INFO_ICONS + 'copy.svg" alt=""></button>';
+    }).join('') + '</dl>';
+  }
+  pop.innerHTML = h;
+  pop.querySelector('.nb-info-x').addEventListener('click', function() { closeInfo(true); });
+  pop.querySelectorAll('.nb-info-copy').forEach(function(b) {
+    b.addEventListener('click', function() {
+      var im = b.querySelector('img');
+      copyText(String(rows[+b.getAttribute('data-i')].value)).then(function() {
+        im.src = INFO_ICONS + 'check.svg';
+        me.announce('Copied');
+        setTimeout(function() { im.src = INFO_ICONS + 'copy.svg'; }, 1500);
+      }, function() { me.announce('Could not copy', true); });
+    });
+  });
+  var scrim = null;
+  if (me.phone.matches) {
+    // phones: a full-width sheet from the bottom, --scrim behind it (§X.12)
+    scrim = document.createElement('div');
+    scrim.className = 'nb-info-scrim';
+    document.body.appendChild(scrim);
+  }
+  document.body.appendChild(pop);
+  INFO = { pop: pop, scrim: scrim, btn: btn };
+  btn.setAttribute('aria-expanded', 'true');
+  placeInfo();
+  pop.focus();
+}
+document.addEventListener('click', function(e) {
+  var btn = e.target.closest && e.target.closest('.nb-info');
+  if (!btn) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (INFO && INFO.btn === btn) closeInfo(false); else openInfo(btn);
+});
+// Escape closes the popover first (before any panel it sits in) and puts
+// focus back on the ⓘ. Tab past either end of it closes it too, and goes
+// on from the ⓘ as if the popover weren't there.
+window.addEventListener('keydown', function(e) {
+  if (!INFO) return;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    closeInfo(true);
+    return;
+  }
+  if (e.key !== 'Tab' || !INFO.pop.contains(document.activeElement)) return;
+  // Tab moves through the popover here (a dialog it sits in would pull focus
+  // back into itself); past either end it closes and goes on from the ⓘ.
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  var f = focusables(INFO.pop), a = document.activeElement, i = f.indexOf(a);
+  var next = e.shiftKey ? (i > 0 ? f[i - 1] : null) : (i < f.length - 1 ? f[i + 1] : null);
+  if (next) { next.focus(); return; }
+  var btn = INFO.btn;
+  closeInfo(true);
+  if (!e.shiftKey) {
+    var all = focusables(document.body), j = all.indexOf(btn);
+    if (j > -1 && all[j + 1]) all[j + 1].focus();
+  }
+}, true);
+document.addEventListener('pointerdown', function(e) {
+  if (!INFO || INFO.pop.contains(e.target)) return;
+  if (INFO.btn.contains(e.target)) return;      // the ⓘ toggles it itself
+  closeInfo(false);
+}, true);
+// focus that lands anywhere else closes it
+document.addEventListener('focusin', function(e) {
+  if (INFO && !INFO.pop.contains(e.target) && e.target !== INFO.btn) closeInfo(false);
+});
+window.addEventListener('resize', function() { closeInfo(false); });
+document.addEventListener('scroll', function() { placeInfo(); }, true);
+
+// ⓘ buttons written by hand get their icon; the header hears how many are on
+// the page, so it can dim its switch when there's nothing to explain. An ⓘ
+// counts when what it sits next to is on screen (the ⓘ itself is hidden while
+// Show details is off): one in a closed dialog doesn't, until it opens.
+var infoCount = -1, infoTimer = 0;
+function infoOnPage() {
+  return Array.prototype.filter.call(document.querySelectorAll('.nb-info'), function(b) {
+    var p = b.parentElement;
+    return p && p.getClientRects().length > 0;
+  });
+}
+function scanInfo() {
+  infoTimer = 0;
+  var all = document.querySelectorAll('.nb-info');
+  all.forEach(function(b) {
+    if (!b.firstElementChild) b.innerHTML = '<img src="' + INFO_ICONS + 'info.svg" alt="">';
+    if (!b.hasAttribute('aria-expanded')) { b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-haspopup', 'dialog'); }
+    if (!b.getAttribute('type')) b.setAttribute('type', 'button');
+  });
+  if (INFO && !INFO.btn.isConnected) closeInfo(false);
+  var n = infoOnPage().length;
+  if (n !== infoCount) {
+    infoCount = n;
+    document.dispatchEvent(new CustomEvent('nb-info-change', { detail: { count: infoCount } }));
+  }
+}
+new MutationObserver(function() {
+  if (!infoTimer) infoTimer = setTimeout(scanInfo, 50);
+}).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open'] });
+scanInfo();
+try { document.dispatchEvent(new CustomEvent('nb-ui-ready')); } catch (x) {}
+
 // data-* attributes are strings; JSON-looking values parse (what jQuery's
 // .data() did for the popup/tooltip payloads).
 function readData(el, name) {

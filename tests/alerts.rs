@@ -241,3 +241,201 @@ fn peers_declares_its_link_kinds_off_and_its_watch_runs() {
     let recent = inst.dir.join("runtime").join("app").join("alerts").join("recent.json");
     assert!(!recent.exists() || !fs::read_to_string(&recent).unwrap().contains("peer."), "no alert without peers");
 }
+
+// ---- The bell: list, read, remove, ALERTS_CHANGED ----
+
+fn rows(r: &DataObject) -> Vec<DataObject> {
+    r.get_object("data").get_array("rows").objects().into_iter().map(|d| d.object()).collect()
+}
+
+fn seqs_of(rows: &[DataObject]) -> Vec<i64> {
+    rows.iter().map(|r| r.get_int("seq")).collect()
+}
+
+/// Waits for an `app ALERTS_CHANGED` event on `ws` and returns its text.
+fn next_changed(ws: &mut common::WebSocket) -> String {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        assert!(Instant::now() < deadline, "no ALERTS_CHANGED event arrived");
+        let t = ws.recv_text();
+        if t.contains("\"ALERTS_CHANGED\"") { return t; }
+    }
+}
+
+#[test]
+fn the_bell_lists_every_kept_alert_newest_first() {
+    let inst = with_demo();
+    let mut admin = inst.login_admin();
+    let r = call(&mut admin, "list", "{}");
+    assert_eq!(r.get_string("status"), "ok", "{}", r.to_string());
+    assert_eq!(r.get_object("data").get_int("seq"), 0);
+    assert_eq!(rows(&r).len(), 0);
+
+    notify(&mut admin, r#"{"kind":"demo.message","title":"one"}"#);
+    notify(&mut admin, r#"{"kind":"demo.ring","title":"Missed call","record_only":true}"#);
+    notify(&mut admin, r#"{"kind":"demo.message","title":"three"}"#);
+
+    let r = call(&mut admin, "list", "{}");
+    assert_eq!(r.get_object("data").get_int("seq"), 3);
+    let list = rows(&r);
+    let titles: Vec<String> = list.iter().map(|r| r.get_string("title")).collect();
+    assert_eq!(titles, ["three", "Missed call", "one"], "newest first, record-only ones too");
+    assert!(list[1].get_boolean("record_only"));
+    assert!(list.iter().all(|r| r.has("read") && !r.get_boolean("read")), "every row says read: false until read");
+}
+
+#[test]
+fn alerts_are_marked_read_by_seq_or_all() {
+    let inst = with_demo();
+    let mut admin = inst.login_admin();
+    for t in ["one", "two", "three", "four"] {
+        notify(&mut admin, &format!(r#"{{"kind":"demo.message","title":"{}"}}"#, t));
+    }
+
+    let r = call(&mut admin, "read", r#"{"seqs":[1,3,99]}"#);
+    assert_eq!(r.get_string("status"), "ok", "{}", r.to_string());
+    let d = r.get_object("data");
+    assert_eq!((d.get_int("seq"), d.get_int("changed")), (4, 2), "an unknown seq is skipped");
+    let read: Vec<i64> = rows(&call(&mut admin, "list", "{}")).into_iter().filter(|r| r.get_boolean("read")).map(|r| r.get_int("seq")).collect();
+    assert_eq!(read, [3, 1]);
+
+    // Already read: nothing changes.
+    assert_eq!(call(&mut admin, "read", r#"{"seqs":[1]}"#).get_object("data").get_int("changed"), 0);
+
+    // The read flag survives the next alert.
+    notify(&mut admin, r#"{"kind":"demo.message","title":"five"}"#);
+    let list = rows(&call(&mut admin, "list", "{}"));
+    assert!(list.iter().find(|r| r.get_int("seq") == 3).unwrap().get_boolean("read"));
+    assert!(!list[0].get_boolean("read"), "a new alert is unread");
+
+    let d = call(&mut admin, "read", r#"{"seqs":"all"}"#).get_object("data");
+    assert_eq!((d.get_int("seq"), d.get_int("changed")), (5, 3));
+    assert!(rows(&call(&mut admin, "list", "{}")).iter().all(|r| r.get_boolean("read")));
+
+    for bad in [r#"{"seqs":"some"}"#, r#"{"seqs":["x"]}"#, r#"{"seqs":null}"#, r#"{"seqs":{"a":1}}"#] {
+        let r = call(&mut admin, "read", bad);
+        assert_eq!(r.get_string("status"), "err", "{} must be refused: {}", bad, r.to_string());
+    }
+}
+
+#[test]
+fn alerts_are_removed_by_seq_all_or_app() {
+    let inst = with_demo();
+    let mut admin = inst.login_admin();
+    call(&mut admin, "set_kind", r#"{"kind":"demo.motion","on":true}"#);
+    // A second app, so "app" has something to tell apart.
+    let other = inst.dir.join("data").join("other").join("_ASSETS");
+    fs::create_dir_all(&other).unwrap();
+    fs::write(inst.dir.join("data").join("other").join("meta.json"), r#"{"readers":[],"username":"system","writers":[]}"#).unwrap();
+    fs::write(other.join("alerts.json"), r#"{"kinds":[{"kind":"other.ping","what":"Pings"}]}"#).unwrap();
+
+    for (kind, t) in [("demo.message", "1"), ("other.ping", "2"), ("demo.motion", "3"), ("other.ping", "4"), ("demo.message", "5"), ("other.ping", "6")] {
+        let r = notify(&mut admin, &format!(r#"{{"kind":"{}","title":"{}"}}"#, kind, t));
+        assert_eq!(r.get_string("status"), "ok", "{}", r.to_string());
+    }
+
+    let d = call(&mut admin, "remove", r#"{"seqs":[2,5,42],"app":null}"#).get_object("data");
+    assert_eq!((d.get_int("seq"), d.get_int("removed")), (6, 2));
+    assert_eq!(seqs_of(&rows(&call(&mut admin, "list", "{}"))), [6, 4, 3, 1]);
+
+    // seqs and app together: only that app's rows among those seqs.
+    let d = call(&mut admin, "remove", r#"{"seqs":[1,4],"app":"other"}"#).get_object("data");
+    assert_eq!(d.get_int("removed"), 1);
+    assert_eq!(seqs_of(&rows(&call(&mut admin, "list", "{}"))), [6, 3, 1]);
+
+    // "Clear these": all of one app's alerts.
+    let d = call(&mut admin, "remove", r#"{"seqs":"all","app":"demo"}"#).get_object("data");
+    assert_eq!(d.get_int("removed"), 2);
+    let left = rows(&call(&mut admin, "list", "{}"));
+    assert_eq!(seqs_of(&left), [6]);
+    assert_eq!(left[0].get_string("app"), "other");
+
+    // "Clear all", then nothing left to remove.
+    let d = call(&mut admin, "remove", r#"{"seqs":"all","app":""}"#).get_object("data");
+    assert_eq!((d.get_int("seq"), d.get_int("removed")), (6, 1));
+    assert_eq!(call(&mut admin, "remove", r#"{"seqs":"all","app":null}"#).get_object("data").get_int("removed"), 0);
+    let r = call(&mut admin, "list", "{}");
+    assert_eq!(rows(&r).len(), 0);
+    assert_eq!(r.get_object("data").get_int("seq"), 6, "removing never lowers the seq");
+
+    // The next alert carries on from there, so a browser's "seen" stays right.
+    assert_eq!(notify(&mut admin, r#"{"kind":"demo.message","title":"7"}"#).get_object("data").get_int("seq"), 7);
+
+    let r = call(&mut admin, "remove", r#"{"seqs":"everything","app":null}"#);
+    assert_eq!(r.get_string("status"), "err", "{}", r.to_string());
+}
+
+#[test]
+fn the_list_keeps_the_last_two_hundred() {
+    let inst = with_demo();
+    let mut admin = inst.login_admin();
+    // 200 kept already (seq 1..200, some read); one more pushes out the oldest.
+    let mut rows_json = Vec::new();
+    for s in 1..=200 {
+        rows_json.push(format!(r#"{{"kind":"demo.message","app":"demo","title":"t{}","seq":{},"at":1,"record_only":false,"read":{}}}"#, s, s, s % 2 == 0));
+    }
+    let dir = inst.dir.join("runtime").join("app").join("alerts");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("recent.json"), format!(r#"{{"seq":200,"rows":[{}]}}"#, rows_json.join(","))).unwrap();
+
+    assert_eq!(notify(&mut admin, r#"{"kind":"demo.message","title":"new"}"#).get_object("data").get_int("seq"), 201);
+    let list = rows(&call(&mut admin, "list", "{}"));
+    assert_eq!(list.len(), 200);
+    assert_eq!((list[0].get_int("seq"), list[199].get_int("seq")), (201, 2));
+    assert!(list[199].get_boolean("read"), "kept rows keep their read flag");
+}
+
+#[test]
+fn list_read_and_remove_are_admin_only() {
+    let inst = with_demo();
+    let mut admin = inst.login_admin();
+    notify(&mut admin, r#"{"kind":"demo.message","title":"x"}"#);
+    for mut c in [inst.client(), inst.login_user()] {
+        for (cmd, args) in [("list", "{}"), ("read", r#"{"seqs":"all"}"#), ("remove", r#"{"seqs":"all","app":null}"#)] {
+            let r = call(&mut c, cmd, args);
+            assert_eq!(r.get_string("status"), "err", "{} must be refused: {}", cmd, r.to_string());
+        }
+    }
+    let list = rows(&call(&mut admin, "list", "{}"));
+    assert_eq!(list.len(), 1);
+    assert!(!list[0].get_boolean("read"), "a refused read changes nothing");
+}
+
+#[test]
+fn every_change_reaches_an_admin_socket_as_alerts_changed() {
+    let inst = with_demo();
+    let mut admin = inst.login_admin();
+    let mut ws = inst.login_admin().websocket();
+    ws.send_text(r#"sub {"app":"app","event":"ALERTS_CHANGED"}"#);
+    std::thread::sleep(Duration::from_millis(300));
+
+    // A record-only alert never pops up, but the bell still hears of it.
+    notify(&mut admin, r#"{"kind":"demo.ring","title":"Missed call","record_only":true}"#);
+    let t = next_changed(&mut ws);
+    assert!(t.contains("\"seq\":1"), "{}", t);
+    notify(&mut admin, r#"{"kind":"demo.message","title":"Hello"}"#);
+    assert!(next_changed(&mut ws).contains("\"seq\":2"));
+
+    // Nothing changes, nothing is sent: the next event is the remove's.
+    call(&mut admin, "read", r#"{"seqs":[1]}"#);
+    assert!(next_changed(&mut ws).contains("\"seq\":2"));
+    call(&mut admin, "read", r#"{"seqs":[1]}"#);
+    call(&mut admin, "remove", r#"{"seqs":[99],"app":null}"#);
+    call(&mut admin, "remove", r#"{"seqs":[1],"app":null}"#);
+    let t = next_changed(&mut ws);
+    assert!(t.contains("\"seq\":2"), "{}", t);
+    // ...and only one: a third alert comes next.
+    notify(&mut admin, r#"{"kind":"demo.message","title":"Third"}"#);
+    assert!(next_changed(&mut ws).contains("\"seq\":3"), "a no-op read or remove fired ALERTS_CHANGED");
+}
+
+#[test]
+fn app_can_be_left_out_of_remove() {
+    // Params are Any: an absent one arrives as null, so a caller may skip "app".
+    let inst = with_demo();
+    let mut admin = inst.login_admin();
+    notify(&mut admin, r#"{"kind":"demo.message","title":"x"}"#);
+    let r = call(&mut admin, "remove", r#"{"seqs":"all"}"#);
+    assert_eq!(r.get_object("data").get_int("removed"), 1, "{}", r.to_string());
+    assert_eq!(call(&mut admin, "read", "{}").get_string("status"), "err", "seqs can't be left out");
+}

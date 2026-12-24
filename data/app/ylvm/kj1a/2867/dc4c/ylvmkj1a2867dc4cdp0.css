@@ -1,8 +1,8 @@
 /* app.header — the one header every app shares (DESIGN.md §X.2, §X.3, §X.10).
    52 px, --panel, 1 px --line under it. Left: ⌂ (app.home), the title (the
    page's h1), then ▸ and the tabs or an opened item's path. Right, from the
-   edge in: ? · ⚙ · Show details · search · the one page action. Nothing in the
-   centre. Gaps: 12 px on the left, 8 px on the right; 16 px edges. */
+   edge in: the bell · a line · ? · ⚙ · Show details · search · the one page
+   action. Nothing in the centre. Gaps: 12 px on the left, 8 px on the right; 16 px edges. */
 /* Sizes include borders, whether or not the page loads app.tokens. The bar
    itself is 52 px plus its 1 px line, so 32 px controls sit on whole pixels
    (10 px above and below). */
@@ -124,7 +124,7 @@
 }
 .nb-hdr-right [hidden] { display: none; }
 
-/* icon buttons: ? and ⚙ and the search icon */
+/* icon buttons: ? and ⚙ and the search icon (the bell is app.alerts') */
 .nb-hdr-ib {
   width: 32px;
   height: 32px;
@@ -145,7 +145,10 @@
 .nb-hdr-ib:hover img, .nb-hdr-ib:focus-visible img { opacity: 1; }
 .nb-hdr-gear { font: 19px/1 var(--mono); }
 
-/* Show details (§X.13) */
+/* the bell, its line and badge come from app.alerts (NBAlerts.mountBell), which
+   draws and styles them the same in this header and on Peers' plate. */
+
+/* Show details (§X.13): in every app; it shows the ⓘ buttons */
 .nb-hdr-sw {
   display: inline-flex;
   align-items: center;
@@ -182,6 +185,10 @@
 }
 .nb-hdr-sw[aria-checked='true'] i { background: var(--accent-dim); border-color: var(--accent-dim); }
 .nb-hdr-sw[aria-checked='true'] i::after { left: 14px; background: var(--text); }
+/* dimmed on a page with nothing to explain (no ⓘ): the §X.10 faded look;
+   it still works, since the setting is Newbound's */
+.nb-hdr-sw.nb-hdr-sw-dim { opacity: .45; }
+.nb-hdr-sw.nb-hdr-sw-dim:hover { opacity: .7; }
 
 /* search: opens with / */
 .nb-hdr-search {
@@ -256,7 +263,7 @@
 
 /* narrower windows (§X.2): under 1024 px search is an icon; under 760 px
    the tabs get their own row, the action keeps its icon and the switch its
-   switch. ⌂, ?, ⚙ and the 16 px edges never move. */
+   switch. ⌂, ?, ⚙, the bell and the 16 px edges never move. */
 .nb-hdr.nb-hdr-searching .nb-hdr-search {
   position: absolute;
   left: var(--space-16);

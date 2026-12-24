@@ -29,8 +29,9 @@ rounded:
 
 # Newbound Icon Design System
 
-**v1.4 · 2026-12-18 · decided by Alex.** Scope: icon assets only.
+**v1.5 · 2026-12-20 · decided by Alex.** Scope: icon assets only.
 
+- **v1.5**: a `bell` action icon for the header's alerts bell (DESIGN.md §X.2). It's drawn in the repo's UI set, not yet in the kit (see "Actions and facets").
 - **v1.4**: the Original is the Newbound mark, used for the favicon and on Login (Alex picked it on 2026-12-18). Connected N stays an icon.
 - **v1.3** takes in kit 1.5.1: every tile is see-through in the kit itself, and Calls joins the catalog (42 entries, 41 designs).
 
@@ -212,6 +213,8 @@ Add the ID, label, primary meaning, colour family, resolved theme colours, and r
 ### Actions and facets
 
 Core actions use `ui/<id>.svg` as the dark default, plus `ui/dark/`, `ui/light/`, `ui/accent/`, a sprite symbol, CSS helper, and 24/48 px PNGs. The sprite and CSS masks inherit host color. A standalone `<img>` does not inherit its parent's color, so explicit themed SVGs are required. Facets use their dedicated palette and 24-unit geometry. Inspect the kit's `build.py` before adding either family.
+
+**`bell`** (v1.5, 2026-12-20) is the alerts bell in the header (DESIGN.md §X.2), shown at 18 px like search. It was drawn for the repo's set in `data/app/_ASSETS/icons/ui/` (`dark/`, `light/`, `accent/` and a sprite symbol), to the same rules: 24 grid, 1.75 stroke, round caps and joins, `#d8dee6` dark, `#394652` light, `#f0a63c` accent. A bell with a short stem on top, straight sides that curve out to a flat lip, and a separate bar for the clapper; its ink spans about 2–22, like settings. Geometry: `M12 2.75V4M5.5 10.5a6.5 6.5 0 0 1 13 0v3c0 2.5 2 4.5 2 4.5h-17s2-2 2-4.5Z` and `M10 21h4`. It isn't in kit 1.5.1: copy it into the kit's next release so the kit stays the source.
 
 ### Host integration and accessibility
 

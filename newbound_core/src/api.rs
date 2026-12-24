@@ -381,6 +381,24 @@ pub mod app {
             ::flowlang::rustcmd::RustCmd::call("mmsqru1a27a0bc660o1", d).get_object("a")
         }
 
+        pub fn list() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("znuimi1a290ed7564j1", d).get_object("a")
+        }
+
+        pub fn read(seqs: Data) -> DataObject {
+            let mut d = DataObject::new();
+            d.set_property("seqs", seqs);
+            ::flowlang::rustcmd::RustCmd::call("jsnkgx1a290ed8a6bn1", d).get_object("a")
+        }
+
+        pub fn remove(seqs: Data, app: Data) -> DataObject {
+            let mut d = DataObject::new();
+            d.set_property("seqs", seqs);
+            d.set_property("app", app);
+            ::flowlang::rustcmd::RustCmd::call("khphnx1a290ed9e86w1", d).get_object("a")
+        }
+
     }
     pub mod https {
         use ::ndata::dataobject::DataObject;
@@ -547,6 +565,13 @@ pub mod dev {
             let mut d = DataObject::new();
             d.put_array("libs", libs);
             ::flowlang::rustcmd::RustCmd::call("ovuvtu1a24328d6c0w5", d).get_object("a")
+        }
+
+        pub fn publish_state(libs: String, detail: bool) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("libs", &libs);
+            d.put_boolean("detail", detail);
+            ::flowlang::rustcmd::RustCmd::call("tkonqu1a2a33acef7v1", d).get_object("a")
         }
 
     }

@@ -114,7 +114,14 @@ for libid in &libids {
             }
         }
     }
+}
 
+// Activate only once EVERY library in the repo is linked and loaded. The
+// libraries of one repo call each other through the generated typed api
+// (crate::api::<lib>::...), which is regenerated from the store at
+// activation time - activating each library as it lands would build the
+// first ones (alphabetically) against an api missing their siblings.
+for libid in &libids {
     // Shared activation: rebuild for static libs, initializer + crate +
     // host build for FFI libs (dev.dev.activate_lib).
     // Activation must never abort the loop: rebuild_lib now returns ERROR
