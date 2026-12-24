@@ -1,6 +1,6 @@
 # Newbound platform design spec
 
-**v1.11 · 2026-12-22 · decided by Alex (UI owner)**
+**v1.12 · 2026-12-24 · decided by Alex (UI owner)**
 
 This is Newbound's design standard: what we build and what we ship. Anyone running Newbound can restyle their own install however they like; this is the default.
 
@@ -91,7 +91,7 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 - Rows are 40 px. The selected row gets `--panel-2` and a 2 px amber bar on its left edge.
 - **Chat lists** (Peerchat) use 56 px rows on two lines: a 36 px avatar, the name over the last message, and the time over the unread count at the right. The last message is what people scan a chat list for.
 - Section labels are small UPPERCASE mono (§X.9).
-- Row layout (already shared by Files, Calls and Peerchat): status dot, name, meta in `--text-dim`, time in mono at the right.
+- Row layout (already shared by Files, Calls and Peerchat): status dot (§X.14), name, meta in `--text-dim`, time in mono at the right.
 - **Phones (under 760 px):** the list becomes the app's first page. Tapping an item opens it full screen, and the path is the way back: `⌂ Peerchat ▸ Marc`.
 
 ### X.5 Content width and alignment
@@ -190,7 +190,7 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 - At most one main button per screen or dialog, on the right.
 - Danger follows bench §5.6, with its label in the body font, sentence case, like every button: never next to the main button, and an inline type-the-name confirm, not a pop-up.
 - **Icon buttons** (⌂, ⚙, `?`, ✕) are buttons too, with the same focus ring.
-- **Focus is for the keyboard.** Buttons, icon buttons, tabs, the Show details switch and list rows get a 2 px amber ring on `:focus-visible` only, 2 px outside buttons and the switch, inside tabs and list rows (they fill their bar); a mouse click shows none. The ring says where the keyboard is; the main button's amber fill says what Enter does. 7.6:1 on `--panel`. A white ring was the other candidate (15.6:1); amber keeps one colour for "you can act here".
+- **Focus is for the keyboard.** Buttons, icon buttons, tabs, switches, checkboxes and list rows get a 2 px amber ring on `:focus-visible` only, 2 px outside buttons, switches and checkboxes, inside tabs and list rows (they fill their bar); a mouse click shows none. The ring says where the keyboard is; the main button's amber fill says what Enter does. 7.6:1 on `--panel`. A white ring was the other candidate (15.6:1); amber keeps one colour for "you can act here".
 
 ### X.11 Forms
 
@@ -199,6 +199,38 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 - Native `<select>` is allowed. Native date and colour pickers stay banned (bench §5.4).
 - Fields keep the 2 px amber focus ring, on click too.
 - **Rules a value must follow** ("lowercase letters, digits and _ only") are a help line under the field, always shown and linked with `aria-describedby`. Never only in the placeholder (it vanishes as you type) and never inside an ⓘ. An error message points at the same line.
+- **Checkbox or switch:** a checkbox waits for a button; a switch acts at once.
+  - A **checkbox** is a choice that happens when you press Save, Run or Delete: "Don't ask again", "Delete the recordings too", ticking rows for one action.
+  - A **switch** changes something the moment you flip it, with no Save: Show details, an automation's Active, each kind in Alert settings.
+  - The test: if a button has to make it happen, it's a checkbox; if flipping it makes it happen, it's a switch.
+  - Picking one of several is neither: a native `<select>`, or tabs for views.
+  - **Show details:** when one needs explaining, its ⓘ comes 6 px after its words (§X.13), so words with an ⓘ stay on one line. In a table, the ⓘ goes on the column heading, not on every row. What a change does stays on screen, never inside the ⓘ.
+
+**Checkbox**
+
+- **Anatomy:** a 16 × 16 px box with 4 px corners, 8 px, then its label in 13 px `--text`. The whole thing is one `<label>` round a native `<input type="checkbox">`, so a click on the words ticks it too. The row is 32 px tall, the height of a button or field, so it lines up with them.
+- **Off:** `--ground` fill, 1 px `--text-dim` edge (5.1:1 on `--panel`). **On:** `--accent` fill and edge (7.6:1), a check mark in `--on-accent` (8.9:1). **Mixed** (a "select all" with only some rows ticked): the same as on, with a dash for the check.
+- **Hover:** the edge turns `--text`. **Keyboard focus:** the 2 px amber ring, 2 px outside the box only (§X.10). **Disabled:** box and label at 45%, with the reason on screen (§X.13).
+- **Lines:** the box is centred on the label's first line. A label that wraps runs on under its own first word, not under the box. A help line, 13 px `--text-dim` and linked with `aria-describedby`, starts at the label's edge, 24 px in.
+- **Error** (a box you must tick to go on): a `--danger` edge (3.6:1), the message in `--danger-text` on the help line, `aria-invalid`. Deleting is never a must-tick box: it stays the type-the-name confirm (§X.12).
+- **Groups:** several checkboxes about one thing sit in a `<fieldset>` whose `<legend>` looks like a field label. The rows stack with no gap between them.
+- **Keyboard:** Tab reaches it, Space ticks it, Enter submits the form as usual. Screen readers get the native checkbox: its label, then checked, not checked or mixed.
+- **Phones (under 760 px):** no change. The 32 px row is already a big enough target.
+- **Code:** `app.ui`'s `.plaincheckbox` takes this look; its 3 px corners and old light edge go.
+
+**Switch**
+
+- **One look for every switch**, Show details included: a fully round 28 × 16 px track with a 10 px knob, inside a button 32 px tall with 6 px sides. The button is the target, not the track: 40 × 32 px even with no words.
+- **Off:** `--panel-3` track, 1 px `--text-dim` edge (5.1:1), `--text-dim` knob on the left. **On:** `--accent-dim` track and edge (4.0:1), `--on-accent` knob on the right (4.6:1), the same dark mark as a ticked checkbox. The filled track says "on"; the knob's side says it again.
+- **Hover:** `--panel-2` behind the button, label `--text`. **Keyboard focus:** the 2 px amber ring, 2 px outside the button. **Disabled:** `aria-disabled`, label `--text-faint`, the track at 50%, and the reason on screen (§X.13). Hover changes nothing on a disabled switch.
+- **Its label says what it turns on and never changes:** "Show details", "Active", "Motion alerts". No On/Off words that flip; the knob shows the state.
+- **On its own** (the header, a toolbar, a form) the switch comes first, then 8 px, then its label in 13 px `--text-dim`, like Show details.
+- **In a list of settings** (Alert settings, a list of automations) the label starts the 40 px row in 13 px `--text`, and the switch ends it: the track's right edge sits on the row's right edge, not the button's padding.
+- **In a table** it has its own column and no words of its own: its name is the row's name (`aria-label="Daily backup"`).
+- **It applies at once:** no Save, no "Saved" toast. If saving fails, it flips back and says why on one line under it in `--danger-text`. What the change does stays on screen next to it ("Runs every day at 02:00.").
+- **Keyboard:** Tab reaches it; Space and Enter flip it. Screen readers: `<button role="switch" aria-checked>`, named by its label, so it reads "Active, switch, on".
+- **Phones (under 760 px):** a switch keeps its words. Only Show details in the header drops them (§X.2).
+- **Code:** `app.ui`'s old `.switch` (36 × 14 px, a 20 px knob, raw colours) takes this look. Pages move to the shared one as each app comes onto the standard (§X.15).
 
 ### X.12 Dialogs and settings
 
@@ -222,7 +254,7 @@ Which kind to use depends on the size of the content:
 
 ### X.13 Show details and help
 
-- **Show details** is P5's mechanism: one switch in the header (§X.2) that shows an **ⓘ** next to anything a newcomer might stop at. Nothing else on the page moves. "Show help" and "Show config keys" become this switch.
+- **Show details** is P5's mechanism: one switch in the header (§X.2, the switch look in §X.11) that shows an **ⓘ** next to anything a newcomer might stop at. Nothing else on the page moves. "Show help" and "Show config keys" become this switch.
   - **Off by default.** One setting for all of Newbound, saved per browser (`nb-showdetails`). Popovers and drawers follow it; they have no switch of their own.
   - **In every app,** in the same spot. On a page with nothing to explain it stays, dimmed, with "Nothing to explain on this page".
 - **Always on screen,** switch on or off: labels, values and button words; rules a value must follow (§X.11), errors, ⚠ warnings and fix-it steps; what a change does to your data or to Security ("Saving restarts recording.", "Applies at once"); status, a disabled option's reason, empty states, and a page heading's one line.
@@ -243,6 +275,20 @@ Which kind to use depends on the size of the content:
 - **App tiles are see-through:** no plate fill, just the 1 px outline, so a tile takes the colour of whatever it sits on ([`icons.md`](icons.md)). The outline is `#3B4550` on graphite and `#D9D2C4` on paper. Those two live in the icon files, not in `app.tokens`, because an icon shown with `<img>` can't read tokens.
 - **Depth:** graphite panels get a 1 px `--line`, no shadow. Popovers and menus get the line plus `0 12px 32px rgba(0,0,0,.6)`. Drawers get the heaviest, `-18px 0 40px rgba(0,0,0,.55)`. Paper cards get the bench spec's `0 6px 22px rgba(0,0,0,.45)`. This follows bench §5.4; the old `app.ui` "no shadows" note is corrected.
 - **Badges and pills** are fully round (`999px`) with a fixed height and padding on the sides only, so the text is centred by the height, not by padding: **count** 18 px tall, 4 px sides, 11/500 (the bell's alert badge is 16 px, §X.7); **pill** 24 px, 8 px sides, 13; **banner** 32 px, 12 px sides, 13. A red count is `--danger-text` on `--danger-tint` with a 1 px `--danger` outline (5.2:1), not white on red.
+- **Status dots** are 8 px circles, always beside their word (in a pill, a side-list row or a table cell), never alone. The colour says how it's going (green fine, red failed, grey nothing happened) and the fill says whether it's finished: a filled dot is finished or steady, a 2 px ring isn't done yet. Five, and no others:
+
+  | Dot | Means | Words |
+  |---|---|---|
+  | `--good`, filled | finished fine, working | OK, Online, Secure |
+  | `--good` ring, 2 px | going fine, not done yet | Running |
+  | `--danger`, filled | it failed | Failed, Error |
+  | `--text-dim`, filled | nothing happened, nothing wrong | Skipped, Cancelled, Off, Offline |
+  | `--text-dim` ring, 2 px | hasn't started | Queued, Waiting |
+
+  - In a pill the dot comes first, 4 px before the word, centred on it.
+  - The word is `--text` in all five. A Failed pill is a grey pill with a red dot, not a red pill: red words are for error messages (§X.7), and a whole column of red pills in a runs table would shout. Counts keep the red count above.
+  - The dot is `aria-hidden`; the word is what a screen reader reads. Every dot passes 3:1 on `--panel`, `--panel-2` and `--ground`: `--danger` 3.3:1 at its lowest, `--good` 5.1:1, `--text-dim` 4.6:1. `--text-faint` is never a dot: it reads as disabled.
+  - Dots don't pulse or move. "Not finished" is the ring, not an animation (bench §5.4 allows only the live-preview pulse).
 - **Text over video and images:** no text shadows. Labels sit on the glass plate (`--glass`, 1 px `--glass-edge`, 14 px blur, §X.6). A bar along the top or bottom of a video fades from `--ground` to clear: `linear-gradient(color-mix(in srgb, var(--ground) 85%, transparent), transparent)`.
 - **Spacing:** every gap, margin and padding is one of 4, 8, 12, 16, 24, 32 px, except a button's 14 px side padding (§X.10). 4 keeps a label tight on its field; 12 is for the header and footers. Today 10, 14 and 18 px appear too, from hand-written CSS.
 - **Inside the shared components**, a few values off that scale are allowed, because the rows look right as drawn. They live in `app.ui` only; an app's own CSS still keeps to the scale. The full list:
@@ -255,8 +301,9 @@ Which kind to use depends on the size of the content:
   | 6 px gap | inside buttons and chips (icon to words) |
   | 6 px | toast's right side, the side list's section label (14 px above, 6 px below) |
   | 12 px text | chip labels (the one size outside §X.8) |
+  | 6 px sides | switches (the button round the track) |
   | 6 px corners | menu items |
-  | 4 px corners | the `/` key in the search box |
+  | 4 px corners | the `/` key in the search box, the checkbox's box |
 
 ### X.15 Code: one stylesheet, one header
 
@@ -285,7 +332,8 @@ Each rule rides along in the phase that touches the page (§X.15), and the desig
 - **Page template:** doctype, `lang`, zoom allowed (phase 0).
 - **Images:** every picture that means something has alt text; decorative ones and app tiles next to their name get `alt=""`.
 - **Focus:** the keyboard ring (§X.10). **Field rules:** always shown (§X.11). **ⓘ buttons:** 24 px targets with a name, and Escape puts focus back on the ⓘ (§X.13). **Banners** never cover controls, and **dialogs** become sheets on phones (§X.12).
-- **Colour is never the only signal:** a status dot has a word, a moon has its icon (§X.6), a red count is also a number.
+- **Colour is never the only signal:** a status dot has a word (§X.14), a moon has its icon (§X.6), a red count is also a number.
+- **Checkboxes and switches** are a native checkbox and a `<button role="switch">`, each named by its visible words, with edges of 3:1 or more in every state but disabled (§X.11).
 - **Contrast:** text 4.5:1, large text and the parts of a control 3:1. `--text-faint` is never readable text (§X.7).
 
 ### X.17 Open
@@ -296,4 +344,4 @@ Each rule rides along in the phase that touches the page (§X.15), and the desig
 
 ---
 
-*History: decided by Alex on 2026-12-16/17, from a 22-row decisions doc, three rounds of mockups and three audits of all 12 apps (an inventory, a brand check and a UI audit). v1.1 adds six rules the design check needed (weights, avatar colours and initials, badges, text over video, no backup colours), decided by Alex on 2026-12-17. v1.2 adds three rules from bringing Peerchat onto the standard (chat rows, big emoji, wallpapers) and says plainly that the button padding is the one off the spacing scale, decided by Alex on 2026-12-17. v1.3 takes in the icon kit's 1.4.0 release through `icons.md` v1.2: the Newbound greens on the core apps, the icon colour families and the two Newbound marks, while tiles stay see-through, decided by Alex on 2026-12-18. v1.4 brings the Peers moons back to colour ("Before, fixed"), puts the Peers scene on black with a green grid, moves focus to a keyboard-only amber ring (the hover look failed WCAG), and adds the accessibility section from the Dec 18 re-scan: field rules always shown, banners in the page, sheets on phones, the page template first; decided by Alex on 2026-12-18. v1.5 takes in icon kit 1.5.1 through `icons.md` v1.3: the kit's tiles are see-through themselves and Calls has its icon, and adds the Peers "this device" card (values first, titles with Show details, the name in lime, the online count next to the title), on 2026-12-18. v1.6 makes the Original the Newbound mark: the favicon, the home-screen icons and the mark on Login, picked by Alex on 2026-12-18. v1.7 adds the bell: one alerts list for all of Newbound at the header's right edge, after a line, for admins; a coral badge; a two-page popover that is also the one home of Alert settings; on the Peers plate too. Decided by Alex on 2026-12-20, from the alerts-bell mockup. v1.8 writes down the six "decide once" picks from the rollout audits, agreed by Alex on 2026-12-19: no warning colour, a `--scrim` token, the alerts banner fixed once in `app.alerts`, the components' own off-scale values, one 760 px breakpoint, and each app's docs page shipped in the store. (The seventh, `?` at the far right, was already the rule.) v1.9 says which letters the fonts cover: Western and Central European Latin since Newbound Sans 0.4.0 and Newbound Mono 0.7.0 (mraiser/newbound#122), other scripts falling back to the system font; agreed by Alex on 2026-12-21. v1.11 redefines Show details: the switch, off by default and in every app, shows an ⓘ next to anything that needs explaining; the ⓘ holds 1–3 lines, a link to the docs and the technical details with Copy, while rules, warnings and consequences stay on screen; the Peers "This device" card keeps its own rule. Picked by Alex on 2026-12-22 from three mockups, replacing the 2026-11-19 "help text and technical names" switch.*
+*History: decided by Alex on 2026-12-16/17, from a 22-row decisions doc, three rounds of mockups and three audits of all 12 apps (an inventory, a brand check and a UI audit). v1.1 adds six rules the design check needed (weights, avatar colours and initials, badges, text over video, no backup colours), decided by Alex on 2026-12-17. v1.2 adds three rules from bringing Peerchat onto the standard (chat rows, big emoji, wallpapers) and says plainly that the button padding is the one off the spacing scale, decided by Alex on 2026-12-17. v1.3 takes in the icon kit's 1.4.0 release through `icons.md` v1.2: the Newbound greens on the core apps, the icon colour families and the two Newbound marks, while tiles stay see-through, decided by Alex on 2026-12-18. v1.4 brings the Peers moons back to colour ("Before, fixed"), puts the Peers scene on black with a green grid, moves focus to a keyboard-only amber ring (the hover look failed WCAG), and adds the accessibility section from the Dec 18 re-scan: field rules always shown, banners in the page, sheets on phones, the page template first; decided by Alex on 2026-12-18. v1.5 takes in icon kit 1.5.1 through `icons.md` v1.3: the kit's tiles are see-through themselves and Calls has its icon, and adds the Peers "this device" card (values first, titles with Show details, the name in lime, the online count next to the title), on 2026-12-18. v1.6 makes the Original the Newbound mark: the favicon, the home-screen icons and the mark on Login, picked by Alex on 2026-12-18. v1.7 adds the bell: one alerts list for all of Newbound at the header's right edge, after a line, for admins; a coral badge; a two-page popover that is also the one home of Alert settings; on the Peers plate too. Decided by Alex on 2026-12-20, from the alerts-bell mockup. v1.8 writes down the six "decide once" picks from the rollout audits, agreed by Alex on 2026-12-19: no warning colour, a `--scrim` token, the alerts banner fixed once in `app.alerts`, the components' own off-scale values, one 760 px breakpoint, and each app's docs page shipped in the store. (The seventh, `?` at the far right, was already the rule.) v1.9 says which letters the fonts cover: Western and Central European Latin since Newbound Sans 0.4.0 and Newbound Mono 0.7.0 (mraiser/newbound#122), other scripts falling back to the system font; agreed by Alex on 2026-12-21. v1.11 redefines Show details: the switch, off by default and in every app, shows an ⓘ next to anything that needs explaining; the ⓘ holds 1–3 lines, a link to the docs and the technical details with Copy, while rules, warnings and consequences stay on screen; the Peers "This device" card keeps its own rule. Picked by Alex on 2026-12-22 from three mockups, replacing the 2026-11-19 "help text and technical names" switch. v1.12 adds the three pieces the Automations "Run" work needed: the checkbox (waits for a button) and the switch for one thing (acts at once), with the test between them, one switch look for Show details too, whose off edge moves from `--line` (1.4:1) to `--text-dim` to pass 3:1; and five status dots, red for Failed, a green ring for Running, always with their word; decided by Alex on 2026-12-24 from the v1.12 mockup, after one round of notes ("Active" for an automation's switch, a green ring for Running, mid-grey for Skipped, every part 3:1).*

@@ -283,7 +283,7 @@ function banner(){
   else {
     line = (k ? esc(k.app_name)+' is installed. Let it ring you, even when Newbound is behind other windows?'
               : 'Get alerts for calls and messages? Newbound can ring you even when it’s behind other windows.')
-      + '<span class="nba-bmore"> Works while a Newbound tab is open.</span>';     // with Show details
+      + info('Alerts', 'Alerts reach you while a Newbound tab is open in this browser. With the browser closed, nothing can alert you.', [], 'b:info');
     acts = btn('notnow', 'q', 'Not now') + btn('turnon', 's', 'Turn on');
   }
   return '<div class="nba-banner" role="region" aria-label="Alerts" tabindex="-1"><span class="nba-bt" role="status">'+line+'</span>'
@@ -661,9 +661,9 @@ function undoStrip(){
 // permission plus "Turn off here") and the sound; these live in localStorage.
 // Alert me about: one switch per kind, for every browser on this device
 // (app.alerts set_kind; a kind that's off reaches neither pop-ups nor the
-// list). Explanations (.nba-hint) show with Show details (body.nb-details),
-// or always on a page that has no such switch; what you need to act on is
-// always shown.
+// list). Fix-it steps and what a change does are always on screen; help and
+// the setting keys sit in ⓘ buttons, shown with Show details (DESIGN.md
+// §X.13, app.ui draws their popovers).
 var BNAMES = { chrome: 'Chrome', edge: 'Edge', firefox: 'Firefox', safari: 'Safari' };
 var TESTED = false, UTAB = null, SET_HTML = '';
 function steps(b, host){
@@ -674,9 +674,12 @@ function steps(b, host){
     safari: ['Open <b>Safari → Settings → Websites</b>.', 'Click <b>Notifications</b>, find <b>'+host.split(':')[0]+'</b> and set it to <b>Allow</b>.', 'Come back here and press <b>Check again</b>.']
   }[b];
 }
-function hint(t){ return '<span class="nba-hint"><br>'+t+'</span>'; }
-// A page with no Show details switch (Applications, Security) always shows them.
-function detailsSwitch(){ return !!document.querySelector('.nb-hdr-sw:not([hidden]), .peers-sw'); }
+// An ⓘ (DESIGN.md §X.13): name, 1–3 plain lines, technical details with
+// Copy. Written by hand so it doesn't wait for app.ui; app.ui opens it.
+function info(name, text, details, k){
+  return '<button type="button" class="nb-info" aria-label="About '+esc(name)+'" aria-haspopup="dialog" aria-expanded="false" data-k="'+esc(k)+'"'
+    + ' data-info="'+esc(JSON.stringify({ name: name, text: text, details: details }))+'">'+img(IMG.info)+'</button>';
+}
 function sw(on, attrs, label){
   return '<button type="button" class="nba-sw" role="switch" aria-checked="'+(on ? 'true' : 'false')+'" aria-label="'+esc(label)+'" '+attrs+'><i aria-hidden="true"></i></button>';
 }
@@ -686,9 +689,9 @@ function settingsBody(){
   var box = '', good = false;
   if (on && TESTED) { good = true;
     box = '<b>Test sent.</b> You should hear a chime and see a notification in a corner of your screen. Nothing? Turn off Do Not Disturb (Focus on a Mac) and check that '+BNAMES[b]+' may show notifications in your computer’s settings.'
-      + hint('Windows: Settings → System → Notifications. Mac: System Settings → Notifications. Linux: Settings → Notifications.'); }
+      + ' Windows: Settings → System → Notifications. Mac: System Settings → Notifications. Linux: Settings → Notifications.'; }
   else if (st == 'off') box = '<b>Off here:</b> no notifications from this browser. Open Newbound pages still pop up alerts, and this list still fills.'
-      + (granted ? hint('Your browser still allows Newbound; switch Notifications on and it shows them again.') : '');
+      + (granted ? ' Your browser still allows Newbound; switch Notifications on and it shows them again.' : '');
   else if (st == 'blocked') {
     var t = UTAB || b;
     box = '<b>Blocked by '+BNAMES[b]+'.</b> Newbound can’t ask again; you unblock it in the browser.'
@@ -696,8 +699,7 @@ function settingsBody(){
           return '<button type="button" role="tab" id="nba-tab-'+k+'" aria-controls="nba-steps" aria-selected="'+(k == t)+'" data-nba-a="tab" data-b="'+k+'" data-k="tab:'+k+'">'+BNAMES[k]+'</button>'; }).join('') + '</div>'
       + '<div id="nba-steps" role="tabpanel" aria-labelledby="nba-tab-'+t+'"><b>To unblock in '+BNAMES[t]+'</b><ol>' + steps(t, host).map(function(x){ return '<li>'+x+'</li>'; }).join('') + '</ol></div>';
   }
-  else if (st == 'na') box = '<b>Not available on this address.</b> Browsers allow notifications only on <b>localhost</b> or <b>https</b>, and this page is plain http. Two ways to get them: open Newbound on the computer it runs on (localhost), or open this device’s <b>Secure address</b>, if it has one (Applications ⚙ → Secure address). Here, calls and messages still pop up while the page is open, with sound once you’ve clicked it.'
-      + hint('For a machine with no screen, like a Raspberry Pi, the Secure address is the way.');
+  else if (st == 'na') box = '<b>Not available on this address.</b> Browsers allow notifications only on <b>localhost</b> or <b>https</b>, and this page is plain http. Two ways to get them: open Newbound on the computer it runs on (localhost), or open this device’s <b>Secure address</b>, if it has one (Applications ⚙ → Secure address). Here, calls and messages still pop up while the page is open, with sound once you’ve clicked it.';
   var act = on ? '<button type="button" class="nba-q nba-test" data-nba-a="test" data-k="s:test">Test</button>'
     : st == 'blocked' ? '<button type="button" class="nba-q nba-test" data-nba-a="recheck" data-k="s:recheck">Check again</button>' : '';
   var snd = sound(), vol = volume(), mute = snd == 'none' ? ' disabled' : '';
@@ -708,15 +710,22 @@ function settingsBody(){
     }).join('') + '</div>'
     : '<div class="nba-help nba-shelp">No installed app sends alerts yet.</div>';
   return '<div class="nba-g">This browser</div>'
-    + '<div class="nba-srow"><div class="nba-st"><span class="nba-sn">Notifications</span><span class="nba-where">'+BNAMES[b]+' · '+host+'</span></div>' + act
+    + '<div class="nba-srow"><div class="nba-st"><span class="nba-sn">Notifications'
+    +   info('Notifications', ['A pop-up and a sound from this browser when an app alerts you, even behind other windows.',
+          'Browsers allow them only on localhost or https. A machine with no screen, like a Raspberry Pi, gets them through its Secure address.'],
+          [{ title: 'Setting key', value: 'nb.alerts.off' }, { title: 'This address', value: location.host }], 's:info-notif')
+    + '</span><span class="nba-where">'+BNAMES[b]+' · '+host+'</span></div>' + act
     + sw(on, 'data-nba-a="notif" data-k="s:notif"'+(st == 'blocked' || st == 'na' ? ' disabled' : '')+(box ? ' aria-describedby="nba-sbox"' : ''), 'Notifications in this browser') + '</div>'
     + (box ? '<div class="nba-box'+(good ? ' nba-good' : '')+'" id="nba-sbox" role="status">'+box+'</div>' : '')
-    + '<div class="nba-srow nba-one"><span class="nba-sn">Sound</span><div class="nba-sound'+(mute ? ' nba-mute' : '')+'">'
+    + '<div class="nba-srow nba-one"><span class="nba-sn">Sound'
+    +   info('Sound', 'Browsers keep a page silent until you click it once; until then, the notification’s own sound covers it.',
+          [{ title: 'Setting key, sound', value: 'nb.alerts.sound' }, { title: 'Setting key, volume', value: 'nb.alerts.volume' }], 's:info-sound')
+    + '</span><div class="nba-sound'+(mute ? ' nba-mute' : '')+'">'
     +   '<select class="nba-in" data-nba-in="sound" data-k="s:snd" aria-label="Alert sound">'+opt('chime', 'Chime')+opt('soft', 'Soft')+opt('none', 'No sound')+'</select>'
     +   '<input type="range" min="0" max="100" step="5" value="'+vol+'" data-nba-in="volume" data-k="s:vol" aria-label="Alert volume" aria-valuetext="'+vol+'%"'+mute+'>'
     +   '<output aria-hidden="true">'+vol+'%</output>'
     +   '<button type="button" class="nba-ib nba-sm nba-play" data-nba-a="play" data-k="s:play" aria-label="Play the sound" title="Play it"'+mute+'>'+img(IMG.play)+'</button></div></div>'
-    + '<div class="nba-help nba-shelp">Both are for this browser only. Calls ring at this volume.<span class="nba-hint"> Browsers keep a page silent until you click it once; until then, the notification’s own sound covers it.</span></div>'
+    + '<div class="nba-help nba-shelp">Both are for this browser only. Calls ring at this volume.</div>'
     + '<div class="nba-g" id="nba-g-kinds">Alert me about</div>'
     + '<div class="nba-help nba-shelp">Every browser on this device. Off: no pop-up, and nothing in the list.</div>'
     + kinds
@@ -755,7 +764,6 @@ function draw(want){
     SET_HTML = h;
   }
   el.setAttribute('data-page', PANEL.page);
-  el.classList.toggle('nba-hints', !detailsSwitch());
   PANEL.drawn = PANEL.page;
   el.innerHTML = PANEL.page == 'settings' ? h : titleRow() + filterRow() + listBody() + undoStrip();
   if ((sc = el.querySelector('.nba-scroll')) && same) sc.scrollTop = top;
@@ -1037,6 +1045,7 @@ document.addEventListener('keydown', function(e){
 document.addEventListener('pointerdown', function(e){
   if (!PANEL || PANEL.el.contains(e.target)) return;
   if (PANEL.anchor.contains(e.target) && bellOf(PANEL.anchor)) return;   // the bell toggles it itself
+  if (e.target.closest && e.target.closest('.nb-info-pop, .nb-info-scrim')) return;   // an ⓘ's popover (app.ui) over the panel
   // focus goes back to the bell unless the click lands on something focusable
   closePanel(!(e.target.closest && e.target.closest('a[href],button,input,select,textarea,[tabindex]')));
 }, true);

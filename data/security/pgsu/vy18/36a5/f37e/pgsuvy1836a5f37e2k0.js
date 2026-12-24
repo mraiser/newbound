@@ -143,9 +143,14 @@ function openUser(e) {
   ME.querySelector('.usercard-header-text').textContent = id;
   ME.querySelector('.usercard-displayname').value = user.displayname;
   // Passwords never reach the browser. The box starts empty (empty = keep the
-  // current one) and the note says where the current one can be read.
+  // current one, the rule under it); where the current one can be read is in
+  // its ⓘ (Show details, DESIGN.md §X.13).
   ME.querySelector('.usercard-password').value = '';
-  ME.querySelector('.usercard-pwnote').textContent = 'The current password is not shown here. To read it, look on disk: users/' + id + '.properties in the Newbound folder.';
+  ME.querySelector('.usercard-pwinfo').setAttribute('data-info', JSON.stringify({
+    name: 'New password',
+    text: 'The current password is never shown here. It is kept on this device, in the user\'s file in the Newbound folder.',
+    details: [{ title: 'Password file', value: 'users/' + id + '.properties' }]
+  }));
   ME.querySelector('.usercard-newgroupname').value = '';
   document.body.api.ui.clearFieldError(ME.querySelector('.usercard-newgroupname'));
   me.newgroups = [];
