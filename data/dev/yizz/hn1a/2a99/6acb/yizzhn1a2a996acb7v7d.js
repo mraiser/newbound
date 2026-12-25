@@ -137,7 +137,7 @@ async function init(host, props) {
     S.params = {};
     for (const p of ((t && t.params) || [])) S.params[p.name] = p.default || optVal((p.options || [])[0]);
     renderAll();
-    await Promise.all([loadPre(), loadHist(), loadJob()]);
+    await Promise.all([loadPre(), loadHist(), loadJob(), loadDrift()]);
   }
 
   async function loadPre() {
@@ -147,6 +147,45 @@ async function init(host, props) {
     if (name !== S.sel) return;
     S.pre = r.ok ? r.d : { ok: false, checks: [], error: r.msg || "preflight failed" };
     renderReady(); renderHead();
+  }
+
+  // imported files against where they came from (dev.deploy.drift)
+  async function loadDrift() {
+    const name = S.sel;
+    S.drift = null;
+    renderDrift();
+    if (!name) return;
+    const r = await call("drift", { target: name });
+    if (name !== S.sel) return;
+    S.drift = r.ok ? r.d : null;
+    renderDrift();
+  }
+
+  function renderDrift() {
+    const el = $(".dp-drift");
+    el.replaceChildren();
+    const d = S.drift;
+    const entries = d && Array.isArray(d.entries) ? d.entries : [];
+    if (!entries.length) return;
+    const where = (e) => e.into + "/" + (e.to || "");
+    const some = (a, n) => (a || []).slice(0, 3).join(", ") + (n > 3 ? ", …" : "");
+    let quiet = 0;
+    for (const e of entries) {
+      if (e.state === "source_missing") {
+        el.appendChild(h("div", "d-bad", where(e) + " — its source is gone: " + e.from));
+      } else if (e.state === "unreadable") {
+        el.appendChild(h("div", "d-bad", where(e) + " — cannot read its source: " + (e.source_error || e.from)));
+      } else if (e.state === "drifted") {
+        const all = [].concat(e.source_changed || [], e.source_added || [], e.source_removed || []);
+        el.appendChild(h("div", "d-warn", where(e) + " — differs from its source in " + e.source_differs
+          + (e.source_differs === 1 ? " file" : " files") + " (" + some(all, e.source_differs) + ") · imported " + ago(e.time) + " from " + e.from));
+      } else quiet++;
+      if (e.edited_here) {
+        const loc = [].concat(e.local_changed || [], e.local_missing || []);
+        el.appendChild(h("div", "d-dim", where(e) + " — edited in this target: " + some(loc, e.edited_here)));
+      }
+    }
+    if (quiet === entries.length) el.appendChild(h("div", "d-dim", "Imported files match their sources (" + entries.length + (entries.length === 1 ? " import)." : " imports).")));
   }
 
   async function loadHist() {
