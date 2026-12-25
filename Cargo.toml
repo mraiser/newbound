@@ -1,5 +1,5 @@
 [workspace]
-exclude = ["runtime", "scratch"]
+exclude = ["agent", "files", "fillmore", "genmore", "grabmore", "gudrun", "hagarmap", "img2mhm", "kb", "nebula", "oneshot_base", "runtime", "scratch", "trainmore"]
 resolver = "2"
 
 [package]
@@ -16,6 +16,7 @@ javascript_runtime = ["flowlang/javascript_runtime","newbound_core/javascript_ru
 https = ["newbound_core/https"]
 
 [dependencies]
+cmd = { path = "./cmd" }
 newbound_core = { path = "./newbound_core" }
 
 flowlang = { version="0.3.54" }
