@@ -29,9 +29,55 @@ for tool in ["bash", "nix-build", "nix-shell", "nix", "cargo", "git", "docker", 
 let builder_ok = Path::new(&builder).is_dir();
 if !builder_ok { ok = false; }
 add_check(&mut checks, "builder_dir", builder_ok, true, &builder);
-let dd = deploy_dir();
-if !dd.is_dir() { ok = false; }
-add_check(&mut checks, "build folder", dd.is_dir(), true, &paths.get_string("work"));
+// The nearest folder that exists at or above a path.
+fn existing(p: &Path) -> std::path::PathBuf {
+  let mut c = p.to_path_buf();
+  while !c.exists() { if !c.pop() { break; } }
+  c
+}
+// Is the path safe from git? Not in a repository, or ignored by it.
+fn git_excluded(p: &Path) -> (bool, String) {
+  let mut r = existing(p);
+  loop {
+    if r.join(".git").exists() { break; }
+    if !r.pop() { return (true, "not inside a git repository".to_string()); }
+  }
+  let res = std::process::Command::new("git").arg("-C").arg(&r).arg("check-ignore").arg("-q").arg("--").arg(p)
+    .stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status();
+  match res {
+    Ok(s) if s.code() == Some(0) => (true, format!("ignored by the git repository at {}", r.display())),
+    Ok(s) if s.code() == Some(1) => (false, format!("inside the git repository at {} and NOT ignored - ignore it there or set target.build_dir", r.display())),
+    _ => (true, format!("inside the git repository at {}; could not ask git whether it is ignored", r.display())),
+  }
+}
+// Free space where a path will live, from df.
+fn free_space(p: &Path) -> String {
+  let e = existing(p);
+  let o = match std::process::Command::new("df").arg("-Pk").arg(&e).stdin(std::process::Stdio::null()).output() {
+    Ok(o) => o,
+    Err(_) => return "unknown".to_string(),
+  };
+  let text = String::from_utf8_lossy(&o.stdout).to_string();
+  let line = match text.lines().nth(1) { Some(l) => l, None => return "unknown".to_string() };
+  let f: Vec<&str> = line.split_whitespace().collect();
+  if f.len() < 6 { return "unknown".to_string(); }
+  let kb = f[3].parse::<f64>().unwrap_or(0.0);
+  format!("{:.0} GB free on {}", kb / 1048576.0, f[5])
+}
+
+let work = paths.get_string("work");
+let wp = Path::new(&work);
+// Usable: absent, empty, or already this target's build folder.
+let mark = std::fs::read_to_string(wp.join(BUILD_MARKER)).unwrap_or_default();
+let empty = std::fs::read_dir(wp).map(|mut rd| rd.next().is_none()).unwrap_or(true);
+let usable = empty || mark.trim() == target;
+if !usable { ok = false; }
+add_check(&mut checks, "build folder", usable, true,
+  &if usable { work.clone() } else { format!("{} is not empty and is not this target's build folder", work) });
+let (git_ok, git_detail) = git_excluded(wp);
+if !git_ok { ok = false; }
+add_check(&mut checks, "build folder excluded from git", git_ok, true, &git_detail);
+add_check(&mut checks, "build folder free space", true, false, &free_space(wp));
 let nfiles = std::fs::read_dir(&files).map(|rd| rd.count()).unwrap_or(0);
 add_check(&mut checks, "target files", nfiles > 0, false, &format!("{} entries in {}", nfiles, files));
 
