@@ -1,5 +1,6 @@
 // This file is auto-generated and managed by the flowlang build script.
 use flowlang::rustcmd::Transform;
+pub mod delete_target;
 pub mod preflight;
 pub mod list_jobs;
 pub mod list_targets;
@@ -17,4 +18,5 @@ pub fn cmdinit(cmds: &mut Vec<(String, Transform, String)>) {
     cmds.push(("zzsulg1a2a99b56c8l99".to_string(), list_targets::execute, "".to_string()));
     cmds.push(("itxkzs1a2a99b74cdz9d".to_string(), list_jobs::execute, "".to_string()));
     cmds.push(("igooiy1a2a99ccd50ia2".to_string(), preflight::execute, "".to_string()));
+    cmds.push(("ihrqvk1a2aab99744s4d".to_string(), delete_target::execute, "".to_string()));
 }

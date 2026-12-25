@@ -16,7 +16,7 @@ let o = match job_state(&job) {
   Err(e) => return err_obj(&e),
 };
 let state = gs(&o, "state");
-if state != "running" && state != "starting" {
+if !is_active(&state) {
   return err_obj(&format!("job {} is not running ({})", job, state));
 }
 // The runner was started as its own process group (pgid = the pid recorded
