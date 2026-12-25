@@ -46,7 +46,7 @@ A new user gets a random password until you set one.
 Click a row. In the dialog:
 
 - **Display name** is the name shown in lists.
-- **New password** sets a new password. Leave it empty to keep the current one. The current password is never shown in the browser. (Devices have no password field.)
+- **New password** sets a new password. Leave it empty to keep the current one. The current password is never shown in the browser. With **Show details** on, the ⓘ next to **New password** names the file it's kept in, with Copy. (Devices have no password field.)
 - **Groups** lists the built-in groups first, each with a short explanation, then every other group in use.
 - **New group** creates a group and checks its box. It's kept when you press **Save**.
 
