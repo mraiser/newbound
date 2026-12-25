@@ -182,14 +182,11 @@
             <div class="wcc-sec-confirm" hidden></div>
           </form>
           <div class="wcc-sig-row" hidden>
-            <label class="wcc-field wcc-f-params"><span class="lbl">params</span>
-              <input class="wcc-params" spellcheck="false"
-                placeholder="a: String, n: Integer"
-                title="the command's parameters — a signature change saves through upsert_command (a whole-body write)">
-              <span class="wcc-help">name: Type, separated by commas</span></label>
-            <label class="wcc-field"><span class="lbl">returns</span>
-              <select class="wcc-ret"
-                title="the command's return type — a signature change saves through upsert_command (a whole-body write)"></select></label>
+            <span class="lbl"
+              title="the command's parameters and return type — a signature change saves through upsert_command (a whole-body write)">signature</span>
+            <!-- dev.signature mounts here: the signature as a line of the
+                 command's own language, editable in patch mode -->
+            <div class="wcc-signature"></div>
           </div>
           <label class="wcc-imports-row" hidden>
             <span class="lbl">imports</span>
