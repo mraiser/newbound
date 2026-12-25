@@ -1,14 +1,4 @@
-let dir = deploy_dir().join("targets");
-let mut names: Vec<String> = Vec::new();
-if let Ok(rd) = fs::read_dir(&dir) {
-  for e in rd.flatten() {
-    let n = e.file_name().to_string_lossy().to_string();
-    if let Some(stem) = n.strip_suffix(".json") {
-      if safe_name(stem) { names.push(stem.to_string()); }
-    }
-  }
-}
-names.sort();
+let names = target_names();
 
 // One scan of the newest jobs serves every target.
 let jobs = recent_jobs("", 80);

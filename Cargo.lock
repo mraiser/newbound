@@ -321,6 +321,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "cmd"
+version = "0.1.0"
+dependencies = [
+ "flowlang",
+ "ndata",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "cocoa"
 version = "0.24.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1833,6 +1843,7 @@ checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
 name = "newbound"
 version = "0.1.0"
 dependencies = [
+ "cmd",
  "flowlang",
  "ndata",
  "newbound_core",

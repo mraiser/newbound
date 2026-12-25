@@ -753,13 +753,9 @@
 .nb-workbench .wcc-help { font-size: 11.5px; color: var(--text-dim); white-space: nowrap; }
 .nb-workbench .wcc-sig-row { display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; }
 .nb-workbench .wcc-sig-row[hidden] { display: none; }
-.nb-workbench .wcc-f-params { flex: 1; }
-.nb-workbench .wcc-params { flex: 1; font: 12px var(--mono);
-  background: var(--panel); color: var(--text); border: 1px solid var(--line);
-  border-radius: 6px; padding: 4px 6px; min-height: 28px; min-width: 120px; }
-.nb-workbench .wcc-ret { font: 12px var(--mono);
-  background: var(--panel); color: var(--text); border: 1px solid var(--line);
-  border-radius: 6px; padding: 4px 6px; min-height: 28px; }
+.nb-workbench .wcc-sig-row { flex-wrap: nowrap; align-items: flex-start; gap: 8px; }
+.nb-workbench .wcc-sig-row > .lbl { font: 11px var(--mono); color: var(--text-dim); padding-top: 7px; }
+.nb-workbench .wcc-signature { flex: 1; min-width: 0; }
 .nb-workbench .wcc-imports-row { display: flex; gap: 8px; align-items: flex-start; }
 .nb-workbench .wcc-imports-row[hidden] { display: none; }
 .nb-workbench .wcc-imports-row .lbl { font: 11px var(--mono); color: var(--text-dim); padding-top: 6px; }
@@ -767,7 +763,7 @@
    code on one left edge, line numbers ending where the labels end, and the
    back link flush with the pane edge (its padding pulled out) */
 .nb-workbench .wcc-back { margin-left: -8px; }
-.nb-workbench .wcc-f-params .lbl,
+.nb-workbench .wcc-sig-row > .lbl,
 .nb-workbench .wcc-imports-row .lbl { flex: none; width: 64px; text-align: right; }
 .nb-workbench .wcc-editor .cm-lineNumbers { min-width: 72px; }
 .nb-workbench .wcc-editor .cm-lineNumbers .cm-gutterElement { padding: 0 8px 0 0; }
@@ -1126,8 +1122,7 @@
 .nb-workbench .wm-form input::placeholder,
 .nb-workbench .wm-groups-form input::placeholder,
 .nb-workbench .wb-cmd-meta input::placeholder,
-.nb-workbench .wb-newcmd input::placeholder,
-.nb-workbench .wcc-params::placeholder { color: var(--text-faint); }
+.nb-workbench .wb-newcmd input::placeholder { color: var(--text-faint); }
 
 @media (max-width: 900px) {
   /* stacked: there is no column boundary left to drag */

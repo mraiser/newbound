@@ -11,7 +11,7 @@ let plan = match build_plan_with(&t, &from, &to, &params) {
 
 // One run per target at a time, queued ones included: the stage step wipes
 // MASTER. Across targets the runner itself waits for the instance-wide lock.
-let last_path = deploy_dir().join("targets").join(format!("{}.last", target));
+let last_path = last_file(&target);
 if let Ok(last) = fs::read_to_string(&last_path) {
   if let Ok(js) = job_state(last.trim()) {
     if is_active(&gs(&js, "state")) {

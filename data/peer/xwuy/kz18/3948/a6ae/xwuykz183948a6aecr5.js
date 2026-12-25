@@ -190,7 +190,28 @@ me.ready = function(){
       eb.title = 'Editing is unavailable: ' + errText(result);
     }
   });
-  json('../peer/remote/'+ME.DATA.id+'/app/read', "lib=runtime&id=controls_available", function(result){
+  // The Add Control list. Tiles declare themselves with a `tile` facet and
+  // the peer derives its list from its store (peer.peer.tiles). A peer on an
+  // older Peers app has no such command: fall back to the runtime record
+  // controls_available it still keeps (also when nothing answers in 8 s).
+  // Both answers have the same shape: {"lib:ctl": {title, type, big, ...}}.
+  var availableDone = false;
+  function availableFallback(){
+    if (availableDone) return;
+    availableDone = true;
+    json('../peer/remote/'+ME.DATA.id+'/app/read', "lib=runtime&id=controls_available", gotAvailable);
+  }
+  json('../peer/remote/'+ME.DATA.id+'/peer/tiles', null, function(result){
+    if (availableDone) return;
+    if (result && result.status == 'ok' && result.data && typeof result.data == 'object' && result.data.status != 'err') {
+      availableDone = true;
+      gotAvailable(result);
+    }
+    else availableFallback();
+  });
+  setTimeout(availableFallback, 8000);
+
+  function gotAvailable(result){
     var el = ME.querySelector('.add-control-available');
     if (result.status != 'ok'){
       // F16: the shared wording (errText), as text (F3)
@@ -219,6 +240,8 @@ me.ready = function(){
           var name = document.createElement('span');
           name.className = 'add-ctl-title';
           name.textContent = rdi.title;
+          // a tile facet may say what the tile shows: hover text (F3: attribute, not markup)
+          if (rdi.desc) name.title = String(rdi.desc);
           var added = document.createElement('span');
           added.className = 'add-ctl-added';
           added.textContent = 'Added';
@@ -275,7 +298,7 @@ me.ready = function(){
         });
       });
     }
-  });
+  }
 };
 
 function buildControls(){

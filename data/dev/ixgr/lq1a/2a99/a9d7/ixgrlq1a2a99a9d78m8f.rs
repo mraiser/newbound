@@ -5,11 +5,20 @@ let plan = match build_plan(&target, "", "") {
   Ok(p) => p,
   Err(e) => return err_obj(&format!("target not saved: {}", e)),
 };
-let dir = deploy_dir().join("targets");
-if let Err(e) = fs::create_dir_all(&dir) { return err_obj(&format!("cannot create {}: {}", dir.display(), e)); }
-let p = dir.join(format!("{}.json", name));
-let existed = p.exists();
+let dir = target_dir(&name);
+for sub in ["files", "overlay"].iter() {
+  if let Err(e) = fs::create_dir_all(dir.join(sub)) { return err_obj(&format!("cannot create {}/{}: {}", dir.display(), sub, e)); }
+}
+let p = target_file(&name);
+let legacy = legacy_target_file(&name);
+let existed = p.exists() || legacy.exists();
 if let Err(e) = fs::write(&p, target.to_string()) { return err_obj(&format!("cannot write {}: {}", p.display(), e)); }
+// A record of the first layout is replaced by the folder; its marker moves in.
+if legacy.exists() {
+  let _ = fs::remove_file(&legacy);
+  let old_last = targets_dir().join(format!("{}.last", name));
+  if old_last.exists() { let _ = fs::rename(&old_last, last_file(&name)); }
+}
 let mut out = DataObject::new();
 out.put_string("status", "ok");
 out.put_string("name", &name);
@@ -17,4 +26,5 @@ out.put_boolean("created", !existed);
 out.put_array("libs", plan.get_array("libs"));
 out.put_array("pulled_in", plan.get_array("pulled_in"));
 out.put_array("ffi_roots", plan.get_array("ffi_roots"));
+out.put_object("paths", plan.get_object("paths"));
 out
