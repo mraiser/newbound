@@ -64,6 +64,7 @@ var ME = document.getElementById(me.UUID);
   let wasSet = false;
   let tailEl = null;      // the text after the return type (it can repeat the type)
   let mirrorEl = null;    // javascript: the names in the function line
+  let flatEl = null;      // the FLAT tag after the header
   const root = ME.querySelector(".nb-signature");
   const line = ME.querySelector(".sg-line");
   const note = ME.querySelector(".sg-note");
@@ -167,6 +168,7 @@ var ME = document.getElementById(me.UUID);
     const d = dialect();
     if (tailEl) tailEl.textContent = d.ret(d.rtype(state.returntype))[1];
     if (mirrorEl) mirrorEl.textContent = state.params.map((p) => p.name).join(", ");
+    if (flatEl) flatEl.hidden = state.returntype !== "FLAT";
   }
 
   function showNote() {
@@ -304,6 +306,14 @@ var ME = document.getElementById(me.UUID);
     }
     tailEl = pn(w[1]);
     into.append(tailEl);
+    // FLAT and JSONObject generate the same native type; a tag after the
+    // header says which one this is (a flow already reads FLAT).
+    if (!d.bare) {
+      flatEl = el("span", "sg-flat", "FLAT");
+      flatEl.title = "Return type FLAT: the returned object is the whole response, not wrapped under \"data\".";
+      flatEl.hidden = state.returntype !== "FLAT";
+      into.append(flatEl);
+    }
   }
 
   function row() {
@@ -340,6 +350,7 @@ var ME = document.getElementById(me.UUID);
     line.replaceChildren();
     tailEl = null;
     mirrorEl = null;
+    flatEl = null;
     if (d.doc) { renderDoc(d, ro); sync(); showNote(); return; }
     if (d.kw) line.append(el("span", "sg-kw", d.kw), " ");
     line.append(el("span", "sg-name", d.n), pn("("));

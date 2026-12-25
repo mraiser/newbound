@@ -15,6 +15,11 @@
 .nb-signature .sg-line.doc { display: block; }
 .nb-signature .sg-row { display: flex; flex-wrap: wrap; align-items: center; min-height: 20px; }
 .nb-signature .sg-mirror { color: var(--text); }
+.nb-signature .sg-flat {
+  margin-left: 8px; padding: 0 5px; font-size: 10.5px; letter-spacing: .04em;
+  color: var(--f-js); border: 1px solid var(--line); border-radius: 3px; cursor: help;
+}
+.nb-signature .sg-flat[hidden] { display: none; }
 .nb-signature input.sg-pname,
 .nb-signature select.sg-type {
   font: inherit; background: transparent; border: 0; border-radius: 3px;
