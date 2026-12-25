@@ -1,0 +1,52 @@
+<section class="nb-deploy">
+  <aside class="dp-side">
+    <h1>Deploy</h1>
+    <div class="dp-targets"></div>
+    <p class="dp-side-note"></p>
+  </aside>
+  <div class="dp-main">
+    <div class="dp-empty" hidden>
+      No targets yet. A target is a record: a library list, an overlay and an
+      ordered list of steps. Create one with <code>dev.deploy.save_target</code>.
+    </div>
+    <div class="dp-detail" hidden>
+      <header class="dp-head">
+        <div class="dp-title">
+          <h2 class="dp-name"></h2>
+          <p class="dp-desc"></p>
+        </div>
+        <div class="dp-params"></div>
+        <button type="button" class="dp-cancel" hidden>cancel run</button>
+        <button type="button" class="dp-build">Build ▸</button>
+      </header>
+      <div class="dp-ready">
+        <button type="button" class="dp-ready-line" title="show every check">checking…</button>
+        <span class="dp-queue-note"></span>
+        <ul class="dp-checks" hidden></ul>
+      </div>
+      <div class="dp-changed"></div>
+      <div class="dp-pipe"></div>
+      <div class="dp-step" hidden></div>
+      <div class="dp-logwrap">
+        <div class="dp-loghead">
+          <span class="dp-logtitle">Log</span>
+          <span class="dp-spacer"></span>
+          <label><input type="checkbox" class="dp-follow" checked> follow</label>
+          <label><input type="checkbox" class="dp-errs"> errors only</label>
+          <input class="dp-search" placeholder="filter lines" aria-label="Filter log lines">
+        </div>
+        <div class="dp-log"></div>
+      </div>
+      <div class="dp-lower">
+        <div class="dp-arts">
+          <h3>Artifacts</h3>
+          <div class="dp-arts-list"></div>
+        </div>
+        <div class="dp-hist">
+          <h3>History</h3>
+          <div class="dp-hist-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

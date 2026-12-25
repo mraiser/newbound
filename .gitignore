@@ -97,6 +97,8 @@ runtime/dev/security_journal.jsonl
 runtime/dev/update_crates/
 # dev.search index files: derived from the store, rebuilt per instance
 runtime/dev/search/
+# dev.deploy target records and job folders (machine paths, hosts, build logs): per instance
+runtime/dev/deploy/
 
 # Stuff that shouldn't be generated
 runtime/src
