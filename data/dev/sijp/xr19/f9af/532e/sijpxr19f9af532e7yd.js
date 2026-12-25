@@ -1768,7 +1768,7 @@ async function init(host, { lib, ctlId, toast }) {
   // The platform's own valid sets (upsert_command validates both), plus a
   // starter body per return type so a fresh rust/python/javascript/
   // typescript command COMPILES on creation instead of landing red.
-  const PARAM_TYPES = ["String", "Integer", "Double", "Float", "Boolean",
+  const PARAM_TYPES = ["String", "Integer", "Float", "Boolean",
                        "JSONObject", "JSONArray", "Any"];
   const RETURN_TYPES = [...PARAM_TYPES, "File", "FLAT", "NULL"];
   const RUST_STARTER = {
