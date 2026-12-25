@@ -6,6 +6,10 @@ let plan = match build_plan(&t, "", "") {
   Ok(p) => p,
   Err(e) => return err_obj(&e),
 };
+let paths = plan.get_object("paths");
+let overlay = paths.get_string("overlay");
+let files = paths.get_string("files");
+let builder = paths.get_string("builder");
 let mut checks = DataArray::new();
 let mut ok = true;
 
@@ -22,16 +26,14 @@ for tool in ["bash", "nix-build", "nix-shell", "nix", "cargo", "git", "docker", 
   add_check(&mut checks, &format!("tool: {}", tool), found.is_some(), needed, &detail);
 }
 
-for key in ["overlay_dir", "builder_dir", "work_dir"].iter() {
-  let p = gs(&t, key);
-  let pass = Path::new(&p).is_dir();
-  if !pass { ok = false; }
-  add_check(&mut checks, key, pass, true, &p);
-}
-let master = gs(&t, "master_dir");
-let parent_ok = Path::new(&master).parent().map(|p| p.is_dir()).unwrap_or(false);
-if !parent_ok { ok = false; }
-add_check(&mut checks, "master_dir parent", parent_ok, true, &master);
+let builder_ok = Path::new(&builder).is_dir();
+if !builder_ok { ok = false; }
+add_check(&mut checks, "builder_dir", builder_ok, true, &builder);
+let dd = deploy_dir();
+if !dd.is_dir() { ok = false; }
+add_check(&mut checks, "build folder", dd.is_dir(), true, &paths.get_string("work"));
+let nfiles = std::fs::read_dir(&files).map(|rd| rd.count()).unwrap_or(0);
+add_check(&mut checks, "target files", nfiles > 0, false, &format!("{} entries in {}", nfiles, files));
 
 // The builder binary must exist unless a rebuild step builds it first.
 let tsteps = ga(&t, "steps");
@@ -41,13 +43,12 @@ for i in 0..tsteps.len() {
   let s = tsteps.get_property(i).object();
   if gs(&s, "kind") == "rebuild" { rebuilds = true; if gb(&s, "build_builder") { builds_builder = true; } }
 }
-let bin = Path::new(&gs(&t, "builder_dir")).join("target").join("release").join("newbound");
+let bin = Path::new(&builder).join("target").join("release").join("newbound");
 let bin_ok = bin.is_file();
 if rebuilds && !builds_builder && !bin_ok { ok = false; }
 add_check(&mut checks, "builder binary", bin_ok, rebuilds && !builds_builder, &bin.display().to_string());
 
-// Every overlay source a stage/copy step names.
-let overlay = gs(&t, "overlay_dir");
+// Every overlay source a stage/copy step names, in the target's own overlay.
 for i in 0..tsteps.len() {
   let s = tsteps.get_property(i).object();
   let kind = gs(&s, "kind");
@@ -70,5 +71,6 @@ out.put_boolean("ok", ok);
 out.put_array("libs", plan.get_array("libs"));
 out.put_array("pulled_in", plan.get_array("pulled_in"));
 out.put_array("ffi_roots", plan.get_array("ffi_roots"));
+out.put_object("paths", paths);
 out.put_array("checks", checks);
 out
