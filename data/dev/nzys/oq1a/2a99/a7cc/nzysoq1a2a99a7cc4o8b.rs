@@ -4,17 +4,17 @@ let t = match load_target(&target) {
   Err(e) => return err_obj(&e),
 };
 let to = if to.is_empty() { crate::dev::deploy::preflight::default_to(&t, &from) } else { to };
-let plan = match build_plan(&t, &from, &to) {
+let plan = match build_plan_with(&t, &from, &to, &params) {
   Ok(p) => p,
   Err(e) => return err_obj(&e),
 };
 
-// One run per target at a time: the stage step wipes MASTER.
+// One run per target at a time, queued ones included: the stage step wipes
+// MASTER. Across targets the runner itself waits for the instance-wide lock.
 let last_path = deploy_dir().join("targets").join(format!("{}.last", target));
 if let Ok(last) = fs::read_to_string(&last_path) {
   if let Ok(js) = job_state(last.trim()) {
-    let st = gs(&js, "state");
-    if st == "running" || st == "starting" {
+    if is_active(&gs(&js, "state")) {
       return err_obj(&format!("target '{}' already has a run in progress: {}", target, last.trim()));
     }
   }
@@ -42,6 +42,7 @@ for i in 0..steps.len() {
   b.put_string("kind", &s.get_string("kind"));
   b.put_string("label", &s.get_string("label"));
   b.put_boolean("selected", s.get_boolean("selected"));
+  b.put_boolean("manual", s.get_boolean("manual"));
   brief.push_object(b);
 }
 let runner = dir.join("run.sh");
@@ -73,6 +74,9 @@ j.put_string("from", &from);
 j.put_string("to", &to);
 j.put_int("started", started);
 j.put_int("pid", pid);
+// What was built: the library versions at the moment the run started.
+j.put_object("versions", lib_versions(&plan.get_array("libs")));
+j.put_object("params", plan.get_object("params"));
 j.put_array("libs", plan.get_array("libs"));
 j.put_array("ffi_roots", plan.get_array("ffi_roots"));
 j.put_array("steps", brief);
