@@ -1,51 +1,11 @@
 use ndata::dataobject::DataObject;
 use flowlang::datastore::DataStore;
 use ndata::dataarray::DataArray;
-use ndata::data::Data;
 pub fn execute(o: DataObject) -> DataObject {
-    use std::panic;
-    for p in ["repo"] {
-        if !o.has(p) {
-            let mut e = DataObject::new();
-            e.put_string("status", "err");
-            e.put_string("msg", &format!("missing required parameter: {}", p));
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", e);
-            return result_obj;
-        }
-    }
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+    ::flowlang::rustcmd::guard(&o, &["repo"], || {
         let arg_0: String = o.get_string("repo");
         store_status(arg_0)
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_object("a", ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn store_status(repo: String) -> DataObject {
@@ -56,11 +16,6 @@ pub fn store_status(repo: String) -> DataObject {
 // Generated sources under newbound_core/src/<lib>/<ctl>/ join their unit.
 // Deleted store paths resolve through HEAD - the live store no longer
 // knows them. Untracked noise outside the store collapses to counts.
-fn shard_dir(root: &std::path::Path, lib: &str, id: &str) -> std::path::PathBuf {
-    let mut s = id.to_string();
-    while s.len() < 16 { s.push('_'); }
-    root.join(lib).join(&s[0..4]).join(&s[4..8]).join(&s[8..12]).join(&s[12..16])
-}
 fn head_name(repo: &str, relpath: &str) -> String {
     let mut a = DataArray::new();
     a.push_string(&format!("HEAD:{}", relpath));
@@ -82,51 +37,20 @@ fn build_map(lib: &str, labels: &mut DataObject, units: &mut DataObject) {
     let store = DataStore::new();
     let idx = store.root.join(lib).join("cont").join("rols").join("____").join("____").join("controls");
     if !idx.exists() { return; }
-    labels.put_string(&format!("{}/controls", lib), "controls index");
-    units.put_string(&format!("{}/controls", lib), lib);
-    let d = store.get_data(lib, "controls").get_object("data");
-    let list = if let Ok(a) = d.try_get_array("controls") { a }
-        else if let Ok(a) = d.try_get_array("list") { a }
-        else { return; };
-    for c in list.objects() {
-        let co = match c.clone() { Data::DObject(_) => c.object(), _ => continue };
-        let cid = match co.try_get_string("id") { Ok(s) => s, _ => continue };
-        let cname = co.try_get_string("name").unwrap_or_else(|_| cid.clone());
-        let unit = format!("{}.{}", lib, cname);
-        labels.put_string(&format!("{}/{}", lib, cid), &format!("control '{}'", cname));
-        units.put_string(&format!("{}/{}", lib, cid), &unit);
-        if !shard_dir(&store.root, lib, &cid).join(&cid).exists() { continue; }
-        let cd = store.get_data(lib, &cid).get_object("data");
-        for key in ["cmd", "event", "timer"] {
-            let arr = match cd.try_get_array(key) { Ok(a) => a, _ => continue };
-            for e in arr.objects() {
-                let eid = match e.clone() {
-                    Data::DString(s) => s,
-                    Data::DObject(_) => match e.object().try_get_string("id") { Ok(s) => s, _ => continue },
-                    _ => continue,
-                };
-                units.put_string(&format!("{}/{}", lib, eid), &unit);
-                if key != "cmd" {
-                    labels.put_string(&format!("{}/{}", lib, eid), &format!("{} component of control '{}'", key, cname));
-                    continue;
-                }
-                if !shard_dir(&store.root, lib, &eid).join(&eid).exists() {
-                    labels.put_string(&format!("{}/{}", lib, eid), &format!("command record of control '{}'", cname));
-                    continue;
-                }
-                let ed = store.get_data(lib, &eid).get_object("data");
-                let cmdname = ed.try_get_string("name").unwrap_or_else(|_| eid.clone());
-                labels.put_string(&format!("{}/{}", lib, eid), &format!("command '{}.{}' record", cname, cmdname));
-                for k in ["rust", "python", "flow", "js", "java"] {
-                    if let Ok(iid) = ed.try_get_string(k) {
-                        if iid.len() >= 8 {
-                            labels.put_string(&format!("{}/{}", lib, iid), &format!("command '{}.{}' {} impl", cname, cmdname, k));
-                            units.put_string(&format!("{}/{}", lib, iid), &unit);
-                        }
-                    }
-                }
-            }
-        }
+    // the record map is shared with dev.dev.publish_state (store_labels);
+    // only the wording of the labels is this command's own
+    for (id, r) in crate::dev::dev::publish_state::store_labels(lib) {
+        let label = match r.kind {
+            "index" => "controls index".to_string(),
+            "control" => format!("control '{}'", r.ctl_name),
+            "component" => format!("{} component of control '{}'", r.name, r.ctl_name),
+            "command" => if r.name.is_empty() { format!("command record of control '{}'", r.ctl_name) }
+                else { format!("command '{}.{}' record", r.ctl_name, r.name) },
+            _ => format!("command '{}.{}' {} impl", r.ctl_name, r.name, r.lang),
+        };
+        let key = format!("{}/{}", lib, id);
+        labels.put_string(&key, &label);
+        units.put_string(&key, &r.unit);
     }
 }
 

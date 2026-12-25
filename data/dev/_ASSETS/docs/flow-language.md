@@ -438,9 +438,12 @@ these fields.
   command), and outcomes are as for a local,
   except that finish is discarded.
 - **command, rust/python callee**: no frame. It is one opaque `eval`, and
-  its single key `a` maps onto the op's one output. It never fails: the
-  generated rust wrapper turns a panic into `{a: {status: "err", msg}}`, and
-  b stays true.
+  its single key `a` maps onto the op's one output. A callee that fails
+  (a panic, a missing parameter) fails the op as a failed frame does: b = false
+  and an empty result, and its message is the cause of the fail rule it fires
+  (flowlang 0.3.52 and later). A primitive that fails does the same. Before
+  0.3.52 the generated rust wrapper turned a panic into
+  `{a: {status: "err", msg}}`, which was wired on as a value, and b stayed true.
 - **Absent outputs.** Reading an output key that the op's result lacks
   panics flowlang (DataObject::get_property). This happens after a frame
   terminated or failed before delivering the key, after a failed command op,

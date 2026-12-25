@@ -1084,6 +1084,88 @@ async function init(host, { lib, ctlId, toast }) {
     publishEl.querySelector(".wp-log").hidden = true;
     publishEl.querySelector(".wp-note").textContent = "";
     await renderIdentity();
+    renderPubState();
+  });
+
+  // ── changed since the last publish? (dev.dev.publish_state) ──
+  // One row per library on the app's `libraries` line: the same hash test
+  // publishapp uses to decide what to repackage. "what changed" compares
+  // the store with the last package zip, file by file, grouped by control.
+  const PUB_PILL = { clean: "unchanged", changed: "CHANGED", unpublished: "NOT PACKAGED",
+    missing: "missing", unknown: "unknown" };
+  const pubEl = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  async function renderPubState() {
+    const box = publishEl.querySelector(".wp-state");
+    const libs = publishEl.querySelector('.wp-fields input[data-key="libraries"]')?.value
+      ?? pubProps?.libraries ?? "";
+    box.replaceChildren(pubEl("span", "", "checking for changes since the last publish…"));
+    const r = await invoke("dev", "dev", "publish_state", { libs, detail: false });
+    if (r instanceof Error || r.envelope.status !== "ok") {
+      box.replaceChildren(pubEl("span", "", `change check unavailable: ${
+        r instanceof Error ? r.message : r.envelope.msg}`));
+      return;
+    }
+    box.replaceChildren(...(r.envelope.libraries ?? []).map(pubStateRow));
+  }
+  function pubStateRow(s) {
+    const row = pubEl("div", "wps-row " + s.state);
+    const head = pubEl("div", "wps-head");
+    const v = s.package_version != null ? `v${s.package_version}` : "";
+    head.append(pubEl("span", "wps-lib", s.lib), pubEl("span", "wps-pill", PUB_PILL[s.state] ?? s.state));
+    const sub = s.state === "clean" ? `no changes since ${v}`
+      : s.state === "changed" ? (s.store_version !== s.package_version
+          ? `store is v${s.store_version}, last packaged here ${v}`
+          : `edited since ${v}`) + ` — publishing packages v${(s.store_version ?? 0) + 1}`
+      : s.state === "unpublished" ? "never packaged on this device — publishing packages it"
+      : s.note ?? "";
+    const when = s.packaged_at ? ` · ${s.source ?? "packaged"} ${new Date(s.packaged_at).toLocaleString()}` : "";
+    head.append(pubEl("span", "wps-sub", sub + when));
+    row.append(head);
+    if (s.state !== "changed") return row;
+    const more = pubEl("button", "wps-more", "what changed ▸");
+    const diff = pubEl("div", "wps-diff");
+    diff.hidden = true;
+    let loaded = false;
+    more.addEventListener("click", async () => {
+      diff.hidden = !diff.hidden;
+      more.textContent = diff.hidden ? "what changed ▸" : "what changed ▾";
+      if (diff.hidden || loaded) return;
+      diff.textContent = "comparing with the last package…";
+      const r = await invoke("dev", "dev", "publish_state", { libs: s.lib, detail: true });
+      const d = r instanceof Error ? null : r.envelope.libraries?.[0];
+      if (!d) { diff.textContent = "could not compare"; return; }
+      loaded = true;
+      diff.replaceChildren();
+      if (d.note) diff.append(pubEl("div", "", d.note));
+      if (d.count != null) more.textContent = `what changed (${d.count} file${d.count === 1 ? "" : "s"}) ▾`;
+      for (const g of d.changes ?? []) {
+        const unit = pubEl("div", "wps-unit");
+        if (g.ctl) {
+          const a = pubEl("a", "", g.unit);
+          a.href = `#/bench/${s.lib}/${g.ctl}`;
+          a.title = "open this control";
+          unit.append(a);
+        } else unit.textContent = g.unit + " (library)";
+        diff.append(unit);
+        for (const it of g.items ?? []) {
+          const item = pubEl("div", "wps-item");
+          item.title = it.path;
+          item.append(pubEl("span", "wps-st " + it.state, it.state), pubEl("span", "", it.what));
+          diff.append(item);
+        }
+      }
+    });
+    head.append(more);
+    row.append(diff);
+    return row;
+  }
+  publishEl.querySelector(".wp-fields").addEventListener("change", (ev) => {
+    if (ev.target.dataset?.key === "libraries") renderPubState();
   });
 
   publishEl.querySelector(".wp-go").addEventListener("click", async () => {
@@ -1103,6 +1185,12 @@ async function init(host, { lib, ctlId, toast }) {
     const log = publishEl.querySelector(".wp-log");
     log.hidden = false;
     log.textContent = (r.envelope.data ?? []).join("\n") || "(no output)";
+    // the panel now shows what was just written: the next publish starts
+    // from the new version, and the libraries are clean again
+    pubProps = { ...data, version: String(Number(data.version ?? 0) + 1) };
+    publishEl.querySelector(".wp-version").textContent =
+      `version ${pubProps.version} → publishing writes ${Number(pubProps.version) + 1}`;
+    renderPubState();
     toast.show(`publishapp → published · ${data.id ?? name}`);
   });
 
@@ -2019,7 +2107,10 @@ async function init(host, { lib, ctlId, toast }) {
     const rows = host.querySelector(".wb-cmd-rows");
     if (rows.childElementCount > 0) return;
     openSub = null;
-    for (const cmdEntry of record.cmd ?? []) rows.appendChild(commandRow(cmdEntry));
+    // Alphabetical by name (a sorted copy — record.cmd keeps store order).
+    const sorted = [...(record.cmd ?? [])].sort((a, b) =>
+      String(a.name ?? "").localeCompare(String(b.name ?? ""), undefined, { sensitivity: "base", numeric: true }));
+    for (const cmdEntry of sorted) rows.appendChild(commandRow(cmdEntry));
     // (No "View a sample flow" link: #/flow/sample has no specimen to show in
     // the platform-served IDE, so dev.frame only says it is unavailable.)
   }

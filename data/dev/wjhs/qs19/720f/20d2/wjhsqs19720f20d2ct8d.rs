@@ -147,6 +147,47 @@ cargo_do.put_object("dependencies", new_deps_do); // new_deps_do is moved
 // Put the modified cargo_do back into meta_do
 meta_do.put_object("cargo", cargo_do); // cargo_do is moved
 
+// uses: the other libraries whose commands this library's Rust calls through
+// crate::api - the builder limits the crate's src/api.rs to them. Written
+// only when the caller sends the field (an array of names, or one string
+// separated by commas or spaces). A list containing "*" means every library,
+// which is stored as NO uses field: absence is the one form of "everything".
+if data.has("uses") {
+  let uses_prop = data.get_property("uses");
+  let mut names: Vec<String> = Vec::new();
+  let mut understood = true;
+  if uses_prop.is_array() {
+    for v in data.get_array("uses").objects() {
+      if v.is_string() { names.push(v.string()); }
+    }
+  } else if uses_prop.is_string() {
+    for part in data.get_string("uses").split(|c: char| c == ',' || c.is_whitespace()) {
+      names.push(part.to_string());
+    }
+  } else {
+    understood = false;
+    eprintln!("WARN: Input 'uses' for '{}' is neither an array nor a string; left unchanged.", library_id);
+  }
+  if understood {
+    let mut clean: Vec<String> = names.iter().map(|n| n.trim().to_string())
+      .filter(|n| !n.is_empty() && n != &library_id).collect();
+    clean.sort();
+    clean.dedup();
+    if clean.iter().any(|n| n == "*") {
+      if meta_do.has("uses") { meta_do.remove_property("uses"); }
+    } else {
+      for n in &clean {
+        if !n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') {
+          panic!("'{}' is not a library name (uses takes library names, or * for every library).", n);
+        }
+      }
+      let mut uses_da = DataArray::new();
+      for n in &clean { uses_da.push_string(n); }
+      meta_do.put_array("uses", uses_da);
+    }
+  }
+}
+
 // 6. Serialize meta_do
 let output_json_string = meta_do.to_string();
 

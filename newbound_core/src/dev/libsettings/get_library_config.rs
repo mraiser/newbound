@@ -4,49 +4,10 @@ use flowlang::datastore::DataStore;
 use std::fs;
 
 pub fn execute(o: DataObject) -> DataObject {
-    use std::panic;
-    for p in ["id"] {
-        if !o.has(p) {
-            let mut e = DataObject::new();
-            e.put_string("status", "err");
-            e.put_string("msg", &format!("missing required parameter: {}", p));
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", e);
-            return result_obj;
-        }
-    }
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+    ::flowlang::rustcmd::guard(&o, &["id"], || {
         let arg_0: String = o.get_string("id");
         get_library_config(arg_0)
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_object("a", ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn get_library_config(id: String) -> DataObject {
@@ -158,6 +119,21 @@ pub fn get_library_config(id: String) -> DataObject {
     } else {
         eprintln!("WARN: Missing 'cargo' field in meta.json for '{}'. Cannot retrieve settings like crate_types or dependencies.", library_id);
     }
+
+    // "uses": the other libraries whose commands this library's Rust calls
+    // through crate::api. The builder writes this crate's src/api.rs from it.
+    // A library that declares nothing gets every library, reported as ["*"].
+    let mut uses_output = DataArray::new();
+    let uses_declared = meta_do.has("uses") && meta_do.get_property("uses").is_array();
+    if uses_declared {
+        for v in meta_do.get_array("uses").objects() {
+            if v.is_string() { uses_output.push_string(&v.string()); }
+        }
+    } else {
+        uses_output.push_string("*");
+    }
+    config_response_do.put_array("uses", uses_output);
+    config_response_do.put_boolean("uses_declared", uses_declared);
 
     // library_root is already put as "root"
     config_response_do.put_boolean("ffi", ffi_output);

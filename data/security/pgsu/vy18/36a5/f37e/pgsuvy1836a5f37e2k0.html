@@ -1,10 +1,7 @@
 <div class='data-control' data-control='app:ui:{}'></div>
 <div class='background'></div>
 <div class='wrap' style='display:none;'>
-  <div class='titlebar'>
-    <div class='data-control' data-control='app:home:{}' style='display:contents'></div>
-    <span class='nb-title'>Security</span>
-  </div>
+  <div class='data-control sec-header' data-control='app:header:{"title":"Security","help":"https://github.com/mraiser/newbound/blob/master/docs/apps/security/guide.md"}'></div>
   <div class='sec-main'>
     <label class='sec-power'>
       <span class="switch">
@@ -66,11 +63,11 @@
         <span class='textinputlabel'>Display name</span>
         <input type='text' class='textinput sec-ctl usercard-displayname' placeholder='Display name'>
       </label>
-      <label class='sec-field usercard-pwfield'>
-        <span class='textinputlabel'>New password</span>
-        <input type='password' class='textinput sec-ctl usercard-password' placeholder='Leave empty to keep the current one' autocomplete='new-password' aria-describedby='sec-pwnote'>
-        <span class='card-description usercard-pwnote' id='sec-pwnote'></span>
-      </label>
+      <div class='sec-field usercard-pwfield'>
+        <span class='sec-labelrow'><label class='textinputlabel' for='sec-password'>New password</label><button type='button' class='nb-info usercard-pwinfo' aria-label='About New password'></button></span>
+        <input type='password' id='sec-password' class='textinput sec-ctl usercard-password' placeholder='Leave empty to keep the current one' autocomplete='new-password' aria-describedby='sec-pwnote'>
+        <span class='card-description usercard-pwnote' id='sec-pwnote'>Leave it empty to keep the current password.</span>
+      </div>
       <div class='sec-field'>
         <span class='textinputlabel'>Groups</span>
         <div class='usercard-grouplist'></div>

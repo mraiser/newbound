@@ -188,6 +188,10 @@
           <label class="sh-check sh-field-wide"><input type="checkbox" class="fs-ffi">
             <span>ffi — build this library's crate as a hot-loadable dylib (excluded
             from the cargo workspace, so its commands hot-swap on save)</span></label>
+          <label class="sh-field sh-field-wide"><span>Uses libraries (comma) — the other
+            libraries this library's Rust calls through <code>crate::api</code>. The crate's
+            <code>api.rs</code> holds only these and its own; <code>*</code> = every library.</span>
+            <input class="fs-uses" placeholder="*"></label>
           <label class="sh-field sh-field-wide"><span>Dependencies (one <code>name = spec</code> per line)</span>
             <textarea class="fs-deps" rows="4"></textarea></label>
         </div>

@@ -40,50 +40,11 @@ use ndata::sharedmutex::SharedMutex;
 use std::sync::atomic::AtomicBool;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 pub fn execute(o: DataObject) -> DataObject {
-    use std::panic;
-    for p in ["ipaddr", "port"] {
-        if !o.has(p) {
-            let mut e = DataObject::new();
-            e.put_string("status", "err");
-            e.put_string("msg", &format!("missing required parameter: {}", p));
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", e);
-            return result_obj;
-        }
-    }
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+    ::flowlang::rustcmd::guard(&o, &["ipaddr", "port"], || {
         let arg_0: String = o.get_string("ipaddr");
         let arg_1: i64 = o.get_int("port");
         listen(arg_0, arg_1)
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_int("a", ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn listen(ipaddr: String, port: i64) -> i64 {
@@ -1524,26 +1485,30 @@ pub fn handshake(stream: &mut P2PStream, peer: Option<String>) -> Option<(i64, P
   let (my_session_private, my_session_public) = generate_x25519_keypair();
 
   let init = peer.is_some();
-  if init { let _x = stream.write(&my_session_public, "HANDSHAKE".to_string()).unwrap(); }
+  // Every read/write below can fail on a live socket (30 s read / 15 s write
+  // timeouts surface as WouldBlock, a peer can hang up mid-handshake) and every
+  // decoded value comes from the remote end: a failure ends the handshake
+  // (None), it never panics the thread.
+  if init { stream.write(&my_session_public, "HANDSHAKE".to_string()).ok()?; }
 
   let mut bytes = vec![0u8; 32];
   if stream.read_exact(&mut bytes).is_err() { return None;}
-  
-  let remote_session_public: [u8; 32] = bytes.try_into().unwrap();
 
-  if !init { let _x = stream.write(&my_session_public, "HANDSHAKE".to_string()).unwrap(); }
+  let remote_session_public: [u8; 32] = bytes.try_into().ok()?;
+
+  if !init { stream.write(&my_session_public, "HANDSHAKE".to_string()).ok()?; }
 
   let shared_secret = x25519(my_session_private, remote_session_public);
   let cipher = Aes256::new(&shared_secret);
 
   let bytes = encrypt(&cipher, my_uuid.as_bytes());
-  let _x = stream.write(&bytes, "HANDSHAKE".to_string()).unwrap();
+  stream.write(&bytes, "HANDSHAKE".to_string()).ok()?;
 
   let mut bytes = vec![0u8; 48];
-  let _x = stream.read_exact(&mut bytes).unwrap();
+  stream.read_exact(&mut bytes).ok()?;
   let mut bytes = decrypt(&cipher, &bytes);
   bytes.resize(36, 0);
-  let uuid = String::from_utf8(bytes).unwrap();
+  let uuid = String::from_utf8(bytes).ok()?;
   if init && peer.unwrap().to_owned() != uuid { return None; }
 
   let user = get_user(&uuid);
@@ -1553,7 +1518,7 @@ pub fn handshake(stream: &mut P2PStream, peer: Option<String>) -> Option<(i64, P
 
     let my_step;
     if havekey { my_step = 1; } else { my_step = 0; }
-    let _x = stream.write(&[my_step], "HANDSHAKE".to_string()).unwrap();
+    stream.write(&[my_step], "HANDSHAKE".to_string()).ok()?;
 
     let mut bytes = vec![0u8; 1];
     if stream.read_exact(&mut bytes).is_err() { return None; }
@@ -1561,8 +1526,8 @@ pub fn handshake(stream: &mut P2PStream, peer: Option<String>) -> Option<(i64, P
     let remote_step = bytes[0];
 
     if remote_step == 0 {
-      let bytes = encrypt(&cipher, &decode_hex(&my_public).unwrap());
-      let _x = stream.write(&bytes, "HANDSHAKE".to_string()).unwrap();
+      let bytes = encrypt(&cipher, &decode_hex(&my_public).ok()?);
+      stream.write(&bytes, "HANDSHAKE".to_string()).ok()?;
     }
     else if remote_step != 1 {
       return None;
@@ -1572,14 +1537,14 @@ pub fn handshake(stream: &mut P2PStream, peer: Option<String>) -> Option<(i64, P
     let mut saveme = false;
     if !havekey {
       let mut bytes = vec![0u8; 32];
-      let _x = stream.read_exact(&mut bytes).unwrap();
+      stream.read_exact(&mut bytes).ok()?;
       peer_public_string = to_hex(&decrypt(&cipher, &bytes));
       saveme = true;
     }
     else { peer_public_string = user.get_string("publickey"); }
 
-    let peer_public = decode_hex(&peer_public_string).unwrap();
-    let peer_public: [u8; 32] = peer_public.try_into().unwrap();
+    let peer_public = decode_hex(&peer_public_string).ok()?;
+    let peer_public: [u8; 32] = peer_public.try_into().ok()?;
 
     let shared_secret = x25519(my_private, peer_public);
     let cipher = Aes256::new(&shared_secret);
@@ -1587,28 +1552,27 @@ pub fn handshake(stream: &mut P2PStream, peer: Option<String>) -> Option<(i64, P
     let isok;
     if init {
       let mut bytes = vec![0u8; 16];
-      let _x = stream.read_exact(&mut bytes).unwrap();
+      stream.read_exact(&mut bytes).ok()?;
       let mut bytes = decrypt(&cipher, &bytes);
       bytes.resize(16, 0);
-      let sig = String::from_utf8(bytes).unwrap();
-      if sig != "What's good, yo?" { isok = false; }
+      // A wrong key decrypts to garbage, which is rarely UTF-8: compare bytes.
+      if bytes != b"What's good, yo?" { isok = false; }
       else {
         let buf = encrypt(&cipher, b"All is good now!");
-        let _x = stream.write(&buf, "HANDSHAKE".to_string()).unwrap();
+        stream.write(&buf, "HANDSHAKE".to_string()).ok()?;
         isok = true;
       }
     }
     else {
       let buf = encrypt(&cipher, b"What's good, yo?");
-      let _x = stream.write(&buf, "HANDSHAKE".to_string()).unwrap();
+      stream.write(&buf, "HANDSHAKE".to_string()).ok()?;
 
       let mut bytes = vec![0u8; 16];
-      let _x = stream.read_exact(&mut bytes).unwrap();
+      stream.read_exact(&mut bytes).ok()?;
       let mut bytes = decrypt(&cipher, &bytes);
       bytes.resize(16, 0);
-      let sig = String::from_utf8(bytes).unwrap();
 
-      isok = sig == "All is good now!"
+      isok = bytes == b"All is good now!"
     }
 
     if isok {
@@ -1638,19 +1602,34 @@ pub fn handshake(stream: &mut P2PStream, peer: Option<String>) -> Option<(i64, P
 }
 
 fn do_listen(ipaddr: String, port: i64) -> i64 {
-    let socket_address = format!("{}:{}", ipaddr, port);
-    let listener = match TcpListener::bind(&socket_address) {
-        Ok(l) => l,
-        Err(_) => return -1,
+    let system_globals = DataStore::globals().get_object("system");
+    let config = system_globals.get_object("config");
+    let http_port: u16 = if config.has("http_port") { Data::as_string(config.get_property("http_port")).trim().parse().unwrap_or(0) } else { 0 };
+
+    #[allow(unused_mut)]
+    let mut want: u16 = if port > 0 && port < 65536 { port as u16 } else { 0 };
+    // Windows reserves ports from 49152 up in blocks at boot (Hyper-V, WSL,
+    // WinNAT): an OS-assigned P2P port saved from there works until the day it
+    // doesn't. Move it below while it still binds.
+    #[cfg(windows)]
+    if want >= 49152 {
+        println!("P2P port {} is in the range Windows can reserve at boot; moving it below 49152", want);
+        want = 0;
+    }
+    // TCP and UDP share the P2P port, so both must bind; never the HTTP port.
+    let listener: TcpListener = match crate::app::service::init::bind_port(&ipaddr, want, true, &[http_port]) {
+        Ok((l, note)) => { if !note.is_empty() { println!("P2P {}", note); } l }
+        Err(e) => { println!("P2P could not listen: {}", e); return -1; }
     };
 
     let actual_port = listener.local_addr().unwrap().port();
 
-    let system_globals = DataStore::globals().get_object("system");
     let mut peer_runtime_config = system_globals.get_object("apps").get_object("peer").get_object("runtime");
     peer_runtime_config.put_int("port", actual_port as i64);
 
-    if port == 0 {
+    // The P2P port is the platform's own pick, not the owner's: keep the one
+    // it ended up on (first start, or a fallback) for the next start.
+    if actual_port as i64 != port {
         let properties_path = Path::new("runtime").join("peer").join("botd.properties");
         if let Some(parent_dir) = properties_path.parent() {
             let _ = fs::create_dir_all(parent_dir);
@@ -2289,6 +2268,17 @@ pub fn decode_hex(hex_str: &str) -> Result<Vec<u8>, ParseIntError> {
 mod tests {
     use super::*;
 
+    // Ids for the shared stream and connection tables. flowlang's rand_i64()
+    // updates one global state without a lock, so two tests that call it at
+    // the same moment can draw the same id and see each other's entries: a
+    // paused STREAMCONTROL entry left by flow_control_wakes_on_drain_and_shutdown
+    // made stream_producers_use_legacy_compatible_chunks wait out its 30 s
+    // deadline. A counter never repeats.
+    fn unique_id() -> i64 {
+        static NEXT: AtomicI64 = AtomicI64::new(0x5eed_0000_0000);
+        NEXT.fetch_add(1, AtomicOrdering::SeqCst)
+    }
+
     fn cipher() -> Aes256 { Aes256::new(&[7u8;32]) }
 
     fn fixture() -> (P2PConnection, TcpStream) {
@@ -2483,8 +2473,8 @@ mod tests {
     fn stream_producers_use_legacy_compatible_chunks() {
         do_init();
         let (mut sender, mut wire) = fixture();
-        let upstream_id = rand_i64();
-        let downstream_id = rand_i64();
+        let upstream_id = unique_id();
+        let downstream_id = unique_id();
         STREAMWRITERS.get().lock().insert(upstream_id, downstream_id);
 
         // The old 0x4000 producer size was rejected before it reached the wire.
@@ -2510,7 +2500,7 @@ mod tests {
     #[test]
     fn flow_control_wakes_on_drain_and_shutdown() {
         do_init();
-        let id = rand_i64();
+        let id = unique_id();
         let control = Arc::new((Mutex::new(false), Condvar::new()));
         STREAMCONTROL.get().lock().insert(id,control.clone());
         *control.0.lock().unwrap() = true;
@@ -2536,7 +2526,7 @@ mod tests {
         do_init();
         let (stale, _a) = fixture();
         let (fresh, _b) = fixture();
-        let stale_id=rand_i64();let fresh_id=rand_i64();
+        let stale_id=unique_id();let fresh_id=unique_id();
         stale.last_read.store(time()-121000,AtomicOrdering::SeqCst);
         fresh.last_read.store(time(),AtomicOrdering::SeqCst);
         P2PCONS.get().lock().insert(stale_id,stale.duplicate());

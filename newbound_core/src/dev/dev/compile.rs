@@ -5,51 +5,12 @@ use ndata::dataarray::DataArray;
 use std::process::Command;
 use std::process::Stdio;
 pub fn execute(o: DataObject) -> DataObject {
-    use std::panic;
-    for p in ["lib", "ctl", "cmd"] {
-        if !o.has(p) {
-            let mut e = DataObject::new();
-            e.put_string("status", "err");
-            e.put_string("msg", &format!("missing required parameter: {}", p));
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", e);
-            return result_obj;
-        }
-    }
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+    ::flowlang::rustcmd::guard(&o, &["lib", "ctl", "cmd"], || {
         let arg_0: String = o.get_string("lib");
         let arg_1: String = o.get_string("ctl");
         let arg_2: String = o.get_string("cmd");
         compile(arg_0, arg_1, arg_2)
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_object("a", ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn compile(lib: String, ctl: String, cmd: String) -> DataObject {
@@ -349,32 +310,65 @@ pub fn system_call_in_dir(command: DataArray, dir: String) -> DataObject {
 // let us rename it. Park the running image as <exe>.old-<pid>-<n> before a
 // build so the link step can write a fresh one; if the build left none (it
 // failed, or built some other crate), the parked image goes back.
+//
+// The image has more than one name: cargo links into
+// build/<package>/<hash>/out/ (deps/<crate>-<hash>.exe before cargo 1.100)
+// and hard-links the result to target/<profile>/. A hard link shares the
+// lock, so the linker fails (LNK1104) unless every name moves.
 #[cfg(windows)]
-fn park_running_exe() -> Option<(std::path::PathBuf, std::path::PathBuf)> {
-  use std::sync::atomic::{AtomicUsize, Ordering};
-  static N: AtomicUsize = AtomicUsize::new(0);
-  let exe = std::env::current_exe().ok()?;
-  let name = exe.file_name()?.to_string_lossy().to_string();
-  if name.contains(".old-") { return None; }
-  let dir = exe.parent()?.to_path_buf();
-  // sweep images parked by earlier processes; one still running stays locked and survives
-  let prefix = format!("{}.old-", name);
-  if let Ok(rd) = std::fs::read_dir(&dir) {
+fn running_exe_names(exe: &std::path::Path) -> Vec<std::path::PathBuf> {
+  let mut v = vec![exe.to_path_buf()];
+  let (dir, stem, name) = match (exe.parent(), exe.file_stem(), exe.file_name()) {
+    (Some(d), Some(s), Some(n)) => (d, s.to_string_lossy().to_string(), n.to_os_string()),
+    _ => return v,
+  };
+  if let Ok(rd) = std::fs::read_dir(dir.join("build").join(&stem)) {
     for e in rd.flatten() {
-      if e.file_name().to_string_lossy().starts_with(&prefix) { let _ = std::fs::remove_file(e.path()); }
+      let p = e.path().join("out").join(&name);
+      if p.exists() { v.push(p); }
     }
   }
-  let parked = dir.join(format!("{}{}-{}", prefix, std::process::id(), N.fetch_add(1, Ordering::SeqCst)));
-  std::fs::rename(&exe, &parked).ok()?;
-  // an unlocked copy back in its place, timestamp kept: an unchanged build
-  // stays fresh (no needless relink), a changed one overwrites the copy
-  let _ = std::fs::copy(&parked, &exe);
-  Some((exe, parked))
+  let deps_prefix = format!("{}-", stem);
+  if let Ok(rd) = std::fs::read_dir(dir.join("deps")) {
+    for e in rd.flatten() {
+      let n = e.file_name().to_string_lossy().to_string();
+      if n.starts_with(&deps_prefix) && n.ends_with(".exe") { v.push(e.path()); }
+    }
+  }
+  v
 }
 #[cfg(windows)]
-fn unpark_running_exe(p: Option<(std::path::PathBuf, std::path::PathBuf)>) {
-  if let Some((exe, parked)) = p {
-    if !exe.exists() { let _ = std::fs::rename(&parked, &exe); }
+fn park_running_exe() -> Vec<(std::path::PathBuf, std::path::PathBuf)> {
+  use std::sync::atomic::{AtomicUsize, Ordering};
+  static N: AtomicUsize = AtomicUsize::new(0);
+  let mut parked = Vec::new();
+  let exe = match std::env::current_exe() { Ok(e) => e, Err(_) => return parked };
+  if exe.file_name().map(|n| n.to_string_lossy().contains(".old-")).unwrap_or(true) { return parked; }
+  for img in running_exe_names(&exe) {
+    let (dir, name) = match (img.parent(), img.file_name()) {
+      (Some(d), Some(n)) => (d.to_path_buf(), n.to_string_lossy().to_string()),
+      _ => continue,
+    };
+    // sweep images parked by earlier processes; one still running stays locked and survives
+    let prefix = format!("{}.old-", name);
+    if let Ok(rd) = std::fs::read_dir(&dir) {
+      for e in rd.flatten() {
+        if e.file_name().to_string_lossy().starts_with(&prefix) { let _ = std::fs::remove_file(e.path()); }
+      }
+    }
+    let p = dir.join(format!("{}{}-{}", prefix, std::process::id(), N.fetch_add(1, Ordering::SeqCst)));
+    if std::fs::rename(&img, &p).is_err() { continue; }
+    // an unlocked copy back in its place, timestamp kept: an unchanged build
+    // stays fresh (no needless relink), a changed one overwrites the copy
+    let _ = std::fs::copy(&p, &img);
+    parked.push((img, p));
+  }
+  parked
+}
+#[cfg(windows)]
+fn unpark_running_exe(p: Vec<(std::path::PathBuf, std::path::PathBuf)>) {
+  for (img, parked) in p {
+    if !img.exists() { let _ = std::fs::rename(&parked, &img); }
   }
 }
 

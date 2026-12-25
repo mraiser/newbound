@@ -1,15 +1,13 @@
+// Boot timer. The list of dashboard tiles is derived by peer.peer.tiles from
+// the `tile` facets in the store; this only MIRRORS that answer into the
+// runtime record controls_available, which a viewer running an older Peers
+// app still reads from this machine. Nothing reads the record here any more
+// except tiles itself, for registrations made by libraries that have not
+// adopted the facet. Written only when it differs.
+let d = tiles();
 let store = DataStore::new();
-let mut d;
-if store.exists("runtime", "controls_available") { d = store.get_data("runtime", "controls_available").get_object("data"); }
-else { d = DataObject::new(); }
-
-let mut b = false;
-if !d.has("peer:reboot") {
-  let o = DataObject::from_string("{\"title\":\"Reboot Device\",\"type\":\"peer:reboot\",\"big\":false,\"position\":\"inline\",\"groups\":[\"admin\"]}");
-  d.put_object("peer:reboot", o);
-  b = true;
-}
-
-if b { write("runtime".to_string(), "controls_available".to_string(), d.clone(), DataArray::new(), DataArray::new()); }
-  
+let same = store.exists("runtime", "controls_available")
+    && store.get_data("runtime", "controls_available").try_get_object("data")
+        .map(|old| old.to_string() == d.to_string()).unwrap_or(false);
+if !same { write("runtime".to_string(), "controls_available".to_string(), d.clone(), DataArray::new(), DataArray::new()); }
 d

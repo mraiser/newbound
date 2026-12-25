@@ -782,9 +782,9 @@ dependencies = [
 
 [[package]]
 name = "flowlang"
-version = "0.3.47"
+version = "0.3.54"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f6c79f0f76c97c2ac3fd116f2ede422b6adc73df9aef06003c8b2778911e090c"
+checksum = "725fe1a4a3df39ca3876613f618300390aa9928c614bea680334335ff6e65839"
 dependencies = [
  "deno_core",
  "jni 0.21.1",
@@ -1847,8 +1847,11 @@ version = "0.1.0"
 dependencies = [
  "flowlang",
  "ndata",
+ "ring",
+ "rustls",
  "serde",
  "serde_json",
+ "webpki-roots",
  "wry",
 ]
 

@@ -110,7 +110,7 @@ pub fn index_path(lib: &str) -> PathBuf { index_dir().join(format!("{}.idx", lib
 pub fn lib_ids() -> Vec<String> {
     let mut v: Vec<String> = Vec::new();
     let got = std::panic::catch_unwind(|| {
-        let libs = crate::api::new().app.app.libs();
+        let libs = crate::api::app::app::libs();
         let mut ids = Vec::new();
         for i in 0..libs.len() {
             let e = libs.get_property(i);
@@ -736,49 +736,10 @@ pub fn search(lib: &str, ctl: &str, kinds: &str, query: &str, limit: i64, sessio
 }
 
 pub fn execute(o: DataObject) -> DataObject {
-    use std::panic;
-    for p in ["lib"] {
-        if !o.has(p) {
-            let mut e = DataObject::new();
-            e.put_string("status", "err");
-            e.put_string("msg", &format!("missing required parameter: {}", p));
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", e);
-            return result_obj;
-        }
-    }
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+    ::flowlang::rustcmd::guard(&o, &["lib"], || {
         let arg_0: String = o.get_string("lib");
         index(arg_0)
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_object("a", ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn index(lib: String) -> DataObject {

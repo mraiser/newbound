@@ -6,7 +6,7 @@ var ME = document.getElementById(me.UUID);
 me.uiReady = function(ui) {
   me.ui = ui;
   ui.initPopups(ME);
-  ME.querySelector('.wrap').style.display = 'block';
+  ME.querySelector('.wrap').style.display = 'flex'; // a column: titlebar, then the scrolling .padme
 
   // Dark-mode toggle retired: graphite is the one theme (ui doctrine, 2026-09).
   json('../app/read', 'lib=runtime&id=metabot_applist_filters', function(result) {
@@ -117,7 +117,12 @@ ME.querySelector('.open-system-settings').addEventListener('click', function(e) 
     d.clientY = r.top + r.height / 2;
   }
   // app.ui calls close() once the close animation ends, whichever control closed it
-  d.close = function() { if (me.settingsPopup === d) me.settingsPopup = null; };
+  d.close = function() {
+    if (me.settingsPopup === d) me.settingsPopup = null;
+    var then = me.afterSettings;           // "Open alert settings" waits for the dialog to go
+    me.afterSettings = null;
+    if (then) then();
+  };
   me.ui.popup(d);
 });
 
@@ -766,3 +771,283 @@ ME.querySelector('.open-system-settings').addEventListener('click', function() {
   });
 });
 
+// --- Settings → Alerts ---
+// Alert settings live in the bell's panel (app.alerts, window.NBAlerts): one
+// home. Here is one line that opens it, on the page's bell if it has one, else
+// under this page's ⚙. ../app/index.html#settings-alerts (the alerts card's
+// "How to unblock", older links) opens it the same way.
+(function() {
+var AL = SS.querySelector('.ss-alerts');
+if (!AL) return;
+var gear = ME.querySelector('.open-system-settings');
+function N() { return window.NBAlerts; }
+me.renderAlerts = function() { var A = N(); AL.hidden = !A || !A.settings || A.gets() === false; };
+// Settings closes first (its close animation ends in d.close), then the panel opens.
+me.openAlertSettings = function() {
+  if (me.ssIsOpen()) { me.afterSettings = me.openAlertSettings; ssClose(); return; }
+  var A = N();
+  if (A && A.settings) A.settings(gear);
+};
+AL.querySelector('.ss-al-open').addEventListener('click', function() { me.openAlertSettings(); });
+gear.addEventListener('click', function() { me.renderAlerts(); });
+function fromHash() {
+  if (location.hash != '#settings-alerts') return;
+  history.replaceState(null, '', location.pathname + location.search);
+  // app.alerts answers once it knows this session gets alerts (admins)
+  var go = function(n) {
+    var A = N(), g = A && A.gets ? A.gets() : null;
+    if (g === null && n > 0) return setTimeout(function() { go(n - 1); }, 200);
+    if (g === true) me.openAlertSettings();
+  };
+  go(25);
+}
+window.addEventListener('hashchange', fromHash);
+setTimeout(fromHash, 300);
+})();
+
+// --- Settings → Secure address ---
+// app.https: a free certificate per device, so other devices get camera, mic
+// and alerts. The section shows only when this Newbound was built with HTTPS.
+(function() {
+var SA = SS.querySelector('.ss-secure');
+if (!SA) return;
+var V = null, timer = null, copied = null, qrOpen = null;
+var IC = {
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  open: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  qr: '<rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h2.5v2.5M14 20.5h1"/>'
+};
+// QR code for a short text (byte mode, error correction M, versions 1–10).
+// Returns { size, dark(x, y) } or null if the text is too long.
+function nbQR(text) {
+  var bytes = [];
+  var u = unescape(encodeURIComponent(text));
+  for (var i = 0; i < u.length; i++) bytes.push(u.charCodeAt(i));
+  var ECC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26];   // per block, level M
+  var BLK = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+  function raw(v) { var r = (16 * v + 128) * v + 64; if (v >= 2) { var n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; }
+  function dataCw(v) { return Math.floor(raw(v) / 8) - ECC[v] * BLK[v]; }
+  var ver = 0;
+  for (var v = 1; v <= 10; v++) { var cb = v < 10 ? 8 : 16; if (4 + cb + 8 * bytes.length <= dataCw(v) * 8) { ver = v; break; } }
+  if (!ver) return null;
+
+  // bit stream: mode 0100, count, bytes, terminator, padding
+  var bits = [];
+  function put(val, n) { for (var i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); }
+  put(4, 4); put(bytes.length, ver < 10 ? 8 : 16);
+  bytes.forEach(function (b) { put(b, 8); });
+  var cap = dataCw(ver) * 8;
+  put(0, Math.min(4, cap - bits.length));
+  put(0, (8 - bits.length % 8) % 8);
+  for (var p = 0xEC; bits.length < cap; p ^= 0xEC ^ 0x11) put(p, 8);
+  var data = [];
+  for (i = 0; i < bits.length; i += 8) { var x = 0; for (var j = 0; j < 8; j++) x = (x << 1) | bits[i + j]; data.push(x); }
+
+  // Reed–Solomon over GF(256), polynomial 0x11D
+  function mul(a, b) { var z = 0; for (var i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((b >>> i) & 1) * a; } return z & 0xFF; }
+  function divisor(d) { var r = []; for (var i = 0; i < d - 1; i++) r.push(0); r.push(1); var root = 1;
+    for (i = 0; i < d; i++) { for (var j = 0; j < r.length; j++) { r[j] = mul(r[j], root); if (j + 1 < r.length) r[j] ^= r[j + 1]; } root = mul(root, 2); } return r; }
+  function remainder(dat, div) { var r = div.map(function () { return 0; });
+    dat.forEach(function (b) { var f = b ^ r.shift(); r.push(0); div.forEach(function (c, i) { r[i] ^= mul(c, f); }); }); return r; }
+
+  // split into blocks, add ECC, interleave
+  var nb = BLK[ver], ec = ECC[ver], rawCw = Math.floor(raw(ver) / 8);
+  var nShort = nb - rawCw % nb, shortLen = Math.floor(rawCw / nb), div = divisor(ec);
+  var blocks = [], k = 0;
+  for (i = 0; i < nb; i++) {
+    var dl = shortLen - ec + (i < nShort ? 0 : 1);
+    var d = data.slice(k, k + dl); k += dl;
+    var e = remainder(d, div);
+    if (i < nShort) d.push(-1);                    // placeholder so columns line up
+    blocks.push(d.concat(e));
+  }
+  var cw = [];
+  for (i = 0; i < blocks[0].length; i++) blocks.forEach(function (b) { if (b[i] !== -1) cw.push(b[i]); });
+
+  // the grid
+  var size = ver * 4 + 17, M = [], F = [];
+  for (i = 0; i < size; i++) { M.push(new Array(size).fill(false)); F.push(new Array(size).fill(false)); }
+  function set(x, y, d) { M[y][x] = d; F[y][x] = true; }
+  for (i = 0; i < size; i++) { set(6, i, i % 2 == 0); set(i, 6, i % 2 == 0); }
+  function finder(cx, cy) { for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) {
+    var dist = Math.max(Math.abs(dx), Math.abs(dy)), xx = cx + dx, yy = cy + dy;
+    if (xx >= 0 && xx < size && yy >= 0 && yy < size) set(xx, yy, dist != 2 && dist != 4); } }
+  finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+  var al = [];
+  if (ver > 1) { var n = Math.floor(ver / 7) + 2, step = Math.floor((ver * 8 + n * 3 + 5) / (n * 4 - 4)) * 2;
+    for (var pos = size - 7; al.length < n - 1; pos -= step) al.unshift(pos); al.unshift(6); }
+  al.forEach(function (ax, a) { al.forEach(function (ay, b) {
+    if ((a == 0 && b == 0) || (a == 0 && b == al.length - 1) || (a == al.length - 1 && b == 0)) return;
+    for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) set(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) != 1); }); });
+  function format(mask) {
+    var f = (0 << 3) | mask, r = f;                 // level M = 00
+    for (var i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+    var b = ((f << 10) | r) ^ 0x5412;
+    function bit(i) { return ((b >>> i) & 1) != 0; }
+    for (i = 0; i <= 5; i++) set(8, i, bit(i));
+    set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+    for (i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+    for (i = 0; i < 8; i++) set(size - 1 - i, 8, bit(i));
+    for (i = 8; i < 15; i++) set(8, size - 15 + i, bit(i));
+    set(8, size - 8, true);
+  }
+  format(0);                                       // reserve the format areas
+  if (ver >= 7) { var r = ver; for (i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25);
+    var vb = (ver << 12) | r; for (i = 0; i < 18; i++) { var bt = ((vb >>> i) & 1) != 0, a1 = size - 11 + i % 3, b1 = Math.floor(i / 3); set(a1, b1, bt); set(b1, a1, bt); } }
+
+  // place the codewords: zig-zag in column pairs from the bottom right
+  var bi = 0;
+  for (var right = size - 1; right >= 1; right -= 2) {
+    if (right == 6) right = 5;
+    for (var vert = 0; vert < size; vert++) for (j = 0; j < 2; j++) {
+      var xx = right - j, up = ((right + 1) & 2) == 0, yy = up ? size - 1 - vert : vert;
+      if (!F[yy][xx] && bi < cw.length * 8) { M[yy][xx] = ((cw[bi >>> 3] >>> (7 - (bi & 7))) & 1) != 0; bi++; }
+    }
+  }
+
+  function masked(m) {
+    var G = M.map(function (row) { return row.slice(); });
+    for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) {
+      if (F[y][x]) continue;
+      var inv = [(x + y) % 2, y % 2, x % 3, (x + y) % 3, (Math.floor(x / 3) + Math.floor(y / 2)) % 2,
+        x * y % 2 + x * y % 3, (x * y % 2 + x * y % 3) % 2, ((x + y) % 2 + x * y % 3) % 2][m] == 0;
+      if (inv) G[y][x] = !G[y][x];
+    }
+    return G;
+  }
+  // light penalty (runs, 2x2 blocks, balance) to pick a readable mask
+  function penalty(G) {
+    var s = 0, dark = 0;
+    for (var y = 0; y < size; y++) { var run = 1, runc = 1;
+      for (var x = 0; x < size; x++) {
+        if (G[y][x]) dark++;
+        if (x > 0) { if (G[y][x] == G[y][x - 1]) { run++; if (run == 5) s += 3; else if (run > 5) s++; } else run = 1;
+                     if (G[x][y] == G[x - 1][y]) { runc++; if (runc == 5) s += 3; else if (runc > 5) s++; } else runc = 1; }
+        if (x > 0 && y > 0 && G[y][x] == G[y][x - 1] && G[y][x] == G[y - 1][x] && G[y][x] == G[y - 1][x - 1]) s += 3;
+      } }
+    return s + Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10;
+  }
+  var best = null, bestS = Infinity, bestM = 0;
+  for (var m = 0; m < 8; m++) {
+    format(m); var G = masked(m); var sc = penalty(G);
+    if (sc < bestS) { bestS = sc; best = G; bestM = m; }
+  }
+  format(bestM); best = masked(bestM);
+  return { size: size, version: ver, dark: function (x, y) { return best[y][x]; } };
+}
+
+// An SVG for it, with the standard 4-module quiet zone.
+function nbQRsvg(text, px) {
+  var q = nbQR(text); if (!q) return '';
+  var n = q.size + 8, d = '';
+  for (var y = 0; y < q.size; y++) for (var x = 0; x < q.size; x++) if (q.dark(x, y)) d += 'M' + (x + 4) + ' ' + (y + 4) + 'h1v1h-1z';
+  return '<svg viewBox="0 0 ' + n + ' ' + n + '" width="' + (px || 160) + '" height="' + (px || 160) + '" shape-rendering="crispEdges" role="img" aria-label="QR code">'
+    + '<rect width="' + n + '" height="' + n + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+}
+function ic(n) { return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + '</svg>'; }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function q(s) { return SA.querySelector(s); }
+function day(t) { return new Date(t * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); }
+function when(t) {
+  var m = Math.round((t * 1000 - Date.now()) / 60000);
+  if (m <= 1) return 'in a moment';
+  if (m < 90) return 'in ' + m + ' minutes';
+  if (m < 36 * 60) return 'in ' + Math.round(m / 60) + ' hours';
+  return 'on ' + day(t);
+}
+function call(cmd, cb) {
+  invokeCommand('app', 'https', cmd, {}, function(r) { cb(r && r.status == 'ok' && r.data ? r.data : null); });
+}
+function load(cb) { call('status', function(v) { V = v; me.renderSecure(); if (cb) cb(); }); }
+function watch() {
+  clearTimeout(timer);
+  if (V && V.status == 'working' && me.ssIsOpen()) timer = setTimeout(function() { load(watch); }, 1000);
+}
+function secureHost(ip) {
+  var m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(ip || '');
+  if (!m || !V || !V.code) return null;
+  var a = +m[1], b = +m[2];
+  if (!(a == 10 || (a == 172 && b >= 16 && b < 32) || (a == 192 && b == 168) || (a == 100 && b >= 64 && b < 128))) return null;
+  return ip.replace(/\./g, '-') + '.' + V.code + '.' + V.zone;
+}
+
+me.renderSecure = function() {
+  if (!V || !V.built_in) { SA.hidden = true; return; }
+  SA.hidden = false;
+  var st = V.status, local = bindChoice() == '127.0.0.1';
+  var T = {
+    off: ['<b>Off</b> · plain http only', V.not_after && V.not_after * 1000 > Date.now() ? 'Certificate kept until ' + day(V.not_after) : 'No certificate yet'],
+    working: ['<b>Turning on…</b>', 'Takes about half a minute'],
+    on: ['<b>On</b> · renews by itself', 'Certificate good until ' + day(V.not_after)],
+    failed: ['<b>Couldn’t get a certificate</b>', V.next_try ? 'Tries again by itself ' + when(V.next_try) : 'Press Try now to try again'],
+    expired: ['<b>Certificate expired</b> ' + Math.max(1, Math.round((Date.now() / 1000 - V.not_after) / 86400)) + ' days ago', 'Renews as soon as this device is online']
+  }[st] || ['', ''];
+  var btn = st == 'off' ? '<button type="button" class="coloredbutton" data-sa="enable"' + (local ? ' disabled' : '') + '>Turn on</button>'
+    : st == 'on' ? '<button type="button" class="regularbutton" data-sa="disable">Turn off</button>'
+    : (st == 'failed' || st == 'expired') ? '<button type="button" class="regularbutton" data-sa="renew">Try now</button>' : '';
+  var dot = st == 'working' ? '<span class="ss-sa-spin"></span>' : '<span class="ss-al-dot"></span>';
+  q('.ss-sa-state').className = 'ss-al-state ss-sa-state ss-sa-' + st + (st == 'on' ? ' ss-al-on' : '');
+  q('.ss-sa-state').innerHTML = '<div class="ss-al-left"><span class="ss-al-dotbox">' + dot + '</span><div><div class="ss-al-words">' + T[0] + '</div>'
+    + '<div class="ss-al-where">' + esc(T[1]) + '</div></div></div>' + (btn ? '<div class="ss-al-btns">' + btn + '</div>' : '');
+
+  var box = '';
+  if ((st == 'off' || st == 'on') && local) box = 'Only this computer can open Newbound now, so ' + (st == 'on' ? 'other devices can’t use the secure address yet' : 'there’s nothing to secure') + '. Pick <b>Any device on the network</b> above first.';
+  else if (st == 'off') box = '<span class="ss-hint">Turning it on gets a free certificate from <b>Let’s Encrypt</b> and a name from <b>Newbound’s name server</b>. The name server learns this device’s code and which of its addresses get looked up. No calls, files or messages ever go through it.</span>'
+    + '<div class="ss-sa-tos">Turning it on accepts Let’s Encrypt’s <a href="https://letsencrypt.org/repository/" target="_blank" rel="noopener">Subscriber Agreement</a>.</div>';
+  else if (st == 'failed') box = {
+      net: '<b>This device couldn’t reach the internet.</b> A certificate needs it once, then again about every two months to renew. Everything else in Newbound works offline as before.',
+      limit: '<b>Let’s Encrypt has given out its weekly share of certificates to new Newbound devices.</b> Nothing is wrong here; it tries again tomorrow by itself. Devices that already have one keep renewing.',
+      nbdns: '<b>Newbound’s name server didn’t answer or isn’t set up yet.</b> It tries again by itself.<span class="ss-hint"><br>' + esc(V.error || '') + '</span>'
+    }[V.error_kind] || ('<b>Something went wrong.</b> It tries again by itself.<br><span class="ss-sa-code">' + esc(V.error || '') + '</span>');
+  else if (st == 'expired') box = 'This device hasn’t been online to renew. Until it is, the secure addresses below show a browser warning. Plain http and localhost keep working.';
+  q('.ss-sa-box').innerHTML = box;
+  q('.ss-sa-box').className = 'ss-al-box ss-sa-box';
+
+  var steps = ['Made this device’s keys', 'Asked Let’s Encrypt for a certificate', 'Proved the name to Newbound’s name server', 'Loaded the certificate'];
+  q('.ss-sa-steps').innerHTML = st != 'working' ? '' : steps.map(function(s, i) {
+    var cls = i < V.step ? ' ss-sa-done' : i == V.step ? ' ss-sa-now' : '';
+    var mark = i < V.step ? ic('check') : i == V.step ? '<span class="ss-sa-spin"></span>' : '<i></i>';
+    return '<div class="ss-sa-step' + cls + '"><span class="ss-sa-mark">' + mark + '</span>' + s + '</div>';
+  }).join('');
+
+  var rows = [];
+  (V.addresses || []).forEach(function(a) { rows.push({ name: 'This network', ip: a.ip }); });
+  var here = location.hostname;
+  if (secureHost(here) && !rows.some(function(r) { return r.ip == here; })) rows.push({ name: 'The address you’re using', ip: here });
+  var show = (st == 'on' || st == 'expired') && rows.length;
+  q('.ss-sa-addrs').hidden = !show;
+  q('.ss-sa-list').innerHTML = !show ? '' : rows.map(function(r, i) {
+    var h = secureHost(r.ip), url = 'https://' + h + ':' + V.port;
+    return '<div class="ss-sa-row"><div class="ss-sa-top"><span class="ss-sa-net">' + esc(r.name) + '<span>' + esc(r.ip) + '</span></span>'
+      + (copied === i ? '<span class="ss-sa-copied">Copied</span>' : '')
+      + '<button type="button" class="ss-sa-ib" data-sa-copy="' + esc(url) + '" data-i="' + i + '" title="Copy" aria-label="Copy the secure address for ' + esc(r.ip) + '">' + ic('copy') + '</button>'
+      + '<button type="button" class="ss-sa-ib' + (qrOpen === i ? ' ss-sa-on' : '') + '" data-sa-qr="' + i + '" title="Show a QR code" aria-expanded="' + (qrOpen === i) + '" aria-label="QR code for the secure address for ' + esc(r.ip) + '">' + ic('qr') + '</button>'
+      + '<a class="ss-sa-ib" href="' + esc(url) + '/app/index.html" target="_blank" rel="noopener" title="Open" aria-label="Open the secure address for ' + esc(r.ip) + '">' + ic('open') + '</a></div>'
+      + '<div class="ss-sa-url">https://<wbr><b>' + esc(r.ip.replace(/\./g, '-')) + '</b>.<wbr>' + esc(V.code) + '.<wbr>' + esc(V.zone) + '<wbr>:' + V.port + '</div>'
+      + (qrOpen === i ? '<div class="ss-sa-qr">' + nbQRsvg(url + '/app/index.html', 128) + '<p>Scan it with the phone’s camera. The phone has to be on the same network as this device.</p></div>' : '') + '</div>';
+  }).join('');
+  q('.ss-sa-codef').hidden = !V.code;
+  q('.ss-sa-code').textContent = V.code || '';
+};
+
+SA.addEventListener('click', function(e) {
+  var c = e.target.closest('[data-sa-copy]');
+  if (c) {
+    var i = +c.getAttribute('data-i'), url = c.getAttribute('data-sa-copy');
+    var done = function() { copied = i; me.renderSecure(); setTimeout(function() { copied = null; me.renderSecure(); }, 1400); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(done, done);
+    else { var t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (x) {} t.remove(); done(); }
+    return;
+  }
+  var qb = e.target.closest('[data-sa-qr]');
+  if (qb) { var n = +qb.getAttribute('data-sa-qr'); qrOpen = qrOpen === n ? null : n; return me.renderSecure(); }
+  var b = e.target.closest('[data-sa]'); if (!b) return;
+  var a = b.getAttribute('data-sa');
+  b.disabled = true;
+  if (a == 'renew') { V.status = 'working'; V.step = 0; me.renderSecure(); call('renew', function() { load(watch); }); setTimeout(function() { load(watch); }, 400); return; }
+  call(a, function(v) { if (v) V = v; me.renderSecure(); watch(); });
+});
+SS.querySelectorAll('input[name=ss-bind]').forEach(function(r) { r.addEventListener('change', function() { me.renderSecure(); }); });
+ME.querySelector('.open-system-settings').addEventListener('click', function() { copied = null; qrOpen = null; load(watch); });
+})();

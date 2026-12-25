@@ -1,18 +1,7 @@
 use ndata::dataobject::DataObject;
 use ndata::dataarray::DataArray;
 pub fn execute(o: DataObject) -> DataObject {
-    use std::panic;
-    for p in ["kind", "lib", "ctl", "cmd", "name", "id", "source_kind", "query"] {
-        if !o.has(p) {
-            let mut e = DataObject::new();
-            e.put_string("status", "err");
-            e.put_string("msg", &format!("missing required parameter: {}", p));
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", e);
-            return result_obj;
-        }
-    }
-    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+    ::flowlang::rustcmd::guard(&o, &["kind", "lib", "ctl", "cmd", "name", "id", "source_kind", "query"], || {
         let arg_0: String = o.get_string("kind");
         let arg_1: String = o.get_string("lib");
         let arg_2: String = o.get_string("ctl");
@@ -22,35 +11,7 @@ pub fn execute(o: DataObject) -> DataObject {
         let arg_6: String = o.get_string("source_kind");
         let arg_7: String = o.get_string("query");
         find(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5, arg_6, arg_7)
-    }));
-    match ax {
-        Ok(ax) => {
-            let mut result_obj = DataObject::new();
-    result_obj.put_object("a", ax);
-            result_obj
-        }
-        Err(err) => {
-            let mut err_obj = DataObject::new();
-            err_obj.put_string("status", "err");
-
-            let msg = if let Some(s) = err.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = err.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown panic occurred".to_string()
-            };
-
-            err_obj.put_string("msg", &msg);
-            // Wrapped in the same `a` envelope a successful return uses.
-            // Unwrapped, callers that unpack the envelope (newbound's
-            // format_result, for one) report an opaque 500 — "Not an object:
-            // DString(\"err\")" — instead of this message.
-            let mut result_obj = DataObject::new();
-            result_obj.put_object("a", err_obj);
-            result_obj
-        }
-    }
+    })
 }
 
 pub fn find(kind: String, lib: String, ctl: String, cmd: String, name: String, id: String, source_kind: String, query: String) -> DataObject {
@@ -79,7 +40,7 @@ fn err(m: &str) -> DataObject { let mut o = DataObject::new(); o.put_string("sta
 
 // Resolve a control NAME -> its store id via the control index (no scan).
 fn ctl_id(lib: &str, name: &str) -> Result<String, String> {
-    let arr = crate::api::new().dev.code.list_controls(lib.to_string());
+    let arr = crate::api::dev::code::list_controls(lib.to_string());
     for i in 0..arr.len() {
         let c = arr.get_object(i);
         if c.get_string("name") == name {
@@ -102,7 +63,7 @@ let kind_l = kind.trim().to_lowercase();
 
 match kind_l.as_str() {
     "library" => {
-        let libs = crate::api::new().app.app.libs();
+        let libs = crate::api::app::app::libs();
         let mut ids = DataArray::new();
         for i in 0..libs.len() {
             ids.push_string(&libs.get_object(i).get_string("id"));
@@ -172,7 +133,7 @@ match kind_l.as_str() {
             return err("command kind needs `lib`, `ctl`, and `cmd`");
         }
         if source_kind == "body" {
-            return crate::api::new().dev.code.read_command(lib, ctl, cmd);
+            return crate::api::dev::code::read_command(lib, ctl, cmd);
         }
         let candidates = [
             format!("{0}/src/{0}/{1}/{2}.rs", lib, ctl, cmd),

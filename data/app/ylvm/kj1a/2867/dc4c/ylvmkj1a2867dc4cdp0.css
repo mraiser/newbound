@@ -1,0 +1,280 @@
+/* app.header — the one header every app shares (DESIGN.md §X.2, §X.3, §X.10).
+   52 px, --panel, 1 px --line under it. Left: ⌂ (app.home), the title (the
+   page's h1), then ▸ and the tabs or an opened item's path. Right, from the
+   edge in: the bell · a line · ? · ⚙ · Show details · search · the one page
+   action. Nothing in the centre. Gaps: 12 px on the left, 8 px on the right; 16 px edges. */
+/* Sizes include borders, whether or not the page loads app.tokens. The bar
+   itself is 52 px plus its 1 px line, so 32 px controls sit on whole pixels
+   (10 px above and below). */
+.nb-hdr *, .nb-hdr-tabrow * { box-sizing: border-box; }
+.nb-hdr { box-sizing: content-box; }
+.nb-hdr-tabrow { box-sizing: border-box; }
+.nb-hdr {
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: 0 var(--space-16);
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font-family: var(--sans);
+  position: relative;
+  min-width: 0;
+  flex: none;
+}
+/* ⌂ comes from app.home (.nb-home); app.ui's older .nb-home look is undone here */
+.nb-hdr .nb-home {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  margin: 0;
+  border-radius: var(--radius-control);
+  color: var(--text-dim);
+  opacity: 1;
+  font-size: 20px;
+  line-height: 1;
+  text-decoration: none;
+}
+.nb-hdr .nb-home:hover { background: var(--panel-2); color: var(--text); }
+/* ⌂ and ⚙ draw low in their em box: lift them 2 px so their middle meets the
+   title's (measured at 2×) */
+.nb-hdr .nb-home, .nb-hdr .nb-hdr-gear { padding: 0 0 var(--space-4); }
+
+.nb-hdr-path {
+  display: flex;
+  align-items: stretch;
+  align-self: stretch;
+  gap: var(--space-12);
+  min-width: 0;
+}
+.nb-hdr-title {
+  align-self: center;
+  margin: 0;
+  font: 500 16px/24px var(--disp);
+  letter-spacing: normal;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+/* the last item in the line is white; everything before it is dim (§X.2) */
+.nb-hdr-title.nb-hdr-before { color: var(--text-dim); }
+.nb-hdr-title a, .nb-hdr-steps a {
+  color: inherit;
+  font-weight: inherit;
+  text-decoration: none;
+  border-radius: 4px;
+}
+.nb-hdr-title a:hover, .nb-hdr-steps a:hover { color: var(--text); }
+.nb-hdr-sep {
+  align-self: center;
+  color: var(--text-dim);
+  font-size: 11px;
+  line-height: 1;
+}
+.nb-hdr-steps {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-width: 0;
+  font: 500 16px/24px var(--disp);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.nb-hdr-steps > :last-child { color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+
+/* tabs (§X.3): 14/500, sentence case; the active one is white with a 2 px
+   amber line on the header's bottom edge */
+.nb-hdr-tabs, .nb-hdr-tabrow { display: flex; align-self: stretch; gap: var(--space-4); }
+.nb-hdr-tabs[hidden], .nb-hdr-tabrow[hidden] { display: none; }
+.nb-hdr-tab {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-12);
+  font: 500 14px/20px var(--sans);
+  color: var(--text-dim);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.nb-hdr-tab:hover { color: var(--text); }
+.nb-hdr-tab[aria-current='page'] { color: var(--text); border-bottom-color: var(--accent); }
+.nb-hdr-tabrow {
+  height: var(--row-height);
+  padding: 0 var(--space-16);
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+}
+
+.nb-hdr-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-left: auto;
+  flex: none;
+}
+.nb-hdr-right [hidden] { display: none; }
+
+/* icon buttons: ? and ⚙ and the search icon (the bell is app.alerts') */
+.nb-hdr-ib {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  font: 500 16px/1 var(--sans);
+  text-decoration: none;
+}
+.nb-hdr-ib img { width: 18px; height: 18px; opacity: .6; display: block; }
+.nb-hdr-ib:hover { background: var(--panel-2); color: var(--text); }
+.nb-hdr-ib:hover img, .nb-hdr-ib:focus-visible img { opacity: 1; }
+.nb-hdr-gear { font: 19px/1 var(--mono); }
+
+/* the bell, its line and badge come from app.alerts (NBAlerts.mountBell), which
+   draws and styles them the same in this header and on Peers' plate. */
+
+/* Show details (§X.13): in every app; it shows the ⓘ buttons */
+.nb-hdr-sw {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: 32px;
+  padding: 0 var(--space-8);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--text-dim);
+  font: 400 13px/16px var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nb-hdr-sw:hover { background: var(--panel-2); color: var(--text); }
+.nb-hdr-sw i {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 16px;
+  border-radius: var(--radius-round);
+  background: var(--panel-3);
+  border: 1px solid var(--line);
+}
+.nb-hdr-sw i::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--text-dim);
+}
+.nb-hdr-sw[aria-checked='true'] i { background: var(--accent-dim); border-color: var(--accent-dim); }
+.nb-hdr-sw[aria-checked='true'] i::after { left: 14px; background: var(--text); }
+/* dimmed on a page with nothing to explain (no ⓘ): the §X.10 faded look;
+   it still works, since the setting is Newbound's */
+.nb-hdr-sw.nb-hdr-sw-dim { opacity: .45; }
+.nb-hdr-sw.nb-hdr-sw-dim:hover { opacity: .7; }
+
+/* search: opens with / */
+.nb-hdr-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 220px;
+  height: var(--control-height);
+  padding: 0 var(--space-8) 0 var(--space-12);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--ground);
+  color: var(--text-dim);
+  flex: none;
+  cursor: text;
+}
+.nb-hdr-search img { width: 14px; height: 14px; opacity: .6; flex: none; }
+.nb-hdr-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 400 13px/16px var(--sans);
+  outline: none;
+}
+.nb-hdr-search-input::placeholder { color: var(--text-dim); }
+.nb-hdr-search-input::-webkit-search-cancel-button { display: none; }
+.nb-hdr-search kbd {
+  font: 11px/14px var(--mono);
+  color: var(--text-dim);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+.nb-hdr-search:focus-within kbd { display: none; }
+
+/* the page action: the main button (§X.10), at most one */
+.nb-hdr-action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: var(--control-height);
+  padding: 0 14px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--accent);
+  font: 500 13px/16px var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nb-hdr-action:hover { background: var(--accent-tint); }
+.nb-hdr-action-ic:empty { display: none; }
+.nb-hdr-action-ic svg, .nb-hdr-action-ic img { width: 14px; height: 14px; display: block; }
+
+/* Keyboard focus (§X.10): a 2 px amber ring on :focus-visible only, 2 px
+   outside buttons and the switch, inside tabs; a mouse click shows none.
+   The search field keeps its ring on click too, as every text field does. */
+.nb-hdr :focus:not(:focus-visible), .nb-hdr-tabrow :focus:not(:focus-visible) { outline: none; }
+.nb-hdr .nb-home:focus-visible,
+.nb-hdr-ib:focus-visible,
+.nb-hdr-sw:focus-visible,
+.nb-hdr-action:focus-visible,
+.nb-hdr-title a:focus-visible,
+.nb-hdr-steps a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nb-hdr-action:focus-visible { background: var(--accent); color: var(--on-accent); }
+.nb-hdr-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.nb-hdr-search:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* narrower windows (§X.2): under 1024 px search is an icon; under 760 px
+   the tabs get their own row, the action keeps its icon and the switch its
+   switch. ⌂, ?, ⚙, the bell and the 16 px edges never move. */
+.nb-hdr.nb-hdr-searching .nb-hdr-search {
+  position: absolute;
+  left: var(--space-16);
+  right: var(--space-16);
+  top: 10px;
+  width: auto;
+  z-index: 2;
+}
+@media (max-width: 759px) {
+  .nb-hdr-action.nb-hdr-has-ic { width: var(--control-height); padding: 0; justify-content: center; }
+  .nb-hdr-action.nb-hdr-has-ic .nb-hdr-action-label { display: none; }
+  .nb-hdr-sw { padding: 0 var(--space-4); }
+  .nb-hdr-sw-label { display: none; }
+}

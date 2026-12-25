@@ -100,7 +100,20 @@ let reinstall = |built: &Vec<String>, steps: &mut DataArray| -> bool {
 // already current?
 let cnt = crate::dev::git::read::read(repo.clone(), "rev-list".to_string(), sargs(&["--count", &format!("HEAD..{}", base)]));
 let behind: i64 = outs(&cnt).trim().parse().unwrap_or(0);
+// local-only files (skip-worktree): git never overwrites one, so a merge that
+// changes one would refuse. dev.git.local_only sets this box's copies aside
+// for the merge and puts them back after it.
+let lo = |op: &str, steps: &mut DataArray| {
+    let r = crate::dev::git::local_only::local_only(op.to_string(), repo.clone());
+    for k in ["steps", "errors"] {
+        if let Ok(a) = r.try_get_array(k) {
+            for s in a.objects() { if let ndata::data::Data::DString(x) = s { steps.push_string(&x); } }
+        }
+    }
+};
 if behind == 0 {
+    // copies an earlier run left set aside (it stopped mid-merge) go back now
+    lo("unpark", &mut steps);
     let restart = reinstall(&Vec::new(), &mut steps);
     let mut o = DataObject::new();
     o.put_string("status", "ok");
@@ -118,15 +131,19 @@ if behind == 0 {
 }
 
 let old_head = outs(&crate::dev::git::read::read(repo.clone(), "rev-parse".to_string(), sargs(&["HEAD"]))).trim().to_string();
+lo("park", &mut steps);
 let r = crate::dev::git::write::write(repo.clone(), "merge".to_string(), sargs(&["-m", &format!("update {} from {}", branch, base), &base]));
 if !okr(&r) {
     if ref_exists(&repo, "MERGE_HEAD") {
-        return fail(&format!("merge {} failed: {} - left mid-merge on '{}'; resolve then commit, or merge --abort", base, errs(&r), branch));
+        return fail(&format!("merge {} failed: {} - left mid-merge on '{}'; resolve then commit, or merge --abort. This box's local-only files stay set aside meanwhile; run this update again afterwards (or dev.git.local_only unpark) to put them back", base, errs(&r), branch));
     }
     // git refused before starting (typically an uncommitted edit the merge would overwrite): nothing changed
+    lo("unpark", &mut steps);
     return fail(&format!("merge {} refused: {} - nothing merged", base, errs(&r)));
 }
 steps.push_string(&format!("merge {}", base));
+// before the install step: a rebuild rewrites these files, and must write this box's copies
+lo("unpark", &mut steps);
 
 // the tree moved: bring the running instance in line (apps refreshed, changed libraries rebuilt)
 let install = crate::dev::git::after_update::after_update(repo.clone(), old_head, String::new());

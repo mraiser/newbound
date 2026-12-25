@@ -43,6 +43,7 @@ me.ready = function(){
     card.style.top = (this.getBoundingClientRect().bottom + 4) + 'px';
   });
   initCrates();
+  pollCipher();
 
   // D9 + 1b: the panel's own tab switcher and tab memory. The tabs carry
   // ids no tile would use (hudtab-info/hudtab-dash), the switcher toggles
@@ -189,7 +190,28 @@ me.ready = function(){
       eb.title = 'Editing is unavailable: ' + errText(result);
     }
   });
-  json('../peer/remote/'+ME.DATA.id+'/app/read', "lib=runtime&id=controls_available", function(result){
+  // The Add Control list. Tiles declare themselves with a `tile` facet and
+  // the peer derives its list from its store (peer.peer.tiles). A peer on an
+  // older Peers app has no such command: fall back to the runtime record
+  // controls_available it still keeps (also when nothing answers in 8 s).
+  // Both answers have the same shape: {"lib:ctl": {title, type, big, ...}}.
+  var availableDone = false;
+  function availableFallback(){
+    if (availableDone) return;
+    availableDone = true;
+    json('../peer/remote/'+ME.DATA.id+'/app/read', "lib=runtime&id=controls_available", gotAvailable);
+  }
+  json('../peer/remote/'+ME.DATA.id+'/peer/tiles', null, function(result){
+    if (availableDone) return;
+    if (result && result.status == 'ok' && result.data && typeof result.data == 'object' && result.data.status != 'err') {
+      availableDone = true;
+      gotAvailable(result);
+    }
+    else availableFallback();
+  });
+  setTimeout(availableFallback, 8000);
+
+  function gotAvailable(result){
     var el = ME.querySelector('.add-control-available');
     if (result.status != 'ok'){
       // F16: the shared wording (errText), as text (F3)
@@ -218,6 +240,8 @@ me.ready = function(){
           var name = document.createElement('span');
           name.className = 'add-ctl-title';
           name.textContent = rdi.title;
+          // a tile facet may say what the tile shows: hover text (F3: attribute, not markup)
+          if (rdi.desc) name.title = String(rdi.desc);
           var added = document.createElement('span');
           added.className = 'add-ctl-added';
           added.textContent = 'Added';
@@ -274,7 +298,7 @@ me.ready = function(){
         });
       });
     }
-  });
+  }
 };
 
 function buildControls(){
@@ -606,8 +630,10 @@ function renderKey(){
   // the Peer ID row above the key: the full UUID (the only place it is shown)
   ME.querySelector('.hud_uuid').textContent = (ME.DATA || {}).id || '—';
   var d = ME.DATA || {};
-  var badge = ME.querySelector('.hudkey-badge');
-  var note = ME.querySelector('.hudkey-note');
+  // Scoped to the Public Key row: the Encryption row above it reuses the
+  // badge and note styles, and an unscoped lookup found those first.
+  var badge = ME.querySelector('.hudkey > .hudkey-badge');
+  var note = ME.querySelector('.hudkey-note:not(.hudcipher-note)');
   var key = d.publickey ? String(d.publickey) : '';
   var src = d.key_source ? String(d.key_source) : '';
   var text, cls = '', n = '', bad = false;
@@ -730,6 +756,83 @@ ME.querySelector('.hudkey-forget').addEventListener('click', function(){
   keyAct('forget', this);
 });
 
+// The Encryption row: the cipher on each live connection to this peer, from
+// THIS instance's peer.service.connection_status (admin-only; reached by
+// command id through app/exec, since it lives on the service control).
+// tx/rx say whether each direction left the legacy cipher; kex names the key
+// exchange behind the keys. One badge per live connection, the one traffic
+// prefers (TCP, then UDP, then relay) first. Values are store-reported:
+// textContent only (F3).
+var CIPHER_CMD = 'ullvoq1a23895946et9a';
+
+function cipherLevel(c){
+  var tx = String(c.tx || '').indexOf('aead') == 0;
+  var rx = String(c.rx || '').indexOf('aead') == 0;
+  if (tx && rx && c.kex == 'x25519+mlkem1024') return { level: 3, text: 'Post-quantum · X25519 + ML-KEM-1024', cls: 'good',
+    title: 'ChaCha20-Poly1305 with keys from a hybrid X25519 + ML-KEM-1024 exchange (aead3).' };
+  if (tx && rx) return { level: 2, text: 'Classical · X25519', cls: '',
+    title: 'ChaCha20-Poly1305 with keys from an X25519 exchange (aead2). Recorded traffic could be read by a future quantum computer.' };
+  if (tx || rx || c.exchange_pending) return { level: 1, text: 'Upgrading…', cls: '',
+    title: 'The key exchange for this connection is in progress.' };
+  return { level: 0, text: 'Legacy · static key', cls: 'warn',
+    title: 'AES-256 under a static X25519 key, with no message authentication.' };
+}
+
+function renderCipher(result){
+  var box = ME.querySelector('.hud_cipher');
+  var note = ME.querySelector('.hudcipher-note');
+  if (!box || !note) return;
+  box.textContent = '';
+  box.title = '';
+  var n = '';
+  if (!result || result.status != 'ok' || !Array.isArray(result.data)) {
+    box.textContent = 'unknown';
+    box.title = errText(result);
+  }
+  else {
+    var order = { TCP: 0, UDP: 1, RELAY: 2 };
+    var cons = result.data.filter(function(c){ return c && c.alive !== false; });
+    cons.sort(function(a, b){
+      var x = order[a.mode] === undefined ? 9 : order[a.mode];
+      var y = order[b.mode] === undefined ? 9 : order[b.mode];
+      return x - y;
+    });
+    if (cons.length == 0) box.textContent = '—';
+    cons.forEach(function(c, i){
+      var lv = cipherLevel(c);
+      var b = document.createElement('span');
+      b.className = 'hudkey-badge' + (lv.cls ? ' ' + lv.cls : '');
+      b.textContent = (cons.length > 1 && c.mode ? c.mode + ': ' : '') + lv.text;
+      b.title = lv.title;
+      box.appendChild(b);
+      if (i == 0 && lv.level == 0)
+        n = 'This connection uses the legacy cipher. It upgrades by itself once ' + (ME.DATA.name || 'this peer') + ' runs a Newbound that offers the newer key exchange.';
+    });
+    var floor = cons.length > 0 && cons[0].min_cipher ? String(cons[0].min_cipher) : '';
+    if (floor && floor != 'legacy') {
+      var m = document.createElement('span');
+      m.className = 'hudcipher-min';
+      m.textContent = 'minimum ' + floor;
+      m.title = 'This instance refuses anything below ' + floor + ' for this peer (min_cipher).';
+      box.appendChild(m);
+    }
+  }
+  note.textContent = n;
+  note.classList.toggle('hideme', !n);
+}
+
+// Re-read every 5 s while this mount is live (the me.update sentinel); a
+// re-mount starts its own poll.
+function pollCipher(){
+  var mark = me.check;
+  var id = ME.DATA.id;
+  json('../app/exec', 'lib=peer&id=' + CIPHER_CMD + '&args=' + encodeURIComponent(JSON.stringify({ uuid: id })), function(result){
+    if (mark != ME.querySelector('.hud_uuid')) return;
+    renderCipher(result);
+    setTimeout(pollCipher, 5000);
+  });
+}
+
 me.update = function(){
   if (me.check == ME.querySelector('.hud_uuid')) {
     ME.DATA = document.getElementById('peer_'+ME.DATA.id).DATA;
@@ -793,16 +896,20 @@ me.update = function(){
     var st = ps ? ps(ME.DATA, Date.now()) : null;
     var inds = ME.querySelectorAll('.connectionindicator');
     if (st) {
+      // FC5: a peer that never connected gets the list's colour and words
+      // ("Waiting for first connection"), not grey "Disconnected".
+      var dc = st.waiting ? 'var(--accent)' : st.color;
       for (var di = 0; di < inds.length; di++) {
         var lit = st.kind == 'down' || di < st.dots;
-        inds[di].style.backgroundColor = lit ? st.color : 'transparent';
-        inds[di].style.border = '1px solid ' + (lit ? st.color : st.color + '66');
+        inds[di].style.backgroundColor = lit ? dc : 'transparent';
+        inds[di].style.border = '1px solid ' + (lit ? dc : st.color + '66');
       }
       var labels = { tcp: 'TCP', udp: 'UDP', relay: 'Relay', down: 'Disconnected' };
       var ago = ME.DATA.last_contact ? Math.max(0, Date.now() - ME.DATA.last_contact) : -1;
       var agoTxt = ago < 0 ? 'unknown' : ago < 60000 ? Math.round(ago/1000) + ' s ago'
         : ago < 3600000 ? Math.round(ago/60000) + ' min ago' : Math.round(ago/3600000) + ' h ago';
-      inds[0].parentElement.title = labels[st.kind] + ' · last check ' + agoTxt;
+      inds[0].parentElement.title = st.label ? st.label + ' · ' + st.detail
+        : labels[st.kind] + ' · last check ' + agoTxt;
     }
     else {
       // peerstatus not published (panel mounted outside the peer page): the
