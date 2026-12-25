@@ -41,4 +41,9 @@ out.put_string("into", &into);
 out.put_string("path", &dst.display().to_string());
 out.put_int("files", n);
 out.put_int("bytes", bytes);
+// Where it came from, and what every file looked like then (for dev.deploy.drift).
+match record_source(&target, &into, &to, &from) {
+  Ok(k) => { out.put_int("tracked", k); }
+  Err(e) => { out.put_int("tracked", 0); out.put_string("untracked", &format!("imported, but drift is not tracked for it: {}", e)); }
+}
 out
