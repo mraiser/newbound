@@ -88,6 +88,49 @@ class V17V18(unittest.TestCase):
         self.assertEqual(rules(".s { background: rgba(0, 0, 0, .5); }"), ["D01"])
 
 
+class TokenFiles(unittest.TestCase):  # where the tokens are defined isn't checked
+    TOKENS = ('@font-face {\n  font-family: "Newbound Sans";\n  font-weight: 700;\n}\n'
+              ":root {\n  color-scheme: dark;\n  --paper: #f6f4ee;\n  --grid-3d: #4B8C2A;\n"
+              "  --moon-alerts-gold: #F4C430;\n  --shadow-popover: 0 12px 32px\n    rgba(0,0,0,.6);\n"
+              "  --sans: \"Newbound Sans\", system-ui, sans-serif;\n}\n")
+    REST = (".x { color: #f6f4ee; }\n.lbl { font-size: 10px; }\n"
+            ".nb-tab { padding: 0 10px; } .nb-row { padding: 0 9px; }\n")
+
+    def test_token_definitions_skipped(self):
+        for path in (dc.TOKENS_CONTROL + ".css", dc.UI_CONTROL + ".css"):
+            self.assertEqual(rules(self.TOKENS, path), [], path)
+
+    def test_same_text_elsewhere_is_checked(self):
+        self.assertEqual(rules(self.TOKENS), ["D01", "D01", "D03", "D19", "W01"])
+        self.assertEqual(rules(self.TOKENS, dc.UI_CONTROL + ".js"),
+                         rules(self.TOKENS, "data/calls/x/x.js"))  # only the CSS defines tokens
+
+    def test_rest_of_app_ui_still_checked(self):
+        # A colour outside :root, a size off the scale, and X.14 component values: 10 px is
+        # one of app.ui's own, 9 px isn't.
+        self.assertEqual(rules(self.TOKENS + self.REST, dc.UI_CONTROL + ".css"), ["D01", "D04", "D05"])
+        self.assertEqual(rules(self.TOKENS + self.REST, dc.TOKENS_CONTROL + ".css"), ["D01", "D04", "D05", "D05"])
+
+    def test_only_custom_properties_in_root(self):
+        self.assertEqual(rules(":root { --a: #123456; color: #123456; }", dc.TOKENS_CONTROL + ".css"), [])  # one line
+        self.assertEqual(rules(":root {\n  --a: #123456;\n  color: #123456;\n}", dc.TOKENS_CONTROL + ".css"), ["D01"])
+        self.assertEqual(rules(".x {\n  --a: #123456;\n}", dc.TOKENS_CONTROL + ".css"), ["D01"])
+
+    def test_root_inside_media(self):
+        css = "@media (prefers-reduced-motion: reduce) {\n  :root {\n    --glass: rgba(0,0,0,.5);\n  }\n}\n"
+        self.assertEqual(rules(css, dc.TOKENS_CONTROL + ".css"), [])
+
+    def test_real_files_have_no_token_issues(self):
+        for path in dc.TOKEN_FILES:
+            text = Path(path).read_text(encoding="utf-8")
+            skip = dc.Scanner.token_lines(text)
+            raw = text.split("\n")
+            self.assertTrue(any("--ground:" in raw[n - 1] for n in skip), path)
+            self.assertTrue(any("@font-face" in raw[n - 1] for n in skip), path)
+            found, _ = dc.Scanner(STD).scan(path, text)
+            self.assertEqual([i for i in found if i.line in skip], [], path)
+
+
 class FocusRing(unittest.TestCase):  # D14, W02
     def test_hover_look_alone(self):
         self.assertEqual(rules(".b:hover, .b:focus-visible { background: var(--panel-2); outline: none; }"), ["D14"])

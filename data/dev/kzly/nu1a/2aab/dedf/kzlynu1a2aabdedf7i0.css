@@ -1,0 +1,53 @@
+.nb-signature { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.nb-signature .sg-line {
+  display: flex; flex-wrap: wrap; align-items: center; row-gap: 4px;
+  font: 12px var(--mono); color: var(--text); white-space: pre;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+  padding: 4px 8px; min-height: 28px; box-sizing: border-box;
+}
+.nb-signature.ro .sg-line { background: transparent; border-color: transparent; padding-left: 0; }
+.nb-signature .sg-kw { color: var(--f-data); }
+.nb-signature .sg-name { color: var(--f-css); }
+.nb-signature .sg-pn { color: var(--text-dim); }
+.nb-signature .sg-type { color: var(--f-js); }
+.nb-signature .sg-p { display: inline-flex; align-items: center; }
+/* javascript: the JSDoc block and the function line, one row each */
+.nb-signature .sg-line.doc { display: block; }
+.nb-signature .sg-row { display: flex; flex-wrap: wrap; align-items: center; min-height: 20px; }
+.nb-signature .sg-mirror { color: var(--text); }
+.nb-signature .sg-flat {
+  margin-left: 8px; padding: 0 5px; font-size: 10.5px; letter-spacing: .04em;
+  color: var(--f-js); border: 1px solid var(--line); border-radius: 3px; cursor: help;
+}
+.nb-signature .sg-flat[hidden] { display: none; }
+.nb-signature input.sg-pname,
+.nb-signature select.sg-type {
+  font: inherit; background: transparent; border: 0; border-radius: 3px;
+  border-bottom: 1px dotted var(--text-faint); padding: 1px 2px; margin: 0;
+  box-sizing: content-box; min-width: 0;
+}
+.nb-signature input.sg-pname { color: var(--text); }
+.nb-signature select.sg-type {
+  color: var(--f-js); cursor: pointer;
+  appearance: none; -webkit-appearance: none; -moz-appearance: none;
+}
+.nb-signature select.sg-type option { background: var(--panel); color: var(--text); }
+.nb-signature input.sg-pname:hover,
+.nb-signature select.sg-type:hover { background: var(--panel-3); }
+.nb-signature input.sg-pname:focus-visible,
+.nb-signature select.sg-type:focus-visible,
+.nb-signature button:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+.nb-signature input.sg-pname::placeholder { color: var(--text-faint); }
+.nb-signature input.sg-pname.bad { border-bottom: 1px solid var(--danger); color: var(--danger); }
+.nb-signature button {
+  font: inherit; line-height: 1; cursor: pointer; background: transparent;
+  color: var(--text-faint); border: 0; border-radius: 3px; padding: 1px 3px;
+}
+.nb-signature button:hover { color: var(--text); background: var(--panel-3); }
+.nb-signature .sg-del:hover { color: var(--danger); }
+.nb-signature .sg-add {
+  color: var(--text-dim); border: 1px dashed var(--line); margin: 0 2px 0 4px; padding: 1px 5px;
+}
+.nb-signature .sg-note { margin: 0; font-size: 11.5px; color: var(--text-dim); }
+.nb-signature .sg-note.err { color: var(--danger); }
+.nb-signature .sg-note[hidden] { display: none; }

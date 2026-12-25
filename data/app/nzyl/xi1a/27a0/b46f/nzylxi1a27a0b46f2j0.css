@@ -326,8 +326,6 @@
 .nba-sound.nba-mute input, .nba-sound.nba-mute output, .nba-sound.nba-mute .nba-play { opacity: .45; }
 .nba-play[disabled], .nba-sound input[disabled] { cursor: not-allowed; background: none; }
 .nba-help.nba-shelp { margin-top: 0; padding: 0 var(--space-16) var(--space-8); }
-.nba-hint { display: none; }
-body.nb-details .nba-hint, .nba-pop.nba-hints .nba-hint { display: inline; }
 .nba-box {
   margin: 0 var(--space-16) var(--space-8);
   padding: var(--space-8) var(--space-12);
@@ -441,8 +439,6 @@ body.nb-details .nba-hint, .nba-pop.nba-hints .nba-hint { display: inline; }
 }
 .nba-bt { flex: 1 1 240px; } /* design-ok: the words take the room the buttons leave */
 .nba-bt .nba-spin { display: inline-block; vertical-align: -4px; margin-right: var(--space-8); } /* design-ok: centres the 14 px spinner on the 13 px line */
-.nba-bmore { display: none; color: var(--text-dim); }
-body.nb-details .nba-bmore { display: inline; }
 .nba-bb {
   flex: none;
   display: inline-flex;
