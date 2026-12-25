@@ -181,6 +181,13 @@
             <span class="wcc-sec-note"></span>
             <div class="wcc-sec-confirm" hidden></div>
           </form>
+          <label class="wcc-imports-row" hidden>
+            <span class="lbl">imports</span>
+            <textarea class="wcc-imports" rows="2" spellcheck="false"
+              title="file-level use/import statements (the impl record's import field) — saved via set_command_imports"></textarea>
+          </label>
+          <!-- the signature sits below the imports, directly above the body,
+               in the order the generated source file has them -->
           <div class="wcc-sig-row" hidden>
             <span class="lbl"
               title="the command's parameters and return type — a signature change saves through upsert_command (a whole-body write)">signature</span>
@@ -188,11 +195,6 @@
                  command's own language, editable in patch mode -->
             <div class="wcc-signature"></div>
           </div>
-          <label class="wcc-imports-row" hidden>
-            <span class="lbl">imports</span>
-            <textarea class="wcc-imports" rows="2" spellcheck="false"
-              title="file-level use/import statements (the impl record's import field) — saved via set_command_imports"></textarea>
-          </label>
           <pre class="wcc-err" hidden></pre>
           <div class="wcc-editor"></div>
         </div>
