@@ -757,7 +757,7 @@
 .hudpanel .hudmoon-val{ color:var(--text-dim); text-align:right; }
 .hudpanel .hudmoon-on{ color:var(--text); font-weight:500; }
 .hudpanel .hudmoon-more{ margin:0 0 var(--space-8); padding:var(--space-8) var(--space-12) var(--space-12) 40px; /* design-ok: lines up with the row's name (8 + 24 + 8) */ font:400 13px/20px var(--sans); color:var(--text); }
-.hudpanel .hudmoon-title{ display:flex; align-items:center; gap:6px; /* design-ok: the ⓘ comes 6 px after its words (§X.13) */ margin:0 0 var(--space-4); font:500 13px/20px var(--sans); color:var(--text); }
+.hudpanel .hudmoon-title{ display:flex; align-items:center; margin:0 0 var(--space-4); font:500 13px/20px var(--sans); color:var(--text); }
 .hudpanel .moon-body p{ margin:0; }
 .hudpanel .moon-body p + p{ margin-top:var(--space-8); }
 .hudpanel .moon-body em{ font-style:normal; font-weight:500; }

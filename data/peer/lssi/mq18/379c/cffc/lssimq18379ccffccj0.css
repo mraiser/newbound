@@ -815,13 +815,13 @@
   border-radius:var(--radius-card) var(--radius-card) 0 0;
 }
 .moonpop-head{ display:flex; align-items:center; gap:var(--space-8); min-height:32px; }
-.moonpop-title{ flex:1; min-width:0; margin:0; font:500 14px/20px var(--sans); color:var(--text); overflow-wrap:anywhere; }
-.moonpop-info:empty{ display:none; }
+.moonpop-title{ flex:0 1 auto; min-width:0; margin:0; font:500 14px/20px var(--sans); color:var(--text); overflow-wrap:anywhere; }
+.moonpop-tail{ white-space:nowrap; }
 .moonpop-x{
   flex:none;
   width:32px;
   height:32px;
-  margin:0 calc(-1 * var(--space-8)) 0 0;
+  margin:0 calc(-1 * var(--space-8)) 0 auto;
   display:inline-grid;
   place-items:center;
   padding:0;
@@ -941,7 +941,7 @@
 }
 
 /* the list view's Moons cell (spec §7.4) */
-.pl-moons{ display:inline-flex; flex-wrap:wrap; gap:var(--space-4) var(--space-8); }
+.pl-moons{ display:inline-flex; flex-wrap:wrap; flex:0 1 auto; min-width:0; gap:var(--space-4) var(--space-8); }
 .pl-moon{ display:inline-flex; align-items:center; gap:var(--space-4); color:var(--text); font:400 13px/20px var(--sans); }
 .pl-moon .moon-ic{ width:20px; height:20px; }
 .pl-moon .moon-ic svg{ width:14px; height:14px; }

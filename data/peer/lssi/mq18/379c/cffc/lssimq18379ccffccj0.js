@@ -463,7 +463,7 @@ function renderPeerList(){
     last.textContent = st.detail;
     row.appendChild(last);
     var mc = MOONS.kinds ? moonChips(p) : null;
-    if (mc) row.appendChild(mc.el);
+    if (mc) row.insertBefore(mc.el, last);   // before the last check, which stays at the right
     row.setAttribute('aria-label', p.name + ', ' + kindText + ', ' + last.textContent + (mc && mc.text ? ', moons: ' + mc.text : ''));
     row.addEventListener('click', listRowClick);
     list.appendChild(row);
@@ -1100,10 +1100,19 @@ function openMoonPop(peerId, slot, s){
   var ic = head.querySelector('.moonpop-ic');
   ic.innerHTML = '';
   ic.appendChild(c.icon);
-  head.querySelector('.moonpop-title').textContent = c.title;
-  var info = head.querySelector('.moonpop-info');
-  info.innerHTML = '';
-  if (c.kind) { var ib = moonInfo(c.kind, peerId); if (ib) info.appendChild(ib); }
+  // the ⓘ runs on after the title's last word, 6 px after it (§X.13)
+  var ttl = head.querySelector('.moonpop-title');
+  ttl.textContent = c.title;
+  el.setAttribute('aria-label', c.title);   // the dialog reads as its title
+  var ib = c.kind ? moonInfo(c.kind, peerId) : null;
+  if (ib) {
+    // the last word and its ⓘ never part across a line (§X.11)
+    var cut = c.title.lastIndexOf(' ');
+    ttl.textContent = cut > 0 ? c.title.slice(0, cut + 1) : '';
+    var tail = moonEl('span', 'moonpop-tail', cut > 0 ? c.title.slice(cut + 1) : c.title);
+    tail.appendChild(ib);
+    ttl.appendChild(tail);
+  }
   var body = el.querySelector('.moonpop-body');
   body.innerHTML = '';
   body.appendChild(c.body);
@@ -1153,8 +1162,10 @@ function hideMoonTip(){ var t = ME.querySelector('.moontip'); if (t) t.hidden = 
 function placeMoonTip(){
   var t = ME.querySelector('.moontip');
   if (!t || t.hidden) return;
-  var x = Math.min(moonPointer.x + 14, window.innerWidth - t.offsetWidth - 8);
-  var y = Math.max(8, moonPointer.y - t.offsetHeight - 10);
+  // below and right of the pointer: the moon's badge sits above-right of it
+  var x = Math.min(moonPointer.x + 16, window.innerWidth - t.offsetWidth - 8);
+  var y = moonPointer.y + 20;
+  if (y + t.offsetHeight > window.innerHeight - 8) y = moonPointer.y - t.offsetHeight - 12;
   t.style.left = Math.round(x) + 'px';
   t.style.top = Math.round(y) + 'px';
 }
