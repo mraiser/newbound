@@ -24,12 +24,39 @@
 // invisible to callers: picking resolves instanceId → id, emphasis computes
 // the instance's world box, "affordant" mode intersects only affordant
 // pools so decorative geometry still never swallows a tap.
+//
+// PEERS MOONS additions (each opt-in per node; scenes without them render
+// exactly as before):
+// • `sprite` kind — a camera-facing quad on a cached canvas texture, not
+//   pooled (like the name ring). spec.params.size = its height in world
+//   units; its width follows the texture's aspect. spec.draw is one of
+//     {icon: [svg path d…], ink}            24-unit outline paths stroked in
+//                                           `ink`, 72/128 of the texture,
+//                                           round caps/joins
+//     {badge: "3", fg, bg, ring}            a pill 64 px high, 700/40 text
+//     {dot, bg, ring}                       a dot in a ringed circle
+//   (+ align: "left" puts the node's position at the quad's left edge).
+//   Colours are CSS colour strings the page computed from its tokens.
+//   Textures are cached by their whole draw spec; a `draw` delta whose spec
+//   is unchanged returns at once (hosts re-send overrides every frame).
+//   Badge text waits for Newbound Sans: drawn in the fallback first, redrawn
+//   once the face has loaded. With affordances.tap a sprite picks as its id.
+// • `camframe: true` on any node — its pos is read as (right, up, toward
+//   the camera) round its parent's world position and its axes are the
+//   camera's, recomputed every rendered frame before the pool sweep and the
+//   name rings; the parent's own spin and scale don't turn it (the orb's
+//   moons orbit in the camera's frame). rot is ignored; scale applies.
+// • material.glow (a number) — an un-pooled mesh with its own
+//   MeshStandardMaterial: emissive = colour × glow, roughness 0.62,
+//   metalness 0.04 (flat when material.flat). Equal materials share one.
 
 import * as THREE from "./three.module.js";
 import { InstancePool, LinePool, TubePool } from "./pools.js";
 import { loadFont, fontReady, fontFailed, canDraw, ringLetters } from "./textfont.js";
 
 const TAP_SLOP = 5;
+// badge text on sprites: Newbound Sans bold (shipped weights 400/500/700)
+const SPRITE_FONT = '700 40px "Newbound Sans", system-ui, sans-serif';
 
 export function mountScene(host, opts = {}) {
   return new SceneStage(host, opts);
@@ -137,7 +164,14 @@ class SceneStage {
     const key = JSON.stringify(spec);
     if (this._matCache.has(key)) return this._matCache.get(key);
     let mat;
-    if (spec.emissive) {
+    if (typeof spec.glow === "number") {
+      // a glowing moon: lit, and lit from within by a share of its colour
+      const col = new THREE.Color(spec.color);
+      mat = new THREE.MeshStandardMaterial({
+        color: col, roughness: 0.62, metalness: 0.04, flatShading: !!spec.flat,
+        emissive: col.clone().multiplyScalar(Math.max(0, Math.min(1, spec.glow))),
+      });
+    } else if (spec.emissive) {
       mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(spec.color) });
     } else {
       mat = new THREE.MeshStandardMaterial({
@@ -165,6 +199,8 @@ class SceneStage {
   _poolSpecOf(spec) {
     const k = spec.kind;
     if (!["box", "sphere", "ico", "cylinder", "cone", "plane"].includes(k)) return null;
+    // a glow is per-node (pools share one material, colour per instance)
+    if (spec.material && typeof spec.material.glow === "number") return null;
     const detail = k === "ico" ? Math.max(0, Math.round(spec.params?.detail ?? 1)) : 0;
     const a = spec.affordances;
     const affordant = !!(a && (a.tap || a.drag || a.hover));
@@ -366,8 +402,122 @@ class SceneStage {
       o.mesh = ring;
     } else if (spec.kind === "text") {
       this._syncText(o);
+    } else if (spec.kind === "sprite") {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false }));
+      sp.userData.sid = spec.id;
+      o.mesh = sp;
+      o.sprite = true;
+      group.add(sp);
+      this._drawSprite(o);
     }
     this.objects.set(spec.id, o);
+  }
+
+  // ── sprites: icon / badge / dot on a cached canvas ────────────────────────
+
+  _spriteKey(draw) { return JSON.stringify(draw || {}); }
+
+  /** {tex, aspect} for a draw spec, cached by the whole spec. */
+  _spriteTex(draw) {
+    if (!draw || typeof draw !== "object") return null;
+    if (!this._spriteCache) this._spriteCache = new Map();
+    const key = this._spriteKey(draw);
+    if (this._spriteCache.has(key)) return this._spriteCache.get(key);
+    if (typeof document === "undefined") return null;
+    const cv = document.createElement("canvas");
+    const x = cv.getContext("2d");
+    let aspect = 1;
+    if (Array.isArray(draw.icon)) {
+      cv.width = cv.height = 128;
+      x.strokeStyle = draw.ink || "white";
+      x.translate(64 - 36, 64 - 36); x.scale(72 / 24, 72 / 24);
+      x.lineWidth = 2.6; x.lineCap = "round"; x.lineJoin = "round";
+      for (const d of draw.icon.slice(0, 6)) { try { x.stroke(new Path2D(String(d))); } catch { /* bad path */ } }
+    } else if (draw.badge !== undefined) {
+      const font = SPRITE_FONT;
+      this._wantSpriteFont();
+      x.font = font;
+      const text = String(draw.badge).slice(0, 4);
+      const w = Math.max(64, Math.ceil(x.measureText(text).width) + 30);
+      cv.width = w; cv.height = 64; aspect = w / 64;
+      x.fillStyle = draw.ring || draw.fg || "white";
+      x.beginPath(); x.roundRect(0, 0, w, 64, 32); x.fill();
+      x.fillStyle = draw.bg || "black";
+      x.beginPath(); x.roundRect(4, 4, w - 8, 56, 28); x.fill();
+      x.fillStyle = draw.fg || "white"; x.font = font;
+      x.textAlign = "center"; x.textBaseline = "middle";
+      x.fillText(text, w / 2, 34);
+    } else if (draw.dot !== undefined) {
+      cv.width = cv.height = 64;
+      x.fillStyle = draw.ring || draw.dot; x.beginPath(); x.arc(32, 32, 31, 0, 7); x.fill();
+      x.fillStyle = draw.bg || "black"; x.beginPath(); x.arc(32, 32, 27, 0, 7); x.fill();
+      x.fillStyle = draw.dot; x.beginPath(); x.arc(32, 32, 14, 0, 7); x.fill();
+    } else return null;
+    const tex = new THREE.Texture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+    const t = { tex, aspect, badge: draw.badge !== undefined };
+    if (this._spriteCache.size > 400) this._spriteCache.clear();
+    this._spriteCache.set(key, t);
+    return t;
+  }
+
+  /** Badge text is Newbound Sans 700: until the face has loaded the canvas
+      draws the fallback, so load it once and redraw every badge after. */
+  _wantSpriteFont() {
+    if (this._spriteFont || typeof document === "undefined" || !document.fonts) return;
+    if (document.fonts.check(SPRITE_FONT)) { this._spriteFont = "ready"; return; }
+    this._spriteFont = document.fonts.load(SPRITE_FONT).catch(() => {}).then(() => {
+      this._spriteFont = "ready";
+      if (this._disposed || !this._spriteCache) return;
+      for (const [k, t] of [...this._spriteCache]) if (t.badge) { t.tex.dispose(); this._spriteCache.delete(k); }
+      for (const o of this.objects.values()) if (o.sprite && o.spec.draw && o.spec.draw.badge !== undefined) this._drawSprite(o);
+      this._requestRender();
+    });
+  }
+
+  _drawSprite(o) {
+    const t = this._spriteTex(o.spec.draw);
+    const mat = o.mesh.material;
+    mat.map = t ? t.tex : null;
+    mat.opacity = t ? 1 : 0;
+    mat.needsUpdate = true;
+    const h = Number(o.spec.params?.size ?? 0.3) || 0.3;
+    o.mesh.scale.set(h * (t ? t.aspect : 1), h, 1);
+    o.mesh.center.set(o.spec.draw && o.spec.draw.align === "left" ? 0 : 0.5, 0.5);
+  }
+
+  // ── camframe: nodes placed in the camera's frame round their parent ───────
+
+  /** Every rendered frame, before the pool sweep: a camframe node's world
+      transform = its parent's world position + pos along the camera's
+      (right, up, back) axes, oriented as the camera, scaled by its own
+      scale — whatever the parent's spin or scale. */
+  _placeCamframes() {
+    let any = false;
+    for (const o of this.objects.values()) if (o.spec.camframe && o.group && o.group.parent) { any = true; break; }
+    if (!any) return;
+    this.scene.updateMatrixWorld(true);
+    this.camera.updateMatrixWorld();
+    const cq = this.camera.getWorldQuaternion(new THREE.Quaternion());
+    const r = new THREE.Vector3(), u = new THREE.Vector3(), z = new THREE.Vector3();
+    r.setFromMatrixColumn(this.camera.matrixWorld, 0).normalize();
+    u.setFromMatrixColumn(this.camera.matrixWorld, 1).normalize();
+    z.setFromMatrixColumn(this.camera.matrixWorld, 2).normalize();
+    const w = new THREE.Vector3(), s = new THREE.Vector3(), m = new THREE.Matrix4(), inv = new THREE.Matrix4();
+    for (const o of this.objects.values()) {
+      if (!o.spec.camframe || !o.group || !o.group.parent) continue;
+      const p = o.spec.pos || {}, sc = o.spec.scale || {};
+      o.group.parent.getWorldPosition(w);
+      w.addScaledVector(r, p.x ?? 0).addScaledVector(u, p.y ?? 0).addScaledVector(z, p.z ?? 0);
+      s.set(sc.x ?? 1, sc.y ?? 1, sc.z ?? 1);
+      m.compose(w, cq, s);
+      inv.copy(o.group.parent.matrixWorld).invert();
+      m.premultiply(inv);
+      m.decompose(o.group.position, o.group.quaternion, o.group.scale);
+      o.group.updateMatrixWorld(true);
+    }
   }
 
   // ── text: flat DOM label, or the wrapped 3D name ring ─────────────────────
@@ -514,6 +664,7 @@ class SceneStage {
       return;
     }
     if (o.group.parent) o.group.parent.remove(o.group);
+    if (o.sprite) { o.mesh.material.dispose(); return; }   // its texture stays cached
     o.group.traverse((c) => { if (c.geometry) c.geometry.dispose(); });
   }
 
@@ -579,7 +730,7 @@ class SceneStage {
         } else {
           this._repool(o);
         }
-      } else if (o.mesh && !o.mesh.userData.gizmo) {
+      } else if (o.mesh && !o.mesh.userData.gizmo && !o.sprite) {
         const mat = this._material(value);
         if (o.spec.kind === "plane") mat.side = THREE.DoubleSide;
         o.mesh.material = mat;
@@ -598,6 +749,8 @@ class SceneStage {
         const next = this._poolSpecOf(o.spec);
         if (next && next.key === o.pooled.key) o.pooled.baseScale = this._baseScaleFor(o.spec);
         else this._repool(o);
+      } else if (o.sprite) {
+        this._drawSprite(o);
       } else if (o.mesh) {
         const geom = this._geometry(o.spec);
         if (geom) { o.mesh.geometry.dispose(); o.mesh.geometry = geom; }
@@ -610,6 +763,13 @@ class SceneStage {
       if (o.spec.kind === "text") this._syncText(o);
     } else if (path === "light.intensity") {
       if (o.light) o.light.intensity = Number(value);
+    } else if (path === "draw") {
+      // re-sent every frame by hosts' per-node overrides: same spec, no work
+      if (this._spriteKey(o.spec.draw) === this._spriteKey(value)) return;
+      o.spec.draw = value;
+      if (o.sprite) this._drawSprite(o);
+    } else if (path === "camframe") {
+      o.spec.camframe = !!value;
     }
     this._requestRender();
   }
@@ -875,6 +1035,8 @@ class SceneStage {
       }
       if (!o.mesh || !o.group || !o.group.visible) continue;
       if (o.mesh.userData.gizmo && !this.showSlots) continue;
+      // a sprite or glow moon under a hidden slot must not catch the ray
+      if ((o.sprite || o.spec.camframe || (o.spec.material && typeof o.spec.material.glow === "number")) && !this._worldVisible(o)) continue;
       // affordant mode: decorative geometry never intercepts the pointer —
       // the ray passes through to the interactive thing behind it (the peer
       // case: a glass selection halo enclosing a tappable orb)
@@ -1101,6 +1263,7 @@ class SceneStage {
     this._raf = requestAnimationFrame(() => {
       this._needs = false;
       if (this._disposed) return;
+      this._placeCamframes();
       this._sweepPooled();
       this._faceRings();
       if (this._emph && this._emph.update) this._emph.update();
@@ -1207,6 +1370,7 @@ class SceneStage {
     for (const g of this._unitGeoms.values()) g.dispose();
     this._unitGeoms.clear();
     for (const m of this._matCache.values()) m.dispose();
+    if (this._spriteCache) { for (const t of this._spriteCache.values()) t.tex.dispose(); this._spriteCache.clear(); }
     this.renderer.dispose();
     this.canvas.remove();
   }
