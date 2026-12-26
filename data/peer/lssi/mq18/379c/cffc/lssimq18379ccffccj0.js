@@ -332,6 +332,7 @@ function onSceneFocus(value){
   var list = peerList();
   for (var i in list) if (list[i].id == value) p = list[i];
   if (!p) return;
+  closeMoonSettings(false);
   moonAskNow(value);
   focusCamera(value);
   el.style.width = '0px';
@@ -461,7 +462,9 @@ function renderPeerList(){
     last.className = 'pl-last';
     last.textContent = st.detail;
     row.appendChild(last);
-    row.setAttribute('aria-label', p.name + ', ' + kindText + ', ' + last.textContent);
+    var mc = MOONS.kinds ? moonChips(p) : null;
+    if (mc) row.appendChild(mc.el);
+    row.setAttribute('aria-label', p.name + ', ' + kindText + ', ' + last.textContent + (mc && mc.text ? ', moons: ' + mc.text : ''));
     row.addEventListener('click', listRowClick);
     list.appendChild(row);
     shown++;
@@ -1159,6 +1162,228 @@ function onSceneHover(key, node){
   t.textContent = moonTip(hv.moon);
   t.hidden = false;
   placeMoonTip();
+}
+
+// ── ⚙ Peers settings (spec §6): a drawer in the panel's right-hand slot
+// (420 px; a bottom sheet over --scrim under 760 px) with one section,
+// Moons. One drawer at a time: opening it closes the peer panel, tapping an
+// orb closes it. Every change saves at once (no Save button).
+var moonSetEl = ME.querySelector('.moonset');
+var moonSetBack = null;
+function moonSetOpen(){ return moonSetEl && !moonSetEl.hidden; }
+function openMoonSettings(){
+  if (!moonSetEl) return;
+  closeMoonPop(false);
+  var hud = document.getElementById('headsupdisplay');
+  if (hud && getComputedStyle(hud).display != 'none') onSceneFocus(null);
+  moonSetBack = document.activeElement;
+  moonSetEl.hidden = false;
+  ME.querySelector('.moonset-scrim').hidden = !(document.body.ui && document.body.ui.phone && document.body.ui.phone.matches);
+  ME.querySelector('.peers-gear').setAttribute('aria-expanded', 'true');
+  renderMoonSettings();
+  moonSetEl.querySelector('.moonset-x').focus();
+}
+function closeMoonSettings(restore){
+  if (!moonSetOpen()) return;
+  moonSetEl.hidden = true;
+  ME.querySelector('.moonset-scrim').hidden = true;
+  ME.querySelector('.peers-gear').setAttribute('aria-expanded', 'false');
+  closeMoonMenu();
+  if (restore !== false) {
+    var g = ME.querySelector('.peers-gear');
+    (moonSetBack && moonSetBack.isConnected && moonSetBack !== document.body ? moonSetBack : g).focus();
+  }
+}
+me.openMoonSettings = openMoonSettings;
+me.closeMoonSettings = closeMoonSettings;
+
+function moonMove(id, by, focusWhat){
+  var s = moonSettings();
+  var i = s.order.indexOf(id), j = i + by;
+  if (i < 0 || j < 0 || j >= s.order.length) return;
+  s.order.splice(i, 1);
+  s.order.splice(j, 0, id);
+  saveMoonSettings(s);
+  renderMoonSettings(id, focusWhat || 'grip');
+  var k = moonKind(id);
+  if (document.body.ui && document.body.ui.announce && k) document.body.ui.announce(k.name + ', ' + (j + 1) + ' of ' + s.order.length);
+}
+function moonToggle(id){
+  var s = moonSettings();
+  var i = s.off.indexOf(id);
+  if (i >= 0) s.off.splice(i, 1); else s.off.push(id);
+  saveMoonSettings(s);
+  renderMoonSettings(id, 'switch');
+}
+
+var moonMenu = null;
+function closeMoonMenu(){ if (moonMenu) { moonMenu.remove(); moonMenu = null; } }
+function openMoonMenu(btn, id){
+  closeMoonMenu();
+  var s = moonSettings(), i = s.order.indexOf(id);
+  var m = moonEl('div', 'moonset-menu');
+  m.setAttribute('role', 'menu');
+  [['Move up', -1, i > 0], ['Move down', 1, i < s.order.length - 1]].forEach(function(x){
+    var b = moonEl('button', 'moonset-mi', x[0]);
+    b.type = 'button';
+    b.setAttribute('role', 'menuitem');
+    if (!x[2]) b.setAttribute('aria-disabled', 'true');
+    b.addEventListener('click', function(){ if (!x[2]) return; closeMoonMenu(); moonMove(id, x[1], 'more'); });
+    m.appendChild(b);
+  });
+  m.addEventListener('keydown', function(e){
+    var items = Array.prototype.slice.call(m.querySelectorAll('.moonset-mi'));
+    var at = items.indexOf(document.activeElement);
+    if (e.key == 'Escape') { e.stopPropagation(); closeMoonMenu(); btn.focus(); }
+    else if (e.key == 'ArrowDown' || e.key == 'ArrowUp') { e.preventDefault(); items[(at + (e.key == 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+  });
+  btn.parentElement.appendChild(m);
+  moonMenu = m;
+  m.querySelector('.moonset-mi').focus();
+}
+
+function renderMoonSettings(focusId, focusWhat){
+  if (!moonSetEl) return;
+  var s = moonSettings();
+  var list = moonSetEl.querySelector('.moonset-list');
+  list.innerHTML = '';
+  s.order.forEach(function(id, idx){
+    var k = moonKind(id);
+    if (!k) return;
+    var on = s.off.indexOf(id) < 0;
+    var li = moonEl('li', 'moonset-row');
+    li.dataset.moon = id;
+    var grip = moonEl('button', 'moonset-grip');
+    grip.type = 'button';
+    grip.setAttribute('aria-label', 'Move ' + k.name + ', ' + (idx + 1) + ' of ' + s.order.length + '. Up and down arrows move it.');
+    grip.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/></svg>';
+    grip.addEventListener('keydown', function(e){
+      if (e.key == 'ArrowUp') { e.preventDefault(); moonMove(id, -1); }
+      else if (e.key == 'ArrowDown') { e.preventDefault(); moonMove(id, 1); }
+    });
+    grip.addEventListener('pointerdown', function(e){ moonDragStart(e, li, id); });
+    li.appendChild(grip);
+    li.appendChild(moonBadgeIcon(k));
+    var txt = moonEl('div', 'moonset-txt');
+    txt.appendChild(moonEl('div', 'moonset-name', k.name));
+    txt.appendChild(moonEl('div', 'moonset-what', k.what));
+    li.appendChild(txt);
+    var sw = moonEl('button', 'moonset-sw');
+    sw.type = 'button';
+    sw.setAttribute('role', 'switch');
+    sw.setAttribute('aria-checked', on ? 'true' : 'false');
+    sw.setAttribute('aria-label', 'Show ' + k.name);
+    sw.innerHTML = '<i aria-hidden="true"></i><span class="moonset-swl">Show</span>';
+    sw.addEventListener('click', function(){ moonToggle(id); });
+    li.appendChild(sw);
+    var more = moonEl('button', 'moonset-more');
+    more.type = 'button';
+    more.setAttribute('aria-label', 'More for ' + k.name);
+    more.setAttribute('aria-haspopup', 'menu');
+    more.innerHTML = '<img src="../app/asset/app/icons/ui/dark/more.svg" alt="">';
+    more.addEventListener('click', function(){ if (moonMenu && moonMenu.parentElement === li) { closeMoonMenu(); more.focus(); } else openMoonMenu(more, id); });
+    li.appendChild(more);
+    list.appendChild(li);
+  });
+  // "Show alerts for peers in" — this device's own Security groups
+  var sel = moonSetEl.querySelector('.moonset-group');
+  var groups = (me.groups || []).filter(function(g){ return g != 'anonymous'; });
+  if (groups.indexOf(s.alerts_group) < 0) groups.push(s.alerts_group);
+  if (sel.dataset.k != groups.join('|') + '#' + s.alerts_group) {
+    sel.innerHTML = '';
+    groups.forEach(function(g){ var o = moonEl('option', null, g); o.value = g; sel.appendChild(o); });
+    sel.value = s.alerts_group;
+    sel.dataset.k = groups.join('|') + '#' + s.alerts_group;
+  }
+  moonSetEl.querySelector('.moonset-alerts').hidden = !moonKind('app.alerts');
+  if (focusId) {
+    var row = list.querySelector('[data-moon="' + CSS.escape(focusId) + '"]');
+    var f = row && row.querySelector(focusWhat == 'switch' ? '.moonset-sw' : focusWhat == 'more' ? '.moonset-more' : '.moonset-grip');
+    if (f) f.focus();
+  }
+}
+
+// drag by the grip: the row follows the pointer; the order saves on release
+function moonDragStart(e, li, id){
+  if (e.button !== 0) return;
+  e.preventDefault();
+  var list = li.parentElement;
+  li.classList.add('moonset-dragging');
+  var grip = li.querySelector('.moonset-grip');
+  try { grip.setPointerCapture(e.pointerId); } catch (x) {}
+  function move(ev){
+    var rows = Array.prototype.slice.call(list.children);
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i].getBoundingClientRect();
+      if (rows[i] !== li && ev.clientY > r.top && ev.clientY < r.bottom) {
+        if (ev.clientY < r.top + r.height / 2) list.insertBefore(li, rows[i]);
+        else list.insertBefore(li, rows[i].nextSibling);
+        break;
+      }
+    }
+  }
+  function up(){
+    grip.removeEventListener('pointermove', move);
+    grip.removeEventListener('pointerup', up);
+    grip.removeEventListener('pointercancel', up);
+    li.classList.remove('moonset-dragging');
+    var s = moonSettings();
+    var order = Array.prototype.map.call(list.children, function(x){ return x.dataset.moon; });
+    if (order.join('|') != s.order.join('|')) { s.order = order; saveMoonSettings(s); }
+    renderMoonSettings(id, 'grip');
+  }
+  grip.addEventListener('pointermove', move);
+  grip.addEventListener('pointerup', up);
+  grip.addEventListener('pointercancel', up);
+}
+
+(function(){
+  if (!moonSetEl) return;
+  ME.querySelector('.peers-gear').addEventListener('click', function(){
+    if (moonSetOpen()) closeMoonSettings(); else openMoonSettings();
+  });
+  moonSetEl.querySelector('.moonset-x').addEventListener('click', function(){ closeMoonSettings(); });
+  ME.querySelector('.moonset-scrim').addEventListener('click', function(){ closeMoonSettings(); });
+  moonSetEl.addEventListener('keydown', function(e){
+    if (e.key == 'Escape' && !moonMenu && !document.querySelector('.nb-info-pop')) { e.stopPropagation(); closeMoonSettings(); }
+  });
+  moonSetEl.querySelector('.moonset-group').addEventListener('change', function(){
+    var s = moonSettings();
+    s.alerts_group = this.value;
+    saveMoonSettings(s);
+  });
+  document.addEventListener('pointerdown', function(e){
+    if (moonMenu && !moonMenu.contains(e.target) && !(e.target.closest && e.target.closest('.moonset-more'))) closeMoonMenu();
+  }, true);
+})();
+
+// list view (and the no-WebGL fallback): the moons as text chips, the same
+// fold minus the cap — every value, then one lock for every refused kind
+function moonChips(p){
+  var rows = moonRows(p);
+  var box = moonEl('span', 'pl-moons');
+  var said = [];
+  rows.filter(function(r){ return r.state == 'show'; }).forEach(function(r){
+    var e = r.entry || {}, v;
+    if (e.mark == 'rec') v = 'rec';
+    else if (r.kind.moon == 'files.disk') v = moonAmount(e.badge) + (e.mark == 'low' ? ' low' : '');
+    else v = e.badge || String(moonCount(e) || '');
+    var chip = moonEl('span', 'pl-moon' + (e.mark == 'low' ? ' pl-moon-low' : ''));
+    chip.appendChild(moonBadgeIcon(r.kind));
+    chip.appendChild(moonEl('span', null, r.kind.name + ' ' + v));
+    box.appendChild(chip);
+    said.push(r.kind.name + ' ' + v);
+  });
+  var blocked = rows.filter(function(r){ return r.state == 'blocked'; });
+  if (blocked.length) {
+    var lock = moonEl('span', 'pl-moon');
+    lock.appendChild(moonBadgeIcon({}, 'lock'));
+    lock.appendChild(moonEl('span', null, 'Not shared'));
+    lock.title = 'Not shared: ' + blocked.map(function(r){ return r.kind.name; }).join(', ');
+    box.appendChild(lock);
+    said.push('Not shared: ' + blocked.map(function(r){ return r.kind.name; }).join(', '));
+  }
+  return { el: box, text: said.join(' · ') };
 }
 
 // For the panel (peer.headsup) and anything else on the page.

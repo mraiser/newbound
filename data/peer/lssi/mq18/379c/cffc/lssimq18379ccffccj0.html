@@ -17,6 +17,7 @@
   </div>
   <div class='toprightcorner peers-plate'>
     <button type='button' class='peers-sw' role='switch' aria-checked='false'><i aria-hidden='true'></i><span class='peers-sw-label'>Show details</span></button>
+    <button type='button' class='peers-ib peers-gear' aria-label='Peers settings' title='Peers settings' aria-haspopup='dialog' aria-expanded='false'><img src='../app/asset/app/icons/ui/dark/settings.svg' alt=''></button>
     <a class='peers-ib' href='https://github.com/mraiser/newbound/blob/master/docs/apps/peers/guide.md' target='_blank' rel='noopener' aria-label='Help' title='Help'>?</a>
   </div>
   <!-- This device (§X.6): values only; Show details adds the titles and the
@@ -177,6 +178,22 @@
 <!-- Moons (peers-moons spec §7.1–7.2): the hover tooltip and the moon
      popover, a real dialog next to the moon (a bottom sheet under 760 px). -->
 <div class='moontip' role='tooltip' hidden></div>
+<!-- ⚙ Peers settings (spec §6): the right-hand drawer, a sheet under 760 px -->
+<div class='moonset-scrim' hidden></div>
+<section class='moonset' role='dialog' aria-modal='false' aria-labelledby='moonset-title' hidden>
+  <div class='moonset-head'>
+    <h2 class='moonset-title' id='moonset-title'>Peers settings</h2>
+    <button type='button' class='moonset-x' aria-label='Close'><img src='../app/asset/app/icons/ui/dark/close.svg' alt=''></button>
+  </div>
+  <h3 class='moonset-h'>Moons</h3>
+  <p class='moonset-line'>Small moons round each orb show what's going on there. Drag to put what matters most on top. When an orb has more than fit, the lowest fold into one “+” moon.</p>
+  <ul class='moonset-list'></ul>
+  <div class='moonset-alerts'>
+    <label class='moonset-lbl' for='moonset-group'>Show alerts for peers in</label>
+    <select class='moonset-group' id='moonset-group' aria-describedby='moonset-rule'></select>
+    <p class='moonset-rule' id='moonset-rule'>Only peers in this group get an Alerts moon. Their owner must also let this device see counts (the status group in their Security).</p>
+  </div>
+</section>
 <div class='moonscrim' hidden></div>
 <div class='moonpop' role='dialog' aria-modal='false' aria-label='Moon' hidden>
   <div class='moonpop-head'>
