@@ -332,6 +332,7 @@ function onSceneFocus(value){
   var list = peerList();
   for (var i in list) if (list[i].id == value) p = list[i];
   if (!p) return;
+  moonAskNow(value);
   focusCamera(value);
   el.style.width = '0px';
   el.style.display = 'block';
@@ -503,7 +504,8 @@ me.ready = function(){
         clearTimeout(hostTimer);
         if (api.headless) { showPeerList('nowebgl'); return; }
         if (me.listMode) return;   // the 5 s timeout already swapped views
-        api.hostData = { onFocus: onSceneFocus };
+        api.hostData = { onFocus: onSceneFocus, onMoon: onSceneMoon };
+        api.setState('onSceneHover', onSceneHover);
         syncPeers();
         startFeed();
       });
@@ -912,6 +914,253 @@ function startMoons(){
   document.addEventListener('visibilitychange', function(){ if (!document.hidden && ME.isConnected) moonTick(); });
 }
 
+// ── Moon words, tooltip and popover (spec §7.1–7.2) ───────────────────────
+// Every sentence is built HERE from the numbers; nothing a peer sent is ever
+// HTML (textContent only), and every length was already clamped.
+function moonPlural(n, one, many){ return n + ' ' + (n == 1 ? one : many); }
+function moonCount(e){
+  if (e && typeof e.n == 'number') return e.n;
+  var b = e && e.badge ? parseInt(e.badge, 10) : NaN;
+  return isFinite(b) ? b : null;
+}
+function moonAmount(badge){
+  var m = /^([\d.]+)\s*([KMGT])$/i.exec(String(badge || ''));
+  return m ? m[1] + ' ' + m[2].toUpperCase() + 'B' : String(badge || '');
+}
+// {title, short}: "3 alerts on Marc-desktop" / "3 alerts"
+function moonWords(k, e, peer){
+  e = e || {};
+  var n = moonCount(e), id = k.moon;
+  if (id == 'app.alerts') return { title: moonPlural(n || 0, 'alert', 'alerts') + ' on ' + peer, short: moonPlural(n || 0, 'alert', 'alerts') };
+  if (id == 'peerchat.chats') return { title: moonPlural(n || 0, 'unread chat', 'unread chats') + ' from ' + peer, short: moonPlural(n || 0, 'unread chat', 'unread chats') };
+  if (id == 'fillmore.jobs') return { title: moonPlural(n || 0, 'Fillmore job', 'Fillmore jobs') + ' on ' + peer, short: moonPlural(n || 0, 'job', 'jobs') + ' waiting or running' };
+  if (e.mark == 'rec') return { title: peer + "'s " + k.name.toLowerCase() + ' is recording', short: 'Recording' };
+  if (id == 'files.disk') {
+    var a = moonAmount(e.badge);
+    return { title: a + ' free on ' + peer + (e.mark == 'low' ? ', getting low' : ''), short: a + ' free' + (e.mark == 'low' ? ', getting low' : '') };
+  }
+  var v = e.badge || (n != null ? String(n) : '');
+  return { title: k.name + ' on ' + peer + (v ? ': ' + v : ''), short: v || 'Something to show' };
+}
+function moonPeerName(id){ var p = moonPeer(id); return (p && (p.name || p.displayname)) || 'this peer'; }
+function moonMeName(){ return (me.info && me.info.name) || 'this device'; }
+// the mockup's tipText: "Alerts · 3", "Camera · recording", "Not shared · 2", "+2 more · Fillmore, Files"
+function moonTip(s){
+  if (s.type == 'lock') return 'Not shared · ' + s.rows.length;
+  if (s.type == 'more') return '+' + s.rows.length + ' more · ' + s.rows.map(function(r){ return r.kind.name; }).join(', ');
+  var e = s.row.entry || {};
+  return s.row.kind.name + ' · ' + (e.mark == 'rec' ? 'recording' : e.badge || moonCount(e) || '');
+}
+
+function moonEl(tag, cls, text){
+  var el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text != null) el.textContent = text;
+  return el;
+}
+// a small moon: its colour (token) with its icon in --ground ink, or stone
+function moonBadgeIcon(k, stone){
+  var w = moonEl('span', 'moon-ic' + (stone ? ' moon-ic-stone' : ''));
+  w.setAttribute('aria-hidden', 'true');
+  if (!stone && /^moon-[a-z0-9-]+$/.test(k.color || '')) w.style.background = 'var(--' + k.color + ')';
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  var paths = stone == 'lock' ? ['M7 10h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z', 'M8 10V7a4 4 0 0 1 8 0v3', 'M12 14v3']
+    : stone == 'more' ? ['M5 12h.01', 'M12 12h.01', 'M19 12h.01'] : (k.icon || []);
+  paths.forEach(function(d){ var p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); svg.appendChild(p); });
+  w.appendChild(svg);
+  return w;
+}
+function moonOpenUrl(k, peerId){
+  return k.open ? k.open.split('{peer}').join(encodeURIComponent(peerId)) : '';
+}
+function moonInfo(k, peerId){
+  var ui = document.body.ui;
+  if (!ui || !ui.infoButton) return null;
+  var peer = moonPeerName(peerId);
+  return ui.infoButton({
+    name: k.name,
+    text: [k.what, k.scope == 'peer' ? 'Asked of ' + peer + ' every 30 s; nothing is kept.' : 'From this device; ' + peer + " isn't asked."],
+    details: [{ title: 'Moon', value: k.moon }, { title: 'Command', value: k.lib + '/' + k.cmd }]
+  });
+}
+
+// The popover's content for one slot (or one panel row): {title, kind?, body}.
+// Shared by the canvas popover and the panel's inline rows.
+function moonContent(peerId, s){
+  var peer = moonPeerName(peerId), meName = moonMeName();
+  var body = moonEl('div', 'moon-body');
+  if (s.type == 'lock') {
+    var names = s.rows.map(function(r){ return r.kind.name; });
+    var p1 = moonEl('p');
+    p1.appendChild(moonEl('em', null, peer));
+    p1.appendChild(document.createTextNode(' keeps ' + moonPlural(names.length, 'thing', 'things') + ' private from '));
+    p1.appendChild(moonEl('em', null, meName));
+    p1.appendChild(document.createTextNode(': ' + names.join(', ') + '.'));
+    var p2 = moonEl('p');
+    p2.appendChild(document.createTextNode('Its owner decides this in Security on '));
+    p2.appendChild(moonEl('em', null, peer));
+    p2.appendChild(document.createTextNode(', by adding '));
+    p2.appendChild(moonEl('em', null, meName));
+    p2.appendChild(document.createTextNode(' to the '));
+    p2.appendChild(moonEl('em', null, 'status'));
+    p2.appendChild(document.createTextNode(' group. Nothing to fix here.'));
+    body.appendChild(p1); body.appendChild(p2);
+    return { title: 'Not shared', icon: moonBadgeIcon({}, 'lock'), body: body };
+  }
+  if (s.type == 'more') {
+    var ul = moonEl('ul', 'moon-lines');
+    s.rows.forEach(function(r){
+      var li = moonEl('li', 'moon-morerow');
+      li.appendChild(moonBadgeIcon(r.kind));
+      li.appendChild(moonEl('span', 'moon-morename', r.kind.name));
+      li.appendChild(moonEl('span', 'moon-moreval', moonWords(r.kind, r.entry, peer).short));
+      ul.appendChild(li);
+    });
+    body.appendChild(ul);
+    var hint = moonEl('p', 'moon-hint', 'Drag these higher in Peers settings to show them instead.');
+    body.appendChild(hint);
+    var link = moonEl('button', 'moon-link', 'Open Peers settings');
+    link.type = 'button';
+    link.addEventListener('click', function(){ closeMoonPop(false); if (me.openMoonSettings) me.openMoonSettings(); });
+    body.appendChild(link);
+    return { title: moonPlural(s.rows.length, 'more moon', 'more moons'), icon: moonBadgeIcon({}, 'more'), body: body };
+  }
+  var k = s.row.kind, e = s.row.entry || {};
+  var w = moonWords(k, e, peer);
+  if (Array.isArray(e.lines) && e.lines.length) {
+    var lines = moonEl('ul', 'moon-lines');
+    e.lines.forEach(function(l){
+      var li = moonEl('li');
+      li.appendChild(moonEl('span', 'moon-n', String(l.n)));
+      li.appendChild(document.createTextNode(' · '));
+      li.appendChild(moonEl('span', null, l.what));
+      lines.appendChild(li);
+    });
+    body.appendChild(lines);
+  }
+  var url = moonOpenUrl(k, peerId);
+  if (url) {
+    var a = moonEl('a', 'moon-open', 'Open ' + k.name);
+    a.href = url;
+    body.appendChild(a);
+  }
+  return { title: w.title, icon: moonBadgeIcon(k), kind: k, body: body };
+}
+
+// The canvas popover: a real dialog next to the moon (a bottom sheet under
+// 760 px). Focus moves in; Escape, ✕ or a click outside close it and put
+// focus back where it was.
+var moonPop = null;   // {el, scrim, back, peer, slot, id}
+function closeMoonPop(restore){
+  if (!moonPop) return;
+  var mp = moonPop;
+  moonPop = null;
+  mp.el.hidden = true;
+  mp.scrim.hidden = true;
+  if (me.host) me.host.moonSelected = null;
+  if (document.body.ui && document.body.ui.closeInfo) document.body.ui.closeInfo();
+  if (restore !== false && mp.back && mp.back.isConnected && mp.back.focus) mp.back.focus();
+}
+me.closeMoonPop = closeMoonPop;
+function placeMoonPop(){
+  if (!moonPop) return;
+  var el = moonPop.el;
+  var phone = document.body.ui && document.body.ui.phone ? document.body.ui.phone.matches : window.innerWidth < 760;
+  el.classList.toggle('moonpop-sheet', phone);
+  moonPop.scrim.hidden = !phone;
+  if (phone) { el.style.left = ''; el.style.top = ''; return; }
+  var st = me.host && me.host.stage;
+  var at = st && st.screenOf ? st.screenOf(moonPop.peer + ':moon' + moonPop.slot) : null;
+  var cv = st && st.canvas ? st.canvas.getBoundingClientRect() : { left: 0, top: 0 };
+  var x = at ? cv.left + at.x : window.innerWidth / 2, y = at ? cv.top + at.y : window.innerHeight / 2;
+  var w = el.offsetWidth, h = el.offsetHeight;
+  var left = x + 28;
+  if (left + w > window.innerWidth - 8) left = x - 28 - w;
+  left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
+  var top = Math.max(64, Math.min(y - 24, window.innerHeight - h - 8));
+  el.style.left = Math.round(left) + 'px';
+  el.style.top = Math.round(top) + 'px';
+}
+function openMoonPop(peerId, slot, s){
+  var el = ME.querySelector('.moonpop'), scrim = ME.querySelector('.moonscrim');
+  if (!el) return;
+  var back = moonPop ? moonPop.back : document.activeElement;
+  closeMoonPop(false);
+  var c = moonContent(peerId, s);
+  var head = el.querySelector('.moonpop-head');
+  var ic = head.querySelector('.moonpop-ic');
+  ic.innerHTML = '';
+  ic.appendChild(c.icon);
+  head.querySelector('.moonpop-title').textContent = c.title;
+  var info = head.querySelector('.moonpop-info');
+  info.innerHTML = '';
+  if (c.kind) { var ib = moonInfo(c.kind, peerId); if (ib) info.appendChild(ib); }
+  var body = el.querySelector('.moonpop-body');
+  body.innerHTML = '';
+  body.appendChild(c.body);
+  moonPop = { el: el, scrim: scrim, back: back, peer: peerId, slot: slot, id: s.type == 'kind' ? s.row.kind.moon : s.type };
+  if (me.host) me.host.moonSelected = { peer: peerId, slot: slot };
+  el.hidden = false;
+  placeMoonPop();
+  // the popover stays next to its moon while the camera or the orb moves
+  (function follow(){ if (moonPop && moonPop.el === el) { placeMoonPop(); requestAnimationFrame(follow); } })();
+  el.querySelector('.moonpop-x').focus();
+  hideMoonTip();
+  moonAskNow(peerId);
+}
+// hostData.onMoon: a tap on a moon
+function onSceneMoon(peerId, slot, s){
+  if (moonPop && moonPop.peer == peerId && moonPop.slot == slot) { closeMoonPop(); return; }
+  openMoonPop(peerId, slot, s);
+}
+(function(){
+  var el = ME.querySelector('.moonpop');
+  if (!el) return;
+  el.querySelector('.moonpop-x').addEventListener('click', function(){ closeMoonPop(); });
+  ME.querySelector('.moonscrim').addEventListener('click', function(){ closeMoonPop(); });
+  el.addEventListener('keydown', function(e){
+    if (e.key == 'Escape') { e.stopPropagation(); closeMoonPop(); }
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key == 'Escape' && moonPop && !document.querySelector('.nb-info-pop')) closeMoonPop();
+  });
+  document.addEventListener('pointerdown', function(e){
+    if (!moonPop) return;
+    var t = e.target;
+    if (moonPop.el.contains(t) || (t.closest && t.closest('.nb-info-pop'))) return;
+    // a tap on the canvas may be another moon: its onMoon reopens the popover
+    closeMoonPop(false);
+  }, true);
+  window.addEventListener('resize', placeMoonPop);
+})();
+
+// The hover tooltip at the pointer (host.state.onSceneHover); hover never opens anything.
+var moonPointer = { x: 0, y: 0 };
+(function(){
+  var v = ME.querySelector('.viewer');
+  if (v) v.addEventListener('pointermove', function(e){ moonPointer.x = e.clientX; moonPointer.y = e.clientY; placeMoonTip(); }, true);
+})();
+function hideMoonTip(){ var t = ME.querySelector('.moontip'); if (t) t.hidden = true; }
+function placeMoonTip(){
+  var t = ME.querySelector('.moontip');
+  if (!t || t.hidden) return;
+  var x = Math.min(moonPointer.x + 14, window.innerWidth - t.offsetWidth - 8);
+  var y = Math.max(8, moonPointer.y - t.offsetHeight - 10);
+  t.style.left = Math.round(x) + 'px';
+  t.style.top = Math.round(y) + 'px';
+}
+function onSceneHover(key, node){
+  var hv = me.host && me.host.moonHover;
+  var t = ME.querySelector('.moontip');
+  if (!t) return;
+  if (!hv || hv.key != key || moonPop) { t.hidden = true; return; }
+  t.textContent = moonTip(hv.moon);
+  t.hidden = false;
+  placeMoonTip();
+}
+
 // For the panel (peer.headsup) and anything else on the page.
 document.body.peermoons = {
   rows: function(id){ var p = moonPeer(id); return p ? moonRows(p) : []; },
@@ -919,7 +1168,12 @@ document.body.peermoons = {
   kinds: function(){ return MOONS.kinds || []; },
   settings: moonSettings,
   save: saveMoonSettings,
-  askNow: moonAskNow
+  askNow: moonAskNow,
+  words: function(k, e, peerId){ return moonWords(k, e, moonPeerName(peerId)); },
+  content: function(peerId, s){ return moonContent(peerId, s); },
+  info: moonInfo,
+  icon: moonBadgeIcon,
+  me: moonMeName
 };
 
 ME.querySelector('.updateallpeersbutton').addEventListener('click', function(){

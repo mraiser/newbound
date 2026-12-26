@@ -904,6 +904,17 @@ class SceneStage {
 
   onCameraChange(cb) { this._camCb = cb; }
 
+  /** Where an object's world origin is on screen: css px in the host's
+      frame, plus whether it is in front of the camera and shown (a popover
+      anchored to a moon reads it). null for an unknown id or a link. */
+  screenOf(id) {
+    const o = this.objects.get(id);
+    if (!o || !o.group) return null;
+    const v = o.group.getWorldPosition(new THREE.Vector3());
+    const a = this.anchor({ x: v.x, y: v.y, z: v.z });
+    return { x: a.x, y: a.y, visible: a.visible && this._worldVisible(o) };
+  }
+
   /** Keep the right `px` of the canvas for a panel drawn over it: the
       picture's centre (the orbit target) moves to the middle of the part
       still visible, so orbiting turns round what the viewer is looking at.

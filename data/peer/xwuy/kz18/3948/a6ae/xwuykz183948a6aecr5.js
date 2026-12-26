@@ -929,6 +929,94 @@ me.update = function(){
   }
 };
 
+// ── Moons (peers-moons spec §7.3): one row per moon kind, in Peers' order,
+// with its state in words. A value row is a button that opens the same
+// content as the moon's popover, inline — the keyboard and screen-reader
+// route to every moon (the canvas has none). Rows come from peer.peer's
+// document.body.peermoons; nothing here asks a peer itself.
+var moonOpenRow = null;   // the moon id expanded inline, kept across refreshes
+var moonKey = '';
+function moonStateWords(r){
+  var pm = document.body.peermoons, peer = ME.DATA.name || 'this peer';
+  switch (r.state) {
+    case 'show': return pm.words(r.kind, r.entry, ME.DATA.id).short;
+    case 'none': return 'Nothing now';
+    case 'blocked': return 'Not shared with ' + pm.me();
+    case 'absent': return 'Not installed there';
+    case 'offline': return "Offline, can't ask";
+    case 'off': return 'Off in Peers settings';
+    case 'notgroup': return 'Not in ' + (r.group || 'the Alerts group');
+    case 'error': return "Couldn't ask this time";
+    default: return 'Asking…';
+  }
+}
+function renderMoonRows(){
+  var pm = document.body.peermoons;
+  var box = ME.querySelector('.hudmoons');
+  if (!box) return;
+  var rows = pm ? pm.rows(ME.DATA.id) : [];
+  box.hidden = !rows.length;
+  var key = JSON.stringify(rows.map(function(r){ return [r.kind.moon, r.state, r.entry, r.group]; })) + '|' + moonOpenRow;
+  if (key == moonKey) return;
+  moonKey = key;
+  var list = box.querySelector('.hudmoons-list');
+  var had = document.activeElement && list.contains(document.activeElement) ? document.activeElement.dataset.moon : null;
+  list.innerHTML = '';
+  rows.forEach(function(r){
+    var li = document.createElement('li');
+    li.className = 'hudmoon';
+    var words = moonStateWords(r);
+    var row;
+    if (r.state == 'show' || r.state == 'blocked') {
+      row = document.createElement('button');
+      row.type = 'button';
+      row.setAttribute('aria-expanded', moonOpenRow == r.kind.moon ? 'true' : 'false');
+      row.addEventListener('click', function(){
+        moonOpenRow = moonOpenRow == r.kind.moon ? null : r.kind.moon;
+        if (moonOpenRow) pm.askNow(ME.DATA.id);
+        renderMoonRows();
+      });
+    }
+    else row = document.createElement('div');
+    row.className = 'hudmoon-row';
+    row.dataset.moon = r.kind.moon;
+    row.appendChild(pm.icon(r.kind, r.state == 'blocked' ? 'lock' : r.state == 'show' ? null : 'off'));
+    var name = document.createElement('span');
+    name.className = 'hudmoon-name';
+    name.textContent = r.kind.name;
+    row.appendChild(name);
+    var val = document.createElement('span');
+    val.className = 'hudmoon-val' + (r.state == 'show' ? ' hudmoon-on' : '');
+    val.textContent = words;
+    row.appendChild(val);
+    row.setAttribute('aria-label', r.kind.name + ': ' + words);
+    li.appendChild(row);
+    if (moonOpenRow == r.kind.moon && (r.state == 'show' || r.state == 'blocked')) {
+      var s = r.state == 'blocked' ? { type: 'lock', rows: rows.filter(function(x){ return x.state == 'blocked'; }) } : { type: 'kind', row: r };
+      var c = pm.content(ME.DATA.id, s);
+      var more = document.createElement('div');
+      more.className = 'hudmoon-more';
+      var h = document.createElement('div');
+      h.className = 'hudmoon-title';
+      var t = document.createElement('span');
+      t.textContent = c.title;
+      h.appendChild(t);
+      if (c.kind) { var ib = pm.info(c.kind, ME.DATA.id); if (ib) h.appendChild(ib); }
+      more.appendChild(h);
+      more.appendChild(c.body);
+      li.appendChild(more);
+    }
+    list.appendChild(li);
+  });
+  if (had) { var again = list.querySelector('[data-moon="' + CSS.escape(had) + '"]'); if (again) again.focus(); }
+}
+(function moonLoop(){
+  // stops once the panel is gone or re-mounted (me.check, set in ready)
+  if (!ME.isConnected || (me.check && me.check != ME.querySelector('.hud_uuid'))) return;
+  if (me.check) renderMoonRows();
+  setTimeout(moonLoop, 1000);
+})();
+
 ME.querySelector('.addressexpandbutton').addEventListener('click', function(){
   this.style.display = 'none';
   // inline-flex: the kit's icon-button display, which centres the glyph

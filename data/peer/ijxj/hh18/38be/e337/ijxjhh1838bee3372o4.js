@@ -161,8 +161,8 @@ function tok(name){
   var v = getComputedStyle(document.documentElement).getPropertyValue('--' + name).trim();
   return (tokCache[name] = v);
 }
-// a CSS colour → [r, g, b, a]
-function rgba(c){
+// a CSS colour (a token's computed value) → [r, g, b, a]
+function colorParts(c){
   c = String(c || '').trim();
   var m = /^#([0-9a-f]{3,8})$/i.exec(c);
   if (m) {
@@ -177,11 +177,11 @@ function rgba(c){
   }
   return [0, 0, 0, 1];
 }
-function css(v){ return 'rgb(' + Math.round(v[0]) + ',' + Math.round(v[1]) + ',' + Math.round(v[2]) + ')'; }
-function shade(c, k){ var v = rgba(c); return css([v[0] * k, v[1] * k, v[2] * k]); }
+function css(v){ return 'rgb(' + Math.round(v[0]) + ',' + Math.round(v[1]) + ',' + Math.round(v[2]) + ')'; } // design-ok: a colour computed from tokens (moon colour x 0.2, the tint over --canvas-3d), not a literal
+function shade(c, k){ var v = colorParts(c); return css([v[0] * k, v[1] * k, v[2] * k]); }
 // a translucent colour laid over an opaque one
 function over(top, under){
-  var t = rgba(top), u = rgba(under), a = t[3];
+  var t = colorParts(top), u = colorParts(under), a = t[3];
   return css([t[0] * a + u[0] * (1 - a), t[1] * a + u[1] * (1 - a), t[2] * a + u[2] * (1 - a)]);
 }
 
@@ -236,7 +236,8 @@ function renderMoons(ctx, dt){
   moonView.slots = slots;
   var host = ctx.host || {};
   var hov = host.moonHover, sel = host.moonSelected;
-  if (!still && !hov) moonView.clock += dt;
+  // the orbit pauses while a moon is hovered or its popover is open
+  if (!still && !hov && !sel) moonView.clock += dt;
   var t = moonView.clock;
   for (var j = 0; j < slots.length; j++) {
     var n = 'moon' + j, p;
