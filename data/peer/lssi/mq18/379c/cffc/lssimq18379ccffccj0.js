@@ -86,7 +86,11 @@ function syncPeerData(){
   for (var i in list) {
     var p = list[i];
     var inst = me.host && me.host.byId && me.host.byId(p.id);
-    if (inst) inst.me.data = p;
+    if (inst) {
+      inst.me.data = p;
+      // the orb's moons ride beside its record, never on it (headsup reads the record)
+      inst.me.moons = MOONS.kinds ? moonSlots(p) : [];
+    }
   }
 }
 
@@ -392,6 +396,7 @@ function showPeerList(reason){
     : '3D view needs WebGL; showing the list instead.';
   renderPeerList();
   startPoll();   // the same 10 s re-read the 3D view uses
+  startMoons();
 }
 
 // One row per peer: the orbs' colour verdict (document.body.peerstatus —
@@ -643,6 +648,7 @@ function startFeed(){
   feedTick();
   if (!me.feed) me.feed = setInterval(feedTick, FEED_MS);
   startPoll();
+  startMoons();
 }
 
 // F6: me.peers only changed on UPDATE events, so a quiet-but-connected peer's
@@ -670,6 +676,251 @@ function startPoll(){
 function wakeFeed(){
   startFeed();
 }
+
+// ── Moons (the peers-moons spec §3.3–3.4, §5.2, §6) ─────────────────────────
+// Small moons orbit each orb, one per app on THIS device that declares one
+// (data/<lib>/_ASSETS/moons.json, listed by peer.moons.kinds). A "peer" moon
+// is that device's own state, asked through this device's server
+// (peer.moons.ask: one request per online peer every 30 s, empty parameters
+// to the far side, whose own Security decides); a "local" moon (Chats) is
+// this device's own data about that peer (../<lib>/<cmd>, every 10 s with
+// the peer poll). The numbers live only here, in memory (me.moonState) —
+// never in a record, localStorage, a log line or an event. The settings
+// (order, what's off, the Alerts group) are one record on this device:
+// runtime/peers_moons, admin only.
+var MOON_ASK_MS = 30000, MOON_FLIGHT = 2, MOON_TICK_MS = 2000, MOON_LOCAL_MS = 10000;
+var MOONS = {
+  kinds: null,      // [{moon, lib, name, what, cmd, scope, color, icon, open?}]
+  ids: null,        // peer.moons command ids, looked up once
+  set: null,        // the peers_moons record as read (normalised by moonSettings)
+  local: {},        // moon id -> {by_peer} (last good local reply)
+  peers: {},        // peer id -> {at, due, online, states: {moon id: state}}
+  flight: 0,
+  timer: 0,
+  localAt: 0
+};
+me.moonState = MOONS;
+
+function moonOK(r){ return r && r.status == 'ok'; }
+
+// peer.moons.<name> through app.exec, by command id (looked up once)
+function moonCmd(name, args, cb){
+  var go = function(){
+    var id = MOONS.ids && MOONS.ids[name];
+    if (!id) return cb({ status: 'err', msg: 'no command peer.moons.' + name });
+    json('../app/exec', 'lib=peer&id=' + encodeURIComponent(id) + '&args=' + encodeURIComponent(JSON.stringify(args || {})), cb);
+  };
+  if (MOONS.ids) return go();
+  json('../app/read', 'lib=peer&id=controls', function(r){
+    var ctl = moonOK(r) && r.data && (r.data.list || []).filter(function(c){ return c.name == 'moons'; })[0];
+    if (!ctl) return cb({ status: 'err', msg: 'peer.moons not found' });
+    json('../app/read', 'lib=peer&id=' + encodeURIComponent(ctl.id), function(r2){
+      if (!moonOK(r2) || !r2.data || !r2.data.cmd) return cb({ status: 'err', msg: 'peer.moons not found' });
+      MOONS.ids = {};
+      r2.data.cmd.forEach(function(c){ MOONS.ids[c.name] = c.id; });
+      go();
+    });
+  });
+}
+
+// The settings, with the defaults filled in: every installed kind, saved
+// order first, a kind installed since at the bottom (on), Alerts first when
+// nothing is saved; the Alerts group defaults to admin (Q3).
+function moonSettings(){
+  var s = MOONS.set || {};
+  var kinds = (MOONS.kinds || []).map(function(k){ return k.moon; });
+  var order = [];
+  (Array.isArray(s.order) ? s.order : []).forEach(function(id){ if (kinds.indexOf(id) >= 0 && order.indexOf(id) < 0) order.push(id); });
+  var fresh = kinds.filter(function(id){ return order.indexOf(id) < 0; });
+  if (!Array.isArray(s.order)) fresh.sort(function(a, b){ return (a == 'app.alerts' ? 0 : 1) - (b == 'app.alerts' ? 0 : 1); });
+  order = order.concat(fresh);
+  var off = (Array.isArray(s.off) ? s.off : []).filter(function(id){ return kinds.indexOf(id) >= 0; });
+  var group = typeof s.alerts_group == 'string' && s.alerts_group ? s.alerts_group : 'admin';
+  return { order: order, off: off, alerts_group: group, v: 1 };
+}
+function saveMoonSettings(next, cb){
+  MOONS.set = next;
+  json('../app/write', 'lib=runtime&id=peers_moons&data=' + encodeURIComponent(JSON.stringify(next))
+    + '&readers=' + encodeURIComponent('[]') + '&writers=' + encodeURIComponent('[]'), function(r){
+    if (cb) cb(r);
+  });
+  syncPeerData();
+  if (me.listMode) renderPeerList();
+}
+function moonKind(id){
+  var ks = MOONS.kinds || [];
+  for (var i = 0; i < ks.length; i++) if (ks[i].moon == id) return ks[i];
+  return null;
+}
+
+function moonPeer(id){
+  var list = peerList();
+  for (var i = 0; i < list.length; i++) if (list[i].id == id) return list[i];
+  return null;
+}
+function moonOnline(p){ return !!p && document.body.peerstatus(p).kind != 'down'; }
+function moonInGroup(p, g){
+  var gs = p && p.groups;
+  if (typeof gs == 'string') { try { gs = JSON.parse(gs); } catch (x) { gs = gs.split(','); } }
+  return Array.isArray(gs) && gs.indexOf(g) >= 0;
+}
+
+// One row per installed kind, in priority order, with its state for peer p:
+// show / none / blocked / absent / offline / error / pending / off / notgroup.
+function moonRows(p){
+  var s = moonSettings(), rows = [];
+  var pm = MOONS.peers[p.id] || {};
+  var online = moonOnline(p);
+  s.order.forEach(function(id){
+    var k = moonKind(id);
+    if (!k) return;
+    var row = { kind: k, state: 'none', entry: null };
+    if (s.off.indexOf(id) >= 0) row.state = 'off';
+    else if (id == 'app.alerts' && !moonInGroup(p, s.alerts_group)) { row.state = 'notgroup'; row.group = s.alerts_group; }
+    else if (k.scope == 'local') {
+      var by = MOONS.local[id] && MOONS.local[id].by_peer;
+      var e = by && by[p.id];
+      if (e && e.show === true) { row.state = 'show'; row.entry = moonClamp(e); }
+    }
+    else if (!online) row.state = 'offline';
+    else {
+      var st = pm.states && pm.states[id];
+      if (!st) row.state = 'pending';
+      else if (st.state == 'error' && st.kept) { row.state = 'show'; row.entry = st.kept; }
+      else { row.state = st.state; if (st.state == 'show') row.entry = st; }
+    }
+    rows.push(row);
+  });
+  return rows;
+}
+
+// The page's own clamp for local replies (peer replies are clamped by ask).
+function moonClamp(e){
+  var o = { show: true };
+  if (typeof e.n == 'number' && e.n >= 0 && isFinite(e.n)) o.n = Math.floor(e.n);
+  if (e.badge != null) {
+    var b = String(e.badge).replace(/[\u0000-\u001f]/g, '').trim();
+    if (/^\d+$/.test(b) && +b > 9) b = '9+';
+    b = Array.from(b).slice(0, 4).join('');
+    if (b) o.badge = b;
+  }
+  o.mark = e.mark == 'rec' || e.mark == 'low' ? e.mark : null;
+  if (Array.isArray(e.lines)) o.lines = e.lines.slice(0, 5).map(function(l){
+    return { n: Math.max(0, Math.floor(+l.n || 0)), what: Array.from(String(l.what || '')).slice(0, 40).join('') };
+  });
+  return o;
+}
+
+// The fold (§5.2): up to 3 slots — values first (priority order), then one
+// "+N" for the values that didn't fit, then one lock for every refused kind.
+function moonSlots(p){
+  var rows = moonRows(p);
+  var vals = rows.filter(function(r){ return r.state == 'show'; });
+  var blocked = rows.filter(function(r){ return r.state == 'blocked'; });
+  var room = blocked.length ? 2 : 3;
+  var slots = [];
+  if (vals.length > room) {
+    vals.slice(0, room - 1).forEach(function(r){ slots.push({ type: 'kind', row: r }); });
+    slots.push({ type: 'more', rows: vals.slice(room - 1) });
+  }
+  else vals.forEach(function(r){ slots.push({ type: 'kind', row: r }); });
+  if (blocked.length) slots.push({ type: 'lock', rows: blocked });
+  return slots;
+}
+
+// Asking: one peer.moons.ask per online peer per round, at most MOON_FLIGHT
+// in flight, never a peer still in its last round, nothing while hidden.
+function moonAsk(id){
+  var pm = MOONS.peers[id] || (MOONS.peers[id] = { at: 0, states: {} });
+  pm.flying = true; pm.due = false; MOONS.flight++;
+  moonCmd('ask', { uuid: id }, function(r){
+    pm.flying = false; MOONS.flight = Math.max(0, MOONS.flight - 1);
+    pm.at = Date.now();
+    if (moonOK(r) && r.data && typeof r.data == 'object') {
+      var next = {};
+      Object.keys(r.data).forEach(function(mid){
+        var st = r.data[mid] || {}, old = pm.states[mid];
+        // an error keeps the last good value for one more round, then nothing
+        if (st.state == 'error') next[mid] = { state: 'error', kept: old && old.state == 'show' ? old : null };
+        else next[mid] = st;
+      });
+      pm.states = next;
+    }
+    syncPeerData();
+    if (me.listMode) renderPeerList();
+    moonPump();
+  });
+}
+function moonPump(){
+  if (document.hidden || !MOONS.kinds) return;
+  var now = Date.now();
+  var list = peerList();
+  for (var i = 0; i < list.length && MOONS.flight < MOON_FLIGHT; i++) {
+    var p = list[i];
+    if (me.info && p.id == me.info.uuid) continue;
+    var pm = MOONS.peers[p.id] || (MOONS.peers[p.id] = { at: 0, states: {} });
+    var online = moonOnline(p);
+    if (online && !pm.online) pm.due = true;        // just came online: at once
+    pm.online = online;
+    if (!online || pm.flying) continue;
+    if (pm.due || now - pm.at >= MOON_ASK_MS) moonAsk(p.id);
+  }
+}
+// "at once": the panel opened, a popover opened
+function moonAskNow(id){
+  var pm = MOONS.peers[id] || (MOONS.peers[id] = { at: 0, states: {} });
+  pm.due = true;
+  moonPump();
+}
+me.moonAskNow = moonAskNow;
+
+function moonLocal(){
+  if (document.hidden || !MOONS.kinds) return;
+  MOONS.localAt = Date.now();
+  MOONS.kinds.forEach(function(k){
+    if (k.scope != 'local') return;
+    json('../' + encodeURIComponent(k.lib) + '/' + encodeURIComponent(k.cmd), null, function(r){
+      // FLAT providers answer {status, data: {by_peer}}; a failure keeps the last good answer
+      var d = moonOK(r) && r.data;
+      if (d && d.by_peer && typeof d.by_peer == 'object') { MOONS.local[k.moon] = { by_peer: d.by_peer }; syncPeerData(); if (me.listMode) renderPeerList(); }
+    });
+  });
+}
+
+function moonTick(){
+  if (!ME.isConnected) { clearInterval(MOONS.timer); MOONS.timer = 0; return; }
+  if (document.hidden) return;
+  if (Date.now() - MOONS.localAt >= MOON_LOCAL_MS) moonLocal();
+  moonPump();
+}
+
+function startMoons(){
+  if (MOONS.started) return;
+  MOONS.started = true;
+  moonCmd('kinds', {}, function(r){
+    MOONS.kinds = moonOK(r) && Array.isArray(r.data) ? r.data : [];
+    json('../app/read', 'lib=runtime&id=peers_moons', function(r2){
+      if (moonOK(r2) && r2.data && typeof r2.data == 'object') MOONS.set = r2.data;
+      moonLocal();
+      moonPump();
+      syncPeerData();
+      if (me.listMode) renderPeerList();
+      if (me.onMoonsReady) me.onMoonsReady();
+    });
+  });
+  MOONS.timer = setInterval(moonTick, MOON_TICK_MS);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && ME.isConnected) moonTick(); });
+}
+
+// For the panel (peer.headsup) and anything else on the page.
+document.body.peermoons = {
+  rows: function(id){ var p = moonPeer(id); return p ? moonRows(p) : []; },
+  slots: function(id){ var p = moonPeer(id); return p ? moonSlots(p) : []; },
+  kinds: function(){ return MOONS.kinds || []; },
+  settings: moonSettings,
+  save: saveMoonSettings,
+  askNow: moonAskNow
+};
 
 ME.querySelector('.updateallpeersbutton').addEventListener('click', function(){
   // local crate versions first: the rows' crate-diff chips compare against them
