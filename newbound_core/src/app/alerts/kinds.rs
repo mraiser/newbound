@@ -166,9 +166,6 @@ fn app_props(lib: &str) -> (String, String) {
   (name, img)
 }
 
-/// Every kind declared by an installed library, with this device's switch. The first
-/// time a kind is seen is remembered (`since`): pages ask again, once, when an app that
-/// rings arrives while alerts are off.
 /// Every installed library that ships data/<lib>/_ASSETS/<name>, sorted by library:
 /// (lib, file text). A pure read; shared with peer.moons.kinds (moons.json).
 pub fn lib_assets(name: &str) -> Vec<(String, String)> {
@@ -186,6 +183,9 @@ pub fn lib_assets(name: &str) -> Vec<(String, String)> {
   out
 }
 
+/// Every kind declared by an installed library, with this device's switch. The first
+/// time a kind is seen is remembered (`since`): pages ask again, once, when an app that
+/// rings arrives while alerts are off.
 pub fn declared() -> Vec<DataObject> {
   let found = lib_assets("alerts.json");
   let _g = files();

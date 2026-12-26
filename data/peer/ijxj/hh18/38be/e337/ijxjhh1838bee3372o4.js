@@ -189,7 +189,7 @@ function over(top, under){
 function moonLook(s){
   var stone = tok('line');          // grey stone until --moon-stone is in the guide (spec Q5)
   if (s.type == 'lock') return { color: stone, icon: { icon: LOCK_ICON, ink: tok('text') }, badge: {} };
-  if (s.type == 'more') return { color: stone, icon: { badge: '+' + s.rows.length, fg: tok('text'), bg: stone, ring: stone }, badge: {} };
+  if (s.type == 'more') return { color: stone, icon: { text: '+' + s.rows.length, ink: tok('text') }, badge: {} };
   var k = s.row.kind, e = s.row.entry || {};
   var col = /^moon-[a-z0-9-]+$/.test(k.color || '') ? tok(k.color) : '';
   if (!col) {

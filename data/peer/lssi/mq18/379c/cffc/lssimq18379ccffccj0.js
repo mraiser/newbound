@@ -1079,8 +1079,12 @@ function placeMoonPop(){
   var cv = st && st.canvas ? st.canvas.getBoundingClientRect() : { left: 0, top: 0 };
   var x = at ? cv.left + at.x : window.innerWidth / 2, y = at ? cv.top + at.y : window.innerHeight / 2;
   var w = el.offsetWidth, h = el.offsetHeight;
-  var left = x + 28;
+  // open on the moon's outer side, away from its orb, so the orb stays in view
+  var orb = st && st.screenOf ? st.screenOf(moonPop.peer + ':orb') : null;
+  var outLeft = orb && at && at.x < orb.x;
+  var left = outLeft ? x - 28 - w : x + 28;
   if (left + w > window.innerWidth - 8) left = x - 28 - w;
+  if (left < 8) left = x + 28;
   left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
   var top = Math.max(64, Math.min(y - 24, window.innerHeight - h - 8));
   el.style.left = Math.round(left) + 'px';
@@ -1309,8 +1313,7 @@ function moonDragStart(e, li, id){
   e.preventDefault();
   var list = li.parentElement;
   li.classList.add('moonset-dragging');
-  var grip = li.querySelector('.moonset-grip');
-  try { grip.setPointerCapture(e.pointerId); } catch (x) {}
+  // listen on the window: moving the row in the DOM drops any pointer capture
   function move(ev){
     var rows = Array.prototype.slice.call(list.children);
     for (var i = 0; i < rows.length; i++) {
@@ -1323,18 +1326,18 @@ function moonDragStart(e, li, id){
     }
   }
   function up(){
-    grip.removeEventListener('pointermove', move);
-    grip.removeEventListener('pointerup', up);
-    grip.removeEventListener('pointercancel', up);
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    window.removeEventListener('pointercancel', up);
     li.classList.remove('moonset-dragging');
     var s = moonSettings();
     var order = Array.prototype.map.call(list.children, function(x){ return x.dataset.moon; });
     if (order.join('|') != s.order.join('|')) { s.order = order; saveMoonSettings(s); }
     renderMoonSettings(id, 'grip');
   }
-  grip.addEventListener('pointermove', move);
-  grip.addEventListener('pointerup', up);
-  grip.addEventListener('pointercancel', up);
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', up);
 }
 
 (function(){

@@ -35,6 +35,7 @@
 //                                           round caps/joins
 //     {badge: "3", fg, bg, ring}            a pill 64 px high, 700/40 text
 //     {dot, bg, ring}                       a dot in a ringed circle
+//     {text: "+2", ink}                     a few characters set like an icon
 //   (+ align: "left" puts the node's position at the quad's left edge).
 //   Colours are CSS colour strings the page computed from its tokens.
 //   Textures are cached by their whole draw spec; a `draw` delta whose spec
@@ -447,6 +448,17 @@ class SceneStage {
       x.fillStyle = draw.fg || "white"; x.font = font;
       x.textAlign = "center"; x.textBaseline = "middle";
       x.fillText(text, w / 2, 34);
+    } else if (draw.text !== undefined) {
+      // a few characters set like an icon (the "+N" moon): 128 px square
+      cv.width = cv.height = 128;
+      this._wantSpriteFont();
+      const text = String(draw.text).slice(0, 4);
+      let size = 52;
+      x.font = SPRITE_FONT.replace("40px", size + "px");
+      while (x.measureText(text).width > 84 && size > 28) { size -= 4; x.font = SPRITE_FONT.replace("40px", size + "px"); }
+      x.fillStyle = draw.ink || "white";
+      x.textAlign = "center"; x.textBaseline = "middle";
+      x.fillText(text, 64, 68);
     } else if (draw.dot !== undefined) {
       cv.width = cv.height = 64;
       x.fillStyle = draw.ring || draw.dot; x.beginPath(); x.arc(32, 32, 31, 0, 7); x.fill();
@@ -457,7 +469,7 @@ class SceneStage {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
     tex.needsUpdate = true;
-    const t = { tex, aspect, badge: draw.badge !== undefined };
+    const t = { tex, aspect, badge: draw.badge !== undefined || draw.text !== undefined };
     if (this._spriteCache.size > 400) this._spriteCache.clear();
     this._spriteCache.set(key, t);
     return t;
@@ -472,7 +484,7 @@ class SceneStage {
       this._spriteFont = "ready";
       if (this._disposed || !this._spriteCache) return;
       for (const [k, t] of [...this._spriteCache]) if (t.badge) { t.tex.dispose(); this._spriteCache.delete(k); }
-      for (const o of this.objects.values()) if (o.sprite && o.spec.draw && o.spec.draw.badge !== undefined) this._drawSprite(o);
+      for (const o of this.objects.values()) if (o.sprite && o.spec.draw && (o.spec.draw.badge !== undefined || o.spec.draw.text !== undefined)) this._drawSprite(o);
       this._requestRender();
     });
   }
@@ -707,8 +719,13 @@ class SceneStage {
     }
     const m = /^(pos|rot|scale)\.([xyz])$/.exec(path);
     if (m) {
-      const t = m[1] === "pos" ? o.group.position : m[1] === "rot" ? o.group.rotation : o.group.scale;
-      t[m[2]] = value;
+      // a camframe node's transform is placed each rendered frame from its
+      // spec (_placeCamframes): writing the raw camera-frame value into the
+      // group would leave it wrong for picking and screenOf until then
+      if (!o.spec.camframe) {
+        const t = m[1] === "pos" ? o.group.position : m[1] === "rot" ? o.group.rotation : o.group.scale;
+        t[m[2]] = value;
+      }
       o.spec[m[1]] = { ...o.spec[m[1]], [m[2]]: value };
     } else if (path === "visible") {
       o.group.visible = value !== false;
