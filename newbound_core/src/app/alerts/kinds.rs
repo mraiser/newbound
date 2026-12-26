@@ -96,7 +96,7 @@ pub fn clip(s: &str, n: usize) -> String {
   t
 }
 
-fn word_ok(s: &str, max: usize, dots: bool) -> bool {
+pub fn word_ok(s: &str, max: usize, dots: bool) -> bool {
   !s.is_empty() && s.len() <= max
     && s.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-' || (dots && c == '.'))
 }
@@ -169,22 +169,32 @@ fn app_props(lib: &str) -> (String, String) {
 /// Every kind declared by an installed library, with this device's switch. The first
 /// time a kind is seen is remembered (`since`): pages ask again, once, when an app that
 /// rings arrives while alerts are off.
-pub fn declared() -> Vec<DataObject> {
+/// Every installed library that ships data/<lib>/_ASSETS/<name>, sorted by library:
+/// (lib, file text). A pure read; shared with peer.moons.kinds (moons.json).
+pub fn lib_assets(name: &str) -> Vec<(String, String)> {
   let data = DataStore::new().root;
   let mut libs: Vec<String> = match std::fs::read_dir(&data) {
     Ok(rd) => rd.filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().to_string()).collect(),
     Err(_) => Vec::new(),
   };
   libs.sort();
+  let mut out = Vec::new();
+  for lib in libs {
+    if !word_ok(&lib, 40, false) { continue; }
+    if let Ok(s) = std::fs::read_to_string(data.join(&lib).join("_ASSETS").join(name)) { out.push((lib, s)); }
+  }
+  out
+}
+
+pub fn declared() -> Vec<DataObject> {
+  let found = lib_assets("alerts.json");
   let _g = files();
   let mut seen = read_obj("kinds.json");
   let switches = read_obj("settings.json").try_get_object("kinds").unwrap_or(DataObject::new());
   let now = time();
   let mut changed = false;
   let mut out: Vec<DataObject> = Vec::new();
-  for lib in libs {
-    if !word_ok(&lib, 40, false) { continue; }
-    let s = match std::fs::read_to_string(data.join(&lib).join("_ASSETS").join("alerts.json")) { Ok(s) => s, Err(_) => continue };
+  for (lib, s) in found {
     let list = match DataObject::try_from_string(&s).ok().and_then(|o| o.try_get_array("kinds").ok()) {
       Some(a) => a,
       None => { warn_once(&format!("data/{}/_ASSETS/alerts.json is not {{\"kinds\":[…]}}", lib)); continue; }
