@@ -58,6 +58,9 @@ const KINDS = {
   // wrap > 0: 3D letters on a level ring of that radius, facing the camera
   // (the peer orb's name); 0 = the flat DOM label
   text:     { params: { text: "", size: 1, wrap: 0 } },
+  // sprite: a camera-facing quad drawn on a canvas — node.draw is
+  // {icon:[d…], ink} | {badge, fg, bg, ring} | {dot, bg, ring}; size = height
+  sprite:   { params: { size: 0.3 } },
   light:    { params: { intensity: 1 } },
   slot:     { params: {} },
   // link (design §2.2/Part X): a world-space connector tracking its two
@@ -316,6 +319,8 @@ class SceneDoc {
         if (!isObj(n.material)) push(DIAG.SD3, "error", path, "material must be an object");
         else if (n.material.token !== undefined && !TOKEN_NAMES.includes(n.material.token)) push(DIAG.SD4, "warn", path, `unknown material token "${n.material.token}"`);
       }
+      if (n.camframe !== undefined && typeof n.camframe !== "boolean") push(DIAG.SD3, "error", path, "camframe must be true or false");
+      if (n.draw !== undefined && !isObj(n.draw)) push(DIAG.SD3, "error", path, "draw must be an object ({icon, ink} | {badge, …} | {dot, …})");
       if (n.kind === "light" && n.mode !== undefined && !LIGHT_MODES.includes(n.mode)) push(DIAG.SD3, "error", path, `light mode "${n.mode}" (ambient|directional|point)`);
       const params = (KINDS[n.kind] || { params: {} }).params;
       for (const [p, def] of Object.entries(params)) {

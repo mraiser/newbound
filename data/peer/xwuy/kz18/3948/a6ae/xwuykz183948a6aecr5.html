@@ -29,6 +29,12 @@
 </div>
 </div>
   <div class='padme tab-content hudtab-info selected'>
+    <!-- Moons (peers-moons spec §7.3): each moon kind's state in words; value
+         rows open the moon's popover content inline -->
+    <section class='hudmoons' aria-labelledby='hudmoons-h' hidden>
+      <h3 class='hudmoons-h' id='hudmoons-h'>Moons</h3>
+      <ul class='hudmoons-list'></ul>
+    </section>
     <div class='hudinfogrid'>
       <div class='hudinfolabel'>IP Address</div>
       <div class='hudinfovalue'><span class='hud_ipaddr'></span><span class='hud_addr_count hideme'></span><button type='button' class='roundbutton-small addressexpandbutton' aria-label='Show all addresses'><img src='../app/asset/app/icons/ui/accent/more.svg' alt=''></button><button type='button' class='roundbutton-small closeaddressbutton hideme' aria-label='Hide addresses'><img src='../app/asset/app/icons/ui/accent/close.svg' alt=''></button></div>
