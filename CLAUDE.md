@@ -12,9 +12,11 @@ an LLM-ready system prompt for writing code against it).
 
 - **Branches always; nothing merges to master without the owner's
   express permission** (his rule, 2026-08-09).
-- **Never edit `data/*` files by hand** — it is a content-addressed
-  store. Edits go through the `dev.code` commands; `.mcp.json` attaches
-  `newbound mcp` so they're native tools in a coding session
+- **Never edit `data/*` files by hand** — it is a structured store
+  where each file's path comes from its record ID (some IDs are
+  content hashes, most aren't). Edits go through the `dev.code`
+  commands; `.mcp.json` attaches `newbound mcp` so they're native
+  tools in a coding session
   (`lib-control-command`; every declared param required).
 - Mutating experiments run against a disposable copy of the checkout,
   never a live instance.
