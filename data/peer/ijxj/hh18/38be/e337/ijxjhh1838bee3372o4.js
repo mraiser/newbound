@@ -139,6 +139,136 @@ me.render = function (ctx, dt) {
     if (me._shownName !== name) { me._shownName = name; ctx.setRig("tag", "text", name); }
   }
   ctx.rig.rot.y += dt * 0.4;
+  renderMoons(ctx, dt);
+};
+
+// ── Moons (the peers-moons spec §5.2–5.3; DESIGN.md §X.6) ─────────────────
+// Three slots under the orb (moon0..2 in the scene facet, camframe groups:
+// their pos is right/up/toward-camera round the orb, so they orbit in the
+// camera's frame and never cross the name ring). The page (peer.peer) sets
+// me.moons = [{type:'kind'|'more'|'lock', …}] on every feed tick; render maps
+// it onto the slots and sends draw/material deltas only when it changed.
+var MOON_R = 0.16;                 // the mockup's unit: ico 0.18, icon 0.34, badge 0.18
+var ORBIT_R = 0.66, ORBIT_H = 0.45, ORBIT_TILT = 0.21, ORBIT_W = 0.4, SPIN_W = 1.5, POP_MS = 380;
+var STILL_AT = [{ x: -0.55, y: 0.56, z: 0.25 }, { x: 0.55, y: 0.56, z: 0.25 }, { x: 0, y: -0.64, z: 0.3 }];
+var LOCK_ICON = ['M7 10h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z', 'M8 10V7a4 4 0 0 1 8 0v3', 'M12 14v3'];
+var moonView = { key: '', slots: [], clock: 0, born: [0, 0, 0], ids: ['', '', ''] };
+
+var tokCache = {};
+var tokWarned = {};
+function tok(name){
+  if (tokCache[name] !== undefined) return tokCache[name];
+  var v = getComputedStyle(document.documentElement).getPropertyValue('--' + name).trim();
+  return (tokCache[name] = v);
+}
+// a CSS colour → [r, g, b, a]
+function rgba(c){
+  c = String(c || '').trim();
+  var m = /^#([0-9a-f]{3,8})$/i.exec(c);
+  if (m) {
+    var h = m[1];
+    if (h.length <= 4) h = h.split('').map(function(x){ return x + x; }).join('');
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16), h.length >= 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1];
+  }
+  m = /^rgba?\(([^)]+)\)$/i.exec(c);
+  if (m) {
+    var p = m[1].split(/[\s,\/]+/).filter(Boolean).map(parseFloat);
+    return [p[0] || 0, p[1] || 0, p[2] || 0, p.length > 3 ? p[3] : 1];
+  }
+  return [0, 0, 0, 1];
+}
+function css(v){ return 'rgb(' + Math.round(v[0]) + ',' + Math.round(v[1]) + ',' + Math.round(v[2]) + ')'; }
+function shade(c, k){ var v = rgba(c); return css([v[0] * k, v[1] * k, v[2] * k]); }
+// a translucent colour laid over an opaque one
+function over(top, under){
+  var t = rgba(top), u = rgba(under), a = t[3];
+  return css([t[0] * a + u[0] * (1 - a), t[1] * a + u[1] * (1 - a), t[2] * a + u[2] * (1 - a)]);
+}
+
+// The look of one slot: moon colour, icon draw, badge draw (all from tokens).
+function moonLook(s){
+  var stone = tok('line');          // grey stone until --moon-stone is in the guide (spec Q5)
+  if (s.type == 'lock') return { color: stone, icon: { icon: LOCK_ICON, ink: tok('text') }, badge: {} };
+  if (s.type == 'more') return { color: stone, icon: { badge: '+' + s.rows.length, fg: tok('text'), bg: stone, ring: stone }, badge: {} };
+  var k = s.row.kind, e = s.row.entry || {};
+  var col = /^moon-[a-z0-9-]+$/.test(k.color || '') ? tok(k.color) : '';
+  if (!col) {
+    if (!tokWarned[k.moon]) { tokWarned[k.moon] = 1; console.log('peer_model: moon ' + k.moon + ' has no colour token --' + k.color + '; drawn as stone'); }
+    col = stone;
+  }
+  var look = { color: col, icon: { icon: k.icon, ink: tok('ground') }, badge: {} };
+  var dark = shade(col, 0.2);
+  if (e.mark == 'rec') look.badge = { dot: tok('danger'), bg: dark, ring: col, align: 'left' };
+  else if (e.badge) {
+    if (k.moon == 'app.alerts') {
+      // §X.14's red count: --danger-text on --danger-tint (over the black canvas), --danger ring
+      look.badge = { badge: e.badge, fg: tok('danger-text'), bg: over(tok('danger-tint'), tok('canvas-3d')), ring: tok('danger'), align: 'left' };
+    }
+    else if (e.mark == 'low') look.badge = { badge: e.badge, fg: tok('danger-text'), bg: dark, ring: tok('danger-text'), align: 'left' };
+    else look.badge = { badge: e.badge, fg: col, bg: dark, ring: col, align: 'left' };
+  }
+  return look;
+}
+function slotId(s){
+  return s.type == 'kind' ? s.row.kind.moon : s.type == 'more' ? 'more' : 'lock';
+}
+
+// every frame: place, spin and size the moons; re-skin only on change
+function renderMoons(ctx, dt){
+  var slots = Array.isArray(me.moons) ? me.moons.slice(0, 3) : [];
+  var still = !!ctx.still;
+  var looks = slots.map(moonLook);
+  var key = JSON.stringify(looks);
+  var now = performance.now();
+  if (key != moonView.key) {
+    moonView.key = key;
+    for (var i = 0; i < 3; i++) {
+      var m = 'moon' + i, L = looks[i];
+      ctx.setRig(m, 'visible', !!L);
+      if (!L) { moonView.ids[i] = ''; continue; }
+      var id = slotId(slots[i]);
+      if (moonView.ids[i] != id) { moonView.ids[i] = id; moonView.born[i] = now; }   // a new moon pops in
+      ctx.setRig(m + 'b', 'material', { color: L.color, flat: true, glow: 0.22 });
+      ctx.setRig(m + 'i', 'draw', L.icon);
+      ctx.setRig(m + 'd', 'draw', L.badge);
+    }
+  }
+  moonView.slots = slots;
+  var host = ctx.host || {};
+  var hov = host.moonHover, sel = host.moonSelected;
+  if (!still && !hov) moonView.clock += dt;
+  var t = moonView.clock;
+  for (var j = 0; j < slots.length; j++) {
+    var n = 'moon' + j, p;
+    if (still) p = STILL_AT[j];
+    else {
+      var up = j < 2, h = up ? ORBIT_H : -ORBIT_H;
+      var a = t * ORBIT_W + (up ? j * Math.PI : Math.PI / 2);
+      var c = Math.cos(a) * ORBIT_R, sn = Math.sin(a) * ORBIT_R;
+      p = { x: c, y: h - Math.sin(ORBIT_TILT) * sn, z: Math.cos(ORBIT_TILT) * sn };
+    }
+    ctx.setRig(n, 'pos.x', p.x); ctx.setRig(n, 'pos.y', p.y); ctx.setRig(n, 'pos.z', p.z);
+    if (!still) ctx.setRig(n + 'b', 'rot.y', ((moonView.spin || 0) + j) % (Math.PI * 2));
+    var pop = still ? 1 : Math.min(1, (now - moonView.born[j]) / POP_MS);
+    var s = pop < 1 ? 0.6 + 0.4 * Math.sin(pop * Math.PI / 2) : 1;
+    var isSel = sel && sel.peer == me.peerId && sel.slot == j;
+    var isHov = hov && hov.key == ctx.key && hov.slot == j;
+    s *= isSel ? 1.28 : isHov ? 1.15 : 1;
+    ctx.setRig(n, 'scale.x', s); ctx.setRig(n, 'scale.y', s); ctx.setRig(n, 'scale.z', s);
+  }
+  if (!still) moonView.spin = ((moonView.spin || 0) + dt * SPIN_W) % (Math.PI * 2);
+}
+
+// which slot a node id belongs to (moon1, moon1b, moon1i, moon1d), else -1
+function moonSlotOf(node){
+  var m = /^moon([0-2])[bid]?$/.exec(node || '');
+  return m ? +m[1] : -1;
+}
+me.hover = function (ctx, hit) {
+  var slot = moonSlotOf(hit && hit.node);
+  var host = ctx.host;
+  if (slot >= 0 && moonView.slots[slot]) host.moonHover = { key: ctx.key, peer: me.peerId, slot: slot, moon: moonView.slots[slot] };
+  else if (host.moonHover && host.moonHover.key == ctx.key) host.moonHover = null;
 };
 
 // own a connection link to a sibling (idempotent; the host owns link specs)
@@ -153,7 +283,14 @@ me._wantLink = function (ctx, sibling, transport) {
 };
 
 // ── click: bring up MY heads-up panel (the front-end's channel, or default).
-me.click = function (ctx) {
+// A moon's tap opens its popover (the page's hostData.onMoon), not the panel.
+me.click = function (ctx, hit) {
+  var slot = moonSlotOf(hit && hit.node);
+  if (slot >= 0 && moonView.slots[slot]) {
+    var mc = ctx.host.hostData && ctx.host.hostData.onMoon;
+    if (typeof mc === "function") mc(me.peerId, slot, moonView.slots[slot], ctx);
+    return;
+  }
   var cb = ctx.host.hostData && ctx.host.hostData.onFocus;
   if (typeof cb === "function") cb(me.peerId, me.data, ctx);
 };
