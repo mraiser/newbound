@@ -8,7 +8,7 @@ The first part is plain English. The second part is for technical readers and na
 
 Newbound is software you run on your own computers. Each copy is called an **instance**. An instance serves its own web pages, runs its own commands, keeps its own data, and talks directly to other instances you trust (your **peers**). It works offline, and it works with no AI at all.
 
-Marc, who wrote Newbound, describes it as **a knowledge graph with behaviors built in**. He uses "knowledge graph" loosely here. He doesn't mean the AI-industry term with its specific formats and tools. He means this:
+Marc, who wrote Newbound, puts it this way: **Newbound plus the Agent is a knowledge graph with behaviors and agency.** Newbound on its own is the graph and its behaviors. The optional Agent (see [The Agent overlay](#the-agent-overlay)) adds the agency. Marc uses "knowledge graph" loosely here. He doesn't mean the AI-industry term with its specific formats and tools. He means this:
 
 - Everything is a connected record. The `data/` folder holds every library, every screen, every command, every note and every file of an instance as structured records that refer to each other. It's the backbone of the graph, and it's easy to move through: a library lists its controls, a control lists its commands, a command names the commands it calls, a page names the controls it mounts.
 - Behaviors are part of the graph. A command (a function Newbound can run) is a record next to everything else. So what an instance can *do* is as visible and as linked as what it *knows*. In Marc's words, "the commands are context, just like the memory facets are". (A memory facet is a set of notes attached to a control.)
@@ -35,7 +35,7 @@ Marc calls this a recent realization, but it's the direction Newbound has been m
 
 ### The store: `data/`
 
-Everything an instance is made of lives in `data/<library>/`. A record is a JSON file. Its folder path comes from its ID (`data/app/iplz/rq18/2e9d/8b80/iplzrq182e9d8b80fz2c9`), and its larger parts sit next to it as attachment files (`….html`, `….css`, `….js`, `….memory`). Every record carries `readers` and `writers` lists, which the access check reads.
+Everything an instance is made of lives in `data/<library>/`. A record is a JSON file. Its folder path comes from its ID (`data/app/iplz/rq18/2e9d/8b80/iplzrq182e9d8b80fz2c9`), and its larger parts sit next to it as attachment files (`….html`, `….css`, `….js`, `….memory`). The path comes from the ID whatever kind of ID it is. Most records get a generated unique ID, and some apps use a hash of the content as the ID (the Agent stores each chat message this way). Every record carries `readers` and `writers` lists, which the access check reads.
 
 | Thing | What it is | Where |
 |---|---|---|
@@ -48,6 +48,8 @@ Everything an instance is made of lives in `data/<library>/`. A record is a JSON
 | Asset | A plain file: an image, a font, a script | `data/<lib>/_ASSETS/` |
 | App bundle | A published app: its `app.properties` and its web shell | `data/<lib>/_APPS/<app>/` |
 
+This structured layout is how Newbound uses the store by default. flowlang's `DataStore` underneath can also be used on its own. Data that belongs to one instance and its users usually goes in the `runtime` library.
+
 Edits go through the `dev.code` commands, which journal each change to a control in a `_patches` record next to it, so the change can be traced and reverted. Editing the files by hand skips the journal and the checks, so don't.
 
 The core repo holds four libraries: `app` (Applications and the browser runtime), `dev` (Development), `peer` (Peers) and `security` (Security). Every other app (Peerchat, Calls, Files, Camera, Nebula, Atlas, Automations, Agent) is one or more libraries installed into the same store.
@@ -57,7 +59,7 @@ The core repo holds four libraries: `app` (Applications and the browser runtime)
 Two crates do the work underneath. Their READMEs are accurate and go deeper than this page.
 
 - **[ndata](https://crates.io/crates/ndata)** holds all live data as JSON-like objects and arrays on one shared heap. Every command, every language and every thread passes the same handles.
-- **[flowlang](https://crates.io/crates/flowlang)** runs commands. A Flow command is a diagram: data moves along wires, and each step fires when its inputs are ready. A Flow step can call a command in any supported language. Python and JavaScript commands need their build features (`python_runtime`, `javascript_runtime`) and keep their state between calls. A library marked as FFI builds its Rust commands into a dynamic library of their own, and a recompile swaps it in without a restart.
+- **[flowlang](https://crates.io/crates/flowlang)** runs commands. A Flow command is a diagram: data moves along wires, and each step fires when its inputs are ready. A Flow step can call a command in any supported language. Python and JavaScript commands need their build features (`python_runtime`, `javascript_runtime`) and keep their state between calls. A library marked as FFI builds its Rust commands into a dynamic library of their own, and a recompile swaps it in without a restart. Java commands are deprecated and will be removed.
 
 Every command returns the same shape: `{"status": "ok", "data": …}` (or `"msg"` for a string), or `{"status": "err", "msg": …}`. A command declared `FLAT` returns its own object as is.
 
@@ -141,11 +143,13 @@ cmd {"pid":"<random id>","bot":"<lib>","cmd":"<command>","params":{…, "session
 
 The answer comes back with the same `pid`. When the socket isn't open, the same call goes over HTTP as `GET <cmd>?sessionid=…&…`. After a drop (a server restart, a laptop waking up) the page reconnects by itself, with waits from 1 s up to 30 s, and fires an `nb-socket` event on `document` so the page can catch up.
 
-**Events.** A command calls `fire_event(app, event, data)` on the server. A page calls `subscribe_event(app, event, cb)`, which sends a `sub` frame, and from then on gets every matching event over its websocket. Event subscriptions are for admin sessions. Peerchat, Calls and the alerts bell all update this way.
+**Events.** A command calls `fire_event(app, event, data)` on the server. A page calls `subscribe_event(app, event, cb)`, which sends a `sub` frame, and from then on gets every matching event over its websocket. Peerchat, Calls and the alerts bell all update this way. Today only admin sessions can subscribe to events. Two things are planned but not built: security groups that decide who may subscribe to each event, and apps on different devices subscribing to each other's events in the browser. They wait because they need great care while the platform is still changing fast.
 
 **Other devices.** A path that starts with `../peer/remote/<uuid>/` runs on that peer. `json()` turns it into a `peer` field on the frame, and over HTTP `peer.remote` forwards it. The peer runs the command under the groups it has given your device.
 
-**Other people's screens.** There's no direct path from one browser to another. To change what someone else sees, you run a command on their device, and that command fires an event their open page subscribes to. Peerchat does exactly this: sending a message calls `peer.service.exec(peer, "peerchat", "receive", …)` on the other device, `receive` fires `peerchat` / `MESSAGE` there, and the Peerchat page open on that device shows the message.
+**Other people's screens.** There's no direct path from one browser to another. To change what someone else sees, you run a command on their device, and that command fires an event their open page subscribes to. Peerchat does exactly this: sending a message calls `peer.service.exec(peer, "peerchat", "receive", …)` on the other device, `receive` fires `peerchat` / `MESSAGE` there, and the Peerchat page open on that device shows the message. Calls works the same way.
+
+An admin has more ways. Any command can run on a peer, and that includes `dev.code.evaluate_rust`, which runs Rust code the admin writes. On that machine the admin is then effectively local and can reach the pages open there in several ways. One of them is the `WSCB` hook in `api.js`: a page can define a `WSCB` function (or a control a `wscb` function) that gets the websocket messages no command reply or event subscription claims.
 
 ### The plugin pass
 
@@ -163,7 +167,7 @@ The shared parts of the interface are controls in the `app` library, so any app 
 | `app.tokens` | The shared design tokens (colors and base styles) that controls build on |
 | `app.alerts` | Pop-ups, sounds and system notifications for alerts any app raises |
 
-The rules for using them are in [`docs/design/DESIGN.md`](design/DESIGN.md).
+A new app takes its look from `app.tokens`, `app.header` and `app.ui` together: every app page links `app.tokens` and `app.ui` and uses the shared header. The rules for using them are in [`docs/design/DESIGN.md`](design/DESIGN.md).
 
 ### 3D controls with the `scene` facet
 
@@ -203,7 +207,7 @@ All Atlas commands are admin only today. Details: [Atlas, how it works](https://
 
 ### The Agent overlay
 
-The Agent (`mraiser/newbound-agent`) is optional. It adds a chat that calls Newbound commands as tools, plus memory (`kb` libraries of `memory` facets) and a plan board. Its chat today sends the model the memory index and a memory pack as context. It doesn't send the focus neighborhood from Atlas yet. Without the Agent, Newbound builds and runs the same, and nothing in the core libraries calls it.
+The Agent (`mraiser/newbound-agent`) is optional. It's the "agency" in Marc's description. It adds a chat that calls Newbound commands as tools, plus memory (`kb` libraries of `memory` facets) and a plan board. Its chat today sends the model the memory index and a memory pack as context. It doesn't send the focus neighborhood from Atlas yet. Without the Agent, Newbound builds and runs the same, and nothing in the core libraries calls it.
 
 ## 3. What you can do with it
 
@@ -218,7 +222,7 @@ Each item below works on current `master` or in an app that installs on it.
 | Add to another app's page | A plugin control appears inside another app's page, and that app doesn't change. |
 | Run things on a schedule or when something happens | Timers and event handlers on any control. Automations adds a form for schedules, events, webhooks, scripts, HTTP calls and MCP servers. |
 | Run a command on another device | `send_foo(…, cb, uuid)` from a page, `/peer/remote/<uuid>/<lib>/<cmd>` over HTTP, or `peer.service.exec` from a command, on any peer that allows it. |
-| Update another person's screen | Run a command on their device that fires an event their page listens to. Peerchat delivers messages this way. |
+| Update another person's screen | Run a command on their device that fires an event their page listens to. Peerchat and Calls work this way. An admin can also run code on that device and reach its open pages from there. |
 | Share apps between devices | Publish on one device. Your peers install the app from **Applications → Available**. |
 | Build in 3D | Give a control a `scene` facet and host it in `app.scenehost`. |
 | See and search everything | Atlas maps this instance and any peer that lets you in. `dev.code.find` and `dev.search` search the store. |
