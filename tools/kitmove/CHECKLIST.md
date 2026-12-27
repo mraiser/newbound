@@ -11,6 +11,10 @@ on every `kitmove.py check`; "manual" means a person does it, with the steps her
 | **Old peer ↔ new peer** | `check --before REF` runs the `mixed` group: peer B runs the before-store, A the after-store; install and update between them. | automated |
 | **Apps not on the kit keep working** | The `every-app-opens` task opens every active app's page and fails on an uncaught error. Other people's apps: add their library to the sandbox (`KITMOVE_EXTRA_LIBS=/path/to/repo/data/<lib>`). | automated for core; manual for others' apps until their repos run it |
 | **Theme switch with several tabs open** | The `theme-tabs` task: two tabs, change the theme in one, the other follows. | expected to fail until the theme switch exists |
+| **Theme follows the person** | `theme-follows-person`: the same person in a fresh browser profile gets their theme; another person doesn't; from the second page on it's set before the body draws. Peers (users too) get no theme record, and the user records in security stay byte-for-byte the same. | expected to fail until the theme switch exists |
+| **Apps that skip the kit ignore the theme** | `theme-skips-own-ui` (in Applications' list): a test app with its own UI that loads `api.js` (`setups.own_ui_app`) looks exactly the same with a theme on. | expected to fail until the theme switch exists |
+| **`api.js` unchanged** | `guards.py`, part of `check`: every copy of `api.js` hashes the same before and after. Theme lines go in the publish template, never in `api.js`. | automated |
+| **Published again** | `guards.py`: the app's published page has the publish template's theme lines in `<head>`. Each kit PR ends with a republish; this catches one that didn't. | automated; "waiting" until the template has theme lines |
 | **Linux, macOS, Windows** | The Rust layers (`contracts`, `tokens`, the rest of `tests/`) run in `build.yml` on all three. The browser layer runs on Linux (needs namespaces for peers); on macOS/Windows run `--no-isolation` with single-instance groups. | automated (Rust) / manual (browser on macOS, Windows) |
 | **Raspberry Pi** | Manual: build on the Pi, `cargo test --release --features=serde_support --test contracts`, then open each screen listed in the app's baseline and compare with the pictures. | manual |
 | **Upgrading an install with real data** | Manual, never committed: copy a real device's folder somewhere outside the repo, run the after-build there with `http_address=127.0.0.1` and a new port, open each screen in the baseline. Nothing from that copy goes into the repo or a report. | manual |
@@ -23,4 +27,5 @@ on every `kitmove.py check`; "manual" means a person does it, with the steps her
 |---|---|---|---|---|
 | Applications | reviewed, every code item linked | yes | green except the known Peers blocker | pilot |
 | Development | first draft: features from the docs and parity list, code items scanned but not reviewed | yes (tour of every screen) | tour only | taken before the Shelf/Workbench/Root rename |
-| Peers, Security, Agent, Camera, Files, Peerchat, Calls, Automations, Atlas, Nebula | — | — | — | the multi-peer scenarios already cover Peers' update flow |
+| Calls, Peerchat | — | — | — | next: every Newbound app moves onto the kit, side apps included (Marc, 2026-12-27). Their scenarios go in their own repos (core never names them), run through `KITMOVE_EXTRA_LIBS` |
+| Peers, Security, Agent, Camera, Files, Automations, Atlas, Nebula | — | — | — | the multi-peer scenarios already cover Peers' update flow |

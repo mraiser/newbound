@@ -96,11 +96,12 @@ pub mod app {
             ::flowlang::rustcmd::RustCmd::call("vtnluk1834262fb3fl137e", d).get_array("a")
         }
 
-        pub fn login(user: String, pass: String, nn_sessionid: String) -> DataObject {
+        pub fn login(user: String, pass: String, nn_sessionid: String, nn_headers: Data) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("user", &user);
             d.put_string("pass", &pass);
             d.put_string("nn_sessionid", &nn_sessionid);
+            d.set_property("nn_headers", nn_headers);
             ::flowlang::rustcmd::RustCmd::call("ztizvj182ee99186cp2d2", d).get_object("a")
         }
 
@@ -239,6 +240,11 @@ pub mod app {
         pub fn test_path_traversal() -> DataObject {
             let d = DataObject::new();
             ::flowlang::rustcmd::RustCmd::call("ixvtqm1a1ee719698y4", d).get_object("a")
+        }
+
+        pub fn test_cross_site() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("ruznnu1a2b8620d34z7", d).get_object("a")
         }
 
     }
@@ -1818,6 +1824,50 @@ pub mod dev {
             ::flowlang::rustcmd::RustCmd::call("olzptk1a2adee20aci775", d).get_object("a")
         }
 
+        pub fn list_files(target: String, into: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("target", &target);
+            d.put_string("into", &into);
+            ::flowlang::rustcmd::RustCmd::call("npzksx1a2b8309cacp698", d).get_object("a")
+        }
+
+        pub fn read_file(target: String, into: String, path: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("target", &target);
+            d.put_string("into", &into);
+            d.put_string("path", &path);
+            ::flowlang::rustcmd::RustCmd::call("szktjs1a2b830bfdfn69b", d).get_object("a")
+        }
+
+        pub fn write_file(target: String, into: String, path: String, content: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("target", &target);
+            d.put_string("into", &into);
+            d.put_string("path", &path);
+            d.put_string("content", &content);
+            ::flowlang::rustcmd::RustCmd::call("strrwy1a2b830e0d7n69f", d).get_object("a")
+        }
+
+        pub fn delete_file(target: String, into: String, path: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("target", &target);
+            d.put_string("into", &into);
+            d.put_string("path", &path);
+            ::flowlang::rustcmd::RustCmd::call("ivsptk1a2b831014eo6a2", d).get_object("a")
+        }
+
+        pub fn get_target(name: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("name", &name);
+            ::flowlang::rustcmd::RustCmd::call("jvivrq1a2b8312194z6a5", d).get_object("a")
+        }
+
+        pub fn check_target(target: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_object("target", target);
+            ::flowlang::rustcmd::RustCmd::call("himory1a2b8314262u6a8", d).get_object("a")
+        }
+
     }
     pub mod signature {
         use ::ndata::dataobject::DataObject;
@@ -2122,6 +2172,11 @@ pub mod security {
         pub fn users() -> DataObject {
             let d = DataObject::new();
             ::flowlang::rustcmd::RustCmd::call("ysnihn1836b0814aen5", d).get_object("a")
+        }
+
+        pub fn test_login_delay() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("kwjyut1a2b8d00e44l9", d).get_object("a")
         }
 
     }

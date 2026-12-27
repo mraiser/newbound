@@ -5,8 +5,11 @@
 // in the report's screen diff, word by word.
 // Read-only: it opens things and closes them, it never saves.
 
+import { themeGroups, themeTasks } from './themes.mjs';
+
 const CORE = ['app', 'dev', 'security'];
-export const groups = { main: { A: { apps: CORE } } };
+const { ownui, ...themeRules } = themeGroups;
+export const groups = { main: { A: { apps: CORE } }, ...themeRules };
 
 const W = {
   home: /^(shelf|librar(y|ies)|libs)$/i,
@@ -102,4 +105,6 @@ export const tasks = [
       }
     },
   },
+  // the theme rules every app on the kit keeps (themes.mjs)
+  ...themeTasks('/dev/index.html'),
 ];

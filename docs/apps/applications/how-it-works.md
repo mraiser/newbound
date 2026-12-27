@@ -92,52 +92,61 @@ Defaults from `config.properties_example`: `default_app=app`, `http_port=8080`, 
 
 ## Limits and edge cases
 
-- `app.uninstall` has no confirmation step and deletes only `runtime/<app>/`. The libraries stay in `data/`.
+- The page asks for the app's ID before it calls `app.uninstall`. The command itself has no confirmation step and deletes only `runtime/<app>/`. The libraries stay in `data/`.
 - The details panel has an **Update** button in its HTML that nothing ever shows. A newer version of an app on a peer isn't offered.
 - An install uses `peers[0]`, the first connected peer that listed the app.
-- The **activate**, **deactivate** and **uninstall** labels are lowercase, unlike the other buttons.
+- The **activate** and **deactivate** labels are lowercase, unlike the other buttons.
 - A start page that isn't active stays in the list as "*name* (inactive)", so saving without touching it doesn't change it.
 
 ## Feature checks
 
-Setup for every check unless it says otherwise: a Newbound instance, A, signed in as admin. For **Available** and **Install**: a second instance, B, connected to A as a peer, with an app A doesn't have. Automated tests live in `tests/smoke.rs` (S) and `tests/alerts.rs` (AL).
+Setup for every check unless it says otherwise: a Newbound instance, A, signed in as admin. For **Available** and **Install**: a second instance, B, connected to A as a peer, with an app A doesn't have. Automated tests live in `tests/smoke.rs` (S), `tests/alerts.rs` (AL) and the browser tasks in `tools/kitmove/apps/applications.mjs` (K, run with `python3 tools/kitmove/kitmove.py run applications`). The full map, with the code behind each feature, is `tools/kitmove/ledgers/applications.md`.
 
 | ID | Steps | Expected | Test |
 |---|---|---|---|
-| `APPS-01` | Open Applications | One tile per installed app, sorted by name | S `app_apps_lists_the_loaded_apps` (command only) |
-| `APPS-02` | Click an active tile | The app opens | *none* |
-| `APPS-03` | Deactivate an app; turn on **Inactive** | Its tile shows in gray, in color on hover | *none* |
-| `APPS-04` | On A turn on **Available** | B's app shows with a dashed ring and badge | *none* |
-| `APPS-05` | Turn on **Inactive**; open Applications in another browser | **Inactive** is on there too | *none* |
-| `APPS-06` | Click ⋮ on a tile; click an inactive tile | Details open both times | *none* |
-| `APPS-07` | Open an app's details | ID, version, libraries, author, description and the commands table | *none* |
-| `APPS-08` | Open an active app's details | **Run**, **Edit**, **deactivate** | *none* |
-| `APPS-09` | Open an inactive app's details | **Edit**, **activate**, **uninstall** | *none* |
-| `APPS-10` | Press **Edit** | Development opens on the app's control | *none* |
-| `APPS-11` | Press **deactivate**, then **activate** | Each applies at once; the page reloads; `apps` in `config.properties` changes | *none* |
-| `APPS-12` | Press **uninstall** on an inactive app | No question; `runtime/<app>/` is gone; the library is still in `data/` | *none* |
-| `APPS-13` | On A, **Install** B's app | Progress names each library; the libraries arrive on A | *none* |
-| `APPS-14` | Finish an install | Restart message if new Rust was built, else reload; the app is inactive | *none* |
-| `APPS-15` | Disconnect B mid-install | "Could not install …" with the reason; buttons return | *none* |
-| `APPS-16` | Open Settings; press the gear, then ✕, then Escape | Each closes it; nothing is saved | *none* |
-| `APPS-17` | Turn on **Show help**; reload | Help text shows under each setting, still on after reload | *none* |
-| `APPS-18` | Clear **Device name** | "Give the device a name."; **Save** is off | *none* |
-| `APPS-19` | Set **Start page** to another app; save; open `/` | Redirects to that app | S `root_redirects_to_the_default_app` (default only) |
-| `APPS-20` | Choose **One specific address**; type `1.2.3` | "That doesn't look like an IP address." | *none* |
-| `APPS-21` | Set **Port** to 70000, then 0 | Error for 70000; the port-0 note for 0 | *none* |
-| `APPS-22` | Change the port | Both address lines update as you type | *none* |
-| `APPS-23` | Open Settings from another device; choose **Only this computer** | The remote warning shows | *none* |
-| `APPS-24` | Change the name and the port | "2 changes · restart needed"; **Save and restart** and **Save only** | *none* |
-| `APPS-25` | **Save and restart** with the same port; then with a new port | Page reloads by itself; then a link to the new address | *none* |
-| `APPS-26` | Make `dev.restart_instance` fail after a save | Footer error; button reads **Restart now** | *none* |
-| `APPS-27` | Open Alert settings with notifications on, off and blocked | The matching switch, **Test** or **Check again**, and box each time | *none* |
-| `APPS-28` | Block notifications; open Alert settings | Steps to unblock, with browser tabs | *none* |
-| `APPS-29` | Turn a kind off; open Alert settings in another browser | That kind is off there too | AL `kinds_come_from_installed_libraries`, `the_switch_is_kept_for_this_device` |
-| `APPS-30` | Change **Sound** in one browser; open another | The other browser keeps its own sound | *none* |
-| `APPS-31` | Open `/app/index.html#settings-alerts` | Alert settings opens, under the ⚙ | *none* |
-| `APPS-32` | Open Settings with Development active, then inactive | Advanced shows, then doesn't | *none* |
-| `APPS-33` | Change a version; **Update and rebuild** → **Start rebuild** | Checklist runs to a verdict; build log available | *none* |
-| `APPS-34` | Press **Reinstall…**; type a wrong name, then the right one | **Reinstall now** turns on only for the right name | *none* |
-| `APPS-35` | Start a rebuild; start a reinstall while it runs | The second is refused | *none* |
+| `APPS-01` | Open Applications | One tile per installed app, sorted by name | S `app_apps_lists_the_loaded_apps`; K `grid` |
+| `APPS-02` | Click an active tile | The app opens | K `open-app` |
+| `APPS-03` | Deactivate an app; turn on **Inactive** | Its tile shows in gray, in color on hover | K `deactivate-activate` |
+| `APPS-04` | On A turn on **Available** | B's app shows with a dashed ring and badge | K `install-from-peer` |
+| `APPS-05` | Turn on **Inactive**; open Applications in another browser | **Inactive** is on there too | K `filters-remembered` |
+| `APPS-06` | Click ⋮ on a tile; click an inactive tile | Details open both times | K `details`, `deactivate-activate` |
+| `APPS-07` | Open an app's details | ID, version, libraries, author, description and the commands table | K `details` |
+| `APPS-08` | Open an active app's details | **Run**, **Edit**, **deactivate** | K `details`, `details-run` |
+| `APPS-09` | Open an inactive app's details | **Edit**, **activate**, **Uninstall…** | K `deactivate-activate` |
+| `APPS-10` | Press **Edit** | Development opens on the app's control | K `details` |
+| `APPS-11` | Press **deactivate**, then **activate** | Each applies at once; the page reloads; `apps` in `config.properties` changes | K `deactivate-activate` |
+| `APPS-12` | Press **Uninstall…** on an inactive app; type its ID; confirm | `runtime/<app>/` is gone; the library is still in `data/` | K `uninstall` |
+| `APPS-13` | On A, **Install** B's app | Progress names each library; the libraries arrive on A | K `install-from-peer` |
+| `APPS-14` | Finish an install | Restart message if new Rust was built, else reload; the app is inactive | K `install-from-peer`; partly: the no-restart path is tested, where the app arrives turned off. The restart-needed path needs an app with Rust that changes the host |
+| `APPS-15` | Disconnect B mid-install | "Could not install …" with the reason; buttons return | K `install-peer-goes-offline` |
+| `APPS-16` | Open Settings; press the gear, then ✕, then Escape | Each closes it; nothing is saved | K `settings-open-close` |
+| `APPS-17` | Turn on **Show help**; reload | Help text shows under each setting, still on after reload | K `settings-help` |
+| `APPS-18` | Clear **Device name** | "Give the device a name."; **Save** is off | K `settings-validate` |
+| `APPS-19` | Set **Start page** to another app; save; open `/` | Redirects to that app | S `root_redirects_to_the_default_app`; K `settings-start-page`, `settings-save` |
+| `APPS-20` | Choose **One specific address**; type `1.2.3` | "That doesn't look like an IP address." | K `settings-validate` |
+| `APPS-21` | Set **Port** to 70000, then 0 | Error for 70000; the port-0 note for 0 | K `settings-validate` |
+| `APPS-22` | Change the port | Both address lines update as you type | K `settings-validate`, `settings-other-device` |
+| `APPS-23` | Open Settings from another device; choose **Only this computer** | The remote warning shows | K `settings-other-device` |
+| `APPS-24` | Change the name and the port | "2 changes · restart needed"; **Save and restart** and **Save only** | K `settings-validate`, `settings-save`, `settings-restart` |
+| `APPS-25` | **Save and restart** with the same port; then with a new port | Page reloads by itself; then a link to the new address | K `settings-restart` |
+| `APPS-26` | Make `dev.restart_instance` fail after a save | Footer error; button reads **Restart now** | K `settings-restart` |
+| `APPS-27` | Open Alert settings with notifications on, off and blocked | The matching switch, **Test** or **Check again**, and box each time | K `alert-settings` |
+| `APPS-28` | Block notifications; open Alert settings | Steps to unblock, with browser tabs | K `alert-blocked`; partly: the steps are checked in Chrome only |
+| `APPS-29` | Turn a kind off; open Alert settings in another browser | That kind is off there too | AL `kinds_come_from_installed_libraries`, `the_switch_is_kept_for_this_device`; by hand in the browser: the core declares no alert kinds. The kinds list itself is covered by AL |
+| `APPS-30` | Change **Sound** in one browser; open another | The other browser keeps its own sound | K `alert-settings` |
+| `APPS-31` | Open `/app/index.html#settings-alerts` | Alert settings opens, under the ⚙ | K `alert-settings` |
+| `APPS-32` | Open Settings with Development active, then inactive | Advanced shows, then doesn't | K `settings-engine` |
+| `APPS-33` | Change a version; **Update and rebuild** → **Start rebuild** | Checklist runs to a verdict; build log available | K `settings-engine` |
+| `APPS-34` | Press **Reinstall…**; type a wrong name, then the right one | **Reinstall now** turns on only for the right name | K `settings-reinstall` |
+| `APPS-35` | Start a rebuild; start a reinstall while it runs | The second is refused | by hand: needs a real rebuild running, and the suite never starts one |
+| `APPS-36` | Sign out; open `/app/index.html` | The sign-in page opens | K `signed-out` |
+| `APPS-37` | Open an app; press ⌂ | Applications opens | K `open-app` |
+| `APPS-38` | Settings › **Secure address**: turn on, then off; make it fail | The steps, each address with **Copy** and QR code, renew; the failure is shown | K `secure-address` |
+| `APPS-39` | Open a page by its plain address on a device with a secure address | The secure address is offered; the browser remembers the answer | by hand: needs a real certificate and Newbound's name server. `tests/contracts.rs` checks the lookup command |
+| `APPS-40` | Open Applications in a new browser; press **Not now**; reload | The alerts banner shows, then stays away | K `alert-banner` |
+| `APPS-41` | Press Tab through the grid; Enter on an active tile | Each tile is reached in order; the app opens | K `grid` |
+| `APPS-42` | Open Applications on a new device with no `runtime` library | The library is made; switches save | K `new-device` |
+| `APPS-43` | Open Settings; press the gear again | Settings closes | K `settings-open-close` |
+| `APPS-44` | **Uninstall…**: type a wrong ID and press Enter; type the right one; press Escape | Nothing happens with the wrong ID; the button turns on with the right one; Escape closes | K `uninstall` |
 
-Most of these checks are UI flows that no automated test covers yet. They're the first candidates for a browser test.
+Three checks still need a person: `APPS-29` and `APPS-35` (see the Test column) and `APPS-39`. `APPS-14` and `APPS-28` are covered in part.

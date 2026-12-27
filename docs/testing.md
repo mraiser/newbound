@@ -92,7 +92,17 @@ before the move and compares after it:
 - **browser tasks** that click through the real page on disposable instances
   (headless Chrome), record its calls and take a picture of every state;
 - **multi-peer scenarios**: install from a peer, a peer going offline, Update
-  All, an update by a different author.
+  All, an update by a different author;
+- **theme rules**: the theme follows the person to any browser, peers and
+  the user records in security are left alone, and an app that skips the kit
+  looks the same with a theme on (expected to fail until the theme switch
+  exists);
+- **guards**: `api.js` stays byte-for-byte the same, and the app's published
+  page carries the publish template's theme lines (each kit PR ends with a
+  republish).
+
+Every Newbound app moves, side apps included. Apps outside core keep their
+scenarios in their own repos.
 
 `python3 tools/kitmove/kitmove.py check <app> --before origin/master` runs it
 all and writes a one-page report for the PR. How to use it and how to write a

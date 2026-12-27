@@ -875,6 +875,32 @@ pub fn http_listen() {
             }
           }
 
+          // A File answer that names no regular file is a 404, decided here - before code, msg,
+          // type and length are read - so nothing downstream sends the path or opens a missing file.
+          if isfile && !Path::new(&final_response.get_string("file")).is_file() {
+            if final_response.has("len") { final_response.remove_property("len"); }
+            if final_response.has("headers") && final_response.get_property("headers").is_object() {
+              let mut h = final_response.get_object("headers");
+              if h.has("Content-Length") { h.remove_property("Content-Length"); }
+              if h.has("Content-Type") { h.remove_property("Content-Type"); }
+            }
+            let p = "html/404.html";
+            if Path::new(&p).is_file() {
+              final_response.put_string("file", &p);
+              final_response.put_string("mimetype", "text/html");
+            }
+            else {
+              final_response.remove_property("file");
+              final_response.put_string("body", "Not found");
+              final_response.put_string("mimetype", "text/plain");
+              final_response.put_int("len", 9);
+              isfile = false;
+            }
+            final_response.put_int("code", 404);
+            final_response.put_string("msg", "NOT FOUND");
+            isbytes = false;
+          }
+
           if isfile { body_content = final_response.get_string("file"); }
           else if final_response.has("body") && final_response.get_property("body").is_string() { body_content = final_response.get_string("body"); }
           else { body_content = "".to_owned(); }
@@ -1254,10 +1280,13 @@ pub fn basic_credentials(header: &str) -> Option<(String, String)> {
 // Keeps the current session when it already belongs to that user; otherwise
 // reuses the user's entry in system.basic_sessions, minting and logging in a
 // session only when that one has expired.
-fn basic_session(username: &str, password: &str, current: &str) -> String {
+// `addr` is the client address (nn-userlocation) wrong tries are counted by:
+// the password goes through security's check_password, so repeated wrong
+// Basic credentials are slowed down exactly like a wrong login - this call
+// blocks while a wrong answer is held back.
+fn basic_session(username: &str, password: &str, current: &str, addr: &str) -> String {
   if username == "" || password == "" { return "".to_string(); }
-  let user = match get_user(username) { Some(u) => u, None => return "".to_string() };
-  if !user.has("password") || Data::as_string(user.get_property("password")) != password { return "".to_string(); }
+  if crate::security::security::init::check_password(username, password, addr).is_err() { return "".to_string(); }
 
   let mut system = DataStore::globals().get_object("system");
   let mut sessions = system.get_object("sessions");
@@ -1287,7 +1316,7 @@ fn basic_session(username: &str, password: &str, current: &str) -> String {
   session.put_object("user", anon);
   session.put_int("expire", time() + system.get_object("config").get_int("sessiontimeoutmillis"));
   sessions.put_object(&sid, session);
-  if !log_in(&sid, username, password) { return "".to_string(); }
+  if crate::security::security::init::log_in_from(&sid, username, password, addr).is_err() { return "".to_string(); }
   map.put_string(username, &sid);
   sid
 }
@@ -1330,7 +1359,8 @@ pub fn prep_request(mut request: DataObject) -> String {
   // session per user. The password is checked on every request.
   if basic_auth_enabled() && headers.has("AUTHORIZATION") {
     if let Some((buser, bpass)) = basic_credentials(&Data::as_string(headers.get_property("AUTHORIZATION"))) {
-      let sid = basic_session(&buser, &bpass, &session_id);
+      let addr = if headers.has("nn-userlocation") { Data::as_string(headers.get_property("nn-userlocation")) } else { "unknown".to_string() };
+      let sid = basic_session(&buser, &bpass, &session_id, &addr);
       if sid != "" { session_id = sid; }
       else { request.put_boolean("basic_failed", true); }
     }
