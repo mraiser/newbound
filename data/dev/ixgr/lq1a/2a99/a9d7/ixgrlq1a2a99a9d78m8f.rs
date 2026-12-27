@@ -1,5 +1,7 @@
 let name = gs(&target, "name");
 if !safe_name(&name) { return err_obj("target.name must be letters, digits, - and _"); }
+// Not while it builds: a run in progress must finish on the definition it started with.
+if let Some(e) = crate::dev::deploy::list_files::busy_err(&name) { return e; }
 // A record that cannot be planned is not saved: every stored target is runnable.
 let plan = match build_plan(&target, "", "") {
   Ok(p) => p,

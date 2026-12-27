@@ -6,7 +6,9 @@
   "library": "pass",
   "control": "pass",
   "header-tools": "pass",
-  "phone": "pass"
+  "phone": "pass",
+  "theme-tabs": "expected-fail",
+  "theme-follows-person": "expected-fail"
  },
  "calls": {
   "control": [
@@ -96,6 +98,39 @@
    "app.kinds(@via=exec)",
    "app.away(@via=exec,seq=0)",
    "app.libs()",
+   "app.read(id=controls,lib=runtime)",
+   "app.read(id=controls,lib=security)"
+  ],
+  "theme-tabs": [
+   "security.current_user()",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "dev.list_plugins(@via=exec)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "app.away(@via=exec,seq=0)",
+   "app.libs()",
+   "app.read(id=controls,lib=runtime)",
+   "app.read(id=controls,lib=security)"
+  ],
+  "theme-follows-person": [
+   "security.current_user()",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "app.read(id=controls,lib=app)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=<record id>,lib=app)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "app.away(@via=exec,seq=0)",
+   "app.libs()",
+   "app.read(id=controls,lib=peer)",
    "app.read(id=controls,lib=runtime)",
    "app.read(id=controls,lib=security)"
   ]

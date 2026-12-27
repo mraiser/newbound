@@ -1,4 +1,14 @@
 request.get_object("params").put_string("session_id", &nn_sessionid);
+// The headers were written by the calling peer, so the client address in
+// them (nn-userlocation) is whatever that peer says - and wrong logins are
+// counted by it. Replace it with the one thing this side knows: which peer
+// is calling.
+{
+  let who = if nn_session.has("username") { nn_session.get_string("username") } else { "unknown".to_string() };
+  let mut req = request.clone();
+  if !req.has("headers") { req.put_object("headers", DataObject::new()); }
+  req.get_object("headers").put_string("nn-userlocation", &format!("peer:{}", who));
+}
 let session_id = prep_request(request.clone());
 let mut x = do_get(request, session_id);
 if x.has("code") && x.get_int("code") == 404 {

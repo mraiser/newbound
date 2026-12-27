@@ -1,5 +1,11 @@
 // This file is auto-generated and managed by the flowlang build script.
 use flowlang::rustcmd::Transform;
+pub mod check_target;
+pub mod get_target;
+pub mod delete_file;
+pub mod write_file;
+pub mod read_file;
+pub mod list_files;
 pub mod drift;
 pub mod patch_file;
 pub mod import_path;
@@ -25,4 +31,10 @@ pub fn cmdinit(cmds: &mut Vec<(String, Transform, String)>) {
     cmds.push(("tyzmqq1a2ad3b7340i5e0".to_string(), import_path::execute, "".to_string()));
     cmds.push(("mxosgx1a2ad3b9110v5e4".to_string(), patch_file::execute, "".to_string()));
     cmds.push(("olzptk1a2adee20aci775".to_string(), drift::execute, "".to_string()));
+    cmds.push(("npzksx1a2b8309cacp698".to_string(), list_files::execute, "".to_string()));
+    cmds.push(("szktjs1a2b830bfdfn69b".to_string(), read_file::execute, "".to_string()));
+    cmds.push(("strrwy1a2b830e0d7n69f".to_string(), write_file::execute, "".to_string()));
+    cmds.push(("ivsptk1a2b831014eo6a2".to_string(), delete_file::execute, "".to_string()));
+    cmds.push(("jvivrq1a2b8312194z6a5".to_string(), get_target::execute, "".to_string()));
+    cmds.push(("himory1a2b8314262u6a8".to_string(), check_target::execute, "".to_string()));
 }

@@ -13,6 +13,12 @@ use flowlang::flowlang::file::write_properties::write_properties;
 use std::fs::create_dir_all;
 use flowlang::flowlang::system::unique_session_id::unique_session_id;
 use flowlang::flowlang::file::read_properties::read_properties;
+use std::collections::HashMap;
+use std::sync::Mutex;
+use std::sync::OnceLock;
+use std::time::Instant;
+use std::net::IpAddr;
+use std::net::SocketAddr;
 
 pub fn execute(o: DataObject) -> DataObject {
     ::flowlang::rustcmd::guard(&o, &[], || {
@@ -155,29 +161,205 @@ pub fn check_security(command:&Command, session_id:&str) -> bool {
   false
 }
 
+// Logs a session in. For callers with no client address (the desktop's own
+// auto-login): wrong tries are counted under the address "unknown".
 pub fn log_in(sessionid:&str, username:&str, password:&str) -> bool {
-  let user = get_user(username);
+  log_in_from(sessionid, username, password, "unknown").is_ok()
+}
+
+// Logs a session in for a try that came from `addr` (see check_password).
+// Err(0) = wrong name or password; Err(ms) = refused without checking the
+// password, because an answer for this name and address is being held back
+// for that many more milliseconds.
+pub fn log_in_from(sessionid:&str, username:&str, password:&str, addr:&str) -> Result<(), i64> {
   let mut e = DataObject::new();
   e.put_string("user", username);
   e.put_string("sessionid", sessionid);
-  if user.is_some() {
-    let user = user.unwrap();
-    if user.get_string("password") == password {
+  e.put_string("address", &login_addr(addr));
+  match check_password(username, password, addr) {
+    Ok(user) => {
       let system = DataStore::globals().get_object("system");
       let sessions = system.get_object("sessions");
       let mut session = sessions.get_object(sessionid);
       session.put_string("username", username);
       session.put_object("user", user);
-      
-      fire_event("security", "LOGIN", e);
 
-      return true;
+      fire_event("security", "LOGIN", e);
+      Ok(())
+    }
+    Err(wait) => {
+      if wait > 0 { e.put_int("wait_ms", wait); }
+      fire_event("security", "LOGIN_FAIL", e);
+      Err(wait)
     }
   }
+}
 
-  fire_event("security", "LOGIN_FAIL", e);
-  
-  false
+// ---------------------------------------------------------------------------
+// Slowing down repeated wrong logins. THE one place a password is compared:
+// log_in_from and the HTTP Basic check (app.service.init basic_session) both
+// come through check_password.
+//
+// Wrong tries are counted per user name AND client address together (with
+// the name alone, anyone could keep the real admin waiting). The first
+// LOGIN_FREE_TRIES wrong tries answer at once, for typos. After that the
+// wrong answer is held back 1 s, 2 s, 4 s ... up to LOGIN_MAX_DELAY_MS. While
+// an answer is held back, other tries for the same name and address are
+// refused without checking the password - every request has its own thread,
+// so a sleep alone would let 100 tries wait side by side. A right password
+// clears the count, and so do LOGIN_QUIET_MS without a wrong try. Unknown
+// user names are counted and delayed the same way, so the timing does not
+// show which names exist.
+//
+// Limits: the count is in memory (a restart clears it); behind a reverse
+// proxy every client has the proxy's address, so the count is then per name.
+// ---------------------------------------------------------------------------
+pub const LOGIN_FREE_TRIES: u32 = 3;
+pub const LOGIN_MAX_DELAY_MS: i64 = 30_000;
+pub const LOGIN_QUIET_MS: i64 = 15 * 60 * 1000;
+pub const LOGIN_MAX_KEYS: usize = 4096;
+
+pub struct LoginTries {
+  pub fails: u32,       // wrong tries since the last right one
+  pub last: i64,        // when the last wrong try was checked (ms)
+  pub held_until: i64,  // tries before this moment are refused unchecked (ms)
+}
+
+fn login_table() -> &'static Mutex<HashMap<String, LoginTries>> {
+  static TABLE: OnceLock<Mutex<HashMap<String, LoginTries>>> = OnceLock::new();
+  TABLE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+// Milliseconds on a clock that never jumps (the wall clock can be set back,
+// which would hold a name for as long as the jump).
+fn login_now() -> i64 {
+  static START: OnceLock<Instant> = OnceLock::new();
+  START.get_or_init(Instant::now).elapsed().as_millis() as i64
+}
+
+// How long the answer to the Nth wrong try in a row is held back.
+pub fn login_delay_ms(fails:u32) -> i64 {
+  if fails <= LOGIN_FREE_TRIES { return 0; }
+  let n = (fails - LOGIN_FREE_TRIES - 1).min(20);
+  (1000i64 << n).min(LOGIN_MAX_DELAY_MS)
+}
+
+// The part of a client address wrong tries are counted by: the IP without
+// its port; an IPv6 address by its /64 (one client owns the whole /64 and
+// could use a new address for every try); an IPv4-mapped IPv6 address as
+// IPv4. Text that is not an address (peer:<uuid>, user:<id>, unknown) is
+// kept, without control characters and at most 80 characters.
+pub fn login_addr(loc:&str) -> String {
+  let s = loc.trim();
+  let ip: Option<IpAddr> = match s.parse::<SocketAddr>() {
+    Ok(a) => Some(a.ip()),
+    Err(_) => s.trim_start_matches('[').trim_end_matches(']').parse::<IpAddr>().ok(),
+  };
+  match ip {
+    Some(IpAddr::V4(v4)) => v4.to_string(),
+    Some(IpAddr::V6(v6)) => {
+      if let Some(v4) = v6.to_ipv4_mapped() { return v4.to_string(); }
+      let g = v6.segments();
+      format!("{:x}:{:x}:{:x}:{:x}::/64", g[0], g[1], g[2], g[3])
+    }
+    None => {
+      let t: String = clean_text(s).chars().take(80).collect();
+      if t.is_empty() { "unknown".to_string() } else { t }
+    }
+  }
+}
+
+// The counter key for a name and an address. The name is cut at 128
+// characters so a try cannot store an arbitrarily long key.
+pub fn login_key(username:&str, addr:&str) -> String {
+  let name: String = username.chars().take(128).collect();
+  format!("{}|{}", login_addr(addr), name)
+}
+
+// Makes room in a full table: drops everything quiet for LOGIN_QUIET_MS, and
+// when that frees nothing, the entry with the oldest wrong try (one that is
+// not holding an answer back, when there is one).
+pub fn login_prune(map:&mut HashMap<String, LoginTries>, now:i64) {
+  map.retain(|_, t| now - t.last <= LOGIN_QUIET_MS);
+  if map.len() < LOGIN_MAX_KEYS { return; }
+  let mut victim: Option<(bool, i64, String)> = None;
+  for (k, t) in map.iter() {
+    let cand = (now < t.held_until, t.last);
+    let better = match &victim { None => true, Some((h, l, _)) => cand < (*h, *l) };
+    if better { victim = Some((cand.0, cand.1, k.clone())); }
+  }
+  if let Some((_, _, k)) = victim { map.remove(&k); }
+}
+
+// One try against a counter table, at time `now` (ms). `check` compares the
+// password; it runs only when the try is not refused. Returns
+// (ok, delay_ms, wait_ms): ok = right password (the count is cleared);
+// delay_ms = how long the caller must hold this wrong answer back;
+// wait_ms > 0 = refused unchecked, an earlier answer is held that much longer.
+// The caller holds the table's lock for the whole call, so tries sent at the
+// same time are judged one after the other. Pure apart from `check`.
+pub fn login_try<F: FnOnce() -> bool>(map:&mut HashMap<String, LoginTries>, key:&str, now:i64, check:F) -> (bool, i64, i64) {
+  let state = map.get(key).map(|t| (t.last, t.held_until));
+  if let Some((last, held_until)) = state {
+    if now - last > LOGIN_QUIET_MS { map.remove(key); }
+    else if now < held_until { return (false, 0, held_until - now); }
+  }
+  if check() {
+    map.remove(key);
+    return (true, 0, 0);
+  }
+  if !map.contains_key(key) && map.len() >= LOGIN_MAX_KEYS { login_prune(map, now); }
+  let t = map.entry(key.to_string()).or_insert(LoginTries { fails: 0, last: now, held_until: now });
+  t.fails = t.fails.saturating_add(1);
+  t.last = now;
+  let delay = login_delay_ms(t.fails);
+  t.held_until = now + delay;
+  (false, delay, 0)
+}
+
+// Compares two texts in time that depends on the length of `given` only, not
+// on where they first differ.
+pub fn same_text(stored:&str, given:&str) -> bool {
+  let a = stored.as_bytes();
+  let b = given.as_bytes();
+  let mut diff: u8 = if a.len() == b.len() { 0 } else { 1 };
+  for i in 0..b.len() {
+    let x = if a.is_empty() { 0 } else { a[i % a.len()] };
+    diff |= x ^ b[i];
+  }
+  diff == 0
+}
+
+// Checks a user's password for a try that came from `addr` (a client address
+// such as nn-userlocation, or a label like peer:<uuid>). Ok(user record) when
+// it is right. Err(0) when the name or password is wrong - returned only
+// after the delay for this name and address has passed, so THIS CALL CAN
+// BLOCK for up to LOGIN_MAX_DELAY_MS. Err(ms) when the try was refused
+// without checking, because an earlier wrong answer is still held back.
+pub fn check_password(username:&str, password:&str, addr:&str) -> Result<DataObject, i64> {
+  let key = login_key(username, addr);
+  let mut found: Option<DataObject> = None;
+  let (ok, delay, wait) = {
+    let mut map = login_table().lock().unwrap_or_else(|p| p.into_inner());
+    login_try(&mut map, &key, login_now(), || {
+      match get_user(username) {
+        Some(u) => {
+          let ok = u.has("password") && same_text(&Data::as_string(u.get_property("password")), password);
+          if ok { found = Some(u); }
+          ok
+        }
+        None => {
+          // the same work as for a known name
+          let _ = same_text("00000000000000000000000000000000", password);
+          false
+        }
+      }
+    })
+  };
+  if ok { if let Some(u) = found { return Ok(u); } }
+  if wait > 0 { return Err(wait); }
+  if delay > 0 { thread::sleep(Duration::from_millis(delay as u64)); }
+  Err(0)
 }
 
 pub fn get_user(username:&str) -> Option<DataObject> {
