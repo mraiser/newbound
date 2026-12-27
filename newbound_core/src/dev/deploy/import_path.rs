@@ -124,6 +124,7 @@ pub fn execute(o: DataObject) -> DataObject {
 }
 
 pub fn import_path(target: String, into: String, from: String, to: String) -> DataObject {
+if let Some(e) = crate::dev::deploy::list_files::busy_err(&target) { return e; }
 let dir = match area_dir(&target, &into) {
   Ok(d) => d,
   Err(e) => return err_obj(&e),
