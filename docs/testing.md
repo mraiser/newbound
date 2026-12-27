@@ -191,6 +191,8 @@ shape only — never on timing, ports, or anything that changes between runs.
 | Test | Checks |
 |---|---|
 | `admin_creates_and_deletes_a_user` | `security/setuser` writes `users/<id>.properties` in the instance (not the checkout), the user appears in `security/users` and can log in; `security/deleteuser` removes the file and the login |
+| `deleting_a_user_ends_their_sessions` | every session of a deleted admin is denied on its next request, other users stay signed in, and deleting an unknown id answers `Not found` |
+| `the_last_admin_can_delete_their_own_account` | `deleteuser` refuses nothing: the last admin deletes `admin` while signed in as it, the file is gone, the session is ended and the login fails |
 | `only_admin_manages_users` | `setuser` / `deleteuser` are denied to anonymous and the plain user, and change nothing |
 | `records_obey_their_reader_groups` | `app/write` stores a record in the instance's store only; `app/read` serves a record with `anonymous` readers to everyone and one with no readers only to admin |
 | `only_admin_writes_records` | `app/write` is denied to anonymous and the plain user, and no record appears |
