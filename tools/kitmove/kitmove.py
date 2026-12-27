@@ -353,7 +353,7 @@ def snapshot(app, source=None, binary=None):
     return out
 
 
-def check(app, before=None, after=None, binary=None, before_binary=None, theme_css=None):
+def check(app, before=None, after=None, binary=None, before_binary=None, theme_css=None, only=None):
     stamp = time.strftime("%Y%m%d-%H%M%S")
     root = OUT_ROOT / app / f"check-{stamp}"
     root.mkdir(parents=True)
@@ -365,10 +365,10 @@ def check(app, before=None, after=None, binary=None, before_binary=None, theme_c
     summary["ledger"] = led_res
 
     # 2. browser tasks, after (and before, to compare)
-    a_out, a_res = run(app, after, root / "after", binary=binary, theme_css=theme_css, other=before, other_binary=before_binary)
+    a_out, a_res = run(app, after, root / "after", only=only, binary=binary, theme_css=theme_css, other=before, other_binary=before_binary)
     b_out = b_res = None
     if before:
-        b_out, b_res = run(app, before, root / "before", binary=before_binary, theme_css=theme_css, other=after, other_binary=binary)
+        b_out, b_res = run(app, before, root / "before", only=only, binary=before_binary, theme_css=theme_css, other=after or str(REPO), other_binary=binary)
     summary["tasks"] = {"after": a_res, "before": b_res}
 
     # 3. same calls
@@ -462,7 +462,7 @@ def main():
     if a.verb == "snapshot":
         snapshot(a.app, a.source, a.binary)
     if a.verb == "check":
-        root, s = check(a.app, a.before, a.after, a.binary, a.before_binary, a.theme_css)
+        root, s = check(a.app, a.before, a.after, a.binary, a.before_binary, a.theme_css, only)
         bad = any(r["status"] in ("fail", "unexpected-pass") for r in s["tasks"]["after"]) or s["commands_lost"]
         sys.exit(1 if bad else 0)
 

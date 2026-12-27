@@ -81,6 +81,14 @@ function T(browser, page, task, ctx) {
     },
     async click(role, name, opts = {}) {
       await t.find(role, name, opts);
+      // wait until it stops moving (tiles grow in, dialogs animate open)
+      let last = '';
+      for (let i = 0; i < 20; i++) {
+        const r = await page.eval(`(()=>{const el=__km.one(${JSON.stringify(role)}, ${ser(name)}, ${JSON.stringify(opts)}); if(!el) return ''; const b=el.getBoundingClientRect(); return [b.x,b.y,b.width,b.height].map(Math.round).join(',');})()`);
+        if (r && r === last) break;
+        last = r;
+        await sleep(120);
+      }
       const pt = await page.eval(`(()=>{const el=__km.one(${JSON.stringify(role)}, ${ser(name)}, ${JSON.stringify(opts)}); return __km.point(el);})()`);
       if (pt.covered && !opts.force) throw new Fail(`${role} “${name}” is covered by ${pt.covered}`);
       await page.mouse(pt.x, pt.y);
@@ -156,10 +164,11 @@ function T(browser, page, task, ctx) {
     onDialog(fn) { page.dialogAnswer = fn; },
     dialogs() { return page.events.filter((e) => e.kind === 'dialog'); },
     // A picture of the current state, what's on screen, and the look checks.
-    async shot(id, { full = false } = {}) {
+    async shot(id, { full = false, hideCanvas = task.hideCanvas || false } = {}) {
       const dir = join(OUT, 'shots', task.id);
       mkdirSync(dir, { recursive: true });
       await sleep(350);
+      await page.eval(`__km.steady(${JSON.stringify({ hideCanvas })})`);
       await page.eval('document.activeElement && document.activeElement.blur && document.activeElement.blur(), 0');
       await page.screenshot(join(dir, id + '.png'), { full });
       const info = await page.eval(`({inventory: __km.inventory(), contrast: __km.contrast(), layout: __km.layout(), width: innerWidth, height: innerHeight})`);

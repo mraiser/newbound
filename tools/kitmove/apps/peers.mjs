@@ -80,7 +80,7 @@ export const tasks = [
     },
   },
   {
-    id: 'update-different-author', group: 'author', features: ['PEERS-blocker'], timeout: 240,
+    id: 'update-different-author', group: 'author', features: ['PEERS-blocker'], timeout: 240, hideCanvas: true,
     expectFail: 'Known blocker for the kit move: Peers dims an update by a different author and hides its only action (click the chip to include it) behind a hover tooltip with raw device ids. Passes once Peers\' move shows a visible Include control, says what to do, and names the authors.',
     title: 'An update written by a different author can be found, understood and included without a mouse hover',
     run: async (t) => {
@@ -126,7 +126,7 @@ export const tasks = [
     },
   },
   {
-    id: 'publish-update-all', group: 'updateall', features: [], timeout: 240,
+    id: 'publish-update-all', group: 'updateall', features: [], timeout: 240, hideCanvas: true,
     title: 'A publishes a new version; Update All on Peers brings B up to date',
     run: async (t) => {
       const v0 = await libVersion(t, 'B', 'kmtest');

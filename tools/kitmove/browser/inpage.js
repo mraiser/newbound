@@ -186,9 +186,11 @@
     return { x, y, covered: covered ? describeEl(top) : null };
   }
 
+  const UUIDISH = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
   function describeEl(el) {
     if (!el) return '';
-    return el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
+    // ids made from a control's random UUID change every run: leave them out
+    return el.tagName.toLowerCase() + (el.id && !UUIDISH.test(el.id) ? '#' + el.id : '') + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
   }
 
   function state(el) {
@@ -277,7 +279,9 @@
     for (const el of document.querySelectorAll('body *')) {
       if (!visible(el)) continue;
       const s = getComputedStyle(el);
-      if (el.children.length === 0 && norm(el.textContent) && (s.overflow === 'hidden' || s.textOverflow === 'ellipsis' || s.overflowX === 'hidden')) {
+      const rr = el.getBoundingClientRect();
+      const srOnly = rr.width <= 2 || rr.height <= 2 || (s.clip && s.clip !== 'auto') || (s.clipPath && s.clipPath !== 'none');
+      if (!srOnly && el.children.length === 0 && norm(el.textContent) && (s.overflow === 'hidden' || s.textOverflow === 'ellipsis' || s.overflowX === 'hidden')) {
         if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2) out.push({ kind: 'cut-off', text: norm(el.textContent).slice(0, 60), where: describeEl(el) });
       }
     }
@@ -296,6 +300,15 @@
     return out;
   }
 
-  window.__km = { seenText, visible, role, name, all, byText, point, inventory, contrast, layout, state, describeEl,
+  // Before a picture: device ids differ every run, so show a fixed one;
+  // optionally hide 3D canvases, whose animation never stands still.
+  function steady(opts = {}) {
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const re = new RegExp(UUIDISH.source, 'gi');
+    while (w.nextNode()) if (UUIDISH.test(w.currentNode.textContent)) w.currentNode.textContent = w.currentNode.textContent.replace(re, '00000000-0000-0000-0000-000000000000');
+    if (opts.hideCanvas) for (const c of document.querySelectorAll('canvas')) c.style.visibility = 'hidden';
+    return true;
+  }
+  window.__km = { steady, seenText, visible, role, name, all, byText, point, inventory, contrast, layout, state, describeEl,
     one(roleWanted, nameWanted, opts) { const a = all(roleWanted, nameWanted, opts); return a[0] || null; } };
 })();
