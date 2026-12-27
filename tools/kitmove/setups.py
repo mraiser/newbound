@@ -1,0 +1,73 @@
+"""Setup steps a task group can ask for before its browser tasks run, named in
+the group's spec: "setup": [["publish_app", "B", "kmtest", "KM Test"], ...].
+Each runs on the group's own sandboxes, through the same commands a person's
+clicks would reach (dev.code, dev.editcontrol.publishapp, dev.dev.install_lib)."""
+import sandbox as sb
+
+
+def publish_app(insts, on, lib, name, desc="A test app made by the kit-move suite"):
+    """Make a small library with one control on `on` and publish it as an app."""
+    i = insts[on]
+    if lib not in (i.get("/app/libs").get("data") or {}) and not any(
+            x.get("id") == lib for x in (i.get("/app/libs").get("data") or []) if isinstance(x, dict)):
+        r = i.call("dev", "code", "add_library", {"lib": lib})
+        if r.get("status") != "ok":
+            raise RuntimeError(f"add_library {lib} on {on}: {r}")
+        r = i.call("dev", "code", "create_control", {"lib": lib, "name": "main", "desc": desc, "author": "", "nn_sessionid": ""})
+        if r.get("status") != "ok":
+            raise RuntimeError(f"create_control on {on}: {r}")
+    return republish(insts, on, lib, name, desc)
+
+
+def republish(insts, on, lib, name=None, desc=None):
+    """Publish `lib` again from `on`: its version goes up, and `on` becomes its author."""
+    i = insts[on]
+    ctls = i.call("dev", "code", "list_controls", {"lib": lib})["data"]
+    cid = [c for c in ctls if c["name"] == "main"][0]["id"]
+    props = i.call("dev", "editcontrol", "get_publish_context", {"lib": lib, "control_id": cid, "nn_sessionid": ""})["data"]["properties"]
+    props.update({"id": lib})
+    if name:
+        props["name"] = name
+    if desc:
+        props["desc"] = desc
+    r = i.call("dev", "editcontrol", "publishapp", {"data": props})
+    if r.get("status") != "ok":
+        raise RuntimeError(f"publish {lib} on {on}: {r}")
+    commit(i, lib)
+    return r
+
+
+def commit(inst, lib):
+    """A library made with dev.code.add_library is a git checkout; commit what
+    publishing wrote, as its developer would. (A peer's update is refused
+    while the checkout has uncommitted edits.)"""
+    import subprocess
+    repo = inst.dir / "repositories" / lib
+    if (repo / ".git").exists():
+        env = {"GIT_AUTHOR_NAME": "kitmove", "GIT_AUTHOR_EMAIL": "kitmove@localhost",
+               "GIT_COMMITTER_NAME": "kitmove", "GIT_COMMITTER_EMAIL": "kitmove@localhost", "PATH": "/usr/bin:/bin"}
+        subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True, env=env, capture_output=True)
+        subprocess.run(["git", "-C", str(repo), "commit", "-qm", "published", "--allow-empty"], check=True, env=env, capture_output=True)
+
+
+def install_from(insts, on, lib, frm):
+    """On `on`, install `lib` from peer `frm` (what Applications' Install does)."""
+    uuid = sb.info(insts[frm])["uuid"]
+    r = insts[on].get(f"/dev/install_lib?lib={lib}&uuid={uuid}", timeout=600)
+    if r.get("status") != "ok":
+        raise RuntimeError(f"install {lib} on {on} from {frm}: {r}")
+    commit(insts[on], lib)
+    return r
+
+
+def lib_version(inst, lib):
+    for x in inst.get("/app/libs").get("data") or []:
+        if isinstance(x, dict) and x.get("id") == lib:
+            return x.get("version")
+    return None
+
+
+def run(insts, steps):
+    for step in steps or []:
+        fn, args = step[0], step[1:]
+        globals()[fn](insts, *args)
