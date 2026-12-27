@@ -66,7 +66,7 @@ Full-screen 3D apps (Peers, Atlas) follow §X.6 instead.
   4. `?` — opens this app's docs. In every app.
   5. ⚙ — this app's settings (§X.12). In every app that has any.
   6. **Show details** switch (§X.13). In every app, in this spot. It shows the ⓘ buttons; on a page with nothing to explain it stays, dimmed.
-  7. **App toggles**, only in Dev: its `▤ session` and `✦ agent` drawer toggles.
+  7. **App toggles**, only in Development: **Git, Deploy, Session and Agent**, quiet buttons, highlighted while their page or drawer is open (Session and Agent are drawers; Git and Deploy are pages).
   8. **Newbound search** (§X.18), in every app: "Search Newbound" with its key, Ctrl K (⌘K on a Mac). An app's own search is on the page, not here (§X.4, §X.5).
   9. **Page action**, only if the app has one: at most one button. It's the main button style (§X.10).
 - **The bell's badge:** a coral count on the bell's top right, for alerts newer than this browser last saw (§X.7). Opening the bell clears it. At 0 it's hidden.
@@ -377,6 +377,7 @@ A **launcher**: it takes you to an app, a device or a page, or to the place wher
 - **Nothing found:** "No app, device, command or page matches 'zz'. You can still look for it inside an app:" with the Search in… rows.
 - **Keys:** ↑ ↓ to move, Enter to open, Esc to close and go back where you were. `/` goes to the page's own search; on a page without one, it opens Newbound search.
 - **This device only, no AI,** and what you type isn't sent anywhere. With Show details on, a thing to do also shows its command's name.
+- **The one exception: Development.** There, Newbound search also does Development's jump: its libraries, controls and commands by name at once, and the code inside them from three letters, opening the right control, tab or command. It's your own code in an admin-only app, not anyone's messages or files, so the reason for the launcher rule doesn't apply.
 
 ### X.19 States
 
@@ -437,6 +438,7 @@ A short line at the bottom that confirms **something you just did**, when the pa
 - **Font license** for Newbound Mono and Newbound Sans: TBD (Newbound LLC).
 - **The spheres:** Marc's (§X.7).
 - **The rename's details:** Marc (§X.9).
+- **Development on phones:** on hold (Alex, 2026-12-28). Today its header runs off a phone's screen; it gets its own decision later.
 
 ---
 
