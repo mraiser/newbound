@@ -1,0 +1,1958 @@
+{
+ "app": "development",
+ "root": "dev.dev",
+ "follow": [
+  "dev.shelf",
+  "dev.card",
+  "dev.jump",
+  "dev.workbench",
+  "dev.preview",
+  "dev.flowedit3d",
+  "dev.sceneeditor",
+  "dev.session",
+  "dev.git",
+  "dev.github",
+  "dev.libsettings"
+ ],
+ "sources": {
+  "guide": "docs/apps/development/guide.md",
+  "how": "docs/apps/development/how-it-works.md",
+  "parity": "design parity list dev.md"
+ },
+ "features": [
+  {
+   "id": "DEV-01",
+   "text": "Development opens on **The shelf**. The bar at the top shows **shelf**, the library and the control, and clicking **shelf** or the library returns there. The chip at the right shows the signed-in user's ID.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/smoke.rs::app_pages_are_served"
+    ],
+    "note": "S `app_pages_are_served` (page only)"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-02",
+   "text": "Only admins can open Development. Anyone else is sent to the sign-in page, and almost every Development command refuses them.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/smoke.rs::dev_code_read_commands"
+    ],
+    "note": "S `dev_code_read_commands` (commands only)"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-03",
+   "text": "**jump to anything** (Ctrl+K or ⌘K) matches library and control names, and from three characters also searches commands, facets and assets. A content match opens its control on the right tab or command.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-04",
+   "text": "An address ending in `#/bench/<lib>/<control id>` opens that control, and `/cmd/<name>` or `/facet/<name>` after it opens that command or facet. **Edit** in Applications uses it.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-05",
+   "text": "Each library card shows its name, number of controls, version, root and, unless it's open to everyone, its security groups (\"admin\" when only admins can use it).",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-06",
+   "text": "**Find a library…** and **All roots** filter the cards. With no match, it says \"No libraries match. Try another name or root.\"",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-07",
+   "text": "**New library** accepts lowercase letters, digits and `_`, starting with a letter, refuses a name that exists, and opens the new library.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-08",
+   "text": "An open library shows its description, its security line and its controls as cards, sorted by name. Each card shows the groups, the description and six dots for its facets, explained in a legend below.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-09",
+   "text": "**New control** uses the same name rules, refuses a name the library already has, and opens the new control in the workbench, admins only.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-10",
+   "text": "**delete** on a control card asks \"really delete?\" and deletes the control with its commands, timers, event handlers and save history. It refuses the main control of a published app.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-11",
+   "text": "**meta** on a library, a control or a command saves its description and tags. A description can be replaced but not cleared here.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-12",
+   "text": "**assets** lists the library's files with their sizes, and offers **Rename**, **Delete** and **Write an asset** (from text, or from a file path on the server).",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/W.rs::dev_code_asset_write_list_delete"
+    ],
+    "note": "W `dev_code_asset_write_list_delete` (commands only)"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-13",
+   "text": "**rust settings** shows and saves the library's root, crate types, **ffi** switch and dependencies.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-14",
+   "text": "**rebuild** compiles the library's commands again and shows the result, or the compiler's error.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-15",
+   "text": "**archive** shows the last published version and its author, with a download link, or says there's no archive yet.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-16",
+   "text": "**delete library** asks \"really delete?\" and refuses while the library has any controls.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-17",
+   "text": "**Plugins** lists the registrations with **Edit** and **Remove**, and **Add registration** offers the installed plugins that aren't registered yet. Changes apply on the next page load.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-18",
+   "text": "The tabs are **html**, **css**, **js**, **data**, **scene** and **commands**. A missing facet says \"none\", and the commands tab shows the number of commands. The arrow keys move between tabs.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-19",
+   "text": "**html**, **css** and **js** are editable, and an empty one is created when you save it. **data** is read-only.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-20",
+   "text": "A changed tab gets a dot. **Save control** (or Ctrl+S / ⌘S) saves every changed facet, with the optional **label this patch**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-21",
+   "text": "If a facet changed on the server since you opened it, a banner offers **load theirs** (your text is kept as a stash chip) or **overwrite anyway**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-22",
+   "text": "The strip at the bottom lists every save to the control, newest first. ↩ undoes one as a new save, and refuses when the text has changed since.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-23",
+   "text": "The control box shows the first sentence of the description. **Details and config** shows the rest and the tags, with a \"Config key\" table when the description lists config keys.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-24",
+   "text": "The security of the library, the control and each command is shown separately, as the groups or \"admin only\", with \"(anyone)\" for `anonymous` and a ⚠ when the stored label and the real setting disagree.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-25",
+   "text": "Changing security asks you to confirm with the groups before and after. A control or command change applies at once and is read back. A library change applies after a restart.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-26",
+   "text": "**static** preview draws the HTML and CSS, and clicking an element opens the **html** tab at its line.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-27",
+   "text": "**live** preview runs the whole control, JavaScript included, and **↻ reload** restarts it.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-28",
+   "text": "**hide preview** / **show preview**, the width and the preview mode are remembered by this browser. ⛶ fills the workbench, and Escape leaves full screen.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-29",
+   "text": "**timers/events** lists the control's timers and event handlers. **set timer** and **set handler** create or replace one by name and take effect at once. **remove** asks \"sure?\" first.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-30",
+   "text": "**publish** shows the identity it signs with and asks you to set yours while it's the default \"Some Dev\". It shows the next version, and after **publish** lists the libraries it packaged.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-31",
+   "text": "**scene** opens the 3D scene editor with **play ▸**, **+ node…**, undo, redo, diagnostics and save. Without WebGL it shows the scene as read-only text.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-32",
+   "text": "**commands** lists each command with its language, parameters, return type, security and description, and **details**, **meta** and **delete** buttons.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/smoke.rs::dev_code_read_commands"
+    ],
+    "note": "S `dev_code_read_commands` (`list_commands`, `read_command` only)"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-33",
+   "text": "**+ new command** checks the name and the parameters, creates the command with a starter body in **Rust**, **Python**, **JavaScript**, **TypeScript** or **Flow**, and opens it.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-34",
+   "text": "The code pane edits the body, **params**, **returns** and **imports**. Saving compiles the command and shows any compile error, while keeping the change.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-35",
+   "text": "Leaving the code pane with unsaved changes offers **Save and go back**, **Discard changes** or **keep editing**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-36",
+   "text": "**delete** on a command asks you to confirm, then shows a message with **Revert**. Its chip in the strip can restore it too.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-37",
+   "text": "A flow command opens in the 3D flow editor, or in a read-only 2D viewer when the browser has no WebGL.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-38",
+   "text": "In the flow editor you add steps from **node kinds**, wire inputs to outputs, delete with Del, add and delete cases, and use **undo**, **redo**, **tidy** and **untangle**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-39",
+   "text": "**save** stores the flow, and a conflict offers **load theirs**, **keep mine** or **cancel**. The history panel offers **revert** to an older version, as a new save.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-40",
+   "text": "**run ▸** asks for the arguments, really runs the saved flow, shows the result, and says when unsaved changes weren't included.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-41",
+   "text": "**debug ⏯** steps through the flow as edited, with step over, into, out, back, continue, pause, stop, a timeline and breakpoints. Editing is locked until you stop.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-42",
+   "text": "**▤ session** runs `lib.control.command` with JSON arguments and keeps each call as a cell. Commands whose names begin with a read word run at once, and others ask you to type the name. This browser keeps the last 40 cells.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-43",
+   "text": "**⎇ git** lists each repository on this device with its branch and state. Clicking a commit count lists those commits.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-44",
+   "text": "**start branch…** asks for the new branch's name, **merge → master** and **abandon…** ask you to confirm, and **update from master** runs at once. Each is disabled when it doesn't apply.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-45",
+   "text": "**⟳ auto** turns automatic commits on or off for a repository. The sweeper fetches every repository every five minutes and commits and pushes branches that have it on, never master or main. **⟳ sweep now** runs it at once.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "DEV-46",
+   "text": "**+ register repo** adds a repository by name and path. **⇩ import from git** turns a repository URL into a library on this device.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  }
+ ],
+ "parity_rows": [
+  {
+   "feature": "⌂, Development, path library ▸ control ▸ command, each step goes back",
+   "where": "header",
+   "section": "Header, everywhere"
+  },
+  {
+   "feature": "Jump to anything, `/` and Ctrl K: names at once; from three letters also commands, code and data; arrows, Enter, Escape; \"N more\"",
+   "where": "header",
+   "section": "Header, everywhere"
+  },
+  {
+   "feature": "Git, Session: header, pressed when open. Agent",
+   "where": "header (bench 4.5 and DESIGN X.2; today it's only a plugin row inside Session)",
+   "section": "Header, everywhere"
+  },
+  {
+   "feature": "Signed-in user",
+   "where": "Settings (DESIGN X.2 has no user chip)",
+   "section": "Header, everywhere"
+  },
+  {
+   "feature": "\"two levels. that's the whole tree\": left out, on purpose (DESIGN X.2",
+   "where": "nothing else in the path)",
+   "section": "Header, everywhere"
+  },
+  {
+   "feature": "Heading, one line, Plugins with its count at the right: page. New library",
+   "where": "header (X.2, the page action)",
+   "section": "Library gallery"
+  },
+  {
+   "feature": "New library: name field, Create, Cancel, name rules, name taken",
+   "where": "opens in the page",
+   "section": "Library gallery"
+  },
+  {
+   "feature": "Plugins: list with Edit and Remove; Add a plugin (pick one that says it's a plugin, or type one), six fields",
+   "where": "opens in the page",
+   "section": "Library gallery"
+  },
+  {
+   "feature": "Find a library across the page, project filter at its right, \"No libraries match\"",
+   "where": "page",
+   "section": "Library gallery"
+  },
+  {
+   "feature": "Card: name ›, controls · version, lock and groups (nothing when open to everyone, \"admin\" when empty), project; description as tooltip",
+   "where": "page",
+   "section": "Library gallery"
+  },
+  {
+   "feature": "All libraries, name, controls · version, ✕, description, security line",
+   "where": "page",
+   "section": "One library"
+  },
+  {
+   "feature": "Meta (description, tags; a description can't be cleared)",
+   "where": "in the page",
+   "section": "One library"
+  },
+  {
+   "feature": "Change library security: groups, known groups, question with before and after, applies after a restart",
+   "where": "in the page",
+   "section": "One library"
+  },
+  {
+   "feature": "Assets: list with size, open, Rename, Delete; Write an asset from text or a file on the device",
+   "where": "in the page",
+   "section": "One library"
+  },
+  {
+   "feature": "Rust settings: project, crate types, load without a restart (ffi), uses libraries, dependencies",
+   "where": "in the page",
+   "section": "One library"
+  },
+  {
+   "feature": "Rebuild, with its result; Archive: version, author, zip, or none yet",
+   "where": "in the page",
+   "section": "One library"
+  },
+  {
+   "feature": "Delete library, refused while it has controls",
+   "where": "in the page",
+   "section": "One library"
+  },
+  {
+   "feature": "New control",
+   "where": "header button, form in the page",
+   "section": "One library"
+  },
+  {
+   "feature": "Control cards on paper: name, groups with icons, description, six dots; Delete behind the ⋯ (bench 5.6); the main control of a published app can't be deleted",
+   "where": "page",
+   "section": "One library"
+  },
+  {
+   "feature": "Legend of the six dots; \"no controls yet\"",
+   "where": "page",
+   "section": "One library"
+  },
+  {
+   "feature": "Preview: Static, Live, width, full page (Escape leaves), Live preview and where, Reload in Live, nothing to render, click an element to see its lines, name tag while pointing, hint",
+   "where": "left column",
+   "section": "One control"
+  },
+  {
+   "feature": "Preview edge: drag, double-click, arrows, Shift, Home, End, Enter; hide and show; starts hidden without html and js",
+   "where": "between the columns",
+   "section": "One control"
+  },
+  {
+   "feature": "Control box: kind, `lib.control`, hint, description, Details and config (rest, config keys, tags), security, Hide preview, Meta, Publish, Timers and events, Change control security",
+   "where": "right, on top",
+   "section": "One control"
+  },
+  {
+   "feature": "\"label differs\" warning",
+   "where": "on `kitchen.ticket`",
+   "section": "One control"
+  },
+  {
+   "feature": "Publish: address note, who signs and Change, what changed since the last publish and in which controls, name, description, picture, first page, libraries, price, for sale, next version, log",
+   "where": "in the control box",
+   "section": "One control"
+  },
+  {
+   "feature": "Timers and event handlers: list, set, edit, remove; name, command, first after, repeat; app and event",
+   "where": "in the control box",
+   "section": "One control"
+  },
+  {
+   "feature": "Facet tabs html, css, js, data, scene, commands; \"none\", count, \"unsaved\"; arrows, Ctrl 1 to 6",
+   "where": "under the box",
+   "section": "One control"
+  },
+  {
+   "feature": "State, Label this patch, Save control Ctrl S",
+   "where": "under the tabs at the right (one line with the tabs when there's room, as today)",
+   "section": "One control"
+  },
+  {
+   "feature": "Editor, full height; an empty facet can be started by typing; data is read only",
+   "where": "right",
+   "section": "One control"
+  },
+  {
+   "feature": "Changed under you: Load theirs (yours becomes a stash chip) or Overwrite anyway",
+   "where": "above the editor",
+   "section": "One control"
+  },
+  {
+   "feature": "Patches: newest first, author, facet, label, time, revert, stash chips, the one line at the right",
+   "where": "bottom",
+   "section": "One control"
+  },
+  {
+   "feature": "List by name: language, signature, return, security, description, Details, Meta, Delete",
+   "where": "commands tab",
+   "section": "Commands"
+  },
+  {
+   "feature": "Meta: description, tags, Draft it with the agent, security of the command",
+   "where": "under the row",
+   "section": "Commands"
+  },
+  {
+   "feature": "Delete, then Revert from the message or its patch",
+   "where": "under the row",
+   "section": "Commands"
+  },
+  {
+   "feature": "New command: name, params, returns, language",
+   "where": "in the page",
+   "section": "Commands"
+  },
+  {
+   "feature": "Code pane: back, language, name, security (opens its form), Saved or Unsaved, Save, params, returns, imports, build error, the three choices when leaving",
+   "where": "commands tab",
+   "section": "Commands"
+  },
+  {
+   "feature": "Back, path of sub-flows, status, cases with add and delete, 3D view, Frame, Undo, Redo, Tidy, Untangle, Run, Debug, Save flow",
+   "where": "top row",
+   "section": "Flow editor"
+  },
+  {
+   "feature": "Node kinds (click to add, or into the picked wire), help, keys",
+   "where": "left (bench 4.3 has the palette left; today it's right of the canvas)",
+   "section": "Flow editor"
+  },
+  {
+   "feature": "Primitive picker (search, families, all built-ins), command picker (library, control, command)",
+   "where": "over the canvas",
+   "section": "Flow editor"
+  },
+  {
+   "feature": "Canvas: drag, wire from either end, order links between nodes, breakpoints, W and arrows, Del, double-click to open a sub-flow or a command",
+   "where": "middle",
+   "section": "Flow editor"
+  },
+  {
+   "feature": "Inspector: name, type, constant or matcher, rule, inputs and outputs (name, type, list or loop, add, remove), open command or sub-flow, breakpoint, remove; nothing picked: the command's params and return",
+   "where": "right",
+   "section": "Flow editor"
+  },
+  {
+   "feature": "Problems, done here, unsaved changes, history with what changed and Revert",
+   "where": "right",
+   "section": "Flow editor"
+  },
+  {
+   "feature": "Conflict: Revert anyway, Keep mine, Cancel",
+   "where": "under the top row",
+   "section": "Flow editor"
+  },
+  {
+   "feature": "Run: arguments, tokens on the wires, result, \"it ran the saved flow\"",
+   "where": "right",
+   "section": "Flow editor"
+  },
+  {
+   "feature": "Debug: Back, Over, Into, Out, Continue, Pause, Stop, timeline, what's next, legend, values, breakpoints; editing is locked",
+   "where": "rows on top and right",
+   "section": "Flow editor"
+  },
+  {
+   "feature": "Play, Add a node (11 kinds), Undo, Redo, problems, Label this save, Save scene",
+   "where": "scene tab, top row",
+   "section": "Scene"
+  },
+  {
+   "feature": "Drag and pick shapes, grid",
+   "where": "canvas",
+   "section": "Scene"
+  },
+  {
+   "feature": "nodes (lights, grid, tree, name, place, turn, scale, size, material, opacity, tap, hover, drag, part of, behavior, link ends, light kind, remove or why not), state, bind, wires, mounts (with their values), behavior, problems",
+   "where": "right",
+   "section": "Scene"
+  },
+  {
+   "feature": "Changed while you were editing: Undo it anyway or Keep mine",
+   "where": "above the canvas",
+   "section": "Scene"
+  },
+  {
+   "feature": "Run `library.control.command` with JSON arguments, cells with time, Run again, More and Less, New context, Clear all (asks once), Full screen, drag its height, Escape",
+   "where": "drawer, bottom",
+   "section": "Session"
+  },
+  {
+   "feature": "Commands that may change something ask for their name first",
+   "where": "drawer",
+   "section": "Session"
+  },
+  {
+   "feature": "Agent's row: ask, what it sees, Tools",
+   "where": "drawer",
+   "section": "Session"
+  },
+  {
+   "feature": "Heading and text, Refresh, Sweep now, Add a repository, Import from Git (with what came from Git already)",
+   "where": "page",
+   "section": "Git"
+  },
+  {
+   "feature": "One block for each repository, by name: name, kind, Autocommit, branch, states (each count opens its list); full path; Start a branch, Update from master, Merge to master, Abandon, More",
+   "where": "page",
+   "section": "Git"
+  },
+  {
+   "feature": "More: Status, By control, Log, Diff, Commit, Commit one control, Untrack built files, Publish branch, Push, Switch branch, Fetch, Edit, Remove",
+   "where": "the block's fourth line",
+   "section": "Git"
+  },
+  {
+   "feature": "Questions before merging, abandoning (with the next branch), starting a branch",
+   "where": "in the block",
+   "section": "Git"
+  },
+  {
+   "feature": "A merge half done with conflicts (`files`), commits made on master and Move to a branch (`camera`), origin out of reach (`peerchat`)",
+   "where": "page",
+   "section": "Git"
+  },
+  {
+   "feature": "Output pane with ✕",
+   "where": "bottom of the page",
+   "section": "Git"
+  },
+  {
+   "feature": "Agent drawer with patch cards",
+   "where": "not in today's app; in bench 4.5 and DESIGN X.2. Kept.",
+   "section": "Extra"
+  },
+  {
+   "feature": "Undo in the message after deleting a case; a warning on Import from Git. Kept",
+   "where": "small and useful.",
+   "section": "Extra"
+  }
+ ],
+ "parity_notes": [
+  {
+   "section": "Missing",
+   "text": "Not drawn: the text-only views for browsers without WebGL (flow and scene), the sign-in page non-admins are sent to, and Git's \"detached HEAD\" state."
+  },
+  {
+   "section": "Extra",
+   "text": "`kitchen` is an invented library, so that every screen has something to show."
+  }
+ ],
+ "code_review": {},
+ "contracts": [
+  {
+   "cmd": "app.alerts.away",
+   "sends": [],
+   "params": [
+    "seq"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.alerts.kinds",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.alerts.since",
+   "sends": [],
+   "params": [
+    "seq"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.app.exec",
+   "sends": [
+    "args",
+    "id",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "id",
+    "args",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.app.libs",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.app.newlib",
+   "sends": [
+    "lib",
+    "readers",
+    "writers"
+   ],
+   "params": [
+    "lib",
+    "readers",
+    "writers"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.app.read",
+   "sends": [
+    "id",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "id",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "invoke": {
+    "args": {
+     "lib": "runtime",
+     "id": "metabot_applist_filters"
+    },
+    "admin": "err",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.https.secure_url",
+   "sends": [
+    "host"
+   ],
+   "params": [
+    "host"
+   ],
+   "groups": "anonymous",
+   "invoke": {
+    "args": {
+     "host": "127.0.0.1"
+    },
+    "admin": "ok",
+    "tester": "ok",
+    "anonymous": "ok"
+   }
+  },
+  {
+   "cmd": "dev.code.add_library",
+   "sends": [
+    "lib"
+   ],
+   "params": [
+    "lib"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.create_control",
+   "sends": [
+    "author",
+    "desc",
+    "lib",
+    "name"
+   ],
+   "params": [
+    "lib",
+    "name",
+    "desc",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "admin",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.delete_asset",
+   "sends": [
+    "lib",
+    "name"
+   ],
+   "params": [
+    "lib",
+    "name"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.delete_command",
+   "sends": [
+    "author",
+    "cmd",
+    "ctl",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "cmd",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.delete_control",
+   "sends": [
+    "author",
+    "ctl",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.delete_library",
+   "sends": [
+    "author",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.get_meta_identity",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.list_assets",
+   "sends": [
+    "lib"
+   ],
+   "params": [
+    "lib"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.list_control_patches",
+   "sends": [
+    "ctl",
+    "lib",
+    "limit"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "limit"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.patch_command_body",
+   "sends": [
+    "author",
+    "cmd",
+    "ctl",
+    "lib",
+    "new_snippet",
+    "old_snippet"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "cmd",
+    "old_snippet",
+    "new_snippet",
+    "label",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.patch_control_facet",
+   "sends": [
+    "author",
+    "ctl",
+    "facet",
+    "lib",
+    "new_snippet",
+    "old_snippet"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "facet",
+    "old_snippet",
+    "new_snippet",
+    "base",
+    "label",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.read_command",
+   "sends": [
+    "cmd",
+    "ctl",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "cmd"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.read_control_facet",
+   "sends": [
+    "ctl",
+    "facet",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "facet"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.read_control_scene",
+   "sends": [
+    "ctl",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "ctl"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.read_flow_body",
+   "sends": [
+    "cmd",
+    "ctl",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "cmd"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.remove_event_handler",
+   "sends": [
+    "author",
+    "ctl",
+    "lib",
+    "name"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "name",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.remove_plugin",
+   "sends": [
+    "author",
+    "name"
+   ],
+   "params": [
+    "name",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.remove_timer",
+   "sends": [
+    "author",
+    "ctl",
+    "lib",
+    "name"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "name",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.rename_asset",
+   "sends": [
+    "from",
+    "lib",
+    "to"
+   ],
+   "params": [
+    "lib",
+    "from",
+    "to"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.set_command_imports",
+   "sends": [
+    "author",
+    "cmd",
+    "ctl",
+    "imports",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "cmd",
+    "imports",
+    "label",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.set_command_meta",
+   "sends": [
+    "author",
+    "cmd",
+    "ctl",
+    "desc",
+    "groups",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "cmd",
+    "desc",
+    "groups",
+    "label",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.set_control_meta",
+   "sends": [
+    "ctl",
+    "desc",
+    "groups",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "desc",
+    "groups"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.set_event_handler",
+   "sends": [
+    "author",
+    "ctl",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "name",
+    "bot",
+    "event",
+    "cmd",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.set_groups",
+   "sends": [
+    "author",
+    "cmd",
+    "ctl",
+    "groups",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "cmd",
+    "groups",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.set_library_meta",
+   "sends": [
+    "desc",
+    "groups",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "desc",
+    "groups"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.set_meta_identity",
+   "sends": [
+    "author",
+    "displayname",
+    "organization"
+   ],
+   "params": [
+    "displayname",
+    "organization",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.set_plugin",
+   "sends": [
+    "author",
+    "name",
+    "plugin_ctl",
+    "plugin_lib",
+    "selector",
+    "target_ctl",
+    "target_lib"
+   ],
+   "params": [
+    "name",
+    "target_lib",
+    "target_ctl",
+    "plugin_lib",
+    "plugin_ctl",
+    "selector",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.set_tags",
+   "sends": [
+    "author",
+    "cmd",
+    "ctl",
+    "lib",
+    "tags"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "cmd",
+    "tags",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.set_timer",
+   "sends": [
+    "author",
+    "ctl",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "name",
+    "cmd",
+    "start",
+    "startunit",
+    "interval",
+    "intervalunit",
+    "repeat",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.upsert_command",
+   "sends": [
+    "author",
+    "cmd",
+    "code_body",
+    "ctl",
+    "lib",
+    "return_type"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "cmd",
+    "lang",
+    "return_type",
+    "params",
+    "imports",
+    "code_body",
+    "label",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.write_asset",
+   "sends": [
+    "content",
+    "lib",
+    "name",
+    "tempfile"
+   ],
+   "params": [
+    "lib",
+    "name",
+    "content",
+    "tempfile"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.write_control_scene",
+   "sends": [
+    "author",
+    "ctl",
+    "lib",
+    "scene"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "scene",
+    "base",
+    "label",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.write_flow_body",
+   "sends": [
+    "author",
+    "body",
+    "cmd",
+    "ctl",
+    "lib",
+    "nn_sessionid"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "cmd",
+    "body",
+    "base",
+    "label",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.deploy.list_targets",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.dev.crate_versions",
+   "sends": [],
+   "params": [],
+   "groups": "admin",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "dev.dev.lib_info",
+   "sends": [],
+   "params": [
+    "lib"
+   ],
+   "groups": "update",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.flowstep.run_flow",
+   "sends": [
+    "budget",
+    "cmd",
+    "ctl",
+    "events",
+    "lib",
+    "nn_sessionid"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "cmd",
+    "args",
+    "events",
+    "budget",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.git.autocommit_sweep",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.git.commit_unit",
+   "sends": [
+    "author",
+    "ctl",
+    "lib",
+    "message",
+    "repo"
+   ],
+   "params": [
+    "repo",
+    "lib",
+    "ctl",
+    "message",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.git.remove_repo",
+   "sends": [
+    "author",
+    "name"
+   ],
+   "params": [
+    "name",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.git.repos",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.git.set_autocommit",
+   "sends": [
+    "autocommit",
+    "name"
+   ],
+   "params": [
+    "name",
+    "autocommit"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.git.set_repo",
+   "sends": [
+    "author",
+    "autocommit",
+    "origin",
+    "role"
+   ],
+   "params": [
+    "name",
+    "path",
+    "origin",
+    "role",
+    "autocommit",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.git.store_status",
+   "sends": [
+    "repo"
+   ],
+   "params": [
+    "repo"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.github.import",
+   "sends": [],
+   "params": [
+    "url"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.github.list",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.libsettings.get_library_config",
+   "sends": [],
+   "params": [
+    "id"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.libsettings.save_library_config",
+   "sends": [],
+   "params": [
+    "data"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.plugins.list_plugins",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "dev.search.query",
+   "sends": [],
+   "params": [
+    "lib",
+    "ctl",
+    "kinds",
+    "query",
+    "limit",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "security.security.current_user",
+   "sends": [],
+   "params": [
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "ok",
+    "anonymous": "ok"
+   }
+  },
+  {
+   "cmd": "security.security.groups",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  }
+ ]
+}

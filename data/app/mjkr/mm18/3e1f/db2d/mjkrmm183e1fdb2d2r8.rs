@@ -330,8 +330,9 @@ pub fn http_listen() {
       let remote_addr = stream.peer_addr().unwrap();
       // HTTPS on the same port: a TLS connection is served through a
       // decrypting loopback stream; remote_addr stays the real client.
+      let mut is_tls = false;
       match crate::app::https::listener::wrap(&stream) {
-        crate::app::https::listener::Wrapped::Tls(inner) => { stream = inner; }
+        crate::app::https::listener::Wrapped::Tls(inner) => { stream = inner; is_tls = true; }
         crate::app::https::listener::Wrapped::Drop => { return; }
         crate::app::https::listener::Wrapped::Plain => {}
       }
@@ -780,6 +781,8 @@ pub fn http_listen() {
         request.put_string("protocol", &protocol);
         request.put_string("path", &cmd_path);
         request.put_string("loc", &loc);
+        // true when this connection is TLS (HTTPS on the same port).
+        request.put_boolean("tls", is_tls);
         request.put_string("method", &method);
         request.put_string("querystring", &querystring);
         request.put_object("headers", headers.clone()); // Clone headers before moving to request
@@ -970,13 +973,27 @@ pub fn http_listen() {
             if session.has("id") && session.get_property("id").is_string() {
               let session_id_cookie = session.get_string("id");
               let later = now + 31536000000;
-              let cookie = "sessionid=".to_string() + &session_id_cookie + "; Path=/; Expires=" + &RFC2822Date::new(later).to_string();
+              // SameSite=Lax: the browser keeps the cookie off requests made
+              // by other sites (forms, fetch, images, script tags - the JSONP
+              // callback path included) and sends it only on a top-level
+              // link. Secure when this request came over TLS, so the cookie
+              // never rides a plain-http request to this address.
+              let mut cookie = "sessionid=".to_string() + &session_id_cookie + "; Path=/; Expires=" + &RFC2822Date::new(later).to_string() + "; SameSite=Lax";
+              if request.has("tls") && request.get_boolean("tls") { cookie += "; Secure"; }
               response_headers.put_string("Set-Cookie", &cookie);
             }
           }
 
-          let cors = "*";
-          response_headers.put_string("Access-Control-Allow-Origin", cors);
+          // No blanket Access-Control-Allow-Origin. Only a site listed in
+          // allowed_origins is named, and the answer then varies by Origin.
+          let allowed = allowed_origins();
+          if !allowed.is_empty() {
+            response_headers.put_string("Vary", "Origin");
+            let origin = request_origin(&headers);
+            if !origin.is_empty() && allowed.contains(&origin) {
+              response_headers.put_string("Access-Control-Allow-Origin", &origin);
+            }
+          }
 
           let mut reshead = "HTTP/1.1 ".to_string() + &code.to_string() + " " + &msg + "\r\n";
           for (k,v) in response_headers.objects() {
@@ -1057,10 +1074,144 @@ pub fn http_listen() {
   }
 }
 
-pub fn handle_request(request: DataObject, stream: TcpStream) -> DataObject {
+pub fn handle_request(mut request: DataObject, stream: TcpStream) -> DataObject {
+  // HTTPS is on: a plain-http request from another machine is sent to the
+  // secure address before any session is touched or any command runs.
+  if let Some(res) = https_redirect(&request) { return res; }
   let session_id = prep_request(request.clone());
+  // The cross-site verdict is made HERE, from the headers a browser really
+  // sent, and only recorded. do_get refuses commands on it (static files stay
+  // public). peer.peer.local calls do_get directly for requests forwarded by
+  // another peer: those never carry the mark, the peer session governs them.
+  let cs = cross_site(&request.get_object("headers"));
+  if !cs.is_empty() { request.put_string("cross_site", cs); }
   handle_websocket(request.clone(), stream, session_id.to_owned());
   do_get(request, session_id)
+}
+
+// A request header as a trimmed string; "" when absent. Header names are
+// stored upper-case.
+pub fn header_value(headers: &DataObject, name: &str) -> String {
+  if !headers.has(name) { return "".to_string(); }
+  Data::as_string(headers.get_property(name)).trim().to_string()
+}
+
+// allowed_origins= in config.properties: other sites that may use this server
+// from a browser, e.g. allowed_origins=https://example.com (comma-separated,
+// scheme://host[:port]). Empty for normal use. Read on every request. Needed
+// behind a reverse proxy that rewrites Host and sends no X-Forwarded-Host.
+pub fn allowed_origins() -> Vec<String> {
+  let config = DataStore::globals().get_object("system").get_object("config");
+  if !config.has("allowed_origins") { return Vec::new(); }
+  Data::as_string(config.get_property("allowed_origins")).split(',')
+    .map(|s| s.trim().trim_end_matches('/').to_lowercase())
+    .filter(|s| !s.is_empty())
+    .collect()
+}
+
+// The Origin header, lower-case, without a trailing slash; "" when absent.
+pub fn request_origin(headers: &DataObject) -> String {
+  header_value(headers, "ORIGIN").to_lowercase().trim_end_matches('/').to_string()
+}
+
+// SECURITY (audit C1), ONE rule for the websocket handshake and for HTTP
+// commands: browsers send the session cookie to this server from pages of
+// other sites, so a request that names its page (Origin) must come from this
+// server's own address. None = no Origin header (curl, scripts, mount clients,
+// same-origin GETs, links): not judged here. Some(true) = the Origin's
+// host[:port] equals Host (or X-Forwarded-Host, which a browser cannot set,
+// for reverse proxies), or the Origin is listed in allowed_origins.
+// Some(false) = another site ("null" included).
+pub fn origin_verdict(headers: &DataObject) -> Option<bool> {
+  if !headers.has("ORIGIN") { return None; }
+  let origin = request_origin(headers);
+  let origin_host = origin.splitn(2, "://").nth(1).unwrap_or("").to_string();
+  if origin_host.is_empty() { return Some(false); }
+  for h in ["HOST", "X-FORWARDED-HOST"] {
+    if header_value(headers, h).to_lowercase() == origin_host { return Some(true); }
+  }
+  Some(allowed_origins().iter().any(|a| a == &origin))
+}
+
+// How a request is cross-site: "" = it is not (or cannot be told);
+// "origin" = its Origin is another site; "fetch" = no Origin, but the browser
+// says Sec-Fetch-Site: cross-site (a link, redirect, image or script tag on
+// another site; browsers send this header over https and to localhost only).
+// A missing Sec-Fetch-Site passes: non-browser clients do not send it.
+pub fn cross_site(headers: &DataObject) -> &'static str {
+  match origin_verdict(headers) {
+    Some(true) => "",
+    Some(false) => "origin",
+    None => if header_value(headers, "SEC-FETCH-SITE").to_lowercase() == "cross-site" { "fetch" } else { "" },
+  }
+}
+
+// True when library and command both list the anonymous group: the command
+// is public whoever asks, whatever the security setting.
+fn open_to_anonymous(command: &Command) -> bool {
+  let libraries = DataStore::globals().get_object("system").get_object("libraries");
+  if !libraries.has(&command.lib) { return false; }
+  let lib = libraries.get_object(&command.lib);
+  if !lib.has("readers") || !lib.get_property("readers").is_array() { return false; }
+  lib.get_array("readers").objects().into_iter().any(|g| Data::as_string(g) == "anonymous")
+    && command.readers.iter().any(|r| r == "anonymous")
+}
+
+// Should the HTTP command app/cmd be refused for a request marked cross-site
+// (kind from cross_site)? "origin": always. "fetch": unless the command is
+// open to anonymous, so shared links, sign-in callbacks and public assets
+// keep working when reached from another site. An unknown command is not
+// refused here: it gets its 404 as usual.
+pub fn command_refuses_cross_site(kind: &str, app: &str, cmd: &str) -> bool {
+  if kind.is_empty() { return false; }
+  let (found, db, id) = lookup_command_id(app.to_string(), cmd.to_string());
+  if !found { return false; }
+  if kind == "origin" { return true; }
+  !open_to_anonymous(&Command::new(&db, &id))
+}
+
+// With a certificate loaded the same port still answers plain http. A request
+// that arrived that way from another machine is answered with a redirect to
+// the secure address and nothing else: no session, no cookie, no command. So
+// a link on another site to http://this-server/... cannot run a command with
+// a signed-in cookie. This machine itself (loopback) keeps plain http.
+fn https_redirect(request: &DataObject) -> Option<DataObject> {
+  if !crate::app::https::listener::loaded() { return None; }
+  if !request.has("tls") || request.get_boolean("tls") { return None; }
+  let loopback = request.get_string("loc").parse::<std::net::SocketAddr>().map(|a| match a.ip() {
+    std::net::IpAddr::V4(v4) => v4.is_loopback(),
+    std::net::IpAddr::V6(v6) => v6.is_loopback() || v6.to_ipv4_mapped().map(|v4| v4.is_loopback()).unwrap_or(false),
+  }).unwrap_or(false);
+  if loopback { return None; }
+
+  let mut res = DataObject::new();
+  let host = request.get_string("host").trim().to_string();
+  if host.is_empty() || host.contains(|c: char| c.is_whitespace() || c == '/' || c == '\\' || c == '@' || c == '?' || c == '#') {
+    res.put_int("code", 400);
+    res.put_string("msg", "BAD REQUEST");
+    res.put_string("mimetype", "text/plain; charset=utf-8");
+    res.put_string("body", "This server answers on https.");
+    return Some(res);
+  }
+  // The name the certificate covers for this host when there is one (an IP
+  // address has a secure name); else the same host over https.
+  let name = if host.starts_with('[') { host[1..].split(']').next().unwrap_or("").to_string() }
+    else { host.rsplitn(2, ':').last().unwrap_or("").to_string() };
+  let mut location = "https://".to_string() + &host;
+  let su = crate::app::https::secure_url::secure_url(name);
+  if su.has("url") { location = su.get_string("url"); }
+  location += &request.get_string("path");
+  let qs = request.get_string("querystring");
+  if !qs.is_empty() { location += "?"; location += &qs; }
+
+  res.put_int("code", 307);
+  res.put_string("msg", "TEMPORARY REDIRECT");
+  let mut h = DataObject::new();
+  h.put_string("Location", &location);
+  res.put_object("headers", h);
+  res.put_string("mimetype", "text/plain; charset=utf-8");
+  res.put_string("body", "This server answers on https.");
+  Some(res)
 }
 
 pub fn basic_auth_enabled() -> bool {
@@ -1243,21 +1394,13 @@ pub fn handle_websocket(mut request: DataObject, mut stream: TcpStream, session_
   // its host[:port] must equal Host (or X-Forwarded-Host, which a browser
   // cannot set, for reverse proxies). Non-browser clients send no Origin and
   // are governed by check_security alone.
-  if headers.has("ORIGIN") {
-    let origin = Data::as_string(headers.get_property("ORIGIN")).trim().to_lowercase();
-    let origin_host = origin.splitn(2, "://").nth(1).unwrap_or("").trim_end_matches('/').to_string();
-    let mut origin_ok = false;
-    if !origin_host.is_empty() {
-      for h in ["HOST", "X-FORWARDED-HOST"] {
-        if headers.has(h) && Data::as_string(headers.get_property(h)).trim().to_lowercase() == origin_host { origin_ok = true; }
-      }
-    }
-    if !origin_ok {
-      println!("Websocket refused: cross-origin handshake from {}", origin);
-      let _ = stream.write(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-      let _ = stream.shutdown(std::net::Shutdown::Both);
-      return true;
-    }
+  // The rule itself is origin_verdict, shared with HTTP commands (do_get);
+  // it also honors allowed_origins in config.properties.
+  if origin_verdict(&headers) == Some(false) {
+    println!("Websocket refused: cross-origin handshake from {}", request_origin(&headers));
+    let _ = stream.write(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+    let _ = stream.shutdown(std::net::Shutdown::Both);
+    return true;
   }
 
   stream.set_read_timeout(None).expect("set_read_timeout call failed");
@@ -1652,9 +1795,26 @@ pub fn do_get(mut request:DataObject, session_id:String) -> DataObject {
                 params_clone.set_property(&("nn_".to_string()+&k), v.clone());
               }
 
-              let d_result = handle_command(d_cmd, session_id.to_owned()); // Renamed d to d_result
+              // Cross-site requests (marked by handle_request) do not run
+              // commands: another website must not act with a signed-in
+              // visitor's cookie. See command_refuses_cross_site.
+              let cross = if request.has("cross_site") { Data::as_string(request.get_property("cross_site")) } else { "".to_string() };
+              let d_result = if command_refuses_cross_site(&cross, &appname, &cmd) {
+                println!("HTTP command refused: cross-site request ({}) for /{}/{}", cross, appname, cmd);
+                let mut refused = DataObject::new();
+                refused.put_string("nn_return_type", "cross-site");
+                refused
+              }
+              else { handle_command(d_cmd, session_id.to_owned()) }; // Renamed d to d_result
               let r_type = d_result.get_string("nn_return_type"); // Renamed r to r_type
-              if r_type != "404" {
+              if r_type == "cross-site" {
+                b_found = true;
+                res.put_int("code", 403);
+                res.put_string("msg", "FORBIDDEN");
+                res.put_string("mimetype", "text/plain; charset=utf-8");
+                res.put_string("body", "Forbidden: this server does not take commands from other websites.");
+              }
+              else if r_type != "404" {
                 b_found = true;
                 // Explicit opt-in for protocol adapters (WebDAV, webhooks,
                 // etc.). Ordinary command responses retain their JSON shape.
