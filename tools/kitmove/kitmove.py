@@ -5,6 +5,7 @@
   kitmove.py snapshot <app> [--source SRC]                           record the "before" picture
   kitmove.py check    <app> [--before REF] [--after SRC]             run everything, compare, report
   kitmove.py report   <app> --run DIR                                rewrite the report from a check
+  kitmove.py guards   <app> [--before REF] [--after SRC]             api.js unchanged, theme lines published
 
 SRC is a checkout folder or a git ref (default: this checkout). Everything
 runs on disposable sandboxes inside a private network namespace (Linux), so
@@ -416,7 +417,11 @@ def check(app, before=None, after=None, binary=None, before_binary=None, theme_c
     summary["look_new"] = new_look
     summary["look_after"] = a_look
 
-    # 5. backend + contract tests, design check (only when asked: they build)
+    # 5. file guards: api.js unchanged, the published page has the theme lines
+    import guards as G
+    summary["guards"] = G.run(app, before, after)
+
+    # 6. backend + contract tests, design check (only when asked: they build)
     if os.environ.get("KITMOVE_CARGO", "1") == "1":
         env = dict(os.environ)
         r = subprocess.run(["cargo", "test", "--release", "--features=serde_support", "--test", "contracts", "--test", "tokens"],
@@ -435,7 +440,7 @@ def check(app, before=None, after=None, binary=None, before_binary=None, theme_c
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("verb", choices=["run", "snapshot", "check", "report"])
+    ap.add_argument("verb", choices=["run", "snapshot", "check", "report", "guards"])
     ap.add_argument("app")
     ap.add_argument("--source")
     ap.add_argument("--before")
@@ -453,6 +458,11 @@ def main():
         root = Path(a.run)
         print(R.write(a.app, root, json.loads((root / "summary.json").read_text())))
         return
+    if a.verb == "guards":
+        import guards as G
+        g = G.run(a.app, a.before, a.after)
+        print(json.dumps(g, indent=1))
+        sys.exit(1 if G.failed(g) else 0)
     if not a.no_isolation:
         sb.isolate()
     only = a.only.split(",") if a.only else None
@@ -463,7 +473,8 @@ def main():
         snapshot(a.app, a.source, a.binary)
     if a.verb == "check":
         root, s = check(a.app, a.before, a.after, a.binary, a.before_binary, a.theme_css, only)
-        bad = any(r["status"] in ("fail", "unexpected-pass") for r in s["tasks"]["after"]) or s["commands_lost"]
+        import guards as G
+        bad = any(r["status"] in ("fail", "unexpected-pass") for r in s["tasks"]["after"]) or s["commands_lost"] or G.failed(s["guards"])
         sys.exit(1 if bad else 0)
 
 

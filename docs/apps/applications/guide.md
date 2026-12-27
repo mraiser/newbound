@@ -8,7 +8,7 @@ Applications is the home screen of a Newbound device. Every app you have is a ti
 
 ## Before you start
 
-- To install apps, turn them on and off, or change settings, you need to be signed in as an admin.
+- To install apps, turn them on and off, or change settings, you need to be signed in as an admin. If you aren't signed in, Applications takes you to the sign-in page.
 - To see apps you could install, at least one peer needs to be connected (see the **Peers** app). Peers are the other devices and people your Newbound is connected to.
 
 ## How to use it
@@ -17,6 +17,10 @@ Applications is the home screen of a Newbound device. Every app you have is a ti
 
 1. Open **Applications**. It's usually the first page you see.
 2. Click an app's tile.
+
+To come back, press ⌂ in the app's title bar.
+
+The tiles work from the keyboard too: Tab moves from tile to tile, and Enter opens the app.
 
 ### See apps that aren't running, or that you could install
 
@@ -36,7 +40,7 @@ The buttons depend on the app's state:
 | The app is | Buttons |
 |---|---|
 | Active | **Run**, **Edit**, **deactivate** |
-| Inactive | **Edit**, **activate**, **uninstall** |
+| Inactive | **Edit**, **activate**, **Uninstall…** |
 | Available | **Install** |
 
 **Edit** opens the app in the **Development** app.
@@ -57,7 +61,9 @@ Open its details and press **activate** or **deactivate**. It applies at once, a
 
 ### Uninstall an app
 
-Open an inactive app's details and press **uninstall**. It happens at once, without asking you to confirm. The app's libraries stay on this device.
+Open an inactive app's details and press **Uninstall…**. To confirm, type the app's ID, then press **Uninstall *ID*** or Enter. Both work only once the ID matches. **Cancel** or Escape closes it without uninstalling. If the uninstall fails, the reason shows there.
+
+The app's libraries stay on this device.
 
 ### Change this device's settings
 
@@ -69,6 +75,8 @@ Press the gear at the top right. **Settings** opens for this device. Press the g
 - **Who can open this device** has three choices: **Only this computer**, **Any device on the network**, or **One specific address** (for computers with more than one network connection).
 - **Port** is a number from 0 to 65535. Enter 0 to let Newbound pick a free port each time it starts.
 
+**Secure address** gives this device an HTTPS address. Press **Turn on** and follow the steps. Once it's on, each address has **Copy** and a QR code, and you can renew it or turn it off. When you open a page by its plain address, Newbound looks up this device's secure address and offers it. Each browser remembers the answer.
+
 Under the network settings, two lines show the exact address to use on this computer and from other devices.
 
 The footer counts your changes. Device name and start page apply when you press **Save**. Address and port need a restart, so the button becomes **Save and restart**, with **Save only** next to it if you'd rather restart later.
@@ -76,6 +84,8 @@ The footer counts your changes. Device name and start page apply when you press 
 During the restart, the page waits and reloads by itself when Newbound is running again. If you changed the address or port, it shows a link to the new address instead.
 
 ### Choose which alerts you get
+
+The first time you open Applications in a browser, a banner asks whether to turn on alerts. **Turn on** asks the browser's permission. **Not now** puts the banner away in this browser.
 
 Alerts have their own settings, under the bell. In Settings, **Open alert settings** takes you there. **Alert settings** shows whether this browser can show notifications, with a **Notifications** switch and **Test**. If the browser blocks them, it shows the steps to unblock them in Chrome, Edge, Firefox and Safari.
 
@@ -107,15 +117,20 @@ The grid
 - `APPS-04` **Available** adds the apps that a connected peer has and this device doesn't, with a dashed ring and a download badge.
 - `APPS-05` The **Inactive** and **Available** switches are remembered for this device, in every browser.
 - `APPS-06` Clicking ⋮ on a tile opens its details. Clicking an inactive or available tile opens its details too.
+- `APPS-36` Without a session, Applications sends you to the sign-in page.
+- `APPS-37` ⌂ in an app's title bar goes back to Applications.
+- `APPS-41` Tab reaches each tile on the grid in order. Enter opens an active app.
+- `APPS-42` On first load, Applications makes sure the `runtime` library exists, so the switches have somewhere to be saved.
 
 App details
 
 - `APPS-07` The details show the app's icon, ID, version, libraries, author, description, and a table of its commands with their permissions and parameters.
 - `APPS-08` An active app has **Run**, **Edit** and **deactivate**.
-- `APPS-09` An inactive app has **Edit**, **activate** and **uninstall**.
+- `APPS-09` An inactive app has **Edit**, **activate** and **Uninstall…**.
 - `APPS-10` **Edit** opens the app's control in Development.
 - `APPS-11` **activate** and **deactivate** apply at once and reload the page.
-- `APPS-12` **uninstall** removes the app from this device at once, without asking. Its libraries stay.
+- `APPS-12` **Uninstall…** removes the app from this device once you confirm. Its libraries stay.
+- `APPS-44` To confirm an uninstall, you type the app's ID. **Uninstall *ID*** and Enter work only when it matches. Escape or **Cancel** closes without uninstalling. A failure shows the reason.
 - `APPS-13` **Install** gets each library this device doesn't have from the peer that offers the app, and sets up the libraries it already has. A progress bar names each step.
 - `APPS-14` When an install needs a restart, Applications asks you to restart Newbound and then activate the app. Otherwise the page reloads. Either way the new app is installed but turned off.
 - `APPS-15` When an install fails, Applications says "Could not install *App*:" and the reason, and the buttons appear again.
@@ -123,6 +138,7 @@ App details
 Settings
 
 - `APPS-16` The gear opens **Settings**. The gear, ✕ or Escape closes it without saving.
+- `APPS-43` Pressing the gear while Settings is open closes it.
 - `APPS-17` **Show help** adds a short explanation under each setting. Each browser remembers it.
 - `APPS-18` An empty **Device name** shows "Give the device a name." and **Save** can't be pressed.
 - `APPS-19` **Start page** lists the active apps. Going to the device's address without an app name opens the chosen one.
@@ -133,9 +149,12 @@ Settings
 - `APPS-24` The footer counts your changes and says when a restart is needed. Then the button reads **Save and restart**, with **Save only** beside it.
 - `APPS-25` After **Save and restart**, the page reloads by itself when Newbound is running again, or links to the new address if it changed.
 - `APPS-26` If the settings are saved but the restart fails, the footer says so and the button becomes **Restart now**.
+- `APPS-38` **Secure address**: turn it on, follow its steps, see each address with **Copy** and a QR code, renew it, turn it off.
+- `APPS-39` A page opened by its plain address looks up this device's secure address and offers it. Each browser remembers the answer.
 
 Alerts
 
+- `APPS-40` On the first visit in a browser, a banner offers to turn on alerts. **Not now** puts it away in this browser.
 - `APPS-27` **Alert settings** shows whether notifications are on, off, blocked or not available in this browser, with the **Notifications** switch, **Test** or **Check again**.
 - `APPS-28` When the browser blocks notifications, Alert settings shows the steps to unblock them, with a tab for Chrome, Edge, Firefox and Safari.
 - `APPS-29` **Alert me about** has one switch per kind of alert from the installed apps. A switch applies to every browser on this device.
@@ -159,7 +178,7 @@ Advanced
 ## What it doesn't do yet
 
 - There's no update button. If a peer has a newer version of an app you already have, Applications doesn't show it.
-- **uninstall** doesn't ask first, and it doesn't remove the app's libraries.
+- **Uninstall…** doesn't remove the app's libraries.
 - An active app can't be uninstalled directly: deactivate it first.
 - An install uses the first connected peer that offered the app.
 - A newly installed app is turned off, so with **Inactive** off it disappears from the grid after the install.
