@@ -82,6 +82,11 @@ def run(app, source=None, out=None, only=None, theme_css=None, binary=None, quie
     try:
         for gname, ids in groups.items():
             gspec = spec["groups"].get(gname) or {"A": {}}
+            if any(isinstance(v, dict) and v.get("peer") for v in gspec.values()) and not sb.isolated():
+                # Peers announce themselves on the LAN: never outside a private network.
+                results += [{"id": i, "group": gname, "status": "skipped", "features": [],
+                             "error": "needs peers, which only run inside a private network namespace (Linux)"} for i in ids]
+                continue
             if any(isinstance(v, dict) and v.get("source") == "other" for v in gspec.values()) and not osrc:
                 results += [{"id": i, "group": gname, "status": "skipped", "features": [],
                              "error": "needs a second source (check --before REF)"} for i in ids]
