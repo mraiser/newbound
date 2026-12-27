@@ -1,6 +1,6 @@
 # Newbound platform design spec
 
-**v1.12 · 2026-12-24 · decided by Alex (UI owner)**
+**v1.13 · 2026-12-28 · decided by Alex (UI owner)**
 
 This is Newbound's design standard: what we build and what we ship. Anyone running Newbound can restyle their own install however they like; this is the default.
 
@@ -11,7 +11,8 @@ It extends [`bench.md`](bench.md), the *Shelf & Bench — Frontend Design Specif
 - The bench spec covers Development only. This adds **Part X: every app**, so all 12 apps share one header, one stylesheet and one set of components.
 - Everything in Part X is decided: the doc *Newbound UI and brand spec: decisions* (2026-12-16/17) and three rounds of mockups. Nothing is left marked Proposed.
 - Nine places change the bench spec on purpose. They're listed first.
-- **Marc's concerns are left alone:** the Dev app's UI isn't changed, the 3D apps stay 3D, and the spheres aren't touched. The Newbound greens are set for the icons only (§X.7).
+- **Marc's concerns are left alone:** the Dev app keeps the layout Marc likes and never looks like an IDE, the 3D apps stay 3D, and the spheres aren't touched. The Newbound greens are set for the icons only (§X.7).
+- **v1.13** adds what every app needs before it moves onto the shared kit: the You button and themes (§X.17), Newbound search (§X.18), states inside a page (§X.19), the system pages (§X.20), toasts (§X.21) and tables (§X.22).
 - The code follows in small PRs, one phase each (§X.15).
 
 ## What changes in the bench spec
@@ -48,9 +49,9 @@ Full-screen 3D apps (Peers, Atlas) follow §X.6 instead.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────────────────────┐
-│ ⌂  Automations ▸ All  Runs  Vault     [+ New automation] [Search /] ◐ Show details ⚙ ? ┊ 🔔 │
-└─────────────────────────────────────────────────────────────────────────────────────────────┘
-  left: home · title · path or tabs     right, from the edge in: 🔔 · line · ? · ⚙ · Show details · search · page action
+│ ⌂  Automations ▸ All  Runs  Vault   [+ New automation] [Search Newbound ⌃K] ◐ Show details ⚙ ? ┊ 🔔 (A) │
+└─────────────────────────────────────────────────────────────────────────────────────────────────────┘
+  left: home · title · path or tabs     right, from the edge in: You · 🔔 · line · ? · ⚙ · Show details · Newbound search · page action
 ```
 
 - **Size:** 52 px tall, full window width, `--panel` background, 1 px `--line` underneath.
@@ -59,19 +60,20 @@ Full-screen 3D apps (Peers, Atlas) follow §X.6 instead.
 - **Path:** after the title comes ▸, then the tabs (§X.3). The **last item in the line is white**; everything before it is `--text-dim`. With tabs, the active tab is last. With no tabs, the title itself is last, so it's white.
 - **Opened item:** opening one thing (an automation, a user, a recording) replaces the tabs with its name: `⌂ Automations ▸ Daily backup`. Each grey step is a link back. After the title, at most two steps. In Dev the title is "Development" and the steps are the bench breadcrumb in mono, `gudrun ▸ job_card` (a command stays a suffix of its control, per P1). Clicking the title opens the Shelf.
 - **Right side, from the edge in:**
-  1. **The bell** (🔔): alerts from every app on this device, in one list (§X.12). It's Newbound's, not the app's. Admin sessions only, since only they get alerts; anyone else gets no bell and no line.
-  2. **A line**, 1 × 20 px in `--line`, centred top to bottom. It keeps the app's own controls apart from the Newbound-wide one.
-  3. `?` — opens this app's docs. In every app.
-  4. ⚙ — this app's settings (§X.12). In every app that has any.
-  5. **Show details** switch (§X.13). In every app, in this spot. It shows the ⓘ buttons; on a page with nothing to explain it stays, dimmed.
-  6. **App toggles**, only in Dev: its `▤ session` and `✦ agent` drawer toggles.
-  7. **Search**, only if the app has one. It opens with `/`; Dev's jump keeps `⌘K` as well.
-  8. **Page action**, only if the app has one: at most one button. It's the main button style (§X.10).
+  1. **You** (§X.17): a 32 × 32 px button with a 28 px avatar, the first letter of your name, in your avatar colors. It opens your menu. It's Newbound's, not the app's, and every signed-in person gets it. Its name is "You: Alex".
+  2. **The bell** (🔔): alerts from every app on this device, in one list (§X.12). It's Newbound's, not the app's. Admin sessions only, since only they get alerts.
+  3. **A line**, 1 × 20 px in `--line`, centred top to bottom. It keeps the app's own controls apart from the Newbound-wide ones (You and the bell), so it shows whenever someone is signed in.
+  4. `?` — opens this app's docs. In every app.
+  5. ⚙ — this app's settings (§X.12). In every app that has any.
+  6. **Show details** switch (§X.13). In every app, in this spot. It shows the ⓘ buttons; on a page with nothing to explain it stays, dimmed.
+  7. **App toggles**, only in Dev: its `▤ session` and `✦ agent` drawer toggles.
+  8. **Newbound search** (§X.18), in every app: "Search Newbound" with its key, Ctrl K (⌘K on a Mac). An app's own search is on the page, not here (§X.4, §X.5).
+  9. **Page action**, only if the app has one: at most one button. It's the main button style (§X.10).
 - **The bell's badge:** a coral count on the bell's top right, for alerts newer than this browser last saw (§X.7). Opening the bell clears it. At 0 it's hidden.
 - **Nothing in the centre.** Gaps: 12 px on the left side, 8 px on the right, the line included.
 - **No ⋮ in the header.** Settings and rare actions go behind ⚙. The one frequent action is the page action. Controls that change the current view sit on the view itself (Atlas's Side view and Show as a list go next to its Lens bar). A ⋯ on a *card or row* is still fine (bench §5.6, the app tiles).
-- **Code:** one shared control, `app:header`, used the same way as `app:home` today. Each app passes its title, tabs, page action, search and docs link. No app draws its own header. The bell is the one thing an app doesn't pass: the header shows it by itself whenever this session gets alerts.
-- **Narrower windows:** under 1024 px the search box becomes a search icon. Under 760 px (phones, §X.15: the one breakpoint) the tabs move into their own row under the header, the page action keeps only its icon, and Show details keeps only its switch. ⌂, `?`, ⚙, the bell and the 16 px edges never move; a long title shortens with "…" first.
+- **Code:** one shared control, `app:header`, used the same way as `app:home` today. Each app passes its title, tabs, page action and docs link. No app draws its own header. You, the bell and Newbound search aren't passed: the header draws them by itself (the bell whenever this session gets alerts).
+- **Narrower windows:** under 1024 px the search box becomes a search icon (Newbound search). Under 760 px (phones, §X.15: the one breakpoint) the tabs move into their own row under the header; in an app with tabs, the page action moves to the right end of that row, as its icon; in an app without tabs it stays in the header, as its icon. Show details moves into the You menu (§X.17), so the title has room. ⌂, `?`, ⚙, the bell, You and the 16 px edges never move; a long title shortens with "…" first.
 
 ### X.3 Tabs
 
@@ -87,7 +89,7 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 
 - It sits **below** the full-width header, so ⌂, the title, ⚙ and `?` stay where they are in every app.
 - 280 px wide, `--panel`, 1 px `--line` on its right.
-- A search field on top if the list can grow long.
+- The app's own search on top, if the list can grow long. It looks only in this app; Newbound search is in the header (§X.18). `/` puts the cursor in it.
 - Rows are 40 px. The selected row gets `--panel-2` and a 2 px amber bar on its left edge.
 - **Chat lists** (Peerchat) use 56 px rows on two lines: a 36 px avatar, the name over the last message, and the time over the unread count at the right. The last message is what people scan a chat list for.
 - Section labels are small UPPERCASE mono (§X.9).
@@ -106,12 +108,13 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 - Body text wraps at about 62 characters (bench §5.3).
 - Buttons that finish a form sit at its bottom right, inside the column.
 - **Page heading:** one per page, on its first view only (never in drawers or popovers): 20/500, then 4 px, then one line in 13 px `--text-dim` saying what the page is for, then 20 px before the content. It sits 24 px below the header, on the content's left edge.
-- Tables, lists and headings share one left edge: a table's first column has no left padding.
+- Tables, lists and headings share one left edge: a table's first column has no left padding (§X.22).
+- **The app's own search,** when the page isn't a side list: at the right of the page heading, 240 px. `/` puts the cursor in it. It looks only in this app (§X.18).
 
 ### X.6 Full-screen 3D apps
 
 - **Atlas:** the standard header and side list, **see-through** over the map: `--glass` with a 14 px blur, and a `--glass-edge` border instead of `--line`. The map fills the whole window behind them. It gets the bell like any header.
-- **Peers:** fully 3D, no bar. ⌂ + title float top-left, and Show details, ⚙, `?`, the line and the bell float top-right, in exactly the spots they have in a normal header. The bell ends the right plate, and its panel opens under the plate, right edges lined up. Each group sits on a small see-through plate, the same material as Atlas's bars. After the title comes a pill with the online count, "● 3 of 6 online" (§X.14 pill): it's about the whole app, so it sits with the app's name, not with the controls on the right.
+- **Peers:** fully 3D, no bar. ⌂ + title float top-left, and Newbound search (as its icon), Show details, ⚙, `?`, the line, the bell and You float top-right, in exactly the spots they have in a normal header. You ends the right plate, and its panel opens under the plate, right edges lined up. Each group sits on a small see-through plate, the same material as Atlas's bars. After the title comes a pill with the online count, "● 3 of 6 online" (§X.14 pill): it's about the whole app, so it sits with the app's name, not with the controls on the right.
 - Browsers without `backdrop-filter` get solid `--panel` plates (`@supports not (backdrop-filter: blur(1px))`).
 - **Peers canvas:** pure black (`--canvas-3d`, `#000000`) with the floor grid in Newbound dark green (`--grid-3d`, `#4B8C2A`). It's the one place black is allowed (§X.7): on graphite the scene looked washed out. Atlas's map keeps its own look.
 - **Moons (Peers):** small spheres round a peer's orb, one for each add-on that has something to show.
@@ -242,6 +245,8 @@ Which kind to use depends on the size of the content:
 | Longer forms, or editing a whole record | A **right-hand drawer**, 420 px, full height below the header, non-modal (bench §5.7) |
 | Deleting | An **inline type-the-name confirm** (bench §5.6). No pop-up. |
 | Alerts (the bell, §X.2) | One **popover with two pages**, Alerts and Alert settings, ← between them. The one exception to the rows above |
+| Your menu (You, §X.17) | A **popover under the button**, 344 px wide. Settings in it apply at once, so it has no footer |
+| Confirming something you just did | A **toast** at the bottom (§X.21), never a dialog |
 
 - **The bell's panel** holds a long form, Alert settings, in a popover on purpose: everything about alerts stays in one place, and swapping between a list and a drawer looked sloppy (Alex, 2026-12-20). It's anchored under the bell, 380 px wide and `min(560px, 100% − 64px)` high, and keeps that size on both pages, so nothing jumps. The list and the settings scroll without a scrollbar (wheel, touch and keys still work). On phones it's a full-width sheet from the bottom, 80 % high.
 - Only one is open at a time. Clicking its button again closes it.
@@ -257,6 +262,7 @@ Which kind to use depends on the size of the content:
 - **Show details** is P5's mechanism: one switch in the header (§X.2, the switch look in §X.11) that shows an **ⓘ** next to anything a newcomer might stop at. Nothing else on the page moves. "Show help" and "Show config keys" become this switch.
   - **Off by default.** One setting for all of Newbound, saved per browser (`nb-showdetails`). Popovers and drawers follow it; they have no switch of their own.
   - **In every app,** in the same spot. On a page with nothing to explain it stays, dimmed, with "Nothing to explain on this page".
+  - **On phones** it's a switch in the You menu (§X.17), above Sign out, because the header has no room for it there. Same setting.
 - **Always on screen,** switch on or off: labels, values and button words; rules a value must follow (§X.11), errors, ⚠ warnings and fix-it steps; what a change does to your data or to Security ("Saving restarts recording.", "Applies at once"); status, a disabled option's reason, empty states, and a page heading's one line.
 - **The ⓘ** is a 24 × 24 px button with the `info` icon (16 px, `--text-dim`), 6 px after the label, switch, heading or name it explains, centred on its text. Its name says what it's about ("About Format"). There's no ⓘ where nothing needs explaining.
 - **Its popover** opens under the ⓘ (above it when there's no room), 344 px wide, the §X.12 popover look, and closes with Escape or a click outside. On phones it's full width. Top to bottom:
@@ -309,6 +315,8 @@ Which kind to use depends on the size of the content:
 
 - `app.tokens` is the only file that declares colours, fonts and radii. No app declares its own colours. The 89 hard-coded colours found in the audit each map to a token.
 - Every app page links `app.tokens` + `app.ui` and uses the shared `app:header`.
+- **Every app opens from an address** after `#`: a tab (`#tab=runs`), its settings (`#settings`), its own search filled in (`#q=backup`), a help section (`#help=…`) and one thing (`#automation=a40`, `#chat=marc`, `#peer=…`). Newbound search, the bell and "Search in…" open apps this way, and back and forward work.
+- **Each app lists its pages, settings, own search and a few things to do** for Newbound search, in its library's metadata (§X.18). Help sections come from its docs page.
 - **One phone breakpoint: 760 px.** It's set once in `app.ui`, and scripts read it from there instead of writing their own number (Files and Peerchat used 640).
 - **No backup values in `var()`:** write `var(--accent)`, not `var(--accent, #f0a63c)`. A piece that shows up on other apps' pages (the ring banner, tiles, alerts) makes sure `app.tokens` is loaded, and adds the link itself if it isn't.
 - `docs/kit.md`, which `app.tokens` points to, is written as part of phase 2 or the pointer is removed.
@@ -318,7 +326,7 @@ Which kind to use depends on the size of the content:
 0. **Page template**, first and small: a doctype on every page (out of quirks mode, then a look over every app, since layouts can shift a pixel or two), `lang="en"`, and pinch-zoom allowed again (no `maximum-scale=1`). It has no app to ride along with (§X.16).
 1. **Tokens:** body and button fonts, `--danger-text` and the other new tokens (§X.7), radii, the faint-grey uses, `app.ui`'s shadow note.
 2. **Shared header:** `app:header`, with ⌂, title, path/tabs, page action, search, Show details, ⚙, `?`. It owns the `nb-showdetails` setting and sets `body.nb-details`; `app.ui` gets the ⓘ and its popover as one component, so an app writes only the words and details. Try it on one app (Security).
-3. **App by app** onto the header and `app.tokens` + `app.ui`: Applications, Camera, Automations, Nebula, Files, Calls, Peerchat, Agent, then Atlas and Peers (the 3D variants). **Dev is left as it is for now** (Marc's area).
+3. **App by app** onto the shared kit, one PR each, in three waves: Applications, Security, Automations; then Files, Camera, Calls, Call notes, Nebula, Peerchat; then Agent, Atlas, Peers, and **Development last**, keeping the layout Marc likes, with the rename as its own PR right after (§X.9).
 4. **Login** wordmark and the Newbound mark; the favicon.
 5. **Newbound Sans:** shipped (PR #89).
 
@@ -336,7 +344,95 @@ Each rule rides along in the phase that touches the page (§X.15), and the desig
 - **Checkboxes and switches** are a native checkbox and a `<button role="switch">`, each named by its visible words, with edges of 3:1 or more in every state but disabled (§X.11).
 - **Contrast:** text 4.5:1, large text and the parts of a control 3:1. `--text-faint` is never readable text (§X.7).
 
-### X.17 Open
+### X.17 You and themes
+
+**The You button** (§X.2) opens **your menu**, a popover under it (a sheet from the bottom on phones). Top to bottom:
+
+1. Your name, and a small ADMIN or USER label after it.
+2. **THEME**, with an ⓘ when Show details is on, and the theme list: one 40 px row per theme, each a radio button, a small color swatch and the name. **Graphite** (marked "Default") and **Half-Light**, both built into Newbound. A third row only when your current theme came from the Theme manager: its name, ticked, "from the Theme manager"; if you switch back, it stays until the menu closes. No other themes are listed here.
+3. One line: "Applies at once, only for you, on every device you sign in on."
+4. On phones only: the **Show details** switch (§X.13).
+5. A thin line, then **Sign out**.
+
+No Save button: a theme applies the moment you pick it.
+
+**Themes:**
+
+- **A theme is a look,** never behavior: colors, light, glass, edges and shadows, and how the shared parts (the header, popups, toasts, tables, the states) look. It never changes an app's layout, features or words, and no app has code for one theme.
+- **Graphite** is today's look, the default: the tokens in `app.tokens` and the rules in this guide. **Half-Light** ships with Newbound too, as the second built-in theme.
+- **It belongs to the person:** saved in their own record, so it follows them to every device they sign in on. Peers get no theme.
+- **It reaches every app on the shared kit,** also one it has never seen. An app that draws its own screens keeps its look.
+- **More themes** (getting, adding, changing how one looks) belong in the Theme manager app, later, never in Applications.
+- **No flash:** the page knows the theme before it draws, from the second page on.
+
+### X.18 Newbound search
+
+A **launcher**: it takes you to an app, a device or a page, or to the place where you do something. It **never shows what's inside an app** (messages, files, notes); each app's own search does that, on its page.
+
+- **Opens** from the header (§X.2) or with Ctrl K (⌘K on a Mac), from anywhere, also while typing. A panel 640 px wide, 64 px from the top, centered, over `--scrim`; full screen on phones, with Cancel.
+- **Finds, in this order:** **Apps** (open, Turn on, Install) · **Peers** (a device, in Peers; admins only) · **Things to do** ("Take a snapshot", "New automation": it takes you to where you do it and never runs anything) · **Jump to** (an app's pages, its settings, its help sections) · **Search in…** ("Search Files for 'backup'": opens that app with its own search filled in; the app you're in first). Five per group.
+- **Order inside a group:** the exact words first, then names starting with them, then a word starting with them, then names containing them.
+- **Only what you may use:** apps you may open, and only the things to do you're allowed to run.
+- **Empty box:** your recent searches and the things you opened lately (this browser only, with Clear), then your five most used apps.
+- **Nothing found:** "No app, device, command or page matches 'zz'. You can still look for it inside an app:" with the Search in… rows.
+- **Keys:** ↑ ↓ to move, Enter to open, Esc to close and go back where you were. `/` goes to the page's own search; on a page without one, it opens Newbound search.
+- **This device only, no AI,** and what you type isn't sent anywhere. With Show details on, a thing to do also shows its command's name.
+
+### X.19 States
+
+One shared piece shows how a part of a page is doing, **in the place the content would be** (a page, a list, a panel), left-aligned on the content's edge. The same shape every time: one line saying what's going on, one help line saying what to do, one button.
+
+| State | When | What it shows |
+|---|---|---|
+| Loading | still waiting after 0.4 s | A 2 px ring dot (§X.14) and "Loading automations…". Nothing moves. Before 0.4 s: nothing, so quick answers don't flash |
+| Still loading | after 10 s | "Still loading. This is taking longer than usual." and a quiet Try again |
+| Empty | nothing here yet | "No automations yet.", one line on what goes here, and the one button that adds the first (secondary, so the page action stays the main one) |
+| No matches | a search or filter leaves nothing | "No automations match 'backup'." and a quiet Clear search |
+| Error | loading failed | What failed, in `--danger-text`; what to do; Try again. The technical part (command, answer, time, Copy) is in the ⓘ, with Show details on |
+| Peer didn't answer | the thing lives on a peer | Names the peer: "Marc's Mac didn't answer. It may be offline or asleep." Never blames the person |
+| No access | signed in, no permission for this app | "No access" as the page heading, then "Your account, Sam, doesn't have permission to open Automations. Ask your Newbound admin to give you access." and Sign in as someone else. A part of a page you can't use isn't shown at all |
+
+**Lost connection:** a banner under the header (§X.12): "Can't reach Newbound on this device. Trying again in 8 s." and Try now. It shows only when this device can't be reached at all, not during a short reconnect. The page stays readable under it. When it's back: "Back online." for 3 s, then the page refreshes. After Restart now, the words say so: "Newbound is restarting. This takes about 20 seconds."
+
+### X.20 System pages
+
+The pages outside any app have a slim header: ⌂ and a title, plus the bell and You when you're signed in; no search, ⚙ or `?`. Their content is the §X.19 shape, in the 860 px column (§X.5). They never link to the web and never repeat what was typed into the address.
+
+| Page | What it says | Way forward |
+|---|---|---|
+| Not found | "Page not found" · "The address may be mistyped, or the page was removed." | All apps |
+| App not installed | "Atlas isn't on this device" · "Marc's Mac offers it." / "No device you're connected to offers it." / "Ask your Newbound admin to install it." | Install Atlas (admins, when a peer offers it) · All apps |
+| App turned off | "Atlas is turned off" · "Its data is still here. Turn it on to use it." / "Ask your Newbound admin to turn it on." | Turn on (admins) · All apps |
+| Server error | "Something went wrong" · "Newbound on this device hit a problem showing this page. Try again; if it keeps happening, restart Newbound." · a short reference also in the log | Try again · All apps |
+| JavaScript off | One line on top of every page: "Newbound needs JavaScript. Turn it on in this browser's settings, then reload." | — |
+
+**Sign in** keeps today's card: the mark and the wordmark, Username, Password, "Keep me signed in on this device", one message line and Sign in. The message line says: "Enter your username and password to sign in." · "Wrong username or password." (red, both fields marked) · "You're signed out." · "Your session ended. Sign in again to go back to Automations." (and it does) · "Too many tries. Wait a minute, then try again."
+
+### X.21 Toasts
+
+A short line at the bottom that confirms **something you just did**, when the page doesn't already show it changed: "Daily backup saved.", "Link copied.", "Daily backup turned off." with Undo.
+
+- **Not for** errors you must fix (on the field, §X.11, or §X.19), things that need a decision (a dialog), or news from the background (the bell).
+- **Words:** past tense, one short sentence, a full stop.
+- **At most one button,** quiet: Undo (only when one step undoes it) or View. And ✕.
+- **4 seconds,** 6 with a button. Pointing at it or moving the keyboard into it pauses the clock.
+- **Bottom center,** 24 px up, 320 to 560 px wide; `--panel-3` with a 1 px `--line` and the popover shadow (§X.14). Phones: full width less 16 px on each side.
+- **One at a time:** a new one replaces the old one. Read out politely by screen readers.
+
+### X.22 Tables
+
+- **Width:** full width, 24 px from each edge, the first column on the content's left edge (§X.5).
+- **Header:** 32 px, 13 px `--text-dim`, sentence case, a 1 px `--line` under it.
+- **Rows:** 40 px, 13 px, a 1 px `--line-soft` between them. Pointing: `--panel-2`. Keyboard: the amber ring around the row. Long text ends in "…", with the full text on hover.
+- **Columns:** words on the left; numbers, sizes and durations on the right, with even digits. Dates as words ("Dec 27, 10:02"). Status as a pill with one of the five dots (§X.14). IDs and keys only with Show details, in mono.
+- **Opening:** when a row is a thing (a run, a user, a file), clicking it or Enter opens it. Everything else about the row is in its ⋯ menu at the row's end: shown when pointing or focused, always on touch screens.
+- **Sorting:** only where it helps. Click the header: ↑ then ↓. The sorted header is `--text` with its arrow; the order is kept per browser.
+- **Choosing several:** a checkbox column only when there's something to do with several rows. Ticking shows a bar above the table, "3 selected" and the actions; the header box ticks all.
+- **Long lists:** up to 200 rows, then Show more at the bottom.
+- **Empty, loading, errors:** §X.19, under the header.
+- **Phones:** a list: the first column as the title, the others in one line under it, ⋯ at the end, sorting as one row above.
+
+### X.23 Open
 
 - **Font licence** for Newbound Mono and Newbound Sans: TBD (Newbound LLC).
 - **The spheres:** Marc's (§X.7).
@@ -344,4 +440,4 @@ Each rule rides along in the phase that touches the page (§X.15), and the desig
 
 ---
 
-*History: decided by Alex on 2026-12-16/17, from a 22-row decisions doc, three rounds of mockups and three audits of all 12 apps (an inventory, a brand check and a UI audit). v1.1 adds six rules the design check needed (weights, avatar colours and initials, badges, text over video, no backup colours), decided by Alex on 2026-12-17. v1.2 adds three rules from bringing Peerchat onto the standard (chat rows, big emoji, wallpapers) and says plainly that the button padding is the one off the spacing scale, decided by Alex on 2026-12-17. v1.3 takes in the icon kit's 1.4.0 release through `icons.md` v1.2: the Newbound greens on the core apps, the icon colour families and the two Newbound marks, while tiles stay see-through, decided by Alex on 2026-12-18. v1.4 brings the Peers moons back to colour ("Before, fixed"), puts the Peers scene on black with a green grid, moves focus to a keyboard-only amber ring (the hover look failed WCAG), and adds the accessibility section from the Dec 18 re-scan: field rules always shown, banners in the page, sheets on phones, the page template first; decided by Alex on 2026-12-18. v1.5 takes in icon kit 1.5.1 through `icons.md` v1.3: the kit's tiles are see-through themselves and Calls has its icon, and adds the Peers "this device" card (values first, titles with Show details, the name in lime, the online count next to the title), on 2026-12-18. v1.6 makes the Original the Newbound mark: the favicon, the home-screen icons and the mark on Login, picked by Alex on 2026-12-18. v1.7 adds the bell: one alerts list for all of Newbound at the header's right edge, after a line, for admins; a coral badge; a two-page popover that is also the one home of Alert settings; on the Peers plate too. Decided by Alex on 2026-12-20, from the alerts-bell mockup. v1.8 writes down the six "decide once" picks from the rollout audits, agreed by Alex on 2026-12-19: no warning colour, a `--scrim` token, the alerts banner fixed once in `app.alerts`, the components' own off-scale values, one 760 px breakpoint, and each app's docs page shipped in the store. (The seventh, `?` at the far right, was already the rule.) v1.9 says which letters the fonts cover: Western and Central European Latin since Newbound Sans 0.4.0 and Newbound Mono 0.7.0 (mraiser/newbound#122), other scripts falling back to the system font; agreed by Alex on 2026-12-21. v1.11 redefines Show details: the switch, off by default and in every app, shows an ⓘ next to anything that needs explaining; the ⓘ holds 1–3 lines, a link to the docs and the technical details with Copy, while rules, warnings and consequences stay on screen; the Peers "This device" card keeps its own rule. Picked by Alex on 2026-12-22 from three mockups, replacing the 2026-11-19 "help text and technical names" switch. v1.12 adds the three pieces the Automations "Run" work needed: the checkbox (waits for a button) and the switch for one thing (acts at once), with the test between them, one switch look for Show details too, whose off edge moves from `--line` (1.4:1) to `--text-dim` to pass 3:1; and five status dots, red for Failed, a green ring for Running, always with their word; decided by Alex on 2026-12-24 from the v1.12 mockup, after one round of notes ("Active" for an automation's switch, a green ring for Running, mid-grey for Skipped, every part 3:1).*
+*History: decided by Alex on 2026-12-16/17, from a 22-row decisions doc, three rounds of mockups and three audits of all 12 apps (an inventory, a brand check and a UI audit). v1.1 adds six rules the design check needed (weights, avatar colours and initials, badges, text over video, no backup colours), decided by Alex on 2026-12-17. v1.2 adds three rules from bringing Peerchat onto the standard (chat rows, big emoji, wallpapers) and says plainly that the button padding is the one off the spacing scale, decided by Alex on 2026-12-17. v1.3 takes in the icon kit's 1.4.0 release through `icons.md` v1.2: the Newbound greens on the core apps, the icon colour families and the two Newbound marks, while tiles stay see-through, decided by Alex on 2026-12-18. v1.4 brings the Peers moons back to colour ("Before, fixed"), puts the Peers scene on black with a green grid, moves focus to a keyboard-only amber ring (the hover look failed WCAG), and adds the accessibility section from the Dec 18 re-scan: field rules always shown, banners in the page, sheets on phones, the page template first; decided by Alex on 2026-12-18. v1.5 takes in icon kit 1.5.1 through `icons.md` v1.3: the kit's tiles are see-through themselves and Calls has its icon, and adds the Peers "this device" card (values first, titles with Show details, the name in lime, the online count next to the title), on 2026-12-18. v1.6 makes the Original the Newbound mark: the favicon, the home-screen icons and the mark on Login, picked by Alex on 2026-12-18. v1.7 adds the bell: one alerts list for all of Newbound at the header's right edge, after a line, for admins; a coral badge; a two-page popover that is also the one home of Alert settings; on the Peers plate too. Decided by Alex on 2026-12-20, from the alerts-bell mockup. v1.8 writes down the six "decide once" picks from the rollout audits, agreed by Alex on 2026-12-19: no warning colour, a `--scrim` token, the alerts banner fixed once in `app.alerts`, the components' own off-scale values, one 760 px breakpoint, and each app's docs page shipped in the store. (The seventh, `?` at the far right, was already the rule.) v1.9 says which letters the fonts cover: Western and Central European Latin since Newbound Sans 0.4.0 and Newbound Mono 0.7.0 (mraiser/newbound#122), other scripts falling back to the system font; agreed by Alex on 2026-12-21. v1.11 redefines Show details: the switch, off by default and in every app, shows an ⓘ next to anything that needs explaining; the ⓘ holds 1–3 lines, a link to the docs and the technical details with Copy, while rules, warnings and consequences stay on screen; the Peers "This device" card keeps its own rule. Picked by Alex on 2026-12-22 from three mockups, replacing the 2026-11-19 "help text and technical names" switch. v1.12 adds the three pieces the Automations "Run" work needed: the checkbox (waits for a button) and the switch for one thing (acts at once), with the test between them, one switch look for Show details too, whose off edge moves from `--line` (1.4:1) to `--text-dim` to pass 3:1; and five status dots, red for Failed, a green ring for Running, always with their word; decided by Alex on 2026-12-24 from the v1.12 mockup, after one round of notes ("Active" for an automation's switch, a green ring for Running, mid-grey for Skipped, every part 3:1). v1.13 gets every app ready to move onto the shared kit: the You button and menu with the two built-in themes, Graphite and Half-Light, and Sign out; Show details in the You menu and the page action in the tab row on phones; Newbound search as a launcher, with each app's own search on its page; the states inside a page; the system pages; toasts; tables; app addresses; and Development moving too, last. Decided by Alex on 2026-12-27/28 from the theme-picker, Newbound search, state pages, system pages and toast-and-table mockups.*
