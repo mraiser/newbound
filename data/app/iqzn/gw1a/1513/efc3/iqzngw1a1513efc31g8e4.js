@@ -24,6 +24,12 @@
 //   data      — the `data` passed to addControl (per-instance seed, e.g. a peer)
 //   t, dt     — clock seconds / frame delta
 //   key       — this instance's key
+//   still     — true while the OS asks for reduced motion (prefers-reduced-
+//               motion: reduce); live, so a behavior reads it every frame
+//
+// hover(ctx, {node, key}) — like click: called when the pointer comes onto one
+// of this instance's affordant nodes (node = its node id) and with node null
+// when it leaves this instance.
 //
 // DATA: {lib, ctl} to host ONE control's scene, or {} / {env} for an empty
 // canvas the caller populates via addControl. Optional {caption, onReady}.
@@ -33,6 +39,9 @@
 //      frameAll(), dispose(), waitReady(cb).
 // hook: state.onSceneTap(specId|null) — set by the host's js to receive taps no
 //      hosted instance claims (its own tappable specs; null = background).
+// hook: state.onSceneHover(instanceKey|null, node|null) — every hover change
+//      (an instance's node, a spec no instance owns as (null, specId), or
+//      nothing as (null, null)); the page tracks the pointer itself.
 // hook: state.onSceneDrag(evt) — the same for drags of the host's own
 //      draggable specs (evt = the stage's {type, id, x, y, z, dx, dy, dz,
 //      clientX, clientY, alt}).
@@ -47,6 +56,14 @@ me.runtime = null;
 
 var dark = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-color-scheme: dark)").matches;
 var reducedMotion = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+// ctx.still / me.still: the reduce-motion setting, followed live
+var stillNow = reducedMotion();
+try {
+  var stillMq = matchMedia("(prefers-reduced-motion: reduce)");
+  var onStill = function (e) { stillNow = !!e.matches; if (me.stage) me.stage.requestRender(); };
+  if (stillMq.addEventListener) stillMq.addEventListener("change", onStill); else if (stillMq.addListener) stillMq.addListener(onStill);
+} catch (e) { /* no matchMedia: never still */ }
+Object.defineProperty(me, "still", { get: function () { return stillNow; }, configurable: true });
 
 var rt = null;          // the frame loop
 var keySeq = 0;
@@ -104,7 +121,7 @@ var readyP = new Promise(function (res) { me.ready = res; }).then(async () => {
     pickMode: "affordant",
     showSlots: false,
     onTap: (id) => handleTap(id),
-    onHover: (id, entered) => {},
+    onHover: (id) => handleHover(id),
     onDrag: (evt) => handleDrag(evt),
   });
   me.stage = stage;
@@ -293,6 +310,7 @@ var readyP = new Promise(function (res) { me.ready = res; }).then(async () => {
         t: 0, dt: 0,
         shape: inst.shape,
         host: me,
+        get still() { return stillNow; },
         setRig(nodeId, path, value) {
           if (value === undefined) return; // (nodeId,path,value) only
           if (!inst.nodeRig.has(nodeId)) inst.nodeRig.set(nodeId, {});
@@ -332,6 +350,7 @@ var readyP = new Promise(function (res) { me.ready = res; }).then(async () => {
           inst.animateFn = api.animate || (impl && impl.animate) || null;
           inst.renderFn = api.render || (impl && impl.render) || null;
           inst.clickFn = api.click || (impl && impl.click) || null;
+          inst.hoverFn = api.hover || (impl && impl.hover) || null;
           inst.disposeFn = api.dispose || (impl && impl.dispose) || null;
 
           // animate(ctx) once, now that behaviors exist (deferred counterpart
@@ -379,6 +398,7 @@ var readyP = new Promise(function (res) { me.ready = res; }).then(async () => {
     for (const [lk, l] of [...links]) if (l.a === key || l.b === key) { stage.removeObject(lk); links.delete(lk); }
     // the hidden div the child was booted in — drop it so DOM doesn't accumulate
     if (inst.bootHost) { inst.bootHost.remove(); inst.bootHost = null; }
+    if (hoverInst === inst) { hoverInst = null; hoverNode = null; }
     byKey.delete(key);
     const i = me.children.indexOf(inst);
     if (i >= 0) me.children.splice(i, 1);
@@ -437,6 +457,30 @@ var readyP = new Promise(function (res) { me.ready = res; }).then(async () => {
     try { inst.clickFn.call(inst.me, inst.ctx, { node: nodeId, specId, key: inst.key }); }
     catch (e) { diag(`${inst.key}.click: ${e && e.message ? e.message : e}`); }
   }
+
+  // ── hover dispatch: the stage's hover change → the instance's hover(ctx) ──
+  let hoverInst = null, hoverNode = null;
+  function callHover(inst, node) {
+    if (!inst.hoverFn) return;
+    try { inst.hoverFn.call(inst.me, inst.ctx, { node, key: inst.key }); }
+    catch (e) { diag(`${inst.key}.hover: ${e && e.message ? e.message : e}`); }
+  }
+  function handleHover(specId) {
+    const inst = instForSpec(specId);
+    const node = inst && specId ? (specId.indexOf(":") < 0 ? specId : specId.slice(specId.indexOf(":") + 1)) : null;
+    if (inst === hoverInst && node === hoverNode && inst) return;
+    const prev = hoverInst;
+    hoverInst = inst; hoverNode = node;
+    if (prev && prev !== inst) callHover(prev, null);
+    if (inst) callHover(inst, node);
+    const hook = me.state && me.state.onSceneHover;
+    if (typeof hook === "function") {
+      try { hook(inst ? inst.key : null, inst ? node : (specId || null)); }
+      catch (e) { diag(`onSceneHover: ${e && e.message ? e.message : e}`); }
+    }
+  }
+  // programmatic hover (tests / the GL-less host), like me.tap
+  me.hover = function (specId) { handleHover(specId || null); };
 
   function handleDrag(evt) {
     const inst = instForSpec(evt.id);

@@ -123,6 +123,12 @@
 .nb-deploy .dp-checks li.opt { color: var(--text-faint, #6b7280); }
 .nb-deploy .dp-changed { font: 11.5px var(--mono, ui-monospace, monospace); color: var(--text-dim, #9aa0aa); }
 .nb-deploy .dp-changed b { color: var(--text, #d7dae0); font-weight: 600; }
+.nb-deploy .dp-drift { font: 11.5px var(--mono, ui-monospace, monospace); color: var(--text-dim, #9aa0aa); }
+.nb-deploy .dp-drift:empty { display: none; }
+.nb-deploy .dp-drift div { padding: 1px 0; overflow-wrap: anywhere; }
+.nb-deploy .dp-drift .d-warn { color: var(--accent, #f0a63c); }
+.nb-deploy .dp-drift .d-bad { color: var(--danger, #e05d5d); }
+.nb-deploy .dp-drift .d-dim { color: var(--text-faint, #6b7280); }
 
 /* pipeline */
 .nb-deploy .dp-pipe { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }

@@ -63,6 +63,10 @@
 !tools/gen-command-reference.py
 !tools/design_check.py
 !tools/design_check_test.py
+!tools/kitmove/
+!tools/kitmove/**
+tools/kitmove/**/__pycache__/
+tools/kitmove/out/
 !docs/
 !docs/reference/
 !docs/reference/**
