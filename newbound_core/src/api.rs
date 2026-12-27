@@ -96,11 +96,12 @@ pub mod app {
             ::flowlang::rustcmd::RustCmd::call("vtnluk1834262fb3fl137e", d).get_array("a")
         }
 
-        pub fn login(user: String, pass: String, nn_sessionid: String) -> DataObject {
+        pub fn login(user: String, pass: String, nn_sessionid: String, nn_headers: Data) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("user", &user);
             d.put_string("pass", &pass);
             d.put_string("nn_sessionid", &nn_sessionid);
+            d.set_property("nn_headers", nn_headers);
             ::flowlang::rustcmd::RustCmd::call("ztizvj182ee99186cp2d2", d).get_object("a")
         }
 
@@ -2171,6 +2172,11 @@ pub mod security {
         pub fn users() -> DataObject {
             let d = DataObject::new();
             ::flowlang::rustcmd::RustCmd::call("ysnihn1836b0814aen5", d).get_object("a")
+        }
+
+        pub fn test_login_delay() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("kwjyut1a2b8d00e44l9", d).get_object("a")
         }
 
     }
