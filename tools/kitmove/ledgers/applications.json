@@ -1,0 +1,1796 @@
+{
+ "app": "applications",
+ "root": "app.app",
+ "sources": {
+  "guide": "docs/apps/applications/guide.md",
+  "how": "docs/apps/applications/how-it-works.md",
+  "parity": "design parity list applications.md"
+ },
+ "features": [
+  {
+   "id": "APPS-01",
+   "text": "The grid shows every app installed on this device, sorted by name, each with its icon and name.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/smoke.rs::app_apps_lists_the_loaded_apps"
+    ],
+    "note": "S `app_apps_lists_the_loaded_apps` (command only)"
+   },
+   "code": [
+    "app.app command app.apps()",
+    "app.app message alert(dynamic text)",
+    "app.appcard handler load (el)"
+   ],
+   "parity": [
+    "All apps, sorted by name; drag to move; Sort A to Z; Alt+arrows"
+   ]
+  },
+  {
+   "id": "APPS-02",
+   "text": "Clicking an active app's tile opens the app.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.appcard handler click .appcard",
+    "app.appcard link ../ + (dynamic)"
+   ],
+   "parity": [
+    "Open; ⋯ and right-click: Open, Details, move, room color, Turn off / on, Install, Uninstall…"
+   ]
+  },
+  {
+   "id": "APPS-03",
+   "text": "**Inactive** adds the installed apps that are turned off, shown in gray. The color comes back when you hold the mouse over one.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.app element input#appfilter-inactive “Inactive”",
+    "app.app handler change .switch-input"
+   ],
+   "parity": [
+    "Show inactive, Show available"
+   ]
+  },
+  {
+   "id": "APPS-04",
+   "text": "**Available** adds the apps that a connected peer has and this device doesn't, with a dashed ring and a download badge.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.app command peer.peers()",
+    "app.app element input#appfilter-available “Available”",
+    "app.app handler change .switch-input"
+   ],
+   "parity": [
+    "Show inactive, Show available"
+   ]
+  },
+  {
+   "id": "APPS-05",
+   "text": "The **Inactive** and **Available** switches are remembered for this device, in every browser.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.app command app.read(lib,id)",
+    "app.app command app.write(lib,id,readers,writers,data)",
+    "app.app handler change .switch-input",
+    "app.app storage runtime record metabot_applist_filters"
+   ],
+   "parity": [
+    "Show inactive, Show available"
+   ]
+  },
+  {
+   "id": "APPS-06",
+   "text": "Clicking ⋮ on a tile opens its details. Clicking an inactive or available tile opens its details too.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.app element button.popupcard-close “Close”",
+    "app.app handler click .close-app-settings",
+    "app.appcard element button.maximize-app-icon",
+    "app.appcard handler click .appcard",
+    "app.appcard handler click .close-app-settings (closed by ui.popup)",
+    "app.appcard handler click .maximize-app-icon",
+    "app.appcard link ../app/asset/app/icons/ui/dark/more.svg"
+   ],
+   "parity": [
+    "Open; ⋯ and right-click: Open, Details, move, room color, Turn off / on, Install, Uninstall…"
+   ]
+  },
+  {
+   "id": "APPS-07",
+   "text": "The details show the app's icon, ID, version, libraries, author, description, and a table of its commands with their permissions and parameters.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.appinfo command app.libs()"
+   ],
+   "parity": [
+    "Details: what it is, version, libraries, app ID, author, from which peer; Open, Edit in Development, Turn on / off, Install",
+    "Commands, who may use them, what they take"
+   ]
+  },
+  {
+   "id": "APPS-08",
+   "text": "An active app has **Run**, **Edit** and **deactivate**.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.appinfo element button.app-activate-button “activate”",
+    "app.appinfo element button.app-deactivate-button “deactivate”",
+    "app.appinfo element button.app-edit-button “Edit”",
+    "app.appinfo element button.app-run-button “Run”",
+    "app.appinfo handler click .app-run-button",
+    "app.appinfo link ../ + (dynamic)"
+   ],
+   "parity": [
+    "Details: what it is, version, libraries, app ID, author, from which peer; Open, Edit in Development, Turn on / off, Install"
+   ]
+  },
+  {
+   "id": "APPS-09",
+   "text": "An inactive app has **Edit**, **activate** and **uninstall**.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.appinfo element button.app-activate-button “activate”",
+    "app.appinfo element button.app-deactivate-button “deactivate”",
+    "app.appinfo element button.app-edit-button “Edit”"
+   ],
+   "parity": [
+    "Details: what it is, version, libraries, app ID, author, from which peer; Open, Edit in Development, Turn on / off, Install"
+   ],
+   "notes": [
+    "The button reads \"Uninstall…\" today, not \"uninstall\"."
+   ]
+  },
+  {
+   "id": "APPS-10",
+   "text": "**Edit** opens the app's control in Development.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.appinfo element button.app-edit-button “Edit”",
+    "app.appinfo handler click .app-edit-button"
+   ],
+   "parity": [
+    "Details: what it is, version, libraries, app ID, author, from which peer; Open, Edit in Development, Turn on / off, Install"
+   ]
+  },
+  {
+   "id": "APPS-11",
+   "text": "**activate** and **deactivate** apply at once and reload the page.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.appinfo command app.settings(settings)",
+    "app.appinfo element button.app-activate-button “activate”",
+    "app.appinfo element button.app-deactivate-button “deactivate”",
+    "app.appinfo handler click .app-activate-button",
+    "app.appinfo handler click .app-deactivate-button",
+    "app.appinfo message alert(dynamic text)"
+   ],
+   "parity": [
+    "Open; ⋯ and right-click: Open, Details, move, room color, Turn off / on, Install, Uninstall…",
+    "Details: what it is, version, libraries, app ID, author, from which peer; Open, Edit in Development, Turn on / off, Install"
+   ]
+  },
+  {
+   "id": "APPS-12",
+   "text": "**uninstall** removes the app from this device at once, without asking. Its libraries stay.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.appinfo command app.uninstall(app)"
+   ],
+   "parity": [
+    "Open; ⋯ and right-click: Open, Details, move, room color, Turn off / on, Install, Uninstall…"
+   ],
+   "notes": [
+    "Out of date: Uninstall now asks first (APPS-L09). Docs to update."
+   ]
+  },
+  {
+   "id": "APPS-13",
+   "text": "**Install** gets each library this device doesn't have from the peer that offers the app, and sets up the libraries it already has. A progress bar names each step.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.appinfo command app.libs()",
+    "app.appinfo command dev.install_lib(lib,uuid)",
+    "app.appinfo command dev.materialize_apps(lib)",
+    "app.appinfo element button.app-install-button “Install”",
+    "app.appinfo handler click .app-install-button",
+    "app.appinfo kit_api ui.initProgress"
+   ],
+   "parity": [
+    "Install: names each library, progress, arrives turned off; fails with a reason"
+   ]
+  },
+  {
+   "id": "APPS-14",
+   "text": "When an install needs a restart, Applications asks you to restart Newbound and then activate the app. Otherwise the page reloads. Either way the new app is installed but turned off.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.appinfo command app.apps()"
+   ],
+   "parity": [
+    "Install: names each library, progress, arrives turned off; fails with a reason"
+   ]
+  },
+  {
+   "id": "APPS-15",
+   "text": "When an install fails, Applications says \"Could not install *App*:\" and the reason, and the buttons appear again.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.appinfo command dev.install_lib(lib,uuid)",
+    "app.appinfo message alert(dynamic text)"
+   ],
+   "parity": [
+    "Install: names each library, progress, arrives turned off; fails with a reason"
+   ]
+  },
+  {
+   "id": "APPS-16",
+   "text": "The gear opens **Settings**. The gear, ✕ or Escape closes it without saving.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.app command app.settings()",
+    "app.app element button.popupcard-close “Close”",
+    "app.app element button.regularbutton “Cancel”",
+    "app.app element button.roundbutton-small-white “Settings”",
+    "app.app handler click .close-system-settings (closed by ui.popup)",
+    "app.app handler click .open-system-settings",
+    "app.app handler keydown (document)",
+    "app.app shortcut Escape"
+   ],
+   "parity": [
+    "Device settings: name, start page, who can open it (three choices, own address checked), port, both addresses"
+   ]
+  },
+  {
+   "id": "APPS-17",
+   "text": "**Show help** adds a short explanation under each setting. Each browser remembers it.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.app element input.ss-showhelp-input “Show help”",
+    "app.app handler change .ss-showhelp-input",
+    "app.app storage localStorage app-settings-showhelp"
+   ],
+   "parity": []
+  },
+  {
+   "id": "APPS-18",
+   "text": "An empty **Device name** shows \"Give the device a name.\" and **Save** can't be pressed.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.app element button.coloredbutton “Save”",
+    "app.app element input#devicename “Device name”",
+    "app.app handler input #devicename"
+   ],
+   "parity": []
+  },
+  {
+   "id": "APPS-19",
+   "text": "**Start page** lists the active apps. Going to the device's address without an app name opens the chosen one.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/smoke.rs::root_redirects_to_the_default_app"
+    ],
+    "note": "S `root_redirects_to_the_default_app` (default only)"
+   },
+   "code": [
+    "app.app command app.settings()",
+    "app.app command app.settings(dynamic)",
+    "app.app element select#defaultbot “Start page”",
+    "app.app handler change #defaultbot"
+   ],
+   "parity": [
+    "Device settings: name, start page, who can open it (three choices, own address checked), port, both addresses"
+   ]
+  },
+  {
+   "id": "APPS-20",
+   "text": "**Who can open this device** offers **Only this computer**, **Any device on the network** and **One specific address**. A specific address must be an IPv4 address.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.app command app.settings(dynamic)",
+    "app.app element input",
+    "app.app element input#ipaddr “Specific IP address”",
+    "app.app handler change input[name=ss-bind]",
+    "app.app handler input (?)"
+   ],
+   "parity": [
+    "Device settings: name, start page, who can open it (three choices, own address checked), port, both addresses"
+   ]
+  },
+  {
+   "id": "APPS-21",
+   "text": "**Port** accepts 0 to 65535. With 0, a note says Newbound picks a new port at start.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.app command app.settings(dynamic)",
+    "app.app element input#portnum “Port”",
+    "app.app handler change #portnum",
+    "app.app handler input (?)"
+   ],
+   "parity": [
+    "Device settings: name, start page, who can open it (three choices, own address checked), port, both addresses",
+    "Warnings: port 0, only this computer"
+   ]
+  },
+  {
+   "id": "APPS-22",
+   "text": "Settings shows the address to use on this computer and from other devices, and updates it as you type.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.app command peer.info()",
+    "app.app handler change input[name=ss-bind]",
+    "app.app handler click .open-system-settings",
+    "app.app handler input (?)"
+   ],
+   "parity": [
+    "Device settings: name, start page, who can open it (three choices, own address checked), port, both addresses"
+   ]
+  },
+  {
+   "id": "APPS-23",
+   "text": "If you're on another device and choose **Only this computer**, a warning says you won't be able to open it from there after the restart.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.app command peer.info()",
+    "app.app handler change input[name=ss-bind]"
+   ],
+   "parity": [
+    "Warnings: port 0, only this computer"
+   ]
+  },
+  {
+   "id": "APPS-24",
+   "text": "The footer counts your changes and says when a restart is needed. Then the button reads **Save and restart**, with **Save only** beside it.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.app command app.settings(dynamic)",
+    "app.app element button.clearbutton “Save only”",
+    "app.app element button.coloredbutton “Save”",
+    "app.app handler change #defaultbot",
+    "app.app handler change #portnum",
+    "app.app handler click .ss-save",
+    "app.app handler click .ss-save-only",
+    "app.app kit_api ui.snackbarMsg"
+   ],
+   "parity": [
+    "Changes counted; Save / Save and restart / Save only; restart kept for later; restarting"
+   ]
+  },
+  {
+   "id": "APPS-25",
+   "text": "After **Save and restart**, the page reloads by itself when Newbound is running again, or links to the new address if it changed.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.app command app.deviceid()",
+    "app.app command dev.restart_instance()",
+    "app.app handler click .ss-save",
+    "app.app handler error (.onerror)",
+    "app.app handler load (.onload)",
+    "app.app handler timeout (.ontimeout)",
+    "app.app timer setTimeout 2000 in tick",
+    "app.app timer setTimeout 4000 in restartFlow",
+    "app.app timer setTimeout 4000 in tick"
+   ],
+   "parity": [
+    "Changes counted; Save / Save and restart / Save only; restart kept for later; restarting"
+   ]
+  },
+  {
+   "id": "APPS-26",
+   "text": "If the settings are saved but the restart fails, the footer says so and the button becomes **Restart now**.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.app command dev.restart_instance()",
+    "app.app handler click (b)"
+   ],
+   "parity": [
+    "Changes counted; Save / Save and restart / Save only; restart kept for later; restarting"
+   ]
+  },
+  {
+   "id": "APPS-27",
+   "text": "**Alert settings** shows whether notifications are on, off, blocked or not available in this browser, with the **Notifications** switch, **Test** or **Check again**.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.alerts handler change [data-k=\"p:close\"]",
+    "app.alerts handler click (document)",
+    "app.alerts handler click [data-k=\"p:close\"]",
+    "app.alerts handler focusin [data-k=\"p:close\"]",
+    "app.alerts handler focusout [data-k=\"p:close\"]",
+    "app.alerts handler input [data-k=\"p:close\"]",
+    "app.alerts handler keydown (document)",
+    "app.alerts handler keydown [data-k=\"p:close\"]",
+    "app.alerts handler pointerdown (document)",
+    "app.app element button.regularbutton “Open alert settings”",
+    "app.app handler click .ss-al-open",
+    "app.app server_event window.NBAlerts"
+   ],
+   "parity": [
+    "Alert settings, Test, blocked by the browser"
+   ]
+  },
+  {
+   "id": "APPS-28",
+   "text": "When the browser blocks notifications, Alert settings shows the steps to unblock them, with a tab for Chrome, Edge, Firefox and Safari.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.alerts handler change [data-k=\"p:close\"]",
+    "app.alerts handler click [data-k=\"p:close\"]",
+    "app.alerts handler focusin [data-k=\"p:close\"]",
+    "app.alerts handler focusout [data-k=\"p:close\"]",
+    "app.alerts handler input [data-k=\"p:close\"]",
+    "app.alerts handler keydown [data-k=\"p:close\"]"
+   ],
+   "parity": [
+    "Alert settings, Test, blocked by the browser"
+   ]
+  },
+  {
+   "id": "APPS-29",
+   "text": "**Alert me about** has one switch per kind of alert from the installed apps. A switch applies to every browser on this device.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/alerts.rs::kinds_come_from_installed_libraries",
+     "tests/alerts.rs::the_switch_is_kept_for_this_device"
+    ],
+    "note": "AL `kinds_come_from_installed_libraries`, `the_switch_is_kept_for_this_device`"
+   },
+   "code": [
+    "app.alerts command app.exec()",
+    "app.alerts command app.exec(lib,id,args)",
+    "app.alerts command app.read(lib,id)",
+    "app.alerts handler change [data-k=\"p:close\"]",
+    "app.alerts handler click [data-k=\"p:close\"]",
+    "app.alerts handler focusin [data-k=\"p:close\"]",
+    "app.alerts handler focusout [data-k=\"p:close\"]",
+    "app.alerts handler input [data-k=\"p:close\"]",
+    "app.alerts handler keydown [data-k=\"p:close\"]"
+   ],
+   "parity": [
+    "Alert settings, Test, blocked by the browser"
+   ]
+  },
+  {
+   "id": "APPS-30",
+   "text": "**Sound** and volume apply to this browser only. The play button plays the chosen sound.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.alerts handler change [data-k=\"p:close\"]",
+    "app.alerts handler click (document)",
+    "app.alerts handler click [data-k=\"p:close\"]",
+    "app.alerts handler focusin [data-k=\"p:close\"]",
+    "app.alerts handler focusout [data-k=\"p:close\"]",
+    "app.alerts handler input [data-k=\"p:close\"]",
+    "app.alerts handler keydown (document)",
+    "app.alerts handler keydown [data-k=\"p:close\"]",
+    "app.alerts handler pointerdown (document)",
+    "app.alerts storage localStorage nb.alerts."
+   ],
+   "parity": []
+  },
+  {
+   "id": "APPS-31",
+   "text": "The address `/app/index.html#settings-alerts` opens Alert settings.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.app handler hashchange (window)",
+    "app.app route #hash",
+    "app.app timer setTimeout 200 in fromHash",
+    "app.app timer setTimeout 300 in fromHash"
+   ],
+   "parity": []
+  },
+  {
+   "id": "APPS-32",
+   "text": "**Advanced · Platform engine** shows the flowlang and ndata versions. It appears only when the Development app is active.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.app command dev.crate_versions()",
+    "app.app element input#flowlangver “flowlang”",
+    "app.app element input#ndataver “ndata”"
+   ],
+   "parity": [
+    "Platform engine: versions, rebuild, checklist, log, Restart now"
+   ]
+  },
+  {
+   "id": "APPS-33",
+   "text": "**Update and rebuild** asks for confirmation, then shows a checklist and a build log until the rebuild ends. It says whether a restart is needed.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.app command dev.update_crates()",
+    "app.app command dev.update_crates_status()",
+    "app.app element button.clearbutton “Not now”",
+    "app.app element button.coloredbutton “Start rebuild”",
+    "app.app element button.regularbutton “Update and rebuild”",
+    "app.app element button.ss-loglink “Show build log”",
+    "app.app element input#flowlangver “flowlang”",
+    "app.app element input#ndataver “ndata”",
+    "app.app handler click (b)",
+    "app.app handler click .ss-loglink",
+    "app.app handler click .ss-upd",
+    "app.app handler click .ss-upd-cancel",
+    "app.app handler click .ss-upd-go",
+    "app.app timer setInterval 3000 in pollRun"
+   ],
+   "parity": [
+    "Platform engine: versions, rebuild, checklist, log, Restart now"
+   ]
+  },
+  {
+   "id": "APPS-34",
+   "text": "After **Reinstall…**, you can press **Reinstall now** only once you've typed the device name.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.app command dev.hard_reset()",
+    "app.app element button.clearbutton “Cancel”",
+    "app.app element button.regularbutton “Reinstall now”",
+    "app.app element button.regularbutton “Reinstall…”",
+    "app.app element input.textinput “Type the device name to confirm”",
+    "app.app handler click .ss-hr",
+    "app.app handler click .ss-hr-cancel",
+    "app.app handler click .ss-hr-go",
+    "app.app handler input .ss-hr-name"
+   ],
+   "parity": [
+    "Reinstall Newbound: type the device's name"
+   ]
+  },
+  {
+   "id": "APPS-35",
+   "text": "Only one rebuild or reinstall runs at a time.",
+   "sources": [
+    "docs",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "app.app command dev.update_crates_status()",
+    "app.app timer setInterval 3000 in pollRun"
+   ],
+   "parity": [
+    "Platform engine: versions, rebuild, checklist, log, Restart now"
+   ]
+  },
+  {
+   "id": "APPS-L01",
+   "text": "Without a session, Applications sends you to the sign-in page.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "app.app command app.apps()",
+    "app.app link ../app/login.html",
+    "app.home link ../app/login.html"
+   ],
+   "parity": []
+  },
+  {
+   "id": "APPS-L02",
+   "text": "⌂ (All apps) in the title bar goes back to Applications from any app.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "app.home element a.nb-home “All apps”",
+    "app.home link ../app/index.html"
+   ],
+   "parity": []
+  },
+  {
+   "id": "APPS-L03",
+   "text": "Settings › Secure address: turn it on, follow its steps, see each address with Copy and a QR code, renew it, turn it off.",
+   "sources": [
+    "code",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "app.app dynamic_call invokeCommand('app', 'https', cmd)",
+    "app.app handler change input[name=ss-bind]",
+    "app.app handler click .open-system-settings",
+    "app.app handler click .ss-secure",
+    "app.app timer setTimeout 1000 in watch",
+    "app.app timer setTimeout 1400 in renderSecure",
+    "app.app timer setTimeout 400 in renderSecure"
+   ],
+   "parity": [
+    "Secure address: Turn on, steps, address, Turn off"
+   ]
+  },
+  {
+   "id": "APPS-L04",
+   "text": "A page opened by plain address finds this device's secure address and offers it (secure_url lookup, remembered per browser).",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "app.https command app.secure_url(host)",
+    "app.https handler click (document)",
+    "app.https route #hash",
+    "app.https server_event window.NBSecure",
+    "app.https storage localStorage nbs.",
+    "app.https timer setTimeout 1400 in go",
+    "app.https timer setTimeout 5000 in reachable"
+   ],
+   "parity": []
+  },
+  {
+   "id": "APPS-L05",
+   "text": "The alerts bell on every page: list, unread count, mark read, remove, toast, system notification; open/close syncs across tabs.",
+   "sources": [
+    "code",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "app.alerts command app.exec()",
+    "app.alerts command app.exec(lib,id,args)",
+    "app.alerts command app.read(lib,id)",
+    "app.alerts handler change (PHONE)",
+    "app.alerts handler click (btn)",
+    "app.alerts handler message (navigator.serviceWorker)",
+    "app.alerts handler mousedown (SCRIM)",
+    "app.alerts handler nb-socket (document)",
+    "app.alerts handler nb-ui-ready (document)",
+    "app.alerts handler pagehide (window)",
+    "app.alerts handler resize (window)",
+    "app.alerts handler scroll .nba-chips",
+    "app.alerts handler statechange (w)",
+    "app.alerts handler storage (window)",
+    "app.alerts handler visibilitychange (document)",
+    "app.alerts link ../app/asset/app/alerts-sw.js",
+    "app.alerts link ../app/asset/app/icons/",
+    "app.alerts server_event window.NBAlerts",
+    "app.alerts shortcut  ",
+    "app.alerts shortcut ArrowDown",
+    "app.alerts shortcut ArrowUp",
+    "app.alerts shortcut Backspace",
+    "app.alerts shortcut Delete",
+    "app.alerts shortcut End",
+    "app.alerts shortcut Enter",
+    "app.alerts shortcut Home",
+    "app.alerts shortcut Tab",
+    "app.alerts shortcut shift+Escape",
+    "app.alerts shortcut shift+Tab",
+    "app.alerts storage localStorage nb.alerts.",
+    "app.alerts storage_event storage event nb.alerts.opened",
+    "app.alerts timer setInterval 30000 in openPanel",
+    "app.alerts timer setInterval POLL_MS in start",
+    "app.alerts timer setInterval PRESENCE_MS in start",
+    "app.alerts timer setTimeout 150 in list",
+    "app.alerts timer setTimeout 2000 in fade",
+    "app.alerts timer setTimeout 400 in closePanel",
+    "app.alerts timer setTimeout 6000 in removeRows",
+    "app.alerts timer setTimeout FADE_MS in test",
+    "app.alerts timer setTimeout FADE_MS in toast"
+   ],
+   "parity": [
+    "Alert banner: Not now, Turn on"
+   ]
+  },
+  {
+   "id": "APPS-L06",
+   "text": "Tiles work from the keyboard: Tab reaches each shown tile (hidden ones are skipped); Enter opens an active app or shows the details of the others.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "app.appcard element button.maximize-app-icon"
+   ],
+   "parity": []
+  },
+  {
+   "id": "APPS-L07",
+   "text": "On first load, the page makes sure the runtime library exists, so saved switches have somewhere to go.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "app.home command app.newlib(lib,readers,writers)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "APPS-L08",
+   "text": "The gear toggles Settings: a second click closes it.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "app.app handler click .open-system-settings"
+   ],
+   "parity": []
+  },
+  {
+   "id": "APPS-L09",
+   "text": "Uninstall asks first: you type the app's ID; Enter works only when it matches; Escape or Cancel closes; a failure shows the reason.",
+   "sources": [
+    "code",
+    "parity"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "app.appinfo command app.uninstall(app)",
+    "app.appinfo element button.ai-btn “Cancel”",
+    "app.appinfo element button.ai-btn “Uninstall”",
+    "app.appinfo element button.app-uninstall-button “Uninstall…”",
+    "app.appinfo element input.textinput",
+    "app.appinfo handler click .ai-un-cancel",
+    "app.appinfo handler click .ai-un-go",
+    "app.appinfo handler click .app-uninstall-button",
+    "app.appinfo handler input .ai-un-name",
+    "app.appinfo handler keydown .ai-un-confirm",
+    "app.appinfo shortcut Enter",
+    "app.appinfo shortcut Escape"
+   ],
+   "parity": [
+    "Uninstall: only when turned off; type the app's ID"
+   ]
+  }
+ ],
+ "parity_rows": [
+  {
+   "feature": "All apps, sorted by name; drag to move; Sort A to Z; Alt+arrows",
+   "where": "tiles (core)",
+   "features": [
+    "APPS-01"
+   ],
+   "note": "Drag to move, Sort A to Z and Alt+arrows are Half-Light additions; today's app has none of them."
+  },
+  {
+   "feature": "Show inactive, Show available",
+   "where": "the rows \"Not active\" and \"Offered by your peers\", which fold (AUDIT-ANSWERS, Applications 4)",
+   "features": [
+    "APPS-03",
+    "APPS-04",
+    "APPS-05"
+   ]
+  },
+  {
+   "feature": "Open; ⋯ and right-click: Open, Details, move, room color, Turn off / on, Install, Uninstall…",
+   "where": "tiles (core)",
+   "features": [
+    "APPS-02",
+    "APPS-06",
+    "APPS-11",
+    "APPS-12"
+   ],
+   "note": "The ⋯ / right-click menu is a Half-Light addition; today there is ⋮ (details) only."
+  },
+  {
+   "feature": "Details: what it is, version, libraries, app ID, author, from which peer; Open, Edit in Development, Turn on / off, Install",
+   "where": "⋯, Details",
+   "features": [
+    "APPS-07",
+    "APPS-08",
+    "APPS-09",
+    "APPS-10",
+    "APPS-11"
+   ]
+  },
+  {
+   "feature": "Commands, who may use them, what they take",
+   "where": "Details, with Show details on",
+   "features": [
+    "APPS-07"
+   ]
+  },
+  {
+   "feature": "Uninstall: only when turned off; type the app's ID",
+   "where": "Details",
+   "features": [
+    "APPS-L09"
+   ]
+  },
+  {
+   "feature": "Install: names each library, progress, arrives turned off; fails with a reason",
+   "where": "Details, Install; See it when (?)",
+   "features": [
+    "APPS-13",
+    "APPS-14",
+    "APPS-15"
+   ]
+  },
+  {
+   "feature": "Device settings: name, start page, who can open it (three choices, own address checked), port, both addresses",
+   "where": "gear",
+   "features": [
+    "APPS-19",
+    "APPS-20",
+    "APPS-21",
+    "APPS-22",
+    "APPS-16"
+   ]
+  },
+  {
+   "feature": "Warnings: port 0, only this computer",
+   "where": "gear",
+   "features": [
+    "APPS-21",
+    "APPS-23"
+   ]
+  },
+  {
+   "feature": "Secure address: Turn on, steps, address, Turn off",
+   "where": "gear",
+   "features": [
+    "APPS-L03"
+   ]
+  },
+  {
+   "feature": "Changes counted; Save / Save and restart / Save only; restart kept for later; restarting",
+   "where": "bottom of the gear's panel",
+   "features": [
+    "APPS-24",
+    "APPS-25",
+    "APPS-26"
+   ]
+  },
+  {
+   "feature": "Platform engine: versions, rebuild, checklist, log, Restart now",
+   "where": "gear, Advanced",
+   "features": [
+    "APPS-32",
+    "APPS-33",
+    "APPS-35"
+   ]
+  },
+  {
+   "feature": "Reinstall Newbound: type the device's name",
+   "where": "gear, Advanced",
+   "features": [
+    "APPS-34"
+   ]
+  },
+  {
+   "feature": "Alert banner: Not now, Turn on",
+   "where": "shows when Notifications is off for this browser; See it when",
+   "features": [
+    "APPS-L05"
+   ]
+  },
+  {
+   "feature": "Alert settings, Test, blocked by the browser",
+   "where": "bell (core); See it when",
+   "features": [
+    "APPS-27",
+    "APPS-28",
+    "APPS-29"
+   ]
+  }
+ ],
+ "parity_notes": [
+  {
+   "section": "Different from today's app",
+   "text": "The \"Install\" button in the row turns the app on at once (core/home.js). The real app installs it turned off; the one in Details does that.",
+   "answer": "Still true: the tile row in Half-Light installs and turns on at once; today Install is only in Details and leaves the app off (APPS-14)."
+  },
+  {
+   "section": "Different from today's app",
+   "text": "Uninstall asks first (approved screen 04); today it doesn't.",
+   "answer": "Out of date: Uninstall already asks first today (type the app's ID)."
+  },
+  {
+   "section": "Missing",
+   "text": "Secure address: failed and expired, and the QR code."
+  },
+  {
+   "section": "Missing",
+   "text": "Steps to unblock alerts in Edge, Firefox and Safari: only Chrome's are drawn."
+  }
+ ],
+ "code_review": {
+  "app.app command app.apps()": [
+   "APPS-01",
+   "APPS-L01"
+  ],
+  "app.app command app.read(lib,id)": [
+   "APPS-05"
+  ],
+  "app.app command app.write(lib,id,readers,writers,data)": [
+   "APPS-05"
+  ],
+  "app.app command peer.peers()": [
+   "APPS-04"
+  ],
+  "app.app command app.settings(dynamic)": [
+   "APPS-24",
+   "APPS-19",
+   "APPS-20",
+   "APPS-21"
+  ],
+  "app.app command app.settings()": [
+   "APPS-16",
+   "APPS-19"
+  ],
+  "app.app command dev.restart_instance()": [
+   "APPS-25",
+   "APPS-26"
+  ],
+  "app.app command peer.info()": [
+   "APPS-22",
+   "APPS-23"
+  ],
+  "app.app command app.deviceid()": [
+   "APPS-25"
+  ],
+  "app.app command dev.update_crates_status()": [
+   "APPS-33",
+   "APPS-35"
+  ],
+  "app.app command dev.crate_versions()": [
+   "APPS-32"
+  ],
+  "app.app command dev.update_crates()": [
+   "APPS-33"
+  ],
+  "app.app command dev.hard_reset()": [
+   "APPS-34"
+  ],
+  "app.app dynamic_call json(url, ...)": "internal: startRun() wrapper; its two URLs (dev.update_crates, dev.hard_reset) are listed as commands",
+  "app.app dynamic_call invokeCommand('app', 'https', cmd)": [
+   "APPS-L03"
+  ],
+  "app.app link ../app/login.html": [
+   "APPS-L01"
+  ],
+  "app.app server_event window.NBAlerts": [
+   "APPS-27"
+  ],
+  "app.app handler click .close-system-settings (closed by ui.popup)": [
+   "APPS-16"
+  ],
+  "app.app handler change .switch-input": [
+   "APPS-03",
+   "APPS-04",
+   "APPS-05"
+  ],
+  "app.app handler click .close-app-settings": [
+   "APPS-06"
+  ],
+  "app.app handler click .open-system-settings": [
+   "APPS-16",
+   "APPS-L08",
+   "APPS-22",
+   "APPS-L03"
+  ],
+  "app.app handler change .ss-showhelp-input": [
+   "APPS-17"
+  ],
+  "app.app handler change input[name=ss-bind]": [
+   "APPS-20",
+   "APPS-22",
+   "APPS-23",
+   "APPS-L03"
+  ],
+  "app.app handler input (?)": [
+   "APPS-20",
+   "APPS-21",
+   "APPS-22"
+  ],
+  "app.app handler keydown (document)": [
+   "APPS-16"
+  ],
+  "app.app handler click .ss-save": [
+   "APPS-24",
+   "APPS-25"
+  ],
+  "app.app handler click .ss-save-only": [
+   "APPS-24"
+  ],
+  "app.app handler input #devicename": [
+   "APPS-18"
+  ],
+  "app.app handler change #defaultbot": [
+   "APPS-19",
+   "APPS-24"
+  ],
+  "app.app handler change #portnum": [
+   "APPS-21",
+   "APPS-24"
+  ],
+  "app.app handler click .ss-loglink": [
+   "APPS-33"
+  ],
+  "app.app handler click (b)": [
+   "APPS-26",
+   "APPS-33"
+  ],
+  "app.app handler click .ss-upd": [
+   "APPS-33"
+  ],
+  "app.app handler click .ss-upd-cancel": [
+   "APPS-33"
+  ],
+  "app.app handler click .ss-upd-go": [
+   "APPS-33"
+  ],
+  "app.app handler click .ss-hr": [
+   "APPS-34"
+  ],
+  "app.app handler input .ss-hr-name": [
+   "APPS-34"
+  ],
+  "app.app handler click .ss-hr-cancel": [
+   "APPS-34"
+  ],
+  "app.app handler click .ss-hr-go": [
+   "APPS-34"
+  ],
+  "app.app handler click .ss-al-open": [
+   "APPS-27"
+  ],
+  "app.app handler hashchange (window)": [
+   "APPS-31"
+  ],
+  "app.app handler click .ss-secure": [
+   "APPS-L03"
+  ],
+  "app.app handler load (.onload)": [
+   "APPS-25"
+  ],
+  "app.app handler error (.onerror)": [
+   "APPS-25"
+  ],
+  "app.app handler timeout (.ontimeout)": [
+   "APPS-25"
+  ],
+  "app.app shortcut Escape": [
+   "APPS-16"
+  ],
+  "app.app timer setTimeout 4000 in restartFlow": [
+   "APPS-25"
+  ],
+  "app.app timer setTimeout 2000 in tick": [
+   "APPS-25"
+  ],
+  "app.app timer setTimeout 4000 in tick": [
+   "APPS-25"
+  ],
+  "app.app timer setInterval 3000 in pollRun": [
+   "APPS-33",
+   "APPS-35"
+  ],
+  "app.app timer setTimeout 200 in fromHash": [
+   "APPS-31"
+  ],
+  "app.app timer setTimeout 300 in fromHash": [
+   "APPS-31"
+  ],
+  "app.app timer setTimeout 1000 in watch": [
+   "APPS-L03"
+  ],
+  "app.app timer setTimeout 1400 in renderSecure": [
+   "APPS-L03"
+  ],
+  "app.app timer setTimeout 400 in renderSecure": [
+   "APPS-L03"
+  ],
+  "app.app storage localStorage app-settings-showhelp": [
+   "APPS-17"
+  ],
+  "app.app storage runtime record metabot_applist_filters": [
+   "APPS-05"
+  ],
+  "app.app route #hash": [
+   "APPS-31"
+  ],
+  "app.app kit_api ui.initPopups": "kit: app.ui popups; the move keeps using the kit's popup",
+  "app.app kit_api ui.closePopup": "kit: app.ui popups",
+  "app.app kit_api ui.popup": "kit: app.ui popups",
+  "app.app kit_api ui.snackbarMsg": [
+   "APPS-24"
+  ],
+  "app.app message alert(dynamic text)": [
+   "APPS-01"
+  ],
+  "app.app element button.roundbutton-small-white “Settings”": [
+   "APPS-16"
+  ],
+  "app.app element input#appfilter-inactive “Inactive”": [
+   "APPS-03"
+  ],
+  "app.app element input#appfilter-available “Available”": [
+   "APPS-04"
+  ],
+  "app.app element input.ss-showhelp-input “Show help”": [
+   "APPS-17"
+  ],
+  "app.app element button.popupcard-close “Close”": [
+   "APPS-16",
+   "APPS-06"
+  ],
+  "app.app element input#devicename “Device name”": [
+   "APPS-18"
+  ],
+  "app.app element select#defaultbot “Start page”": [
+   "APPS-19"
+  ],
+  "app.app element button.regularbutton “Open alert settings”": [
+   "APPS-27"
+  ],
+  "app.app element input": [
+   "APPS-20"
+  ],
+  "app.app element input#ipaddr “Specific IP address”": [
+   "APPS-20"
+  ],
+  "app.app element input#portnum “Port”": [
+   "APPS-21"
+  ],
+  "app.app element input#flowlangver “flowlang”": [
+   "APPS-32",
+   "APPS-33"
+  ],
+  "app.app element input#ndataver “ndata”": [
+   "APPS-32",
+   "APPS-33"
+  ],
+  "app.app element button.regularbutton “Update and rebuild”": [
+   "APPS-33"
+  ],
+  "app.app element button.coloredbutton “Start rebuild”": [
+   "APPS-33"
+  ],
+  "app.app element button.clearbutton “Not now”": [
+   "APPS-33"
+  ],
+  "app.app element button.ss-loglink “Show build log”": [
+   "APPS-33"
+  ],
+  "app.app element button.regularbutton “Reinstall…”": [
+   "APPS-34"
+  ],
+  "app.app element input.textinput “Type the device name to confirm”": [
+   "APPS-34"
+  ],
+  "app.app element button.regularbutton “Reinstall now”": [
+   "APPS-34"
+  ],
+  "app.app element button.clearbutton “Cancel”": [
+   "APPS-34"
+  ],
+  "app.app element button.regularbutton “Cancel”": [
+   "APPS-16"
+  ],
+  "app.app element button.clearbutton “Save only”": [
+   "APPS-24"
+  ],
+  "app.app element button.coloredbutton “Save”": [
+   "APPS-18",
+   "APPS-24"
+  ],
+  "app.home command app.newlib(lib,readers,writers)": [
+   "APPS-L07"
+  ],
+  "app.home link ../app/login.html": [
+   "APPS-L01"
+  ],
+  "app.home link ../app/index.html": [
+   "APPS-L02"
+  ],
+  "app.home element a.nb-home “All apps”": [
+   "APPS-L02"
+  ],
+  "app.appcard link ../app/asset/app/icons/ui/dark/more.svg": [
+   "APPS-06"
+  ],
+  "app.appcard link ../ + (dynamic)": [
+   "APPS-02"
+  ],
+  "app.appcard handler click .close-app-settings (closed by ui.popup)": [
+   "APPS-06"
+  ],
+  "app.appcard handler load (el)": [
+   "APPS-01"
+  ],
+  "app.appcard handler click .appcard": [
+   "APPS-02",
+   "APPS-06"
+  ],
+  "app.appcard handler click .maximize-app-icon": [
+   "APPS-06"
+  ],
+  "app.appcard kit_api ui.popup": "kit: app.ui popups",
+  "app.appcard element button.maximize-app-icon": [
+   "APPS-06",
+   "APPS-L06"
+  ],
+  "app.alerts command app.exec(lib,id,args)": [
+   "APPS-L05",
+   "APPS-29"
+  ],
+  "app.alerts command app.read(lib,id)": [
+   "APPS-L05",
+   "APPS-29"
+  ],
+  "app.alerts command app.exec()": [
+   "APPS-L05",
+   "APPS-29"
+  ],
+  "app.alerts link ../app/asset/app/alerts-sw.js": [
+   "APPS-L05"
+  ],
+  "app.alerts link ../app/asset/app/icons/": [
+   "APPS-L05"
+  ],
+  "app.alerts server_event window.NBAlerts": [
+   "APPS-L05"
+  ],
+  "app.alerts handler statechange (w)": [
+   "APPS-L05"
+  ],
+  "app.alerts handler message (navigator.serviceWorker)": [
+   "APPS-L05"
+  ],
+  "app.alerts handler pointerdown (document)": [
+   "APPS-27",
+   "APPS-30"
+  ],
+  "app.alerts handler keydown (document)": [
+   "APPS-27",
+   "APPS-30"
+  ],
+  "app.alerts handler click (document)": [
+   "APPS-27",
+   "APPS-30"
+  ],
+  "app.alerts handler storage (window)": [
+   "APPS-L05"
+  ],
+  "app.alerts handler nb-socket (document)": [
+   "APPS-L05"
+  ],
+  "app.alerts handler visibilitychange (document)": [
+   "APPS-L05"
+  ],
+  "app.alerts handler click (btn)": [
+   "APPS-L05"
+  ],
+  "app.alerts handler scroll .nba-chips": [
+   "APPS-L05"
+  ],
+  "app.alerts handler pagehide (window)": [
+   "APPS-L05"
+  ],
+  "app.alerts handler click [data-k=\"p:close\"]": [
+   "APPS-27",
+   "APPS-28",
+   "APPS-29",
+   "APPS-30"
+  ],
+  "app.alerts handler keydown [data-k=\"p:close\"]": [
+   "APPS-27",
+   "APPS-28",
+   "APPS-29",
+   "APPS-30"
+  ],
+  "app.alerts handler input [data-k=\"p:close\"]": [
+   "APPS-27",
+   "APPS-28",
+   "APPS-29",
+   "APPS-30"
+  ],
+  "app.alerts handler change [data-k=\"p:close\"]": [
+   "APPS-27",
+   "APPS-28",
+   "APPS-29",
+   "APPS-30"
+  ],
+  "app.alerts handler focusin [data-k=\"p:close\"]": [
+   "APPS-27",
+   "APPS-28",
+   "APPS-29",
+   "APPS-30"
+  ],
+  "app.alerts handler focusout [data-k=\"p:close\"]": [
+   "APPS-27",
+   "APPS-28",
+   "APPS-29",
+   "APPS-30"
+  ],
+  "app.alerts handler mousedown (SCRIM)": [
+   "APPS-L05"
+  ],
+  "app.alerts handler resize (window)": [
+   "APPS-L05"
+  ],
+  "app.alerts handler change (PHONE)": [
+   "APPS-L05"
+  ],
+  "app.alerts handler nb-ui-ready (document)": [
+   "APPS-L05"
+  ],
+  "app.alerts storage_event storage event nb.alerts.opened": [
+   "APPS-L05"
+  ],
+  "app.alerts shortcut Tab": [
+   "APPS-L05"
+  ],
+  "app.alerts shortcut Enter": [
+   "APPS-L05"
+  ],
+  "app.alerts shortcut  ": [
+   "APPS-L05"
+  ],
+  "app.alerts shortcut Delete": [
+   "APPS-L05"
+  ],
+  "app.alerts shortcut Backspace": [
+   "APPS-L05"
+  ],
+  "app.alerts shortcut ArrowDown": [
+   "APPS-L05"
+  ],
+  "app.alerts shortcut ArrowUp": [
+   "APPS-L05"
+  ],
+  "app.alerts shortcut Home": [
+   "APPS-L05"
+  ],
+  "app.alerts shortcut End": [
+   "APPS-L05"
+  ],
+  "app.alerts shortcut shift+Escape": [
+   "APPS-L05"
+  ],
+  "app.alerts shortcut shift+Tab": [
+   "APPS-L05"
+  ],
+  "app.alerts timer setTimeout FADE_MS in toast": [
+   "APPS-L05"
+  ],
+  "app.alerts timer setTimeout 2000 in fade": [
+   "APPS-L05"
+  ],
+  "app.alerts timer setTimeout FADE_MS in test": [
+   "APPS-L05"
+  ],
+  "app.alerts timer setInterval POLL_MS in start": [
+   "APPS-L05"
+  ],
+  "app.alerts timer setInterval PRESENCE_MS in start": [
+   "APPS-L05"
+  ],
+  "app.alerts timer setTimeout 150 in list": [
+   "APPS-L05"
+  ],
+  "app.alerts timer setTimeout 6000 in removeRows": [
+   "APPS-L05"
+  ],
+  "app.alerts timer setInterval 30000 in openPanel": [
+   "APPS-L05"
+  ],
+  "app.alerts timer setTimeout 400 in closePanel": [
+   "APPS-L05"
+  ],
+  "app.alerts storage localStorage nb.alerts.": [
+   "APPS-30",
+   "APPS-L05"
+  ],
+  "app.https command app.secure_url(host)": [
+   "APPS-L04"
+  ],
+  "app.https server_event window.NBSecure": [
+   "APPS-L04"
+  ],
+  "app.https handler click (document)": [
+   "APPS-L04"
+  ],
+  "app.https timer setTimeout 5000 in reachable": [
+   "APPS-L04"
+  ],
+  "app.https timer setTimeout 1400 in go": [
+   "APPS-L04"
+  ],
+  "app.https storage localStorage nbs.": [
+   "APPS-L04"
+  ],
+  "app.https route #hash": [
+   "APPS-L04"
+  ],
+  "app.appinfo command app.libs()": [
+   "APPS-07",
+   "APPS-13"
+  ],
+  "app.appinfo command dev.materialize_apps(lib)": [
+   "APPS-13"
+  ],
+  "app.appinfo command dev.install_lib(lib,uuid)": [
+   "APPS-13",
+   "APPS-15"
+  ],
+  "app.appinfo command app.apps()": [
+   "APPS-14"
+  ],
+  "app.appinfo command app.uninstall(app)": [
+   "APPS-12",
+   "APPS-L09"
+  ],
+  "app.appinfo command app.settings(settings)": [
+   "APPS-11"
+  ],
+  "app.appinfo link ../ + (dynamic)": [
+   "APPS-08"
+  ],
+  "app.appinfo handler click .app-run-button": [
+   "APPS-08"
+  ],
+  "app.appinfo handler click .app-edit-button": [
+   "APPS-10"
+  ],
+  "app.appinfo handler click .app-install-button": [
+   "APPS-13"
+  ],
+  "app.appinfo handler click .app-uninstall-button": [
+   "APPS-L09"
+  ],
+  "app.appinfo handler input .ai-un-name": [
+   "APPS-L09"
+  ],
+  "app.appinfo handler click .ai-un-cancel": [
+   "APPS-L09"
+  ],
+  "app.appinfo handler click .ai-un-go": [
+   "APPS-L09"
+  ],
+  "app.appinfo handler keydown .ai-un-confirm": [
+   "APPS-L09"
+  ],
+  "app.appinfo handler click .app-activate-button": [
+   "APPS-11"
+  ],
+  "app.appinfo handler click .app-deactivate-button": [
+   "APPS-11"
+  ],
+  "app.appinfo shortcut Escape": [
+   "APPS-L09"
+  ],
+  "app.appinfo shortcut Enter": [
+   "APPS-L09"
+  ],
+  "app.appinfo kit_api ui.initProgress": [
+   "APPS-13"
+  ],
+  "app.appinfo message alert(dynamic text)": [
+   "APPS-11",
+   "APPS-15"
+  ],
+  "app.appinfo element button.app-update-button “Update”": "dead: \"Update\" has no handler and is never shown (display:none); found by the docs too",
+  "app.appinfo element button.app-install-button “Install”": [
+   "APPS-13"
+  ],
+  "app.appinfo element button.app-run-button “Run”": [
+   "APPS-08"
+  ],
+  "app.appinfo element button.app-edit-button “Edit”": [
+   "APPS-08",
+   "APPS-09",
+   "APPS-10"
+  ],
+  "app.appinfo element button.app-activate-button “activate”": [
+   "APPS-08",
+   "APPS-09",
+   "APPS-11"
+  ],
+  "app.appinfo element button.app-deactivate-button “deactivate”": [
+   "APPS-08",
+   "APPS-09",
+   "APPS-11"
+  ],
+  "app.appinfo element button.app-uninstall-button “Uninstall…”": [
+   "APPS-L09"
+  ],
+  "app.appinfo element input.textinput": [
+   "APPS-L09"
+  ],
+  "app.appinfo element button.ai-btn “Cancel”": [
+   "APPS-L09"
+  ],
+  "app.appinfo element button.ai-btn “Uninstall”": [
+   "APPS-L09"
+  ]
+ }
+}
