@@ -875,6 +875,32 @@ pub fn http_listen() {
             }
           }
 
+          // A File answer that names no regular file is a 404, decided here - before code, msg,
+          // type and length are read - so nothing downstream sends the path or opens a missing file.
+          if isfile && !Path::new(&final_response.get_string("file")).is_file() {
+            if final_response.has("len") { final_response.remove_property("len"); }
+            if final_response.has("headers") && final_response.get_property("headers").is_object() {
+              let mut h = final_response.get_object("headers");
+              if h.has("Content-Length") { h.remove_property("Content-Length"); }
+              if h.has("Content-Type") { h.remove_property("Content-Type"); }
+            }
+            let p = "html/404.html";
+            if Path::new(&p).is_file() {
+              final_response.put_string("file", &p);
+              final_response.put_string("mimetype", "text/html");
+            }
+            else {
+              final_response.remove_property("file");
+              final_response.put_string("body", "Not found");
+              final_response.put_string("mimetype", "text/plain");
+              final_response.put_int("len", 9);
+              isfile = false;
+            }
+            final_response.put_int("code", 404);
+            final_response.put_string("msg", "NOT FOUND");
+            isbytes = false;
+          }
+
           if isfile { body_content = final_response.get_string("file"); }
           else if final_response.has("body") && final_response.get_property("body").is_string() { body_content = final_response.get_string("body"); }
           else { body_content = "".to_owned(); }
