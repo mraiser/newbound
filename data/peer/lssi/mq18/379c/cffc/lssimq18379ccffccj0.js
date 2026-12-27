@@ -816,12 +816,18 @@ function moonClamp(e){
   return o;
 }
 
+// Refused kinds that earn the lock. Alerts is left out: a peer that doesn't
+// let this device see its alerts (admin or status) gets no Alerts moon at all.
+function moonLocked(rows){
+  return rows.filter(function(r){ return r.state == 'blocked' && r.kind.moon != 'app.alerts'; });
+}
+
 // The fold (§5.2): up to 3 slots — values first (priority order), then one
 // "+N" for the values that didn't fit, then one lock for every refused kind.
 function moonSlots(p){
   var rows = moonRows(p);
   var vals = rows.filter(function(r){ return r.state == 'show'; });
-  var blocked = rows.filter(function(r){ return r.state == 'blocked'; });
+  var blocked = moonLocked(rows);
   var room = blocked.length ? 2 : 3;
   var slots = [];
   if (vals.length > room) {
@@ -1388,7 +1394,7 @@ function moonChips(p){
     box.appendChild(chip);
     said.push(r.kind.name + ' ' + v);
   });
-  var blocked = rows.filter(function(r){ return r.state == 'blocked'; });
+  var blocked = moonLocked(rows);
   if (blocked.length) {
     var lock = moonEl('span', 'pl-moon');
     lock.appendChild(moonBadgeIcon({}, 'lock'));
