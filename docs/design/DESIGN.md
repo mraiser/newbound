@@ -117,7 +117,7 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 - **Peers:** fully 3D, no bar. ⌂ + title float top-left, and Newbound search (as its icon), Show details, ⚙, `?`, the line, the bell and You float top-right, in exactly the spots they have in a normal header. You ends the right plate, and its panel opens under the plate, right edges lined up. Each group sits on a small see-through plate, the same material as Atlas's bars. After the title comes a pill with the online count, "● 3 of 6 online" (§X.14 pill): it's about the whole app, so it sits with the app's name, not with the controls on the right.
 - Browsers without `backdrop-filter` get solid `--panel` plates (`@supports not (backdrop-filter: blur(1px))`).
 - **Peers canvas:** pure black (`--canvas-3d`, `#000000`) with the floor grid in Newbound dark green (`--grid-3d`, `#4B8C2A`). It's the one place black is allowed (§X.7): on graphite the scene looked washed out. Atlas's map keeps its own look.
-- **Moons (Peers):** small spheres round a peer's orb, one for each add-on that has something to show.
+- **Moons (Peers):** small spheres around a peer's orb, one for each add-on that has something to show.
   - Each moon takes **its app's icon color** (`icons.md`, app identity pairs, dark ink), never amber: Chats blue `#56A3D9`, Camera blue `#56A3D9`, Files blue `#56A3D9`, Fillmore mint `#38EF7D` (until Fillmore has its own icon). Moons from the same color family share a color; their icons tell them apart.
   - **The Alerts moon is gold**, `--moon-alerts-gold: #F4C430`, with a bell: Alerts has no app, so it has no app color. Gold is for this one moon. It isn't amber (`--accent`, "you can act here") or the relay orb's khaki.
   - The **app's icon** sits on the moon, facing you, in dark ink (`--ground`), about half the moon's width: the simple 24-unit outline, not the detailed tile glyph, which breaks up at moon size. 6.3:1 on blue, 11.5:1 on mint, 10.6:1 on gold.
@@ -203,7 +203,7 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 - Fields keep the 2 px amber focus ring, on click too.
 - **Rules a value must follow** ("lowercase letters, digits and _ only") are a help line under the field, always shown and linked with `aria-describedby`. Never only in the placeholder (it vanishes as you type) and never inside an ⓘ. An error message points at the same line.
 - **Checkbox or switch:** a checkbox waits for a button; a switch acts at once.
-  - A **checkbox** is a choice that happens when you press Save, Run or Delete: "Don't ask again", "Delete the recordings too", ticking rows for one action.
+  - A **checkbox** is a choice that happens when you press Save, Run or Delete: "Don't ask again", "Delete the recordings too", checking rows for one action.
   - A **switch** changes something the moment you flip it, with no Save: Show details, an automation's Active, each kind in Alert settings.
   - The test: if a button has to make it happen, it's a checkbox; if flipping it makes it happen, it's a switch.
   - Picking one of several is neither: a native `<select>`, or tabs for views.
@@ -211,20 +211,20 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 
 **Checkbox**
 
-- **Anatomy:** a 16 × 16 px box with 4 px corners, 8 px, then its label in 13 px `--text`. The whole thing is one `<label>` round a native `<input type="checkbox">`, so a click on the words ticks it too. The row is 32 px tall, the height of a button or field, so it lines up with them.
-- **Off:** `--ground` fill, 1 px `--text-dim` edge (5.1:1 on `--panel`). **On:** `--accent` fill and edge (7.6:1), a check mark in `--on-accent` (8.9:1). **Mixed** (a "select all" with only some rows ticked): the same as on, with a dash for the check.
+- **Anatomy:** a 16 × 16 px box with 4 px corners, 8 px, then its label in 13 px `--text`. The whole thing is one `<label>` around a native `<input type="checkbox">`, so a click on the words checks it too. The row is 32 px tall, the height of a button or field, so it lines up with them.
+- **Off:** `--ground` fill, 1 px `--text-dim` edge (5.1:1 on `--panel`). **On:** `--accent` fill and edge (7.6:1), a check mark in `--on-accent` (8.9:1). **Mixed** (a "select all" with only some rows checked): the same as on, with a dash for the check.
 - **Hover:** the edge turns `--text`. **Keyboard focus:** the 2 px amber ring, 2 px outside the box only (§X.10). **Disabled:** box and label at 45%, with the reason on screen (§X.13).
 - **Lines:** the box is centered on the label's first line. A label that wraps runs on under its own first word, not under the box. A help line, 13 px `--text-dim` and linked with `aria-describedby`, starts at the label's edge, 24 px in.
-- **Error** (a box you must tick to go on): a `--danger` edge (3.6:1), the message in `--danger-text` on the help line, `aria-invalid`. Deleting is never a must-tick box: it stays the type-the-name confirm (§X.12).
+- **Error** (a box you must check to go on): a `--danger` edge (3.6:1), the message in `--danger-text` on the help line, `aria-invalid`. Deleting is never a must-check box: it stays the type-the-name confirm (§X.12).
 - **Groups:** several checkboxes about one thing sit in a `<fieldset>` whose `<legend>` looks like a field label. The rows stack with no gap between them.
-- **Keyboard:** Tab reaches it, Space ticks it, Enter submits the form as usual. Screen readers get the native checkbox: its label, then checked, not checked or mixed.
+- **Keyboard:** Tab reaches it, Space checks it, Enter submits the form as usual. Screen readers get the native checkbox: its label, then checked, not checked or mixed.
 - **Phones (under 760 px):** no change. The 32 px row is already a big enough target.
 - **Code:** `app.ui`'s `.plaincheckbox` takes this look; its 3 px corners and old light edge go.
 
 **Switch**
 
 - **One look for every switch**, Show details included: a fully round 28 × 16 px track with a 10 px knob, inside a button 32 px tall with 6 px sides. The button is the target, not the track: 40 × 32 px even with no words.
-- **Off:** `--panel-3` track, 1 px `--text-dim` edge (5.1:1), `--text-dim` knob on the left. **On:** `--accent-dim` track and edge (4.0:1), `--on-accent` knob on the right (4.6:1), the same dark mark as a ticked checkbox. The filled track says "on"; the knob's side says it again.
+- **Off:** `--panel-3` track, 1 px `--text-dim` edge (5.1:1), `--text-dim` knob on the left. **On:** `--accent-dim` track and edge (4.0:1), `--on-accent` knob on the right (4.6:1), the same dark mark as a checked checkbox. The filled track says "on"; the knob's side says it again.
 - **Hover:** `--panel-2` behind the button, label `--text`. **Keyboard focus:** the 2 px amber ring, 2 px outside the button. **Disabled:** `aria-disabled`, label `--text-faint`, the track at 50%, and the reason on screen (§X.13). Hover changes nothing on a disabled switch.
 - **Its label says what it turns on and never changes:** "Show details", "Active", "Motion alerts". No On/Off words that flip; the knob shows the state.
 - **On its own** (the header, a toolbar, a form) the switch comes first, then 8 px, then its label in 13 px `--text-dim`, like Show details.
@@ -307,7 +307,7 @@ Which kind to use depends on the size of the content:
   | 6 px gap | inside buttons and chips (icon to words) |
   | 6 px | toast's right side, the side list's section label (14 px above, 6 px below) |
   | 12 px text | chip labels (the one size outside §X.8) |
-  | 6 px sides | switches (the button round the track) |
+  | 6 px sides | switches (the button around the track) |
   | 6 px corners | menu items |
   | 4 px corners | the `/` key in the search box, the checkbox's box |
 
@@ -349,7 +349,7 @@ Each rule rides along in the phase that touches the page (§X.15), and the desig
 **The You button** (§X.2) opens **your menu**, a popover under it (a sheet from the bottom on phones). Top to bottom:
 
 1. Your name, and a small ADMIN or USER label after it.
-2. **THEME**, with an ⓘ when Show details is on, and the theme list: one 40 px row per theme, each a radio button, a small color swatch and the name. **Graphite** (marked "Default") and **Half-Light**, both built into Newbound. A third row only when your current theme came from the Theme manager: its name, ticked, "from the Theme manager"; if you switch back, it stays until the menu closes. No other themes are listed here.
+2. **THEME**, with an ⓘ when Show details is on, and the theme list: one 40 px row per theme, each a radio button, a small color swatch and the name. **Graphite** (marked "Default") and **Half-Light**, both built into Newbound. A third row only when your current theme came from the Theme manager: its name, checked, "from the Theme manager"; if you switch back, it stays until the menu closes. No other themes are listed here.
 3. One line: "Applies at once, only for you, on every device you sign in on."
 4. On phones only: the **Show details** switch (§X.13).
 5. A thin line, then **Sign out**.
@@ -414,7 +414,7 @@ The pages outside any app have a slim header: ⌂ and a title, plus the bell and
 A short line at the bottom that confirms **something you just did**, when the page doesn't already show it changed: "Daily backup saved.", "Link copied.", "Daily backup turned off." with Undo.
 
 - **Not for** errors you must fix (on the field, §X.11, or §X.19), things that need a decision (a dialog), or news from the background (the bell).
-- **Words:** past tense, one short sentence, a full stop.
+- **Words:** past tense, one short sentence, a period.
 - **At most one button,** quiet: Undo (only when one step undoes it) or View. And ✕.
 - **4 seconds,** 6 with a button. Pointing at it or moving the keyboard into it pauses the clock.
 - **Bottom center,** 24 px up, 320 to 560 px wide; `--panel-3` with a 1 px `--line` and the popover shadow (§X.14). Phones: full width less 16 px on each side.
@@ -428,7 +428,7 @@ A short line at the bottom that confirms **something you just did**, when the pa
 - **Columns:** words on the left; numbers, sizes and durations on the right, with even digits. Dates as words ("Dec 27, 10:02"). Status as a pill with one of the five dots (§X.14). IDs and keys only with Show details, in mono.
 - **Opening:** when a row is a thing (a run, a user, a file), clicking it or Enter opens it. Everything else about the row is in its ⋯ menu at the row's end: shown when pointing or focused, always on touch screens.
 - **Sorting:** only where it helps. Click the header: ↑ then ↓. The sorted header is `--text` with its arrow; the order is kept per browser.
-- **Choosing several:** a checkbox column only when there's something to do with several rows. Ticking shows a bar above the table, "3 selected" and the actions; the header box ticks all.
+- **Choosing several:** a checkbox column only when there's something to do with several rows. Checking rows shows a bar above the table, "3 selected" and the actions; the header box checks all.
 - **Long lists:** up to 200 rows, then Show more at the bottom.
 - **Empty, loading, errors:** §X.19, under the header.
 - **Phones:** a list: the first column as the title, the others in one line under it, ⋯ at the end, sorting as one row above.
