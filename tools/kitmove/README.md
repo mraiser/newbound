@@ -23,8 +23,9 @@ python3 tools/kitmove/kitmove.py check <app> --before origin/master
 ```
 
 `check` exits non-zero when a task fails, a command the page used to call is
-no longer called, or (in the report) a code item vanished or a control left a
-screen. Changed pictures are expected in a move; the report lists each one
+no longer called, `api.js` changed, the published page lacks the theme lines
+(the app wasn't published again), or (in the report) a code item vanished or a
+control left a screen. Each kit PR ends with a republish of the app. Changed pictures are expected in a move; the report lists each one
 with before, after and the difference so a person can confirm it's only the look.
 
 ## What runs
@@ -38,6 +39,8 @@ with before, after and the difference so a person can confirm it's only the look
 | Screens | `runner.mjs` `t.shot()` | A picture, the list of controls on screen, contrast and layout checks, for each state (empty, loading, failed, full, 390 px). |
 | Look | `tools/design_check.py`, `tests/tokens.rs`, `inpage.js` | Design rules on changed lines, token parity, contrast per screen; `--theme-css` reruns the screens with another theme. |
 | Multi-peer | `apps/peers.mjs`, `setups.py` | Install from a peer, a peer going offline mid-install, publish then Update All, an update by a different author. |
+| Theme rules | `apps/themes.mjs` (in every app's task list) | The theme follows the person, not the browser: the same person in a fresh browser profile gets it, someone else doesn't, and from the second page on it's set before the body draws. Only someone who picks a theme gets a record; peers get none; the user records in security don't change. An app with its own UI that skips the kit (but loads `api.js`) looks exactly the same with a theme on. Expected to fail until the theme switch exists. |
+| Guards | `guards.py` (`kitmove.py guards <app>`, also part of `check`) | `api.js` is byte-for-byte unchanged (every copy): theme code never goes in it, because apps with their own UI load it too. The app's published page carries the publish template's theme lines in `<head>`: until the template has any, this says "waiting". |
 
 ## Sandboxes
 
@@ -80,10 +83,16 @@ are blocked in every page; a task that needs their answer fakes it.
 - `t.http(on, path, as)`: a command route on an instance, to check the result.
 - `t.intercept([{cmd: 'lib.cmd', action: 'fulfill'|'fail'|'hang'|'delay', body, seq, ms}])`:
   answer a command from the test, over the WebSocket or HTTP.
-- `t.tab()`: a second tab in the same browser profile.
+- `t.tab()`: a second tab in the same browser profile; `t.profile()`: a new
+  profile (no cookies, no storage). `open(path, {as: 'admin#fresh'})` signs in
+  with a second sign-in of the same person, as in a browser they just opened.
+- `t.beforeLoad(js)`: run a script in every page this tab opens, before the
+  page's own scripts (`themes.mjs` uses it to see what the first frame had).
 - `t.ctx.kill('B')`: pull the plug on a peer.
 - A task that changes the device gets a `group` of its own: each group starts
   on fresh sandboxes. A group may pair peers and run `setups.py` steps first.
+- Each app's task list includes `...themeTasks('/<lib>/index.html')` from
+  `themes.mjs`, and its `groups` the `themeGroups`.
 - `expectFail: 'why'` marks a known failure; the run reports `unexpected-pass`
   when it starts passing, so the mark gets removed.
 

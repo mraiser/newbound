@@ -5,6 +5,7 @@
 // "main" gets fresh sandboxes of its own, so what it changes can't leak.
 
 import { groups as peerGroups, tasks as peerTasks } from './peers.mjs';
+import { themeGroups, themeTasks } from './themes.mjs';
 
 const CORE = ['app', 'dev', 'security'];
 
@@ -20,6 +21,8 @@ export const groups = {
   lan: { A: { apps: CORE, config: { http_address: '0.0.0.0' } } },
   // the multi-peer scenarios (install, a peer going offline, updates)
   ...peerGroups,
+  // the theme rules (themes.mjs)
+  ...themeGroups,
 };
 
 // Open Applications and put away the first-visit alerts banner, which
@@ -565,21 +568,9 @@ export const tasks = [
       if (bad.length) throw new Error(bad.join(' | '));
     },
   },
-  {
-    id: 'theme-tabs', group: 'main', features: [],
-    expectFail: 'There is no theme switch yet. Once one exists (one setting, like nb-showdetails), this checks that a second open tab follows a change made in the first.',
-    title: 'Changing the theme in one tab changes it in the others',
-    run: async (t) => {
-      await home(t);
-      const t2 = await t.tab();
-      await t2.open('/app/index.html');
-      const hasSwitch = await t.eval(`!!(window.NBTheme || document.querySelector('[data-theme-switch]'))`);
-      if (!hasSwitch) throw new Error('no theme switch on the page');
-      const before = await t2.eval(`getComputedStyle(document.body).backgroundColor`);
-      await t.eval(`window.NBTheme.set(window.NBTheme.list().find(x => x !== window.NBTheme.current()))`);
-      await t2.until(async () => (await t2.eval(`getComputedStyle(document.body).backgroundColor`)) !== before, 'the other tab follows', 5000);
-    },
-  },
+  // the theme rules every app on the kit keeps (themes.mjs); Applications also
+  // runs the one for apps that skip the kit
+  ...themeTasks('/app/index.html', { ownUi: true }),
   // ---------------------------------------------------------------- states
   {
     id: 'states', group: 'main', features: [],
