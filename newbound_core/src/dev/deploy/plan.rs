@@ -5,22 +5,32 @@ use std::fs;
 use std::path::Path;
 use std::path::PathBuf;
 
-// dev.deploy engine. A TARGET is a record (runtime/dev/deploy/targets/<name>.json):
-//   name, desc, libs[], include_core, master_dir, overlay_dir, builder_dir,
-//   work_dir, features, env{}, params[{name, label, options[{value,label}], default}],
-//   steps[{id, label, kind, manual?, ...}]
-// Step kinds: stage {copies}, copy {copies}, rebuild {build_builder},
-//   ffi {manifests, lockfile}, sh {cwd, script}.
-// Nothing here names a library other than the four core ones: the library
-// set is the closure of target.libs over each meta.json `uses`, and the FFI
-// crate roots are read from meta.json the way flowlang reads them.
+// dev.deploy engine. Everything lives under this instance's runtime/dev/deploy
+// (per-instance, git-ignored):
+//   targets/<name>/target.json   the record: name, desc, libs[], include_core,
+//                                builder_dir?, features, env{}, params[], steps[]
+//   targets/<name>/files/        the target's own build files (default.nix,
+//                                flake.nix, ...), mirrored into the build
+//                                folder before any step runs
+//   targets/<name>/overlay/      what stage/copy steps copy into MASTER
+//   build/<name>/                the build folder ($WORK); MASTER is inside it.
+//                                target.build_dir moves it (a drive with more room)
+//   jobs/<target>-<epoch>/       one run: scripts, status, log
+// A target carries no machine paths except an optional builder_dir. Step
+// kinds: stage {copies}, copy {copies}, rebuild {build_builder},
+// ffi {manifests, lockfile}, sh {cwd, script}. Nothing here names a library
+// other than the four core ones: the library set is the closure of
+// target.libs over each meta.json `uses`, and the FFI crate roots are read
+// from meta.json the way flowlang reads them.
 
 pub const CORE_LIBS: [&str; 4] = ["app", "dev", "peer", "security"];
 pub const DEFAULT_FEATURES: &str = "serde_support,python_runtime";
 pub const DEFAULT_LOCKFILE: &str = "nix-shell -p cargo --run 'cargo generate-lockfile'";
 /// Names the runner owns: a target's env or params may not redefine them
-/// (MASTER in particular is validated before the stage step wipes it).
-pub const RESERVED_ENV: [&str; 17] = ["TARGET", "BASE", "DATA", "MASTER", "OVERLAY", "BUILDER", "WORK", "FEATURES", "LIBS", "FFI_ROOTS", "JOB_DIR", "LOG", "N", "CUR", "CUR_ID", "PATH", "HOME"];
+/// (MASTER in particular is what the stage step wipes).
+pub const RESERVED_ENV: [&str; 19] = ["TARGET", "BASE", "DATA", "TARGET_DIR", "FILES", "MASTER", "OVERLAY", "BUILDER", "WORK", "FEATURES", "LIBS", "FFI_ROOTS", "JOB_DIR", "LOG", "N", "CUR", "CUR_ID", "PATH", "HOME"];
+/// Settings of the first layout, when a target pointed at folders elsewhere.
+pub const LEGACY_KEYS: [&str; 3] = ["master_dir", "overlay_dir", "work_dir"];
 
 pub fn base_dir() -> PathBuf {
   let store = DataStore::new();
@@ -30,6 +40,37 @@ pub fn base_dir() -> PathBuf {
 
 pub fn deploy_dir() -> PathBuf {
   base_dir().join("runtime").join("dev").join("deploy")
+}
+
+pub fn targets_dir() -> PathBuf { deploy_dir().join("targets") }
+pub fn target_dir(name: &str) -> PathBuf { targets_dir().join(name) }
+pub fn target_file(name: &str) -> PathBuf { target_dir(name).join("target.json") }
+pub fn legacy_target_file(name: &str) -> PathBuf { targets_dir().join(format!("{}.json", name)) }
+/// Holds the id of the target's newest job.
+pub fn last_file(name: &str) -> PathBuf { target_dir(name).join("last") }
+pub fn build_dir(name: &str) -> PathBuf { deploy_dir().join("build").join(name) }
+
+/// Marks a folder as one target's build folder (it holds the target's name).
+/// The engine only builds in, and only deletes, a folder that is empty or
+/// carries its own target's marker.
+pub const BUILD_MARKER: &str = ".newbound-deploy-build";
+
+/// Where a target builds: target.build_dir when set (a drive with more room),
+/// else build/<name>/ under this instance's deploy folder, which is git-ignored.
+pub fn work_dir_of(t: &DataObject) -> Result<PathBuf, String> {
+  let name = gs(t, "name");
+  let custom = gs(t, "build_dir");
+  if custom.is_empty() { return Ok(build_dir(&name)); }
+  if !abs_ok(&custom) { return Err("target.build_dir must be an absolute path without '..' (or empty for the default)".to_string()); }
+  let p = PathBuf::from(&custom);
+  if p.components().count() < 3 { return Err(format!("target.build_dir '{}' is too close to the filesystem root", custom)); }
+  let base = base_dir();
+  if base.starts_with(&p) { return Err(format!("target.build_dir '{}' contains this instance ({})", custom, base.display())); }
+  let dd = deploy_dir();
+  if p.starts_with(base.join("data")) || p.starts_with(dd.join("targets")) || p.starts_with(dd.join("jobs")) {
+    return Err(format!("target.build_dir '{}' is inside this instance's store or deploy records", custom));
+  }
+  Ok(p)
 }
 
 pub fn err_obj(msg: &str) -> DataObject {
@@ -69,9 +110,39 @@ pub fn read_json(p: &Path) -> Result<DataObject, String> {
 
 pub fn load_target(name: &str) -> Result<DataObject, String> {
   if !safe_name(name) { return Err(format!("'{}' is not a valid target name (letters, digits, - and _)", name)); }
-  let p = deploy_dir().join("targets").join(format!("{}.json", name));
-  if !p.exists() { return Err(format!("no target named '{}'", name)); }
-  read_json(&p)
+  let p = target_file(name);
+  if p.exists() { return read_json(&p); }
+  let l = legacy_target_file(name);
+  if l.exists() { return read_json(&l); }
+  Err(format!("no target named '{}'", name))
+}
+
+/// Every target on this instance: a folder holding target.json, or a record
+/// of the first layout (targets/<name>.json) not yet re-saved.
+pub fn target_names() -> Vec<String> {
+  let mut names: Vec<String> = Vec::new();
+  if let Ok(rd) = fs::read_dir(targets_dir()) {
+    for e in rd.flatten() {
+      let n = e.file_name().to_string_lossy().to_string();
+      let p = e.path();
+      if p.is_dir() {
+        if safe_name(&n) && p.join("target.json").is_file() && !names.contains(&n) { names.push(n); }
+      } else if let Some(stem) = n.strip_suffix(".json") {
+        let s = stem.to_string();
+        if safe_name(&s) && !names.contains(&s) { names.push(s); }
+      }
+    }
+  }
+  names.sort();
+  names
+}
+
+/// A target's files/ or overlay/ folder; the target must be saved in the folder layout.
+pub fn area_dir(target: &str, into: &str) -> Result<PathBuf, String> {
+  if !safe_name(target) { return Err(format!("'{}' is not a valid target name", target)); }
+  if !target_file(target).exists() { return Err(format!("no target named '{}' (save it with dev.deploy.save_target first)", target)); }
+  if into != "files" && into != "overlay" { return Err("into must be \"files\" or \"overlay\"".to_string()); }
+  Ok(target_dir(target).join(into))
 }
 
 pub fn lib_meta(lib: &str) -> Option<DataObject> {
@@ -96,17 +167,6 @@ pub fn env_key_ok(k: &str) -> Result<(), String> {
   let shape = !k.is_empty() && !k.chars().next().unwrap().is_ascii_digit() && k.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_');
   if !shape { return Err(format!("'{}' must be UPPER_SNAKE_CASE", k)); }
   if RESERVED_ENV.contains(&k) { return Err(format!("'{}' is set by the runner and cannot be redefined", k)); }
-  Ok(())
-}
-
-/// The stage step wipes master_dir: keep it well away from anything that matters.
-pub fn master_ok(m: &str, base: &Path) -> Result<(), String> {
-  if !abs_ok(m) { return Err("target.master_dir must be an absolute path without '..'".to_string()); }
-  let p = Path::new(m);
-  if p.components().count() < 4 { return Err(format!("target.master_dir '{}' is too close to the filesystem root (the stage step wipes it)", m)); }
-  if base.starts_with(p) || p.starts_with(base) {
-    return Err(format!("target.master_dir '{}' overlaps this instance ({}); the stage step wipes it", m, base.display()));
-  }
   Ok(())
 }
 
@@ -330,6 +390,26 @@ exec 9> "$JOB_DIR/../.lock"
 if command -v flock >/dev/null 2>&1; then flock 9; fi
 "##;
 
+// Runs after the exports: the build folder mirrors the target's own files
+// before any step, so an edited default.nix is what the next step builds.
+const RUNNER_SYNC: &str = r##"mkdir -p "$WORK" || { echo "=== FAILED: cannot create $WORK ===" >> "$LOG"; st failed 0 ""; exit 1; }
+# Build only in a folder that is empty or already this target's build folder.
+MARK="$WORK/.newbound-deploy-build"
+if [ -f "$MARK" ]; then
+  if [ "$(cat "$MARK")" != "$TARGET" ]; then
+    echo "=== FAILED: $WORK is the build folder of another target ($(cat "$MARK")) ===" >> "$LOG"; st failed 0 ""; exit 1
+  fi
+elif [ -n "$(ls -A "$WORK" 2>/dev/null)" ]; then
+  echo "=== FAILED: refusing to build in $WORK: it is not empty and is not a deploy build folder ===" >> "$LOG"; st failed 0 ""; exit 1
+else
+  printf '%s\n' "$TARGET" > "$MARK"
+fi
+if [ -d "$FILES" ] && [ -n "$(ls -A "$FILES" 2>/dev/null)" ]; then
+  echo "=== files: $FILES -> $WORK ===" >> "$LOG"
+  cp -RLT "$FILES" "$WORK" >> "$LOG" 2>&1 9>&- || { echo "=== FAILED: could not copy the target's files into the build folder ===" >> "$LOG"; st failed 0 ""; exit 1; }
+fi
+"##;
+
 pub fn step_script(s: &DataObject) -> Result<String, String> {
   let id = gs(s, "id");
   let kind = gs(s, "kind");
@@ -384,20 +464,29 @@ pub fn build_plan(t: &DataObject, from: &str, to: &str) -> Result<DataObject, St
 }
 
 /// Everything a run needs, computed without touching the disk:
-/// {target, libs, pulled_in, ffi_roots, params, env, steps[{n, id, kind,
-/// label, file, selected, script}], runner}.
+/// {target, libs, pulled_in, ffi_roots, params, paths{target_dir, files,
+/// overlay, work, master, builder}, env, steps[{n, id, kind, label, file,
+/// selected, manual, script}], runner}.
 pub fn build_plan_with(t: &DataObject, from: &str, to: &str, given: &DataObject) -> Result<DataObject, String> {
   let name = gs(t, "name");
   if !safe_name(&name) { return Err("target.name must be letters, digits, - and _".to_string()); }
+  for k in LEGACY_KEYS.iter() {
+    if t.has(*k) {
+      return Err(format!("target.{} is no longer a setting: a target's overlay and files live in its own folder (runtime/dev/deploy/targets/{}/) and it builds in runtime/dev/deploy/build/{}/ - import them with dev.deploy.import_path and save the record without it", k, name, name));
+    }
+  }
+  // Every path is the engine's own, inside this instance's runtime folder.
   let base = base_dir();
-  let master = gs(t, "master_dir");
-  master_ok(&master, &base)?;
-  let overlay = gs(t, "overlay_dir");
-  let builder = gs(t, "builder_dir");
-  let work = gs(t, "work_dir");
-  if !abs_ok(&overlay) { return Err("target.overlay_dir must be an absolute path".to_string()); }
-  if !abs_ok(&builder) { return Err("target.builder_dir must be an absolute path".to_string()); }
-  if !abs_ok(&work) { return Err("target.work_dir must be an absolute path".to_string()); }
+  let tdir = target_dir(&name);
+  let overlay = tdir.join("overlay");
+  let files = tdir.join("files");
+  let work = work_dir_of(t)?;
+  let master = work.join("MASTER");
+  // The newbound whose binary scaffolds MASTER: this instance unless told otherwise.
+  let mut builder = gs(t, "builder_dir");
+  if builder.is_empty() { builder = base.display().to_string(); }
+  if !abs_ok(&builder) { return Err("target.builder_dir must be an absolute path (or empty for this instance)".to_string()); }
+  let builder_is_base = Path::new(&builder) == base.as_path();
   let mut features = gs(t, "features");
   if features.is_empty() { features = DEFAULT_FEATURES.to_string(); }
   if !features.chars().all(|c| c.is_ascii_alphanumeric() || c == ',' || c == '_' || c == '-') {
@@ -414,10 +503,12 @@ pub fn build_plan_with(t: &DataObject, from: &str, to: &str, given: &DataObject)
   ex(&mut env, "TARGET", &name);
   ex(&mut env, "BASE", &base.display().to_string());
   ex(&mut env, "DATA", &base.join("data").display().to_string());
-  ex(&mut env, "MASTER", &master);
-  ex(&mut env, "OVERLAY", &overlay);
+  ex(&mut env, "TARGET_DIR", &tdir.display().to_string());
+  ex(&mut env, "FILES", &files.display().to_string());
+  ex(&mut env, "OVERLAY", &overlay.display().to_string());
+  ex(&mut env, "WORK", &work.display().to_string());
+  ex(&mut env, "MASTER", &master.display().to_string());
   ex(&mut env, "BUILDER", &builder);
-  ex(&mut env, "WORK", &work);
   ex(&mut env, "FEATURES", &features);
   ex(&mut env, "LIBS", &libs.join(" "));
   ex(&mut env, "FFI_ROOTS", &roots.join(" "));
@@ -444,9 +535,14 @@ pub fn build_plan_with(t: &DataObject, from: &str, to: &str, given: &DataObject)
   for i in 0..steps.len() {
     let d = steps.get_property(i);
     if !d.is_object() { return Err("target.steps entries must be objects".to_string()); }
-    let id = gs(&d.object(), "id");
+    let s = d.object();
+    let id = gs(&s, "id");
     if !safe_name(&id) { return Err(format!("step {}: id must be letters, digits, - and _", i + 1)); }
     if ids.contains(&id) { return Err(format!("duplicate step id '{}'", id)); }
+    // cargo build in the instance's own checkout would relink the running host.
+    if gs(&s, "kind") == "rebuild" && gb(&s, "build_builder") && builder_is_base {
+      return Err(format!("step '{}': build_builder needs target.builder_dir set to another newbound checkout; it will not rebuild this running instance", id));
+    }
     ids.push(id);
   }
   let a = if from.is_empty() { 0 } else {
@@ -459,6 +555,7 @@ pub fn build_plan_with(t: &DataObject, from: &str, to: &str, given: &DataObject)
 
   let mut runner = RUNNER_HEAD.replace("@N@", &ids.len().to_string());
   runner.push_str(&env);
+  runner.push_str(RUNNER_SYNC);
   let mut out_steps = DataArray::new();
   for i in 0..steps.len() {
     let s = steps.get_property(i).object();
@@ -494,12 +591,21 @@ pub fn build_plan_with(t: &DataObject, from: &str, to: &str, given: &DataObject)
   let mut fr = DataArray::new();
   for r in roots.iter() { fr.push_string(r); }
 
+  let mut paths = DataObject::new();
+  paths.put_string("target_dir", &tdir.display().to_string());
+  paths.put_string("files", &files.display().to_string());
+  paths.put_string("overlay", &overlay.display().to_string());
+  paths.put_string("work", &work.display().to_string());
+  paths.put_string("master", &master.display().to_string());
+  paths.put_string("builder", &builder);
+
   let mut out = DataObject::new();
   out.put_string("target", &name);
   out.put_array("libs", all);
   out.put_array("pulled_in", pulled);
   out.put_array("ffi_roots", fr);
   out.put_object("params", pobj);
+  out.put_object("paths", paths);
   out.put_string("env", &env);
   out.put_array("steps", out_steps);
   out.put_string("runner", &runner);

@@ -81,10 +81,11 @@ function isDevice(id) { return id.length == 36; }
 var GROUPDESC = {
   admin: 'Full access to everything on this device.',
   update: 'Can download library updates from this device.',
-  anonymous: 'What everyone can reach, even without signing in.'
+  anonymous: 'What everyone can reach, even without signing in.',
+  status: 'Can see counts in Peers: alerts waiting, recording, jobs, free disk. Never what they are.'
 };
 // Always listed in the dialog, in this order, whether or not anyone has them.
-var BUILTIN = ['admin', 'update', 'anonymous'];
+var BUILTIN = ['admin', 'update', 'status', 'anonymous'];
 var CUSTOMDESC = 'Reaches the commands and apps that list this group.';
 
 function inFilter(id) {

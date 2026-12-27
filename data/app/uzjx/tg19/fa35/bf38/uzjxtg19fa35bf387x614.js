@@ -58,6 +58,10 @@ function resolveMaterial(material, theme = "light") {
   if (material) {
     if (typeof material.color === "string") out.color = material.color;
     if (typeof material.opacity === "number") out.opacity = material.opacity;
+    // a node's own finish rides along: glow (a number, the stage's lit-from-
+    // within moons) and flat shading, so a scene facet can declare them
+    if (typeof material.glow === "number") out.glow = material.glow;
+    if (typeof material.flat === "boolean") out.flat = material.flat;
   }
   return out;
 }

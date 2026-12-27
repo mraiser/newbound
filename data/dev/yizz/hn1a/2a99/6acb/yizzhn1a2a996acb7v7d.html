@@ -15,10 +15,28 @@
           <h2 class="dp-name"></h2>
           <p class="dp-desc"></p>
         </div>
+        <div class="dp-mode" role="group" aria-label="Panel mode">
+          <button type="button" class="dp-mode-run on">Run</button>
+          <button type="button" class="dp-mode-edit">Edit</button>
+        </div>
         <div class="dp-params"></div>
         <button type="button" class="dp-cancel" hidden>cancel run</button>
         <button type="button" class="dp-build">Build ▸</button>
       </header>
+      <div class="dp-edit">
+        <div class="ed-bar">
+          <div class="ed-tabs">
+            <button type="button" data-tab="steps">Steps</button>
+            <button type="button" data-tab="vars">Variables</button>
+            <button type="button" data-tab="files">Files</button>
+            <button type="button" data-tab="json">JSON</button>
+          </div>
+          <span class="ed-status"></span>
+          <button type="button" class="ed-discard">Discard</button>
+          <button type="button" class="ed-save primary">Save</button>
+        </div>
+        <div class="ed-body"></div>
+      </div>
       <div class="dp-ready">
         <button type="button" class="dp-ready-line" title="show every check">checking…</button>
         <span class="dp-queue-note"></span>

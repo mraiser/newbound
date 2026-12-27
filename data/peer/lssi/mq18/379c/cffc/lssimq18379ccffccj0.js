@@ -86,7 +86,11 @@ function syncPeerData(){
   for (var i in list) {
     var p = list[i];
     var inst = me.host && me.host.byId && me.host.byId(p.id);
-    if (inst) inst.me.data = p;
+    if (inst) {
+      inst.me.data = p;
+      // the orb's moons ride beside its record, never on it (headsup reads the record)
+      inst.me.moons = MOONS.kinds ? moonSlots(p) : [];
+    }
   }
 }
 
@@ -328,6 +332,8 @@ function onSceneFocus(value){
   var list = peerList();
   for (var i in list) if (list[i].id == value) p = list[i];
   if (!p) return;
+  closeMoonSettings(false);
+  moonAskNow(value);
   focusCamera(value);
   el.style.width = '0px';
   el.style.display = 'block';
@@ -392,6 +398,7 @@ function showPeerList(reason){
     : '3D view needs WebGL; showing the list instead.';
   renderPeerList();
   startPoll();   // the same 10 s re-read the 3D view uses
+  startMoons();
 }
 
 // One row per peer: the orbs' colour verdict (document.body.peerstatus —
@@ -455,7 +462,9 @@ function renderPeerList(){
     last.className = 'pl-last';
     last.textContent = st.detail;
     row.appendChild(last);
-    row.setAttribute('aria-label', p.name + ', ' + kindText + ', ' + last.textContent);
+    var mc = MOONS.kinds ? moonChips(p) : null;
+    if (mc) row.insertBefore(mc.el, last);   // before the last check, which stays at the right
+    row.setAttribute('aria-label', p.name + ', ' + kindText + ', ' + last.textContent + (mc && mc.text ? ', moons: ' + mc.text : ''));
     row.addEventListener('click', listRowClick);
     list.appendChild(row);
     shown++;
@@ -498,7 +507,8 @@ me.ready = function(){
         clearTimeout(hostTimer);
         if (api.headless) { showPeerList('nowebgl'); return; }
         if (me.listMode) return;   // the 5 s timeout already swapped views
-        api.hostData = { onFocus: onSceneFocus };
+        api.hostData = { onFocus: onSceneFocus, onMoon: onSceneMoon };
+        api.setState('onSceneHover', onSceneHover);
         syncPeers();
         startFeed();
       });
@@ -643,6 +653,7 @@ function startFeed(){
   feedTick();
   if (!me.feed) me.feed = setInterval(feedTick, FEED_MS);
   startPoll();
+  startMoons();
 }
 
 // F6: me.peers only changed on UPDATE events, so a quiet-but-connected peer's
@@ -670,6 +681,739 @@ function startPoll(){
 function wakeFeed(){
   startFeed();
 }
+
+// ── Moons (the peers-moons spec §3.3–3.4, §5.2, §6) ─────────────────────────
+// Small moons orbit each orb, one per app on THIS device that declares one
+// (data/<lib>/_ASSETS/moons.json, listed by peer.moons.kinds). A "peer" moon
+// is that device's own state, asked through this device's server
+// (peer.moons.ask: one request per online peer every 30 s, empty parameters
+// to the far side, whose own Security decides); a "local" moon (Chats) is
+// this device's own data about that peer (../<lib>/<cmd>, every 10 s with
+// the peer poll). The numbers live only here, in memory (me.moonState) —
+// never in a record, localStorage, a log line or an event. The settings
+// (order, what's off, the Alerts group) are one record on this device:
+// runtime/peers_moons, admin only.
+var MOON_ASK_MS = 30000, MOON_FLIGHT = 2, MOON_TICK_MS = 2000, MOON_LOCAL_MS = 10000;
+var MOONS = {
+  kinds: null,      // [{moon, lib, name, what, cmd, scope, color, icon, open?}]
+  ids: null,        // peer.moons command ids, looked up once
+  set: null,        // the peers_moons record as read (normalised by moonSettings)
+  local: {},        // moon id -> {by_peer} (last good local reply)
+  peers: {},        // peer id -> {at, due, online, states: {moon id: state}}
+  flight: 0,
+  timer: 0,
+  localAt: 0
+};
+me.moonState = MOONS;
+
+function moonOK(r){ return r && r.status == 'ok'; }
+
+// peer.moons.<name> through app.exec, by command id (looked up once)
+function moonCmd(name, args, cb){
+  var go = function(){
+    var id = MOONS.ids && MOONS.ids[name];
+    if (!id) return cb({ status: 'err', msg: 'no command peer.moons.' + name });
+    json('../app/exec', 'lib=peer&id=' + encodeURIComponent(id) + '&args=' + encodeURIComponent(JSON.stringify(args || {})), cb);
+  };
+  if (MOONS.ids) return go();
+  json('../app/read', 'lib=peer&id=controls', function(r){
+    var ctl = moonOK(r) && r.data && (r.data.list || []).filter(function(c){ return c.name == 'moons'; })[0];
+    if (!ctl) return cb({ status: 'err', msg: 'peer.moons not found' });
+    json('../app/read', 'lib=peer&id=' + encodeURIComponent(ctl.id), function(r2){
+      if (!moonOK(r2) || !r2.data || !r2.data.cmd) return cb({ status: 'err', msg: 'peer.moons not found' });
+      MOONS.ids = {};
+      r2.data.cmd.forEach(function(c){ MOONS.ids[c.name] = c.id; });
+      go();
+    });
+  });
+}
+
+// The settings, with the defaults filled in: every installed kind, saved
+// order first, a kind installed since at the bottom (on), Alerts first when
+// nothing is saved; the Alerts group defaults to admin (Q3).
+function moonSettings(){
+  var s = MOONS.set || {};
+  var kinds = (MOONS.kinds || []).map(function(k){ return k.moon; });
+  var order = [];
+  (Array.isArray(s.order) ? s.order : []).forEach(function(id){ if (kinds.indexOf(id) >= 0 && order.indexOf(id) < 0) order.push(id); });
+  var fresh = kinds.filter(function(id){ return order.indexOf(id) < 0; });
+  if (!Array.isArray(s.order)) fresh.sort(function(a, b){ return (a == 'app.alerts' ? 0 : 1) - (b == 'app.alerts' ? 0 : 1); });
+  order = order.concat(fresh);
+  var off = (Array.isArray(s.off) ? s.off : []).filter(function(id){ return kinds.indexOf(id) >= 0; });
+  var group = typeof s.alerts_group == 'string' && s.alerts_group ? s.alerts_group : 'admin';
+  return { order: order, off: off, alerts_group: group, v: 1 };
+}
+function saveMoonSettings(next, cb){
+  MOONS.set = next;
+  json('../app/write', 'lib=runtime&id=peers_moons&data=' + encodeURIComponent(JSON.stringify(next))
+    + '&readers=' + encodeURIComponent('[]') + '&writers=' + encodeURIComponent('[]'), function(r){
+    if (cb) cb(r);
+  });
+  syncPeerData();
+  if (me.listMode) renderPeerList();
+}
+function moonKind(id){
+  var ks = MOONS.kinds || [];
+  for (var i = 0; i < ks.length; i++) if (ks[i].moon == id) return ks[i];
+  return null;
+}
+
+function moonPeer(id){
+  var list = peerList();
+  for (var i = 0; i < list.length; i++) if (list[i].id == id) return list[i];
+  return null;
+}
+function moonOnline(p){ return !!p && document.body.peerstatus(p).kind != 'down'; }
+function moonInGroup(p, g){
+  var gs = p && p.groups;
+  if (typeof gs == 'string') { try { gs = JSON.parse(gs); } catch (x) { gs = gs.split(','); } }
+  return Array.isArray(gs) && gs.indexOf(g) >= 0;
+}
+
+// One row per installed kind, in priority order, with its state for peer p:
+// show / none / blocked / absent / offline / error / pending / off / notgroup.
+function moonRows(p){
+  var s = moonSettings(), rows = [];
+  var pm = MOONS.peers[p.id] || {};
+  var online = moonOnline(p);
+  s.order.forEach(function(id){
+    var k = moonKind(id);
+    if (!k) return;
+    var row = { kind: k, state: 'none', entry: null };
+    if (s.off.indexOf(id) >= 0) row.state = 'off';
+    else if (id == 'app.alerts' && !moonInGroup(p, s.alerts_group)) { row.state = 'notgroup'; row.group = s.alerts_group; }
+    else if (k.scope == 'local') {
+      var by = MOONS.local[id] && MOONS.local[id].by_peer;
+      var e = by && by[p.id];
+      if (e && e.show === true) { row.state = 'show'; row.entry = moonClamp(e); }
+    }
+    else if (!online) row.state = 'offline';
+    else {
+      var st = pm.states && pm.states[id];
+      if (!st) row.state = 'pending';
+      else if (st.state == 'error' && st.kept) { row.state = 'show'; row.entry = st.kept; }
+      else { row.state = st.state; if (st.state == 'show') row.entry = st; }
+    }
+    rows.push(row);
+  });
+  return rows;
+}
+
+// The page's own clamp for local replies (peer replies are clamped by ask).
+function moonClamp(e){
+  var o = { show: true };
+  if (typeof e.n == 'number' && e.n >= 0 && isFinite(e.n)) o.n = Math.floor(e.n);
+  if (e.badge != null) {
+    var b = String(e.badge).replace(/[\u0000-\u001f]/g, '').trim();
+    if (/^\d+$/.test(b) && +b > 9) b = '9+';
+    b = Array.from(b).slice(0, 4).join('');
+    if (b) o.badge = b;
+  }
+  o.mark = e.mark == 'rec' || e.mark == 'low' ? e.mark : null;
+  if (Array.isArray(e.lines)) o.lines = e.lines.slice(0, 5).map(function(l){
+    return { n: Math.max(0, Math.floor(+l.n || 0)), what: Array.from(String(l.what || '')).slice(0, 40).join('') };
+  });
+  return o;
+}
+
+// The fold (§5.2): up to 3 slots — values first (priority order), then one
+// "+N" for the values that didn't fit, then one lock for every refused kind.
+function moonSlots(p){
+  var rows = moonRows(p);
+  var vals = rows.filter(function(r){ return r.state == 'show'; });
+  var blocked = rows.filter(function(r){ return r.state == 'blocked'; });
+  var room = blocked.length ? 2 : 3;
+  var slots = [];
+  if (vals.length > room) {
+    vals.slice(0, room - 1).forEach(function(r){ slots.push({ type: 'kind', row: r }); });
+    slots.push({ type: 'more', rows: vals.slice(room - 1) });
+  }
+  else vals.forEach(function(r){ slots.push({ type: 'kind', row: r }); });
+  if (blocked.length) slots.push({ type: 'lock', rows: blocked });
+  return slots;
+}
+
+// Asking: one peer.moons.ask per online peer per round, at most MOON_FLIGHT
+// in flight, never a peer still in its last round, nothing while hidden.
+function moonAsk(id){
+  var pm = MOONS.peers[id] || (MOONS.peers[id] = { at: 0, states: {} });
+  pm.flying = true; pm.due = false; MOONS.flight++;
+  moonCmd('ask', { uuid: id }, function(r){
+    pm.flying = false; MOONS.flight = Math.max(0, MOONS.flight - 1);
+    pm.at = Date.now();
+    if (moonOK(r) && r.data && typeof r.data == 'object') {
+      var next = {};
+      Object.keys(r.data).forEach(function(mid){
+        var st = r.data[mid] || {}, old = pm.states[mid];
+        // an error keeps the last good value for one more round, then nothing
+        if (st.state == 'error') next[mid] = { state: 'error', kept: old && old.state == 'show' ? old : null };
+        else next[mid] = st;
+      });
+      pm.states = next;
+    }
+    syncPeerData();
+    if (me.listMode) renderPeerList();
+    moonPump();
+  });
+}
+function moonPump(){
+  if (document.hidden || !MOONS.kinds) return;
+  var now = Date.now();
+  var list = peerList();
+  for (var i = 0; i < list.length && MOONS.flight < MOON_FLIGHT; i++) {
+    var p = list[i];
+    if (me.info && p.id == me.info.uuid) continue;
+    var pm = MOONS.peers[p.id] || (MOONS.peers[p.id] = { at: 0, states: {} });
+    var online = moonOnline(p);
+    if (online && !pm.online) pm.due = true;        // just came online: at once
+    pm.online = online;
+    if (!online || pm.flying) continue;
+    if (pm.due || now - pm.at >= MOON_ASK_MS) moonAsk(p.id);
+  }
+}
+// "at once": the panel opened, a popover opened
+function moonAskNow(id){
+  var pm = MOONS.peers[id] || (MOONS.peers[id] = { at: 0, states: {} });
+  pm.due = true;
+  moonPump();
+}
+me.moonAskNow = moonAskNow;
+
+function moonLocal(){
+  if (document.hidden || !MOONS.kinds) return;
+  MOONS.localAt = Date.now();
+  MOONS.kinds.forEach(function(k){
+    if (k.scope != 'local') return;
+    json('../' + encodeURIComponent(k.lib) + '/' + encodeURIComponent(k.cmd), null, function(r){
+      // FLAT providers answer {status, data: {by_peer}}; a failure keeps the last good answer
+      var d = moonOK(r) && r.data;
+      if (d && d.by_peer && typeof d.by_peer == 'object') { MOONS.local[k.moon] = { by_peer: d.by_peer }; syncPeerData(); if (me.listMode) renderPeerList(); }
+    });
+  });
+}
+
+function moonTick(){
+  if (!ME.isConnected) { clearInterval(MOONS.timer); MOONS.timer = 0; return; }
+  if (document.hidden) return;
+  if (Date.now() - MOONS.localAt >= MOON_LOCAL_MS) moonLocal();
+  moonPump();
+}
+
+function startMoons(){
+  if (MOONS.started) return;
+  MOONS.started = true;
+  moonCmd('kinds', {}, function(r){
+    MOONS.kinds = moonOK(r) && Array.isArray(r.data) ? r.data : [];
+    json('../app/read', 'lib=runtime&id=peers_moons', function(r2){
+      if (moonOK(r2) && r2.data && typeof r2.data == 'object') MOONS.set = r2.data;
+      moonLocal();
+      moonPump();
+      syncPeerData();
+      if (me.listMode) renderPeerList();
+      if (me.onMoonsReady) me.onMoonsReady();
+    });
+  });
+  MOONS.timer = setInterval(moonTick, MOON_TICK_MS);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && ME.isConnected) moonTick(); });
+}
+
+// ── Moon words, tooltip and popover (spec §7.1–7.2) ───────────────────────
+// Every sentence is built HERE from the numbers; nothing a peer sent is ever
+// HTML (textContent only), and every length was already clamped.
+function moonPlural(n, one, many){ return n + ' ' + (n == 1 ? one : many); }
+function moonCount(e){
+  if (e && typeof e.n == 'number') return e.n;
+  var b = e && e.badge ? parseInt(e.badge, 10) : NaN;
+  return isFinite(b) ? b : null;
+}
+function moonAmount(badge){
+  var m = /^([\d.]+)\s*([KMGT])$/i.exec(String(badge || ''));
+  return m ? m[1] + ' ' + m[2].toUpperCase() + 'B' : String(badge || '');
+}
+// {title, short}: "3 alerts on Marc-desktop" / "3 alerts"
+function moonWords(k, e, peer){
+  e = e || {};
+  var n = moonCount(e), id = k.moon;
+  if (id == 'app.alerts') return { title: moonPlural(n || 0, 'alert', 'alerts') + ' on ' + peer, short: moonPlural(n || 0, 'alert', 'alerts') };
+  if (id == 'peerchat.chats') return { title: moonPlural(n || 0, 'unread chat', 'unread chats') + ' from ' + peer, short: moonPlural(n || 0, 'unread chat', 'unread chats') };
+  if (id == 'fillmore.jobs') return { title: moonPlural(n || 0, 'Fillmore job', 'Fillmore jobs') + ' on ' + peer, short: moonPlural(n || 0, 'job', 'jobs') + ' waiting or running' };
+  if (e.mark == 'rec') return { title: peer + "'s " + k.name.toLowerCase() + ' is recording', short: 'Recording' };
+  if (id == 'files.disk') {
+    var a = moonAmount(e.badge);
+    return { title: a + ' free on ' + peer + (e.mark == 'low' ? ', getting low' : ''), short: a + ' free' + (e.mark == 'low' ? ', getting low' : '') };
+  }
+  var v = e.badge || (n != null ? String(n) : '');
+  return { title: k.name + ' on ' + peer + (v ? ': ' + v : ''), short: v || 'Something to show' };
+}
+function moonPeerName(id){ var p = moonPeer(id); return (p && (p.name || p.displayname)) || 'this peer'; }
+function moonMeName(){ return (me.info && me.info.name) || 'this device'; }
+// the mockup's tipText: "Alerts · 3", "Camera · recording", "Not shared · 2", "+2 more · Fillmore, Files"
+function moonTip(s){
+  if (s.type == 'lock') return 'Not shared · ' + s.rows.length;
+  if (s.type == 'more') return '+' + s.rows.length + ' more · ' + s.rows.map(function(r){ return r.kind.name; }).join(', ');
+  var e = s.row.entry || {};
+  return s.row.kind.name + ' · ' + (e.mark == 'rec' ? 'recording' : e.badge || moonCount(e) || '');
+}
+
+function moonEl(tag, cls, text){
+  var el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text != null) el.textContent = text;
+  return el;
+}
+// a small moon: its colour (token) with its icon in --ground ink, or stone
+function moonBadgeIcon(k, stone){
+  var w = moonEl('span', 'moon-ic' + (stone ? ' moon-ic-stone' : ''));
+  w.setAttribute('aria-hidden', 'true');
+  if (!stone && /^moon-[a-z0-9-]+$/.test(k.color || '')) w.style.background = 'var(--' + k.color + ')';
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  var paths = stone == 'lock' ? ['M7 10h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z', 'M8 10V7a4 4 0 0 1 8 0v3', 'M12 14v3']
+    : stone == 'more' ? ['M5 12h.01', 'M12 12h.01', 'M19 12h.01'] : (k.icon || []);
+  paths.forEach(function(d){ var p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); svg.appendChild(p); });
+  w.appendChild(svg);
+  return w;
+}
+function moonOpenUrl(k, peerId){
+  return k.open ? k.open.split('{peer}').join(encodeURIComponent(peerId)) : '';
+}
+function moonInfo(k, peerId){
+  var ui = document.body.ui;
+  if (!ui || !ui.infoButton) return null;
+  var peer = moonPeerName(peerId);
+  return ui.infoButton({
+    name: k.name,
+    text: [k.what, k.scope == 'peer' ? 'Asked of ' + peer + ' every 30 s; nothing is kept.' : 'From this device; ' + peer + " isn't asked."],
+    details: [{ title: 'Moon', value: k.moon }, { title: 'Command', value: k.lib + '/' + k.cmd }]
+  });
+}
+
+// The popover's content for one slot (or one panel row): {title, kind?, body}.
+// Shared by the canvas popover and the panel's inline rows.
+function moonContent(peerId, s){
+  var peer = moonPeerName(peerId), meName = moonMeName();
+  var body = moonEl('div', 'moon-body');
+  if (s.type == 'lock') {
+    var names = s.rows.map(function(r){ return r.kind.name; });
+    var p1 = moonEl('p');
+    p1.appendChild(moonEl('em', null, peer));
+    p1.appendChild(document.createTextNode(' keeps ' + moonPlural(names.length, 'thing', 'things') + ' private from '));
+    p1.appendChild(moonEl('em', null, meName));
+    p1.appendChild(document.createTextNode(': ' + names.join(', ') + '.'));
+    var p2 = moonEl('p');
+    p2.appendChild(document.createTextNode('Its owner decides this in Security on '));
+    p2.appendChild(moonEl('em', null, peer));
+    p2.appendChild(document.createTextNode(', by adding '));
+    p2.appendChild(moonEl('em', null, meName));
+    p2.appendChild(document.createTextNode(' to the '));
+    p2.appendChild(moonEl('em', null, 'status'));
+    p2.appendChild(document.createTextNode(' group. Nothing to fix here.'));
+    body.appendChild(p1); body.appendChild(p2);
+    return { title: 'Not shared', icon: moonBadgeIcon({}, 'lock'), body: body };
+  }
+  if (s.type == 'more') {
+    var ul = moonEl('ul', 'moon-lines');
+    s.rows.forEach(function(r){
+      var li = moonEl('li', 'moon-morerow');
+      li.appendChild(moonBadgeIcon(r.kind));
+      li.appendChild(moonEl('span', 'moon-morename', r.kind.name));
+      li.appendChild(moonEl('span', 'moon-moreval', moonWords(r.kind, r.entry, peer).short));
+      ul.appendChild(li);
+    });
+    body.appendChild(ul);
+    var hint = moonEl('p', 'moon-hint', 'Drag these higher in Peers settings to show them instead.');
+    body.appendChild(hint);
+    var link = moonEl('button', 'moon-link', 'Open Peers settings');
+    link.type = 'button';
+    link.addEventListener('click', function(){ closeMoonPop(false); if (me.openMoonSettings) me.openMoonSettings(); });
+    body.appendChild(link);
+    return { title: moonPlural(s.rows.length, 'more moon', 'more moons'), icon: moonBadgeIcon({}, 'more'), body: body };
+  }
+  var k = s.row.kind, e = s.row.entry || {};
+  var w = moonWords(k, e, peer);
+  if (Array.isArray(e.lines) && e.lines.length) {
+    var lines = moonEl('ul', 'moon-lines');
+    e.lines.forEach(function(l){
+      var li = moonEl('li');
+      li.appendChild(moonEl('span', 'moon-n', String(l.n)));
+      li.appendChild(document.createTextNode(' · '));
+      li.appendChild(moonEl('span', null, l.what));
+      lines.appendChild(li);
+    });
+    body.appendChild(lines);
+  }
+  var url = moonOpenUrl(k, peerId);
+  if (url) {
+    var a = moonEl('a', 'moon-open', 'Open ' + k.name);
+    a.href = url;
+    body.appendChild(a);
+  }
+  return { title: w.title, icon: moonBadgeIcon(k), kind: k, body: body };
+}
+
+// The canvas popover: a real dialog next to the moon (a bottom sheet under
+// 760 px). Focus moves in; Escape, ✕ or a click outside close it and put
+// focus back where it was.
+var moonPop = null;   // {el, scrim, back, peer, slot, id}
+function closeMoonPop(restore){
+  if (!moonPop) return;
+  var mp = moonPop;
+  moonPop = null;
+  mp.el.hidden = true;
+  mp.scrim.hidden = true;
+  if (me.host) me.host.moonSelected = null;
+  if (document.body.ui && document.body.ui.closeInfo) document.body.ui.closeInfo();
+  if (restore !== false && mp.back && mp.back.isConnected && mp.back.focus) mp.back.focus();
+}
+me.closeMoonPop = closeMoonPop;
+function placeMoonPop(){
+  if (!moonPop) return;
+  var el = moonPop.el;
+  var phone = document.body.ui && document.body.ui.phone ? document.body.ui.phone.matches : window.innerWidth < 760;
+  el.classList.toggle('moonpop-sheet', phone);
+  moonPop.scrim.hidden = !phone;
+  if (phone) { el.style.left = ''; el.style.top = ''; return; }
+  var st = me.host && me.host.stage;
+  var at = st && st.screenOf ? st.screenOf(moonPop.peer + ':moon' + moonPop.slot) : null;
+  var cv = st && st.canvas ? st.canvas.getBoundingClientRect() : { left: 0, top: 0 };
+  var x = at ? cv.left + at.x : window.innerWidth / 2, y = at ? cv.top + at.y : window.innerHeight / 2;
+  var w = el.offsetWidth, h = el.offsetHeight;
+  // open on the moon's outer side, away from its orb, so the orb stays in view
+  var orb = st && st.screenOf ? st.screenOf(moonPop.peer + ':orb') : null;
+  var outLeft = orb && at && at.x < orb.x;
+  var left = outLeft ? x - 28 - w : x + 28;
+  if (left + w > window.innerWidth - 8) left = x - 28 - w;
+  if (left < 8) left = x + 28;
+  left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
+  var top = Math.max(64, Math.min(y - 24, window.innerHeight - h - 8));
+  el.style.left = Math.round(left) + 'px';
+  el.style.top = Math.round(top) + 'px';
+}
+function openMoonPop(peerId, slot, s){
+  var el = ME.querySelector('.moonpop'), scrim = ME.querySelector('.moonscrim');
+  if (!el) return;
+  var back = moonPop ? moonPop.back : document.activeElement;
+  closeMoonPop(false);
+  var c = moonContent(peerId, s);
+  var head = el.querySelector('.moonpop-head');
+  var ic = head.querySelector('.moonpop-ic');
+  ic.innerHTML = '';
+  ic.appendChild(c.icon);
+  // the ⓘ runs on after the title's last word, 6 px after it (§X.13)
+  var ttl = head.querySelector('.moonpop-title');
+  ttl.textContent = c.title;
+  el.setAttribute('aria-label', c.title);   // the dialog reads as its title
+  var ib = c.kind ? moonInfo(c.kind, peerId) : null;
+  if (ib) {
+    // the last word and its ⓘ never part across a line (§X.11)
+    var cut = c.title.lastIndexOf(' ');
+    ttl.textContent = cut > 0 ? c.title.slice(0, cut + 1) : '';
+    var tail = moonEl('span', 'moonpop-tail', cut > 0 ? c.title.slice(cut + 1) : c.title);
+    tail.appendChild(ib);
+    ttl.appendChild(tail);
+  }
+  var body = el.querySelector('.moonpop-body');
+  body.innerHTML = '';
+  body.appendChild(c.body);
+  moonPop = { el: el, scrim: scrim, back: back, peer: peerId, slot: slot, id: s.type == 'kind' ? s.row.kind.moon : s.type };
+  if (me.host) me.host.moonSelected = { peer: peerId, slot: slot };
+  el.hidden = false;
+  placeMoonPop();
+  // the popover stays next to its moon while the camera or the orb moves
+  (function follow(){ if (moonPop && moonPop.el === el) { placeMoonPop(); requestAnimationFrame(follow); } })();
+  el.querySelector('.moonpop-x').focus();
+  hideMoonTip();
+  moonAskNow(peerId);
+}
+// hostData.onMoon: a tap on a moon
+function onSceneMoon(peerId, slot, s){
+  if (moonPop && moonPop.peer == peerId && moonPop.slot == slot) { closeMoonPop(); return; }
+  openMoonPop(peerId, slot, s);
+}
+(function(){
+  var el = ME.querySelector('.moonpop');
+  if (!el) return;
+  el.querySelector('.moonpop-x').addEventListener('click', function(){ closeMoonPop(); });
+  ME.querySelector('.moonscrim').addEventListener('click', function(){ closeMoonPop(); });
+  el.addEventListener('keydown', function(e){
+    if (e.key == 'Escape') { e.stopPropagation(); closeMoonPop(); }
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key == 'Escape' && moonPop && !document.querySelector('.nb-info-pop')) closeMoonPop();
+  });
+  document.addEventListener('pointerdown', function(e){
+    if (!moonPop) return;
+    var t = e.target;
+    if (moonPop.el.contains(t) || (t.closest && t.closest('.nb-info-pop'))) return;
+    // a tap on the canvas may be another moon: its onMoon reopens the popover
+    closeMoonPop(false);
+  }, true);
+  window.addEventListener('resize', placeMoonPop);
+})();
+
+// The hover tooltip at the pointer (host.state.onSceneHover); hover never opens anything.
+var moonPointer = { x: 0, y: 0 };
+(function(){
+  var v = ME.querySelector('.viewer');
+  if (v) v.addEventListener('pointermove', function(e){ moonPointer.x = e.clientX; moonPointer.y = e.clientY; placeMoonTip(); }, true);
+})();
+function hideMoonTip(){ var t = ME.querySelector('.moontip'); if (t) t.hidden = true; }
+function placeMoonTip(){
+  var t = ME.querySelector('.moontip');
+  if (!t || t.hidden) return;
+  // below and right of the pointer: the moon's badge sits above-right of it
+  var x = Math.min(moonPointer.x + 16, window.innerWidth - t.offsetWidth - 8);
+  var y = moonPointer.y + 20;
+  if (y + t.offsetHeight > window.innerHeight - 8) y = moonPointer.y - t.offsetHeight - 12;
+  t.style.left = Math.round(x) + 'px';
+  t.style.top = Math.round(y) + 'px';
+}
+function onSceneHover(key, node){
+  var hv = me.host && me.host.moonHover;
+  var t = ME.querySelector('.moontip');
+  if (!t) return;
+  if (!hv || hv.key != key || moonPop) { t.hidden = true; return; }
+  t.textContent = moonTip(hv.moon);
+  t.hidden = false;
+  placeMoonTip();
+}
+
+// ── ⚙ Peers settings (spec §6): a drawer in the panel's right-hand slot
+// (420 px; a bottom sheet over --scrim under 760 px) with one section,
+// Moons. One drawer at a time: opening it closes the peer panel, tapping an
+// orb closes it. Every change saves at once (no Save button).
+var moonSetEl = ME.querySelector('.moonset');
+var moonSetBack = null;
+function moonSetOpen(){ return moonSetEl && !moonSetEl.hidden; }
+function openMoonSettings(){
+  if (!moonSetEl) return;
+  closeMoonPop(false);
+  var hud = document.getElementById('headsupdisplay');
+  if (hud && getComputedStyle(hud).display != 'none') onSceneFocus(null);
+  moonSetBack = document.activeElement;
+  moonSetEl.hidden = false;
+  ME.querySelector('.moonset-scrim').hidden = !(document.body.ui && document.body.ui.phone && document.body.ui.phone.matches);
+  ME.querySelector('.peers-gear').setAttribute('aria-expanded', 'true');
+  renderMoonSettings();
+  moonSetEl.querySelector('.moonset-x').focus();
+}
+function closeMoonSettings(restore){
+  if (!moonSetOpen()) return;
+  moonSetEl.hidden = true;
+  ME.querySelector('.moonset-scrim').hidden = true;
+  ME.querySelector('.peers-gear').setAttribute('aria-expanded', 'false');
+  closeMoonMenu();
+  if (restore !== false) {
+    var g = ME.querySelector('.peers-gear');
+    (moonSetBack && moonSetBack.isConnected && moonSetBack !== document.body ? moonSetBack : g).focus();
+  }
+}
+me.openMoonSettings = openMoonSettings;
+me.closeMoonSettings = closeMoonSettings;
+
+function moonMove(id, by, focusWhat){
+  var s = moonSettings();
+  var i = s.order.indexOf(id), j = i + by;
+  if (i < 0 || j < 0 || j >= s.order.length) return;
+  s.order.splice(i, 1);
+  s.order.splice(j, 0, id);
+  saveMoonSettings(s);
+  renderMoonSettings(id, focusWhat || 'grip');
+  var k = moonKind(id);
+  if (document.body.ui && document.body.ui.announce && k) document.body.ui.announce(k.name + ', ' + (j + 1) + ' of ' + s.order.length);
+}
+function moonToggle(id){
+  var s = moonSettings();
+  var i = s.off.indexOf(id);
+  if (i >= 0) s.off.splice(i, 1); else s.off.push(id);
+  saveMoonSettings(s);
+  renderMoonSettings(id, 'switch');
+}
+
+var moonMenu = null;
+function closeMoonMenu(){ if (moonMenu) { moonMenu.remove(); moonMenu = null; } }
+function openMoonMenu(btn, id){
+  closeMoonMenu();
+  var s = moonSettings(), i = s.order.indexOf(id);
+  var m = moonEl('div', 'moonset-menu');
+  m.setAttribute('role', 'menu');
+  [['Move up', -1, i > 0], ['Move down', 1, i < s.order.length - 1]].forEach(function(x){
+    var b = moonEl('button', 'moonset-mi', x[0]);
+    b.type = 'button';
+    b.setAttribute('role', 'menuitem');
+    if (!x[2]) b.setAttribute('aria-disabled', 'true');
+    b.addEventListener('click', function(){ if (!x[2]) return; closeMoonMenu(); moonMove(id, x[1], 'more'); });
+    m.appendChild(b);
+  });
+  m.addEventListener('keydown', function(e){
+    var items = Array.prototype.slice.call(m.querySelectorAll('.moonset-mi'));
+    var at = items.indexOf(document.activeElement);
+    if (e.key == 'Escape') { e.stopPropagation(); closeMoonMenu(); btn.focus(); }
+    else if (e.key == 'ArrowDown' || e.key == 'ArrowUp') { e.preventDefault(); items[(at + (e.key == 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+  });
+  btn.parentElement.appendChild(m);
+  moonMenu = m;
+  m.querySelector('.moonset-mi').focus();
+}
+
+function renderMoonSettings(focusId, focusWhat){
+  if (!moonSetEl) return;
+  var s = moonSettings();
+  var list = moonSetEl.querySelector('.moonset-list');
+  list.innerHTML = '';
+  s.order.forEach(function(id, idx){
+    var k = moonKind(id);
+    if (!k) return;
+    var on = s.off.indexOf(id) < 0;
+    var li = moonEl('li', 'moonset-row');
+    li.dataset.moon = id;
+    var grip = moonEl('button', 'moonset-grip');
+    grip.type = 'button';
+    grip.setAttribute('aria-label', 'Move ' + k.name + ', ' + (idx + 1) + ' of ' + s.order.length + '. Up and down arrows move it.');
+    grip.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/></svg>';
+    grip.addEventListener('keydown', function(e){
+      if (e.key == 'ArrowUp') { e.preventDefault(); moonMove(id, -1); }
+      else if (e.key == 'ArrowDown') { e.preventDefault(); moonMove(id, 1); }
+    });
+    grip.addEventListener('pointerdown', function(e){ moonDragStart(e, li, id); });
+    li.appendChild(grip);
+    li.appendChild(moonBadgeIcon(k));
+    var txt = moonEl('div', 'moonset-txt');
+    txt.appendChild(moonEl('div', 'moonset-name', k.name));
+    txt.appendChild(moonEl('div', 'moonset-what', k.what));
+    li.appendChild(txt);
+    var sw = moonEl('button', 'moonset-sw');
+    sw.type = 'button';
+    sw.setAttribute('role', 'switch');
+    sw.setAttribute('aria-checked', on ? 'true' : 'false');
+    sw.setAttribute('aria-label', 'Show ' + k.name);
+    sw.innerHTML = '<i aria-hidden="true"></i><span class="moonset-swl">Show</span>';
+    sw.addEventListener('click', function(){ moonToggle(id); });
+    li.appendChild(sw);
+    var more = moonEl('button', 'moonset-more');
+    more.type = 'button';
+    more.setAttribute('aria-label', 'More for ' + k.name);
+    more.setAttribute('aria-haspopup', 'menu');
+    more.innerHTML = '<img src="../app/asset/app/icons/ui/dark/more.svg" alt="">';
+    more.addEventListener('click', function(){ if (moonMenu && moonMenu.parentElement === li) { closeMoonMenu(); more.focus(); } else openMoonMenu(more, id); });
+    li.appendChild(more);
+    list.appendChild(li);
+  });
+  // "Show alerts for peers in" — this device's own Security groups
+  var sel = moonSetEl.querySelector('.moonset-group');
+  var groups = (me.groups || []).filter(function(g){ return g != 'anonymous'; });
+  if (groups.indexOf(s.alerts_group) < 0) groups.push(s.alerts_group);
+  if (sel.dataset.k != groups.join('|') + '#' + s.alerts_group) {
+    sel.innerHTML = '';
+    groups.forEach(function(g){ var o = moonEl('option', null, g); o.value = g; sel.appendChild(o); });
+    sel.value = s.alerts_group;
+    sel.dataset.k = groups.join('|') + '#' + s.alerts_group;
+  }
+  moonSetEl.querySelector('.moonset-alerts').hidden = !moonKind('app.alerts');
+  if (focusId) {
+    var row = list.querySelector('[data-moon="' + CSS.escape(focusId) + '"]');
+    var f = row && row.querySelector(focusWhat == 'switch' ? '.moonset-sw' : focusWhat == 'more' ? '.moonset-more' : '.moonset-grip');
+    if (f) f.focus();
+  }
+}
+
+// drag by the grip: the row follows the pointer; the order saves on release
+function moonDragStart(e, li, id){
+  if (e.button !== 0) return;
+  e.preventDefault();
+  var list = li.parentElement;
+  li.classList.add('moonset-dragging');
+  // listen on the window: moving the row in the DOM drops any pointer capture
+  function move(ev){
+    var rows = Array.prototype.slice.call(list.children);
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i].getBoundingClientRect();
+      if (rows[i] !== li && ev.clientY > r.top && ev.clientY < r.bottom) {
+        if (ev.clientY < r.top + r.height / 2) list.insertBefore(li, rows[i]);
+        else list.insertBefore(li, rows[i].nextSibling);
+        break;
+      }
+    }
+  }
+  function up(){
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    window.removeEventListener('pointercancel', up);
+    li.classList.remove('moonset-dragging');
+    var s = moonSettings();
+    var order = Array.prototype.map.call(list.children, function(x){ return x.dataset.moon; });
+    if (order.join('|') != s.order.join('|')) { s.order = order; saveMoonSettings(s); }
+    renderMoonSettings(id, 'grip');
+  }
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', up);
+}
+
+(function(){
+  if (!moonSetEl) return;
+  ME.querySelector('.peers-gear').addEventListener('click', function(){
+    if (moonSetOpen()) closeMoonSettings(); else openMoonSettings();
+  });
+  moonSetEl.querySelector('.moonset-x').addEventListener('click', function(){ closeMoonSettings(); });
+  ME.querySelector('.moonset-scrim').addEventListener('click', function(){ closeMoonSettings(); });
+  moonSetEl.addEventListener('keydown', function(e){
+    if (e.key == 'Escape' && !moonMenu && !document.querySelector('.nb-info-pop')) { e.stopPropagation(); closeMoonSettings(); }
+  });
+  moonSetEl.querySelector('.moonset-group').addEventListener('change', function(){
+    var s = moonSettings();
+    s.alerts_group = this.value;
+    saveMoonSettings(s);
+  });
+  document.addEventListener('pointerdown', function(e){
+    if (moonMenu && !moonMenu.contains(e.target) && !(e.target.closest && e.target.closest('.moonset-more'))) closeMoonMenu();
+  }, true);
+})();
+
+// list view (and the no-WebGL fallback): the moons as text chips, the same
+// fold minus the cap — every value, then one lock for every refused kind
+function moonChips(p){
+  var rows = moonRows(p);
+  var box = moonEl('span', 'pl-moons');
+  var said = [];
+  rows.filter(function(r){ return r.state == 'show'; }).forEach(function(r){
+    var e = r.entry || {}, v;
+    if (e.mark == 'rec') v = 'rec';
+    else if (r.kind.moon == 'files.disk') v = moonAmount(e.badge) + (e.mark == 'low' ? ' low' : '');
+    else v = e.badge || String(moonCount(e) || '');
+    var chip = moonEl('span', 'pl-moon' + (e.mark == 'low' ? ' pl-moon-low' : ''));
+    chip.appendChild(moonBadgeIcon(r.kind));
+    chip.appendChild(moonEl('span', null, r.kind.name + ' ' + v));
+    box.appendChild(chip);
+    said.push(r.kind.name + ' ' + v);
+  });
+  var blocked = rows.filter(function(r){ return r.state == 'blocked'; });
+  if (blocked.length) {
+    var lock = moonEl('span', 'pl-moon');
+    lock.appendChild(moonBadgeIcon({}, 'lock'));
+    lock.appendChild(moonEl('span', null, 'Not shared'));
+    lock.title = 'Not shared: ' + blocked.map(function(r){ return r.kind.name; }).join(', ');
+    box.appendChild(lock);
+    said.push('Not shared: ' + blocked.map(function(r){ return r.kind.name; }).join(', '));
+  }
+  return { el: box, text: said.join(' · ') };
+}
+
+// For the panel (peer.headsup) and anything else on the page.
+document.body.peermoons = {
+  rows: function(id){ var p = moonPeer(id); return p ? moonRows(p) : []; },
+  slots: function(id){ var p = moonPeer(id); return p ? moonSlots(p) : []; },
+  kinds: function(){ return MOONS.kinds || []; },
+  settings: moonSettings,
+  save: saveMoonSettings,
+  askNow: moonAskNow,
+  words: function(k, e, peerId){ return moonWords(k, e, moonPeerName(peerId)); },
+  content: function(peerId, s){ return moonContent(peerId, s); },
+  info: moonInfo,
+  icon: moonBadgeIcon,
+  me: moonMeName
+};
 
 ME.querySelector('.updateallpeersbutton').addEventListener('click', function(){
   // local crate versions first: the rows' crate-diff chips compare against them
