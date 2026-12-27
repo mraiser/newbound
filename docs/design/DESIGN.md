@@ -11,7 +11,7 @@ It extends [`bench.md`](bench.md), the *Shelf & Bench — Frontend Design Specif
 - The bench spec covers Development only. This adds **Part X: every app**, so all 12 apps share one header, one stylesheet and one set of components.
 - Everything in Part X is decided: the doc *Newbound UI and brand spec: decisions* (2026-12-16/17) and three rounds of mockups. Nothing is left marked Proposed.
 - Nine places change the bench spec on purpose. They're listed first.
-- **Development follows this guide** like every other app; the bench spec covers only what this guide doesn't (its library gallery, control cards, editors and flows). **Marc's concerns are left alone:** the 3D apps stay 3D and the spheres aren't touched. The Newbound greens are set for the icons only (§X.7).
+- **Development comes onto this standard** like every other app: the header, tokens, type, spacing, alignment and shared parts. Its own tools stay what they are and work the same (the library gallery, control cards, editors and flows); `bench.md` still describes them where this guide says nothing. **Marc's concerns are left alone:** the 3D apps stay 3D and the spheres aren't touched. The Newbound greens are set for the icons only (§X.7).
 - **v1.13** adds what every app needs before it moves onto the shared kit: the You button and themes (§X.17), Newbound search (§X.18), states inside a page (§X.19), the system pages (§X.20), toasts (§X.21) and tables (§X.22).
 - The code follows in small PRs, one phase each (§X.15).
 
@@ -326,7 +326,7 @@ Which kind to use depends on the size of the content:
 0. **Page template**, first and small: a doctype on every page (out of quirks mode, then a look over every app, since layouts can shift a pixel or two), `lang="en"`, and pinch-zoom allowed again (no `maximum-scale=1`). It has no app to ride along with (§X.16).
 1. **Tokens:** body and button fonts, `--danger-text` and the other new tokens (§X.7), radii, the faint-gray uses, `app.ui`'s shadow note.
 2. **Shared header:** `app:header`, with ⌂, title, path/tabs, page action, search, Show details, ⚙, `?`. It owns the `nb-showdetails` setting and sets `body.nb-details`; `app.ui` gets the ⓘ and its popover as one component, so an app writes only the words and details. Try it on one app (Security).
-3. **App by app** onto the shared kit, one PR each, in three waves: Applications, Security, Automations; then Files, Camera, Calls, Call notes, Nebula, Peerchat; then Agent, Atlas, Peers, and **Development last**, onto this guide like the others, with the rename as its own PR right after (§X.9).
+3. **App by app** onto the shared kit, one PR each, in three waves: Applications, Security, Automations; then Files, Camera, Calls, Call notes, Nebula, Peerchat; then Agent, Atlas, Peers, and **Development last**, onto this standard like the others (same tools and features, the guide's header, spacing and alignment), with the rename as its own PR right after (§X.9).
 4. **Login** wordmark and the Newbound mark; the favicon.
 5. **Newbound Sans:** shipped (PR #89).
 
