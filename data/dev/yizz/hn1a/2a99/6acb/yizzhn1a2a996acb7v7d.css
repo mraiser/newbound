@@ -370,6 +370,13 @@
 .nb-deploy .ed-driftline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font: 11px var(--mono, ui-monospace, monospace); color: var(--accent, #f0a63c); margin-bottom: 6px; }
 .nb-deploy .ed-driftline span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 900px) {
-  .nb-deploy .ed-steps, .nb-deploy .ed-files { grid-template-columns: 1fr; }
+  .nb-deploy { grid-template-columns: 1fr; height: auto; }
+  .nb-deploy .dp-side { border-right: none; border-bottom: 1px solid var(--line, #2a2e35); }
   .nb-deploy .dp-lower { grid-template-columns: 1fr; }
 }
+/* the editor's two-pane tabs wrap by the panel's own width, not the viewport's */
+.nb-deploy .ed-steps, .nb-deploy .ed-files { display: flex; flex-wrap: wrap; }
+.nb-deploy .ed-steplist { flex: 0 0 240px; }
+.nb-deploy .ed-filelist { flex: 0 0 250px; box-sizing: border-box; }
+.nb-deploy .ed-stepform, .nb-deploy .ed-viewer { flex: 1 1 340px; }
+.nb-deploy .ed-x.mv:hover:not(:disabled) { color: var(--text, #d7dae0); }
