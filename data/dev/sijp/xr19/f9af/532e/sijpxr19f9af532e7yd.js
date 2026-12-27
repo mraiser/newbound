@@ -1435,6 +1435,9 @@ async function init(host, { lib, ctlId, toast }) {
   const codeEl = host.querySelector(".wb-cmd-code");
   let codeApi = null;
   let codeState = null;   // {cmdName, ext, baseline, dirty}
+  let sigApi = null;      // the mounted dev.signature (one, reused across commands)
+  // a JavaScript/TypeScript body that awaits is generated as an async function
+  const bodyAwaits = (src) => /\bawait\b/.test(src ?? "");
   const paramsText = (ps) => (ps ?? []).map((p) => `${p.name}: ${p.type}`).join(", ");
 
   const cmdsHeadEl = host.querySelector(".wb-cmds-head");
@@ -1606,28 +1609,19 @@ async function init(host, { lib, ctlId, toast }) {
     // routes there when they change. An off-list returntype (InputStream,
     // …) keeps its own option — shown faithfully; upsert_command rejects
     // it, so retyping such a command fails visibly, never silently.
-    const sigRow = codeEl.querySelector(".wcc-sig-row");
-    sigRow.hidden = !patchMode;
-    codeEl.querySelector(".wcc-sig").hidden = patchMode;
-    const retSel = codeEl.querySelector(".wcc-ret");
-    retSel.replaceChildren(...RETURN_TYPES.map((t) => {
-      const o2 = document.createElement("option");
-      o2.value = o2.textContent = t;
-      return o2;
-    }));
-    const rt = r.returntype ?? "";
-    if (rt && !RETURN_TYPES.includes(rt)) {
-      const o2 = document.createElement("option");
-      o2.value = o2.textContent = rt;
-      retSel.appendChild(o2);
-    }
-    retSel.value = rt || "String";
-    const parEl = codeEl.querySelector(".wcc-params");
-    parEl.value = paramsText(r.params);
-    parEl.readOnly = !patchMode;
+    // The line itself is dev.signature: it shows the signature as the
+    // function header of the command's language and, in patch mode, edits
+    // it in place (read-only otherwise, so the header's plain span retires).
+    codeEl.querySelector(".wcc-sig-row").hidden = false;
+    codeEl.querySelector(".wcc-sig").hidden = true;
+    if (!sigApi) sigApi = await mount("signature", codeEl.querySelector(".wcc-signature"), {});
+    sigApi.set({ name: cmdEntry.name, lang: paneLang, params: r.params ?? [],
+                 returntype: r.returntype || "String", readOnly: !patchMode,
+                 isAsync: bodyAwaits(source),
+                 onChange: () => updateCodeDirty() });
     codeState = { cmdName: cmdEntry.name, ext, lang: r.type ?? lang,
                   params: r.params ?? [], returntype: r.returntype ?? "",
-                  retBaseline: retSel.value, paramsBaseline: parEl.value,
+                  sigBaseline: sigApi.key(),
                   baseline: source, importsBaseline: r.import ?? "", dirty: false };
     const saveBtn2 = codeEl.querySelector(".wcc-save");
     saveBtn2.hidden = !patchMode;
@@ -1639,8 +1633,6 @@ async function init(host, { lib, ctlId, toast }) {
     fitImports();
     updateCodeDirty();
   });
-  host.querySelector(".wcc-params").addEventListener("input", () => updateCodeDirty());
-  host.querySelector(".wcc-ret").addEventListener("change", () => updateCodeDirty());
   // the platform save shortcut works from the sig/imports fields too (C12);
   // the editor's own keymap already handles Mod-S inside CodeMirror
   codeEl.addEventListener("keydown", (e) => {
@@ -1659,13 +1651,13 @@ async function init(host, { lib, ctlId, toast }) {
 
   function sigDirty() {
     if (!codeState) return false;
-    return codeEl.querySelector(".wcc-ret").value !== codeState.retBaseline
-      || codeEl.querySelector(".wcc-params").value.trim() !== codeState.paramsBaseline;
+    return !!sigApi && sigApi.key() !== codeState.sigBaseline;
   }
 
   function updateCodeDirty() {
     if (!codeState) return;
     const impEl = codeEl.querySelector(".wcc-imports");
+    sigApi?.setAsync(bodyAwaits(codeApi.getValue()));
     codeState.dirty = codeApi.getValue() !== codeState.baseline
       || impEl.value !== (codeState.importsBaseline ?? "")
       || sigDirty();
@@ -1701,13 +1693,13 @@ async function init(host, { lib, ctlId, toast }) {
     // imports and recompiles — one call carries everything. The trade-off
     // is concurrency: no exact-match guard here, the editor's copy wins.
     if (sigDirty()) {
-      const parsed = parseParams(codeEl.querySelector(".wcc-params").value);
+      const parsed = sigApi.get();
       if (parsed.error) {
         errEl.hidden = false;
         errEl.textContent = parsed.error;
         return;
       }
-      const ret = codeEl.querySelector(".wcc-ret").value;
+      const ret = parsed.returntype;
       const r = await upsertCommand(lib, name, codeState.cmdName,
         { lang: codeState.lang, returnType: ret, params: parsed.params,
           imports: impEl.value, codeBody: source, label });
@@ -1720,10 +1712,8 @@ async function init(host, { lib, ctlId, toast }) {
       codeState.importsBaseline = impEl.value;
       codeState.params = parsed.params;
       codeState.returntype = ret;
-      codeState.retBaseline = ret;
-      codeState.paramsBaseline = paramsText(parsed.params);
-      codeEl.querySelector(".wcc-params").value = codeState.paramsBaseline;
-      codeEl.querySelector(".wcc-sig").textContent = `(${codeState.paramsBaseline}) → ${ret}`;
+      codeState.sigBaseline = sigApi.key();
+      codeEl.querySelector(".wcc-sig").textContent = `(${paramsText(parsed.params)}) → ${ret}`;
       if (r.status !== "ok") {
         errEl.hidden = false;
         errEl.textContent = `compile failed (the signature, imports and body were stored):\n${r.msg}`;
@@ -1778,7 +1768,7 @@ async function init(host, { lib, ctlId, toast }) {
   // The platform's own valid sets (upsert_command validates both), plus a
   // starter body per return type so a fresh rust/python/javascript/
   // typescript command COMPILES on creation instead of landing red.
-  const PARAM_TYPES = ["String", "Integer", "Double", "Float", "Boolean",
+  const PARAM_TYPES = ["String", "Integer", "Float", "Boolean",
                        "JSONObject", "JSONArray", "Any"];
   const RETURN_TYPES = [...PARAM_TYPES, "File", "FLAT", "NULL"];
   const RUST_STARTER = {

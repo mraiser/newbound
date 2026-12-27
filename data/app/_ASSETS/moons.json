@@ -1,0 +1,16 @@
+{
+ "moons": [
+  {
+   "moon": "app.alerts",
+   "name": "Alerts",
+   "what": "Alerts waiting on that device, counted by kind.",
+   "cmd": "alerts_moon",
+   "scope": "peer",
+   "color": "moon-alerts-gold",
+   "icon": [
+    "M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15Z",
+    "M10 21h4"
+   ]
+  }
+ ]
+}

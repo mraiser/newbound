@@ -148,7 +148,7 @@
 /* the bell, its line and badge come from app.alerts (NBAlerts.mountBell), which
    draws and styles them the same in this header and on Peers' plate. */
 
-/* Show details (§X.13) */
+/* Show details (§X.13): in every app; it shows the ⓘ buttons */
 .nb-hdr-sw {
   display: inline-flex;
   align-items: center;
@@ -185,6 +185,10 @@
 }
 .nb-hdr-sw[aria-checked='true'] i { background: var(--accent-dim); border-color: var(--accent-dim); }
 .nb-hdr-sw[aria-checked='true'] i::after { left: 14px; background: var(--text); }
+/* dimmed on a page with nothing to explain (no ⓘ): the §X.10 faded look;
+   it still works, since the setting is Newbound's */
+.nb-hdr-sw.nb-hdr-sw-dim { opacity: .45; }
+.nb-hdr-sw.nb-hdr-sw-dim:hover { opacity: .7; }
 
 /* search: opens with / */
 .nb-hdr-search {

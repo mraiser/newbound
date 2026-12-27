@@ -4,11 +4,14 @@ var ME = document.getElementById(me.UUID);
 //   data-control='app:header:{"title":"Security","help":"https://…",
 //     "tabs":[{"id":"all","label":"All"}],"active":"all",   or "path":[{"label":"Daily backup"}],
 //     "action":{"label":"New automation","icon":"<svg…>"},
-//     "search":{"placeholder":"Search"}, "settings":true, "details":true}'
+//     "search":{"placeholder":"Search"}, "settings":true}'
 // and listens on this element for nb-header-tab, nb-header-step, nb-header-title,
 // nb-header-action, nb-header-search, nb-header-settings, nb-header-details and
 // nb-header-alerts {open} (they bubble). ME.api: setTitle, setActive, setPath,
 // setDetails, focusSearch, openAlerts(page).
+// Show details (§X.13) is in every app, so there's nothing to pass for it:
+// the switch sets the one Newbound-wide setting (app.ui's ui.details) and is
+// dimmed, "Nothing to explain on this page", while the page has no ⓘ.
 // The bell is not passed: app.alerts (NBAlerts, mounted by ⌂) draws it, with
 // its line and badge, at the end of the right side (NBAlerts.mountBell), shows
 // it whenever this session gets alerts (admins), and owns its panel.
@@ -138,7 +141,7 @@ me.api = {
     });
   },
   setPath: function(steps) { path = Array.isArray(steps) ? steps : []; renderTitle(); renderPath(); layout(); },
-  setDetails: function(on) { setDetails(!!on, false); },
+  setDetails: function(on) { setDetails(!!on); },
   focusSearch: function() { openSearch(); },
   // page: "list" or "settings". False when this session gets no alerts.
   openAlerts: function(page) {
@@ -151,14 +154,35 @@ ME.api = me.api;
 // calls live on me too: host.api.openAlerts("settings") works either way.
 Object.keys(me.api).forEach(function(k) { me[k] = me.api[k]; });
 
-// Show details (§X.13): one switch for the whole app. The choice is kept per
-// app in this browser; body.nb-details is what an app's styles key on.
-var detailsKey = 'nb-details:' + (D.detailsKey || D.title || '');
-function setDetails(on, announce) {
-  sw.setAttribute('aria-checked', on ? 'true' : 'false');
-  document.body.classList.toggle('nb-details', on);
-  try { localStorage.setItem(detailsKey, on ? '1' : '0'); } catch (e) {}
-  if (announce) send('nb-header-details', { on: on });
+// Show details (§X.13): one setting for all of Newbound, kept per browser as
+// 'nb-showdetails' by app.ui (ui.details), which sets body.nb-details on every
+// page. This switch shows it and changes it; 'nb-details' tells us when it
+// changed anywhere (another tab too), and we pass that on as nb-header-details.
+function details() { return document.body.ui && document.body.ui.details; }
+function setDetails(on) {
+  if (details()) details().set(on);
+  else {
+    // app.ui not loaded yet: the same setting, written the same way
+    try { localStorage.setItem('nb-showdetails', on ? '1' : '0'); } catch (e) {}
+    document.body.classList.toggle('nb-details', on);
+    showDetails();
+  }
+}
+function showDetails() {
+  sw.setAttribute('aria-checked', document.body.classList.contains('nb-details') ? 'true' : 'false');
+}
+// Dimmed on a page with nothing to explain (no ⓘ). It still works: the
+// setting is Newbound's, and other apps follow it.
+var why = document.createElement('span');
+why.className = 'nb-sr-only';
+why.id = me.UUID + '-sw-why';
+why.textContent = 'Nothing to explain on this page';
+ME.appendChild(why);
+function dim(count) {
+  var none = !count;
+  sw.classList.toggle('nb-hdr-sw-dim', none);
+  if (none) { sw.setAttribute('aria-describedby', why.id); sw.title = why.textContent; }
+  else { sw.removeAttribute('aria-describedby'); sw.removeAttribute('title'); }
 }
 
 function openSearch() {
@@ -205,13 +229,22 @@ if (D.search) {
   });
 }
 
-if (D.details) {
-  sw.hidden = false;
-  var saved = null;
-  try { saved = localStorage.getItem(detailsKey); } catch (e) {}
-  setDetails(saved === '1', false);
-  sw.addEventListener('click', function() { setDetails(sw.getAttribute('aria-checked') !== 'true', true); });
+sw.addEventListener('click', function() { setDetails(sw.getAttribute('aria-checked') !== 'true'); });
+document.addEventListener('nb-details', function(e) {
+  showDetails();
+  send('nb-header-details', { on: !!(e.detail && e.detail.on) });
+});
+document.addEventListener('nb-info-change', function(e) { dim(e.detail && e.detail.count); });
+function hookDetails() {
+  if (details()) dim(details().count());
+  else {
+    try { document.body.classList.toggle('nb-details', localStorage.getItem('nb-showdetails') === '1'); } catch (e) {}
+    dim(document.querySelectorAll('.nb-info').length);
+  }
+  showDetails();
 }
+hookDetails();
+document.addEventListener('nb-ui-ready', hookDetails);
 
 if (D.settings) {
   gear.hidden = false;

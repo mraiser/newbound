@@ -20,6 +20,10 @@ one line of an old file doesn't have to fix the whole file.
 
 A line that breaks a rule on purpose carries a comment `design-ok: <reason>`.
 
+Where the tokens are defined isn't checked: in app.tokens and in app.ui's copy of
+the tokens, the custom properties set in :root and the @font-face rules. The rest
+of those two files is checked like any other (app.ui keeps its X.14 component values).
+
 Rules (D = error on a changed line, W = warning only):
   D01 colour literal         colours come only from app.tokens (X.7, X.15)
   D02 unknown token          var(--x) must name an app.tokens token (X.7)
@@ -96,6 +100,12 @@ RULES = {
 PEERS_LIB = "peer"
 # app.ui, the shared stylesheet: the one place the components' own values are allowed (X.14 v1.8).
 UI_CONTROL = "data/app/iplz/rq18/2e9d/8b80/iplzrq182e9d8b80fz2c9"
+# app.tokens, where the tokens are declared (X.7). It and app.ui's copy of the tokens
+# (tests/tokens.rs keeps the two equal) are where the colours, fonts and sizes are defined,
+# so their token definitions aren't checked: the custom properties set in :root, and the
+# @font-face rules behind --sans and --mono. The rest of both files is checked as usual.
+TOKENS_CONTROL = "data/app/qhsk/kx19/f9b1/198d/qhskkx19f9b1198d5ne"
+TOKEN_FILES = (TOKENS_CONTROL + ".css", UI_CONTROL + ".css")
 DIALOG_WORDS = {"pop", "popover", "popup", "drawer", "dialog", "modal"}
 FIELD_TAG = re.compile(r"<(?:input|textarea|select)\b[^>]*>|<\w+\b[^>]*(?:contenteditable|"
                        r"role\s*=\s*\\?[\"'](?:textbox|searchbox|combobox))[^>]*>", re.I)
@@ -412,6 +422,35 @@ class Scanner:
         return blocks
 
     @staticmethod
+    def token_lines(text):
+        """Line numbers that define tokens: each `--name: value;` in a :root rule (all
+        its lines), and every @font-face rule whole. Only for TOKEN_FILES."""
+        clean = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.S)
+        line_of = lambda i: clean.count("\n", 0, i) + 1
+        lines, head_start, i = set(), 0, 0
+        while i < len(clean):
+            c = clean[i]
+            if c == "{":
+                head = " ".join(clean[head_start:i].split())
+                if head.startswith("@") and not head.lower().startswith("@font-face"):
+                    head_start = i + 1  # @media and friends: look inside
+                else:
+                    end = clean.find("}", i)
+                    end = len(clean) if end < 0 else end
+                    if head.lower().startswith("@font-face"):
+                        first = head_start + len(clean[head_start:i]) - len(clean[head_start:i].lstrip())
+                        lines.update(range(line_of(first), line_of(end) + 1))
+                    elif head == ":root":
+                        for m in re.finditer(r"(-{2}[\w-]+)\s*:[^;]*", clean[i + 1:end]):
+                            lines.update(range(line_of(i + 1 + m.start()), line_of(i + 1 + m.end()) + 1))
+                    i = end
+                    head_start = i + 1
+            elif c in "};":
+                head_start = i + 1
+            i += 1
+        return lines
+
+    @staticmethod
     def subjects(sel):
         """The last compound selector of each selector in a list: what the rule styles."""
         out = []
@@ -441,7 +480,10 @@ class Scanner:
                 sel_at[n].append(b["sel"])
         self.peers_app = path.startswith(UI_ROOT + PEERS_LIB + "/")
         self.in_ui = path.startswith(UI_CONTROL)
+        tokens = self.token_lines(text) if path in TOKEN_FILES else set()
         for n, line in enumerate(lines, 1):
+            if n in tokens:
+                continue  # where the tokens are defined
             if n <= len(raw) and WAIVER.search(raw[n - 1]):
                 waived += 1
                 continue
@@ -459,7 +501,8 @@ class Scanner:
             self.scan_css_blocks(path, blocks, whole)
         if ext == ".html":
             self.scan_page(path, text, whole)
-        issues += [i for i in whole if not (i.line <= len(raw) and WAIVER.search(raw[i.line - 1]))]
+        issues += [i for i in whole if i.line not in tokens and
+                   not (i.line <= len(raw) and WAIVER.search(raw[i.line - 1]))]
         return issues, waived
 
     def check_breakpoints(self, raw, out):

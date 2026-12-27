@@ -1,5 +1,6 @@
 // This file is auto-generated and managed by the flowlang build script.
 use flowlang::rustcmd::Transform;
+pub mod alerts_moon;
 pub mod spawn;
 pub mod write;
 pub mod unique_session_id;
@@ -47,4 +48,5 @@ pub fn cmdinit(cmds: &mut Vec<(String, Transform, String)>) {
     cmds.push(("ynpmir183479da2b9r25f8".to_string(), unique_session_id::execute, "".to_string()));
     cmds.push(("yjjxqk18303e75f8atb5a".to_string(), write::execute, "".to_string()));
     cmds.push(("tvigvw19268109f0fg2a60".to_string(), spawn::execute, "".to_string()));
+    cmds.push(("tjqsjk1a2b31582b7p1".to_string(), alerts_moon::execute, "".to_string()));
 }

@@ -102,6 +102,9 @@ function nodeSpec(n, opts) {
     delete spec.params;
   }
   if (isObj(n.affordances)) spec.affordances = n.affordances;
+  // the stage's moon additions: placed in the camera's frame; a sprite's drawing
+  if (n.camframe === true) spec.camframe = true;
+  if (n.kind === "sprite" && isObj(n.draw)) spec.draw = { ...n.draw };
   return spec;
 }
 

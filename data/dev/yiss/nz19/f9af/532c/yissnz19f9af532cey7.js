@@ -45,9 +45,11 @@ async function init(host) {
     openLib: (lib) => { location.hash = `#/shelf/${lib}`; },
     openControl: (lib, id) => { location.hash = `#/bench/${lib}/${id}`; },
     openGit: () => { location.hash = "#/git"; },
+    openDeploy: () => { location.hash = "#/deploy"; },
   };
 
   host.querySelector(".fr-git").addEventListener("click", nav.openGit);
+  host.querySelector(".fr-deploy").addEventListener("click", nav.openDeploy);
 
   await mount("jump", host.querySelector(".fr-jump-slot"), nav);
 
@@ -107,6 +109,19 @@ async function init(host) {
       stage.appendChild(slot);
       setCrumb("git", "repos");
       stageApi = await mount("git", slot, { toast });
+      return;
+    }
+
+    if (location.hash.startsWith("#/deploy")) {
+      // the build/deploy panel — target records, pipeline, log, artifacts
+      shelfApi = null;
+      stage.replaceChildren();
+      const slot = document.createElement("div");
+      slot.style.height = "100%";
+      slot.style.overflow = "hidden";
+      stage.appendChild(slot);
+      setCrumb("deploy", "targets");
+      stageApi = await mount("deploy", slot, { toast });
       return;
     }
 

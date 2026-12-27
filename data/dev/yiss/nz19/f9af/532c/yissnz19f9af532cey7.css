@@ -118,6 +118,21 @@
 .nb-frame .fr-session,
 .nb-frame .fr-conn { flex: none; white-space: nowrap; }
 .nb-frame .fr-jump-slot { flex: 0 1 220px; min-width: 96px; }
+/* deploy: the git button's twin */
+.nb-frame .fr-deploy {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: 11px var(--mono);
+  letter-spacing: 0.05em;
+  color: var(--text-dim);
+  flex: none;
+  white-space: nowrap;
+}
+.nb-frame .fr-deploy:hover { color: var(--text); border-color: var(--text-faint); }
 .nb-frame .fr-jump-slot .j-input { width: 100%; }
 
 .fr-stage {

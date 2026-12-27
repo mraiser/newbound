@@ -97,6 +97,9 @@
   min-width: 0;
 }
 .sec-field > .textinputlabel { margin-bottom: 6px; }
+/* a label with its ⓘ (Show details): the ⓘ centred on the label's line */
+.sec-labelrow { display: flex; align-items: center; margin-bottom: 6px; } /* design-ok: the same 6 px as the legacy .textinputlabel above every other field here, until Security moves to §X.11 */
+.sec-labelrow > .textinputlabel { margin-bottom: 0; }
 .textinput.sec-ctl {
   height: 38px;
   box-sizing: border-box;

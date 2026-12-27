@@ -1,5 +1,6 @@
 // This file is auto-generated and managed by the flowlang build script.
 use flowlang::rustcmd::Transform;
+pub mod deploy;
 pub mod search;
 pub mod flowstep;
 pub mod git;
@@ -21,4 +22,5 @@ pub fn cmdinit(cmds: &mut Vec<(String, Transform, String)>) {
     git::cmdinit(cmds);
     flowstep::cmdinit(cmds);
     search::cmdinit(cmds);
+    deploy::cmdinit(cmds);
 }
