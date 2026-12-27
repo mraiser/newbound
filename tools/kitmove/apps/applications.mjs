@@ -41,7 +41,7 @@ const tileNames = (t) => t.eval(`__km.all('link').map(a=>__km.name(a)).filter(n=
 export const tasks = [
   // ---------------------------------------------------------------- the grid
   {
-    id: 'grid', group: 'main', features: ['APPS-01', 'APPS-L06'],
+    id: 'grid', group: 'main', features: ['APPS-01', 'APPS-41'],
     title: 'The grid shows every active app, sorted by name, each tile reachable from the keyboard',
     run: async (t) => {
       await t.open('/app/index.html');
@@ -62,10 +62,14 @@ export const tasks = [
       t.expect(order.includes('link:Applications') && order.includes('link:Security'), 'Tab never reaches the tiles: ' + order.join(' | '));
       t.expect(order.indexOf('link:Applications') < order.indexOf('link:Development'), 'tile tab order: ' + order.join(' | '));
       await t.shot('grid');
+      // Enter on a focused tile opens its app
+      await t.eval(`__km.one('link','Security').focus()`);
+      await t.press('Enter');
+      await t.until(() => t.eval(`location.pathname.startsWith('/security/')`), 'Enter on the Security tile opens Security');
     },
   },
   {
-    id: 'open-app', group: 'main', features: ['APPS-02', 'APPS-L02'],
+    id: 'open-app', group: 'main', features: ['APPS-02', 'APPS-37'],
     title: 'A tile opens its app; ⌂ goes back to Applications',
     run: async (t) => {
       await home(t);
@@ -81,7 +85,7 @@ export const tasks = [
     },
   },
   {
-    id: 'signed-out', group: 'main', features: ['APPS-L01'],
+    id: 'signed-out', group: 'main', features: ['APPS-36'],
     title: 'Without a session, Applications sends you to sign in',
     run: async (t) => {
       await t.open('/app/index.html', { as: null });
@@ -179,7 +183,7 @@ export const tasks = [
     },
   },
   {
-    id: 'uninstall', group: 'uninstall', features: ['APPS-12', 'APPS-L09'],
+    id: 'uninstall', group: 'uninstall', features: ['APPS-12', 'APPS-44'],
     title: 'Uninstall asks for the app ID, removes the app, keeps its libraries',
     run: async (t) => {
       await home(t);
@@ -214,7 +218,7 @@ export const tasks = [
 
   // ---------------------------------------------------------------- settings
   {
-    id: 'settings-open-close', group: 'main', features: ['APPS-16', 'APPS-L08'],
+    id: 'settings-open-close', group: 'main', features: ['APPS-16', 'APPS-43'],
     title: 'The gear opens Settings; the gear, ✕, Cancel and Escape close it without saving',
     run: async (t) => {
       await home(t);
@@ -426,7 +430,7 @@ export const tasks = [
   },
 
   {
-    id: 'secure-address', group: 'main', features: ['APPS-L03'],
+    id: 'secure-address', group: 'main', features: ['APPS-38'],
     title: 'Settings › Secure address: each state, Copy, QR code, Turn on / off (the service is answered by the test)',
     run: async (t) => {
       // This build has no HTTPS feature and the sandbox has no internet, so
@@ -464,7 +468,7 @@ export const tasks = [
   },
   // ---------------------------------------------------------------- alerts
   {
-    id: 'alert-banner', group: 'main', features: ['APPS-L05'],
+    id: 'alert-banner', group: 'main', features: ['APPS-40'],
     title: 'The alerts banner: Not now puts it away for this browser',
     run: async (t) => {
       await t.open('/app/index.html');
@@ -530,7 +534,7 @@ export const tasks = [
     },
   },
   {
-    id: 'new-device', group: 'newdevice', features: ['APPS-L07'],
+    id: 'new-device', group: 'newdevice', features: ['APPS-42'],
     title: 'On a new device the page creates the runtime library its saved settings need',
     run: async (t) => {
       const before = await t.http('A', '/app/libs');

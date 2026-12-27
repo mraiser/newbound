@@ -277,7 +277,13 @@
    "app.sub:ALERT()",
    "app.sub:ALERTS_CHANGED()",
    "app.kinds(@via=exec)",
-   "app.away(@via=exec,seq=0)"
+   "app.away(@via=exec,seq=0)",
+   "app.read(id=controls,lib=security)",
+   "app.read(id=<record id>,lib=security)",
+   "app.settings()",
+   "security.groups(@via=exec)",
+   "security.users(@via=exec)",
+   "app.list(@via=exec)"
   ],
   "non-admin": [
    "security.current_user()",
