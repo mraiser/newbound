@@ -1792,5 +1792,266 @@
   "app.appinfo element button.ai-btn “Uninstall”": [
    "APPS-L09"
   ]
- }
+ },
+ "contracts": [
+  {
+   "cmd": "app.app.apps",
+   "sends": [],
+   "params": [],
+   "groups": "anonymous",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "ok",
+    "anonymous": "ok"
+   }
+  },
+  {
+   "cmd": "app.app.deviceid",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.app.exec",
+   "sends": [
+    "args",
+    "id",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "id",
+    "args",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "invoke": null,
+   "why": "changes the device; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.app.libs",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.app.newlib",
+   "sends": [
+    "lib",
+    "readers",
+    "writers"
+   ],
+   "params": [
+    "lib",
+    "readers",
+    "writers"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "changes the device; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.app.read",
+   "sends": [
+    "id",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "id",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "invoke": {
+    "args": {
+     "lib": "runtime",
+     "id": "metabot_applist_filters"
+    },
+    "admin": "err",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.app.settings",
+   "sends": [
+    "settings"
+   ],
+   "params": [
+    "settings"
+   ],
+   "groups": "",
+   "invoke": {
+    "args": {
+     "settings": "{}"
+    },
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.app.uninstall",
+   "sends": [
+    "app"
+   ],
+   "params": [
+    "app"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "changes the device; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.app.write",
+   "sends": [
+    "data",
+    "id",
+    "lib",
+    "readers",
+    "writers"
+   ],
+   "params": [
+    "lib",
+    "id",
+    "data",
+    "readers",
+    "writers",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "invoke": null,
+   "why": "changes the device; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.https.secure_url",
+   "sends": [
+    "host"
+   ],
+   "params": [
+    "host"
+   ],
+   "groups": "anonymous",
+   "invoke": {
+    "args": {
+     "host": "127.0.0.1"
+    },
+    "admin": "ok",
+    "tester": "ok",
+    "anonymous": "ok"
+   }
+  },
+  {
+   "cmd": "dev.dev.crate_versions",
+   "sends": [],
+   "params": [],
+   "groups": "admin",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "dev.dev.hard_reset",
+   "sends": [],
+   "params": [
+    "url"
+   ],
+   "groups": "admin",
+   "invoke": null,
+   "why": "never called by a test: reinstalls Newbound and runs rustup"
+  },
+  {
+   "cmd": "dev.dev.install_lib",
+   "sends": [
+    "lib",
+    "uuid"
+   ],
+   "params": [
+    "uuid",
+    "lib"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "changes the device; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.dev.materialize_apps",
+   "sends": [
+    "lib"
+   ],
+   "params": [
+    "lib"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "changes the device; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.dev.restart_instance",
+   "sends": [],
+   "params": [],
+   "groups": "admin",
+   "invoke": null,
+   "why": "never called by a test: restarts Newbound (may call systemctl)"
+  },
+  {
+   "cmd": "dev.dev.update_crates",
+   "sends": [],
+   "params": [
+    "flowlang",
+    "ndata"
+   ],
+   "groups": "admin",
+   "invoke": null,
+   "why": "never called by a test: rewrites manifests and rebuilds"
+  },
+  {
+   "cmd": "dev.dev.update_crates_status",
+   "sends": [],
+   "params": [],
+   "groups": "admin",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "peer.peer.info",
+   "sends": [],
+   "params": [
+    "nn_sessionid",
+    "uuid",
+    "salt"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "needs the peer library, which the contract test leaves out (LAN discovery); the browser suite covers it inside a private network"
+  },
+  {
+   "cmd": "peer.peer.peers",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "needs the peer library, which the contract test leaves out (LAN discovery); the browser suite covers it inside a private network"
+  }
+ ]
 }

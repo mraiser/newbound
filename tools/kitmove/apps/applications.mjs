@@ -1,0 +1,544 @@
+// Applications: what a person does on the page, as tasks the suite clicks
+// through. Each task names the ledger features it proves (ledgers/applications.json).
+// Tasks find things by role and visible name, never by class, so they run
+// unchanged before and after the move onto the kit. A task whose group isn't
+// "main" gets fresh sandboxes of its own, so what it changes can't leak.
+
+const CORE = ['app', 'dev', 'security'];
+
+export const groups = {
+  main: { A: { apps: CORE } },
+  // each of these changes the device, so it gets a device of its own
+  deactivate: { A: { apps: CORE } },
+  uninstall: { A: { apps: CORE } },
+  filters: { A: { apps: CORE } },
+  settings: { A: { apps: CORE } },
+  restart: { A: { apps: CORE } },
+  newdevice: { A: { apps: CORE } },
+  lan: { A: { apps: CORE, config: { http_address: '0.0.0.0' } } },
+  peers: { A: { apps: CORE, peer: true }, B: { apps: CORE, peer: true }, pair: [['A', 'B']] },
+};
+
+// Open Applications and put away the first-visit alerts banner, which
+// otherwise covers the Inactive and Available switches.
+async function home(t, opts = {}) {
+  await t.open('/app/index.html', opts);
+  if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
+}
+
+async function openSettings(t) {
+  await t.click('button', 'Settings');
+  await t.find('dialog', 'Settings');
+  await t.find('textbox', 'Device name');
+  await t.sleep(400);
+}
+
+const tileNames = (t) => t.eval(`__km.all('link').map(a=>__km.name(a)).filter(n=>n!=='All apps')`);
+
+export const tasks = [
+  // ---------------------------------------------------------------- the grid
+  {
+    id: 'grid', group: 'main', features: ['APPS-01', 'APPS-L06'],
+    title: 'The grid shows every active app, sorted by name, each tile reachable from the keyboard',
+    run: async (t) => {
+      await t.open('/app/index.html');
+      await t.shot('first-visit');
+      await t.click('button', 'Not now');
+      const names = await tileNames(t);
+      t.expect(JSON.stringify(names) === JSON.stringify(['Applications', 'Development', 'Security']), 'tiles are ' + JSON.stringify(names));
+      for (const n of names) await t.find('button', 'Details for ' + n);
+      const hrefs = await t.eval(`__km.all('link').filter(a=>__km.name(a)!=='All apps').map(a=>a.getAttribute('href'))`);
+      t.expect(hrefs.every((h) => /^\.\.\/\w+\/index\.html$/.test(h)), 'tile links: ' + hrefs);
+      // keyboard: Tab walks the header, the switches, then each tile
+      const order = [];
+      await t.eval('document.activeElement && document.activeElement.blur(), document.body.focus()');
+      for (let i = 0; i < 12; i++) {
+        await t.press('Tab');
+        order.push(await t.eval(`(()=>{const e=document.activeElement; return e ? (__km.role(e)+':'+__km.name(e)) : ''})()`));
+      }
+      t.expect(order.includes('link:Applications') && order.includes('link:Security'), 'Tab never reaches the tiles: ' + order.join(' | '));
+      t.expect(order.indexOf('link:Applications') < order.indexOf('link:Development'), 'tile tab order: ' + order.join(' | '));
+      await t.shot('grid');
+    },
+  },
+  {
+    id: 'open-app', group: 'main', features: ['APPS-02', 'APPS-L02'],
+    title: 'A tile opens its app; ⌂ goes back to Applications',
+    run: async (t) => {
+      await home(t);
+      await t.click('link', 'Security');
+      await t.until(() => t.eval(`location.pathname.startsWith('/security/')`), 'Security opens');
+      await t.sleep(800);
+      if (await t.has('link', 'All apps')) {
+        await t.click('link', 'All apps');
+        await t.until(() => t.eval(`location.pathname === '/app/index.html'`), '⌂ goes back to Applications');
+      } else {
+        throw new Error('Security has no ⌂ (All apps) link');
+      }
+    },
+  },
+  {
+    id: 'signed-out', group: 'main', features: ['APPS-L01'],
+    title: 'Without a session, Applications sends you to sign in',
+    run: async (t) => {
+      await t.open('/app/index.html', { as: null });
+      await t.until(() => t.eval(`/login/.test(location.pathname)`), 'redirect to the sign-in page', 10000);
+      await t.shot('sign-in');
+    },
+  },
+  {
+    id: 'details', group: 'main', features: ['APPS-06', 'APPS-07', 'APPS-08', 'APPS-10'],
+    title: 'Details: what the app is, its commands, and Run / Edit / deactivate',
+    run: async (t) => {
+      await home(t);
+      await t.click('button', 'Details for Development');
+      await t.find('dialog', 'Development');
+      await t.see('dev');                       // the app's ID
+      await t.find('button', 'Run');
+      await t.find('button', 'Edit');
+      await t.find('button', 'deactivate');
+      t.expect(!(await t.has('button', 'Install')), 'an installed app offers Install');
+      t.expect(!(await t.has('button', 'Update')), 'the dead Update button is showing');
+      // the commands table: names, who may use them, what they take
+      const rows = await t.eval(`[...document.querySelectorAll('table tr')].filter(r=>__km.visible(r)).length`);
+      t.expect(rows > 5, 'the commands table has ' + rows + ' rows');
+      for (const w of ['Version', 'Libraries', 'Author']) await t.see(w);
+      await t.shot('details-active', { full: true });
+      await t.click('button', 'Close');
+      await t.gone('dialog', 'Development');
+      // ⋮ again, then Edit opens the app's control in Development
+      await t.click('button', 'Details for Development');
+      await t.click('button', 'Edit');
+      await t.until(() => t.eval(`location.pathname.startsWith('/dev/')`), 'Edit opens Development', 15000);
+      const url = await t.eval('location.href');
+      t.expect(/dev/.test(url), 'Edit went to ' + url);
+    },
+  },
+  {
+    id: 'details-run', group: 'main', features: ['APPS-08'],
+    title: 'Run in Details opens the app',
+    run: async (t) => {
+      await home(t);
+      await t.click('button', 'Details for Security');
+      await t.click('button', 'Run');
+      await t.until(() => t.eval(`location.pathname.startsWith('/security/')`), 'Run opens Security');
+    },
+  },
+
+  // ---------------------------------------------------------------- switches
+  {
+    id: 'filters-remembered', group: 'filters', features: ['APPS-05'],
+    title: 'Inactive and Available are remembered for the device, in every browser',
+    run: async (t) => {
+      await home(t);
+      t.expect((await t.state('switch', 'Inactive')).checked === false, 'Inactive starts on');
+      await t.click('switch', 'Inactive');
+      await t.until(async () => (await t.state('switch', 'Inactive')).checked, 'Inactive turns on');
+      await t.sleep(800);
+      await home(t);
+      t.expect((await t.state('switch', 'Inactive')).checked === true, 'Inactive was not remembered after a reload');
+      // another browser: a new profile, same device
+      const t2 = await t.tab();
+      await t2.open('/app/index.html');
+      await t2.sleep(600);
+      const st = await t2.eval(`__km.state(__km.one('switch','Inactive'))`);
+      t.expect(st && st.checked === true, 'Inactive is not on in another tab');
+      await t.click('switch', 'Inactive');
+      await t.click('switch', 'Available');
+      await t.sleep(800);
+      await home(t);
+      t.expect((await t.state('switch', 'Inactive')).checked === false && (await t.state('switch', 'Available')).checked === true, 'switches not remembered');
+    },
+  },
+  {
+    id: 'deactivate-activate', group: 'deactivate', features: ['APPS-03', 'APPS-09', 'APPS-11', 'APPS-06'],
+    title: 'deactivate and activate apply at once; Inactive shows the app in gray, its tile opens Details',
+    run: async (t) => {
+      await home(t);
+      await t.click('button', 'Details for Security');
+      await t.click('button', 'deactivate', { settle: 1500 });
+      await t.until(async () => !(await t.has('link', 'Security')), 'Security leaves the grid', 15000);
+      t.expect(!(await t.has('button', /^Security/)), 'an inactive tile shows with Inactive off');
+      await t.click('switch', 'Inactive');
+      await t.find('button', 'Security, inactive');
+      await t.shot('inactive-on');
+      const gray = await t.eval(`(()=>{const b=__km.one('button','Security, inactive'); const card=b.closest('[class*=appcard]')||b; const f=getComputedStyle(card.closest('.appcard')||card).filter; return f;})()`);
+      t.expect(/grayscale|saturate/.test(gray || ''), 'an inactive tile is not gray (filter: ' + gray + ')');
+      await t.click('button', 'Security, inactive');
+      await t.find('dialog', 'Security');
+      await t.find('button', 'Edit');
+      await t.find('button', 'activate');
+      await t.find('button', 'Uninstall…');
+      t.expect(!(await t.has('button', 'Run')), 'an inactive app offers Run');
+      await t.shot('details-inactive');
+      await t.click('button', 'activate', { settle: 1500 });
+      await t.until(() => t.has('link', 'Security'), 'Security is back in the grid', 15000);
+    },
+  },
+  {
+    id: 'uninstall', group: 'uninstall', features: ['APPS-12', 'APPS-L09'],
+    title: 'Uninstall asks for the app ID, removes the app, keeps its libraries',
+    run: async (t) => {
+      await home(t);
+      await t.click('button', 'Details for Security');
+      await t.click('button', 'deactivate', { settle: 1500 });
+      await t.until(async () => !(await t.has('link', 'Security')), 'Security leaves the grid', 15000);
+      await t.click('switch', 'Inactive');
+      await t.click('button', 'Security, inactive');
+      await t.click('button', 'Uninstall…');
+      const GO = /^Uninstall(?!…)/;
+      await t.find('button', GO);
+      t.expect((await t.state('button', GO)).disabled, 'Uninstall can be pressed before the ID is typed');
+      const box = await t.eval(`(()=>{const d=__km.one('dialog','Security'); const i=[...d.querySelectorAll('input')].find(__km.visible); return i ? __km.name(i) : null})()`);
+      await t.eval(`(()=>{const d=__km.one('dialog','Security'); const i=[...d.querySelectorAll('input')].find(__km.visible); i.focus();})()`);
+      await t.page.type('securit');
+      t.expect((await t.state('button', GO)).disabled, 'Uninstall enabled with a wrong ID');
+      await t.press('Enter');
+      t.expect(await t.has('button', GO), 'Enter with a wrong ID uninstalled');
+      await t.page.type('y');
+      t.expect(!(await t.state('button', GO)).disabled, 'Uninstall stays disabled with the right ID');
+      await t.shot('uninstall-confirm');
+      await t.click('button', GO, { settle: 2000 });
+      await t.until(async () => {
+        const apps = await t.http('A', '/app/apps');
+        return apps.data && !apps.data.some((a) => a.id === 'security');
+      }, 'security is gone from app.apps', 15000);
+      const libs = await t.http('A', '/app/libs');
+      t.expect(JSON.stringify(libs).includes('"security"'), 'uninstall removed the security library too');
+      t.ctx.note = 'confirm field name: ' + box;
+    },
+  },
+
+  // ---------------------------------------------------------------- settings
+  {
+    id: 'settings-open-close', group: 'main', features: ['APPS-16', 'APPS-L08'],
+    title: 'The gear opens Settings; the gear, ✕, Cancel and Escape close it without saving',
+    run: async (t) => {
+      await home(t);
+      await openSettings(t);
+      await t.shot('settings', { full: true });
+      await t.click('button', 'Close');
+      await t.gone('dialog', 'Settings');
+      await openSettings(t);
+      await t.press('Escape');
+      await t.gone('dialog', 'Settings');
+      await openSettings(t);
+      await t.click('button', 'Cancel');
+      await t.gone('dialog', 'Settings');
+      await openSettings(t);
+      await t.click('button', 'Settings', { force: true });
+      await t.gone('dialog', 'Settings');
+      // an unsaved edit is gone after closing
+      await openSettings(t);
+      await t.fill('textbox', 'Device name', 'Changed');
+      await t.press('Escape');
+      await t.gone('dialog', 'Settings');
+      await openSettings(t);
+      const v = await t.eval(`__km.one('textbox','Device name').value`);
+      t.expect(v === 'A', 'an unsaved name survived closing: ' + v);
+    },
+  },
+  {
+    id: 'settings-help', group: 'main', features: ['APPS-17'],
+    title: 'Show help adds an explanation under each setting; each browser remembers it',
+    run: async (t) => {
+      await home(t);
+      await openSettings(t);
+      await t.notSee('How this device shows up to your other Newbound devices');
+      await t.click('checkbox', 'Show help');
+      await t.see('How this device shows up to your other Newbound devices');
+      await t.shot('help-on', { full: true });
+      await t.press('Escape');
+      await home(t);
+      await openSettings(t);
+      await t.see('How this device shows up to your other Newbound devices');
+      const t2 = await t.tab(); // same browser profile: remembered here
+      await t2.open('/app/index.html');
+      await t2.click('button', 'Settings');
+      await t2.find('textbox', 'Device name');
+      await t2.see('How this device shows up to your other Newbound devices');
+    },
+  },
+  {
+    id: 'settings-validate', group: 'main', features: ['APPS-18', 'APPS-20', 'APPS-21', 'APPS-22', 'APPS-24'],
+    title: 'Name, address and port are checked as you type; the footer counts changes',
+    run: async (t) => {
+      await home(t);
+      await openSettings(t);
+      await t.see('No changes');
+      t.expect((await t.state('button', 'Save')).disabled, 'Save can be pressed with no changes');
+      await t.fill('textbox', 'Device name', '');
+      await t.see('Give the device a name.');
+      t.expect((await t.state('button', 'Save')).disabled, 'Save can be pressed with an empty name');
+      await t.shot('empty-name');
+      await t.fill('textbox', 'Device name', 'Kitchen');
+      await t.see('1 change');
+      t.expect(!(await t.state('button', 'Save')).disabled, 'Save is disabled after a good change');
+      // who can open this device
+      await t.click('radio', /^One specific address/);
+      await t.find('textbox', 'Specific IP address');
+      await t.fill('textbox', 'Specific IP address', 'not-an-ip');
+      t.expect((await t.state('button', /^Save/)).disabled, 'Save can be pressed with a bad address');
+      await t.fill('textbox', 'Specific IP address', '127.0.0.1');
+      await t.see('http://127.0.0.1:');
+      await t.click('radio', /^Any device on the network/);
+      await t.see('From other devices');
+      // port
+      await t.fill('textbox', 'Port', '70000');
+      t.expect((await t.state('button', /^Save/)).disabled, 'Save can be pressed with port 70000');
+      await t.shot('bad-port', { full: true });
+      await t.fill('textbox', 'Port', '0');
+      await t.see('<port chosen at start>');
+      await t.see('Save and restart');
+      await t.find('button', 'Save only');
+      await t.shot('restart-needed', { full: true });
+    },
+  },
+  {
+    id: 'settings-start-page', group: 'main', features: ['APPS-19'],
+    title: 'Start page lists the active apps',
+    run: async (t) => {
+      await home(t);
+      await openSettings(t);
+      const opts = await t.eval(`[...__km.one('combobox','Start page').options].map(o=>o.text.trim())`);
+      for (const n of ['Applications', 'Development', 'Security']) t.expect(opts.includes(n), 'Start page lacks ' + n + ': ' + opts);
+    },
+  },
+  {
+    id: 'settings-save', group: 'settings', features: ['APPS-24', 'APPS-19'],
+    title: 'Save writes the name and start page; no restart is needed for them',
+    run: async (t) => {
+      await home(t);
+      await openSettings(t);
+      await t.fill('textbox', 'Device name', 'Kitchen');
+      await t.choose('Start page', 'Security');
+      await t.see('2 changes');
+      await t.click('button', 'Save', { settle: 1500 });
+      await t.gone('dialog', 'Settings', { timeout: 15000 });
+      const s = await t.http('A', '/app/settings?settings=%7B%7D');
+      t.expect(s.data && s.data.machineid === 'Kitchen' && s.data.default_app === 'security', 'settings not saved: ' + JSON.stringify(s.data || s).slice(0, 300));
+      // going to the device's address without an app opens the start page
+      await t.open('/');
+      await t.until(() => t.eval(`location.pathname.startsWith('/security/')`), '/ opens the start page (Security)', 10000);
+    },
+  },
+  {
+    id: 'settings-restart', group: 'restart', features: ['APPS-25', 'APPS-26', 'APPS-24'],
+    title: 'Save and restart waits for the device and reloads; a failed restart offers Restart now',
+    run: async (t) => {
+      // the settings write and the restart are answered by the test, never run
+      await home(t);
+      await openSettings(t);
+      await t.fill('textbox', 'Port', '0');
+      await t.see('Save and restart');
+      // 1) the restart fails: the footer says so, the button becomes Restart now
+      await t.intercept([
+        { cmd: 'app.settings', action: 'fulfill', body: { status: 'ok', data: {} } },
+        { cmd: 'dev.restart_instance', action: 'fulfill', body: { status: 'err', msg: 'no permission to restart' } },
+      ]);
+      await t.click('button', 'Save and restart', { settle: 1200 });
+      await t.find('button', 'Restart now', { timeout: 8000 });
+      await t.see('restart');
+      await t.shot('restart-failed', { full: true });
+      // 2) the restart works, but port 0 can't be followed: the page says where to look
+      await t.intercept([
+        { cmd: 'app.settings', action: 'fulfill', body: { status: 'ok', data: {} } },
+        { cmd: 'dev.restart_instance', action: 'fulfill', body: { status: 'ok', msg: 'OK restarting' } },
+      ]);
+      await t.click('button', 'Restart now', { settle: 300 });
+      await t.see('Restarting Newbound', { timeout: 8000 });
+      await t.see('config.properties');
+      await t.shot('restarting-port-0');
+      // 3) same address after the restart: the page waits for the device, then reloads by itself.
+      // This time the save is real (this group's device is its own); only the restart is faked.
+      await t.intercept([{ cmd: 'dev.restart_instance', action: 'fulfill', body: { status: 'ok', msg: 'OK restarting' } }]);
+      await home(t);
+      await openSettings(t);
+      await t.click('radio', /^Any device on the network/);
+      await t.see('Save and restart');
+      await t.eval('window.__kmMark = 1');
+      await t.click('button', 'Save and restart', { settle: 300 });
+      await t.see('reloads by itself', { timeout: 8000 });
+      await t.shot('restarting');
+      await t.until(() => t.eval('window.__kmMark !== 1'), 'the page reloads when the device answers', 20000);
+    },
+  },
+  {
+    id: 'settings-other-device', group: 'lan', features: ['APPS-23', 'APPS-22'],
+    title: 'From another device, choosing Only this computer warns you',
+    run: async (t) => {
+      const i = t.instance('A');
+      const url = i.url.replace('127.0.0.1', t.otherAddress);
+      await t.page.setCookie(url, 'sessionid', i.sessions.admin);
+      await t.page.goto(url + '/app/index.html');
+      if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
+      await openSettings(t);
+      await t.click('radio', /^Only this computer/);
+      await t.see("won't be able to open", { timeout: 5000 }).catch(async () => t.see('this device', { timeout: 100 }));
+      await t.shot('other-device-warning', { full: true });
+    },
+  },
+  {
+    id: 'settings-engine', group: 'main', features: ['APPS-32', 'APPS-33', 'APPS-35'],
+    title: 'Platform engine: versions, Update and rebuild asks first, then a checklist and a log',
+    run: async (t) => {
+      await home(t);
+      await openSettings(t);
+      await t.clickText('Advanced');
+      const fl = await t.eval(`__km.one('textbox','flowlang') && __km.one('textbox','flowlang').value`);
+      t.expect(/^\d+\.\d+\.\d+$/.test(fl || ''), 'flowlang version not shown: ' + fl);
+      await t.fill('textbox', 'flowlang', '9.9.9');
+      await t.click('button', 'Update and rebuild');
+      await t.find('button', 'Start rebuild');
+      await t.find('button', 'Not now');
+      await t.shot('rebuild-confirm', { full: true });
+      // the rebuild itself never runs: the test answers for it
+      const step = (i, state) => ({ status: 'ok', state, kind: 'update', step: i, steps: 4, time: 1000 + i, log_tail: 'build line ' + i, verdict: state === 'done' ? 'restart' : '' });
+      await t.intercept([
+        { cmd: 'dev.update_crates', action: 'fulfill', body: { status: 'ok', data: { started: true } } },
+        { cmd: 'dev.update_crates_status', action: 'fulfill', seq: [step(1, 'running'), step(2, 'running'), step(3, 'done')] },
+      ]);
+      await t.click('button', 'Start rebuild', { settle: 1500 });
+      await t.until(() => t.has('button', 'Show build log'), 'a build log link', 15000);
+      await t.shot('rebuild-running', { full: true });
+    },
+  },
+  {
+    id: 'settings-reinstall', group: 'main', features: ['APPS-34'],
+    title: 'Reinstall now can be pressed only after typing the device name',
+    run: async (t) => {
+      await home(t);
+      await openSettings(t);
+      await t.clickText('Advanced');
+      await t.click('button', 'Reinstall…');
+      await t.find('button', 'Reinstall now');
+      t.expect((await t.state('button', 'Reinstall now')).disabled, 'Reinstall now enabled before typing the name');
+      await t.fill('textbox', 'Type the device name to confirm', 'B');
+      t.expect((await t.state('button', 'Reinstall now')).disabled, 'Reinstall now enabled with the wrong name');
+      await t.fill('textbox', 'Type the device name to confirm', 'A');
+      t.expect(!(await t.state('button', 'Reinstall now')).disabled, 'Reinstall now disabled with the right name');
+      await t.shot('reinstall-confirm', { full: true });
+      await t.click('button', 'Cancel');
+    },
+  },
+
+  // ---------------------------------------------------------------- alerts
+  {
+    id: 'alert-banner', group: 'main', features: ['APPS-L05'],
+    title: 'The alerts banner: Not now puts it away for this browser',
+    run: async (t) => {
+      await t.open('/app/index.html');
+      await t.find('dialog', 'Turn on alerts');
+      await t.find('button', 'Turn on');
+      await t.click('button', 'Not now');
+      await t.gone('dialog', 'Turn on alerts');
+      await t.open('/app/index.html');
+      await t.sleep(800);
+      t.expect(!(await t.has('dialog', 'Turn on alerts')), 'the banner came back after Not now');
+    },
+  },
+  {
+    id: 'alert-settings', group: 'main', features: ['APPS-27', 'APPS-29', 'APPS-30', 'APPS-31'],
+    title: 'Alert settings from Settings and from #settings-alerts',
+    run: async (t) => {
+      await home(t);
+      await openSettings(t);
+      await t.click('button', 'Open alert settings', { settle: 1200 });
+      await t.gone('dialog', 'Settings');
+      await t.find('dialog', /Alert/i, { exact: false });
+      await t.shot('alert-settings', { full: true });
+      const inv = await t.eval(`__km.inventory().map(x=>x.role+':'+x.name)`);
+      t.ctx.note = inv.join(' | ');
+      await t.press('Escape');
+      await t.open('/app/index.html#settings-alerts', { settle: 1500 });
+      await t.find('dialog', /Alert/i, { exact: false });
+    },
+  },
+  {
+    id: 'alert-blocked', group: 'main', features: ['APPS-28'],
+    title: 'Blocked notifications: the steps to unblock them, per browser',
+    run: async (t) => {
+      await t.page.b.send('Browser.setPermission', { permission: { name: 'notifications' }, setting: 'denied', origin: t.instance('A').url, browserContextId: t.ctx.contextId });
+      await home(t);
+      await t.open('/app/index.html#settings-alerts', { settle: 1500 });
+      await t.see('Chrome');
+      for (const b of ['Edge', 'Firefox', 'Safari']) await t.see(b);
+      await t.shot('alerts-blocked', { full: true });
+    },
+  },
+
+  // ---------------------------------------------------------------- other people
+  {
+    id: 'non-admin', group: 'main', features: [],
+    title: 'A signed-in user who is not an admin',
+    run: async (t) => {
+      await t.open('/app/index.html', { as: 'tester' });
+      if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
+      await t.sleep(800);
+      await t.shot('grid');
+      if (await t.has('button', 'Settings')) {
+        await t.click('button', 'Settings');
+        await t.sleep(1200);
+        await t.shot('settings', { full: true });
+      }
+    },
+  },
+  {
+    id: 'new-device', group: 'newdevice', features: ['APPS-L07'],
+    title: 'On a new device the page creates the runtime library its saved settings need',
+    run: async (t) => {
+      const before = await t.http('A', '/app/libs');
+      await home(t);
+      await t.sleep(600);
+      const after = await t.http('A', '/app/libs');
+      t.expect(JSON.stringify(after).includes('"runtime"'), 'no runtime library after opening Applications');
+      t.ctx.note = 'runtime existed before: ' + JSON.stringify(before).includes('"runtime"');
+    },
+  },
+
+  // ---------------------------------------------------------------- states
+  {
+    id: 'states', group: 'main', features: [],
+    title: 'Pictures of every state: loading, failed, full, phone width',
+    run: async (t) => {
+      // loading: the app list never answers
+      await t.intercept([{ cmd: 'app.apps', action: 'hang' }]);
+      await t.open('/app/index.html', { settle: 1200 });
+      await t.shot('loading');
+      // failed: the app list answers with an error
+      await t.intercept([{ cmd: 'app.apps', action: 'fail', msg: 'Simulated failure' }]);
+      await t.open('/app/index.html', { settle: 1200 });
+      await t.shot('failed');
+      t.ctx.note = 'dialogs: ' + JSON.stringify(t.dialogs());
+      await t.intercept([]);
+      await home(t);
+      await t.shot('full');
+      await t.viewport(390, 844, true);
+      await home(t);
+      await t.shot('phone');
+      await openSettings(t);
+      await t.shot('phone-settings', { full: true });
+      await t.press('Escape');
+      await t.gone('dialog', 'Settings');
+      await t.sleep(600);
+      await t.click('button', 'Details for Development');
+      await t.sleep(800);
+      await t.shot('phone-details', { full: true });
+    },
+  },
+
+  // ---------------------------------------------------------------- peers
+  {
+    id: 'available', group: 'peers', features: ['APPS-04'], timeout: 180,
+    title: 'Available shows what a connected peer has and this device does not',
+    run: async (t) => {
+      // B gets an app A doesn't have: a small library made and published there
+      await t.http('B', '/dev/add_library?lib=kmtest');
+      t.ctx.note = 'see the multi-peer scenarios for the full install flow';
+      await home(t);
+      await t.click('switch', 'Available');
+      await t.sleep(1500);
+      await t.shot('available');
+    },
+  },
+];

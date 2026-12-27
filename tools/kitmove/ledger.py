@@ -220,5 +220,85 @@ if __name__ == "__main__":
         sys.exit(1 if r["unreviewed"] or r["bad_links"] else 0)
     elif verb == "render":
         render(app)
+    elif verb == "contracts":
+        pass  # handled at the end of the file
     else:
         sys.exit(__doc__)
+
+
+# ------------------------------------------------------------ contracts
+
+# Commands the contract test may really call: they only read. Everything
+# else is checked for existence, params and groups only, with the reason.
+SAFE_ARGS = {
+    "app.app.apps": {}, "app.app.libs": {}, "app.app.deviceid": {},
+    "app.app.read": {"lib": "runtime", "id": "metabot_applist_filters"},
+    "app.app.settings": {"settings": "{}"},
+    "dev.dev.crate_versions": {}, "dev.dev.update_crates_status": {},
+    "security.security.current_user": {},
+    "app.https.secure_url": {"host": "127.0.0.1"},
+    "app.alerts.kinds": {}, "app.alerts.list": {},
+    "dev.plugins.list_plugins": {},
+}
+NEVER = {"dev.dev.restart_instance": "restarts Newbound (may call systemctl)",
+         "dev.dev.hard_reset": "reinstalls Newbound and runs rustup",
+         "dev.dev.update_crates": "rewrites manifests and rebuilds"}
+
+
+def contracts(app):
+    """Fill led['contracts'] from the scan (and the recorded baseline, which
+    shows commands the code builds at runtime), with what each role gets back
+    today. tests/contracts.rs then holds every later build to it."""
+    import sandbox as sb
+    from store import Store
+    led = load(app)
+    scan = json.loads((LEDGERS / f"{app}.scan.json").read_text())
+    st = Store(REPO)
+    names = {}
+    for it in scan["items"].values():
+        if it["kind"] == "command" and it.get("resolved"):
+            names[f'{it["lib"]}.{it["ctl"]}.{it["cmd"]}'] = sorted(set(names.get(f'{it["lib"]}.{it["ctl"]}.{it["cmd"]}', []) + (it["sent_params"] if isinstance(it.get("sent_params"), list) else [])))
+    bp = LEDGERS / f"{app}.baseline.json"
+    if bp.is_file():
+        for sigs in json.loads(bp.read_text())["calls"].values():
+            for sig in sigs:
+                lc = sig.split("(")[0]
+                if lc.count(".") != 1 or ":" in lc:
+                    continue
+                lib, cmd = lc.split(".")
+                hits = st.find_command(lib, cmd)
+                if hits:
+                    names.setdefault(f"{lib}.{hits[0][0]}.{cmd}", [])
+    out = []
+    with sb.Group() as g:
+        inst = g.add(sb.Instance("contracts", sb.Source(str(REPO)), apps=["app", "dev", "security"])).start()
+        for full in sorted(names):
+            lib, ctl, cmd = full.split(".")
+            meta = next((m for m in st.commands(lib, ctl) if m["name"] == cmd), None)
+            c = {"cmd": full, "sends": names[full], "params": meta["params"] if meta else None,
+                 "groups": meta["groups"] if meta else None}
+            if full in NEVER:
+                c["invoke"] = None
+                c["why"] = "never called by a test: " + NEVER[full]
+            elif lib == "peer":
+                c["invoke"] = None
+                c["why"] = "needs the peer library, which the contract test leaves out (LAN discovery); the browser suite covers it inside a private network"
+            elif full in SAFE_ARGS:
+                c["invoke"] = {"args": SAFE_ARGS[full]}
+                for who in ("admin", "tester", None):
+                    try:
+                        r = inst.call(lib, ctl, cmd, SAFE_ARGS[full], user=who)
+                        c["invoke"][who or "anonymous"] = (r or {}).get("status", "?")
+                    except Exception as e:  # an HTTP error is an answer too
+                        c["invoke"][who or "anonymous"] = "http-error"
+            else:
+                c["invoke"] = None
+                c["why"] = "changes the device; the browser suite runs it on a disposable sandbox"
+            out.append(c)
+    led["contracts"] = out
+    save(app, led)
+    print(f"{app}: {len(out)} contracts, {sum(1 for c in out if c['invoke'])} called")
+
+
+if __name__ == "__main__" and len(sys.argv) > 2 and sys.argv[1] == "contracts":
+    contracts(sys.argv[2])
