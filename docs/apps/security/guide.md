@@ -54,7 +54,31 @@ Press **Save** to apply, or ✕ to close without saving.
 
 ### Delete a user or a device
 
-Open it and press **Delete**, then confirm. A deleted person can no longer sign in. A deleted device loses the access its groups gave it. This can't be undone. The `admin` user can't be deleted.
+Open it and press **Delete**, then confirm. A deleted person can no longer sign in, and is signed out everywhere at once. A deleted device loses the access its groups gave it, and its connections are closed. This can't be undone.
+
+Nothing is refused, but the confirmation warns you in two cases:
+
+- **Your own account.** It says you're deleting the account you're signed in with. After it's deleted you're signed out and land on the sign-in page.
+- **The last admin.** It says nobody will be able to sign in to manage this device, and that getting an admin back needs access to this machine's files.
+
+The user named `admin` is deleted like any other, with the same warnings.
+
+**Save** gives the same warnings when you untick `admin` on your own account or on the last admin.
+
+### Having no admin
+
+Security lets you remove every admin. What happens next depends on how you did it.
+
+- **You deleted the last admin.** Nobody can sign in as an admin until Newbound restarts. If the user `admin` was among the deleted, the next start creates it again, in the `admin` group, with a new random password in `users/admin.properties`. So deleting never leaves a device without an admin for longer than one restart, unless `admin` still exists without the group (next point).
+- **You unticked `admin` on the user `admin` and saved**, and no other person is in the `admin` group. This is the only way to have no admin on purpose, and it lasts across restarts: the user `admin` still exists, so nothing recreates it.
+
+Even then, when Newbound starts on a computer with a screen (not `headless=true`), it opens a window signed in as the user `admin`. That window has the groups `admin` has. If you unticked `admin` there, the window is signed in but can't manage the device.
+
+To get an admin back you need the Newbound folder on that computer:
+
+1. Stop Newbound.
+2. Either delete `users/admin.properties`, or open it and set the line `groups=admin`.
+3. Start Newbound. If you deleted the file, the new password is in the new `users/admin.properties`.
 
 To change how a device connects (its address, port or key), use the **Peers** app.
 
@@ -97,7 +121,9 @@ Adding and editing
 Deleting
 
 - `SEC-15` **Delete** asks you to confirm and says it can't be undone.
-- `SEC-16` Deleting `admin` is refused with "You can't delete the admin user".
+- `SEC-16` Nothing is refused, `admin` included. The confirmation says so when you delete the account you're signed in with, and when you delete the last person in the `admin` group.
+- `SEC-20` **Save** asks you to confirm when it takes `admin` away from your own account or from the last admin.
+- `SEC-21` A deleted user is signed out everywhere at once. If you delete your own account, you land on the sign-in page.
 
 Signing in
 
@@ -114,16 +140,18 @@ Signing in
 ## What it doesn't do yet
 
 - Passwords aren't hashed. They're plain text in `users/<id>.properties`.
-- Only this page stops you from deleting `admin`. The server command itself doesn't check.
+- Nothing stops you from deleting or demoting the last admin. The page warns; a direct `deleteuser` or `setuser` call doesn't (the warning is in `deleteuser`'s description).
+- A person is the last admin when no other person is in the `admin` group. Devices in the `admin` group don't count.
 - If **Save** fails, the dialog closes without an error message.
 - A group exists only while at least one user has it. Remove it from every user and it's gone (except the built-in ones).
-- There's no way to sign out every session of one user from here.
+- There's no way to sign out every session of one user from here, short of deleting the user.
 
 ## If something goes wrong
 
 | What you see | What to do |
 |---|---|
 | You don't know the admin password | Open `users/admin.properties` in the Newbound folder on that computer. |
+| Nobody can sign in as an admin | See **Having no admin** above: fix or delete `users/admin.properties` on that computer and restart. |
 | A user can't open an app | Give them a group the app lists, or `admin`. |
 | A device can't do something on yours | Open it under **Connected devices** and give it the group it needs. |
 | "User names use lowercase letters, digits and _ only." | Remove capitals, spaces and other characters from the name. |

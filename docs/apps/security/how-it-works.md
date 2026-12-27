@@ -12,7 +12,8 @@ Commands are listed in [security.md](../../reference/security.md).
 | `security.security.users` | Every user record, without passwords |
 | `security.security.groups` | Every group any user has, plus `anonymous` |
 | `security.security.setuser` | Creates or updates a user |
-| `security.security.deleteuser` | Removes a user |
+| `security.security.deleteuser` | Removes a user and ends that user's sessions |
+| `security.security.test_delete_user` | Regression for ending a deleted user's sessions |
 | `security.security.current_user` | The signed-in user of this session, without the password |
 | `security.security.init` | Loads the users and starts the session sweeper |
 | `app.settings` | Reads and writes the `security` flag |
@@ -39,7 +40,10 @@ A connected device is a user whose ID is its UUID. Requests that arrive over the
 - The list is `security.users`. An ID of exactly 36 characters is shown under **Connected devices**, anything else under **People**.
 - **Add user** calls `setuser(name, name, "", [], null, null, null)`. An empty password on a new record gets a random `secure_id()`.
 - **Save** calls `setuser(id, displayname, password, groups, null, null, null)`. An empty password keeps the stored one. `null` for `keepalive`, `address` and `port` leaves a device's connection settings alone.
-- **Delete** asks to confirm, then calls `deleteuser(id)`. The page refuses `admin` before calling.
+- The page reads the signed-in user's ID from `security.current_user` when it loads.
+- **Save** asks to confirm first when it takes `admin` away from the signed-in account or from the last admin. After taking it from the signed-in account the page goes to `/app/login.html`, because group changes apply to live sessions at once.
+- **Delete** asks to confirm, then calls `deleteuser(id)`. It refuses nothing. The confirmation adds a sentence for the signed-in account and for the last admin. The last admin is the only non-device user in the `admin` group.
+- After deleting the signed-in account the page asks `current_user` again. When the session is no longer that user, it goes to `/app/login.html`.
 - The built-in group list and descriptions (`admin`, `update`, `anonymous`) are in the page's JS. A new group exists only in the dialog until **Save** writes it to a user.
 
 ## Sessions and sign-in
@@ -47,6 +51,30 @@ A connected device is a user whose ID is its UUID. Requests that arrive over the
 - Signing in is `app.login` on `/app/login.html`. A session lives in memory under `system.sessions`.
 - `security.init` checks sessions every 5 s and removes those idle longer than `sessiontimeoutmillis`, firing `app SESSION_EXPIRE` for each.
 - With `basicauth=true` in `config.properties`, valid HTTP Basic credentials count as a signed-in session without a cookie. It's off unless set.
+- A session holds its own handle to the user record, and `check_auth` reads the groups from that handle. So `setuser` changes a signed-in user's groups at once, and `deleteuser` has to end the sessions itself.
+
+## Deleting a user
+
+`deleteuser(id)` calls `remove_user` in `security.init`, which:
+
+1. removes the user from `system.users` and deletes `users/<id>.properties`;
+2. removes every session in `system.sessions` whose `username` is that user, and the user's entry in `system.basic_sessions` (`end_sessions`);
+3. fires `app SESSION_EXPIRE` for each removed session, as the sweeper does. `peer.service.session_expire` closes a deleted device's connections on that event.
+
+Sessions that never expire are kept. Only `admin_session` makes those, for `newbound mcp` and the desktop window build.
+
+It answers `OK`, `Not found` for an ID that isn't on record, or a text starting `ERROR:` when the file couldn't be deleted.
+
+`newbound mcp` is its own process with its own users and sessions. A `deleteuser` call there deletes the file, but the running server keeps the user and its sessions in memory until it restarts.
+
+## Having no admin
+
+Nothing refuses to delete or demote the last admin (decided 2026-12-26: warn, don't prevent).
+
+- `load_users` creates `users/admin.properties` with `groups=admin` and a random password whenever that file is missing at start. So a deleted `admin` comes back at the next start.
+- Nothing repairs a `users/admin.properties` that exists without `admin` in its `groups`. Unticking `admin` on the user `admin`, with no other admin, is therefore the only state without an admin that survives a restart.
+- At start, unless `headless=true`, Newbound opens a browser window with a session for the user `admin` (`app.service.init`; the `webview` build does the same in its own window). The session carries the `admin` user's record, so it has that user's groups. Without the `admin` group it's signed in but not an admin.
+- Recovery needs the files: delete `users/admin.properties`, or set `groups=admin` in it, and restart.
 
 ## Data
 
@@ -64,7 +92,7 @@ Passwords are stored as given, in plain text. `users`, `setuser` and `current_us
 
 - Every `security` command has empty readers: admins only.
 - Names, IDs and groups are escaped before they go into the page's HTML.
-- The `admin` user is protected only by the page. `deleteuser` itself doesn't refuse it.
+- No user is protected from deletion, on the page or in `deleteuser`. The page warns for the signed-in account and the last admin; `deleteuser`'s description carries the same warning.
 
 ## Limits and edge cases
 
@@ -94,9 +122,11 @@ Setup for every check unless it says otherwise: one Newbound instance with secur
 | `SEC-13` | Open a connected device | **Edit device**, no password field, the Peers note | *none* |
 | `SEC-14` | Change `carol`'s name and groups; **Save** | The row shows the new name and groups | *none* |
 | `SEC-15` | **Delete** `carol` | Confirmation; after it, `users/carol.properties` is gone | W `admin_creates_and_deletes_a_user` |
-| `SEC-16` | **Delete** `admin` | "You can't delete the admin user" | *none* |
+| `SEC-16` | With a second admin `boss`, sign in as `boss`. **Delete** `admin` and confirm. Then press **Delete** on `boss` | `admin` is deleted with the plain confirmation. For `boss` the confirmation names the account you're signed in with and the last admin | W `the_last_admin_can_delete_their_own_account` (server only) |
 | `SEC-17` | Call an admin-only command signed out, and as a plain user | Denied both times | S `admin_only_commands_are_denied_to_anonymous_and_plain_users`, W `only_admin_manages_users`, `records_obey_their_reader_groups`, WS `socket_commands_obey_permissions` |
 | `SEC-18` | Sign in; stay idle past the timeout | The session is gone | X `idle_sessions_expire_and_active_ones_survive` |
 | `SEC-19` | Start a fresh instance | `users/admin.properties` exists with a random password | *none* |
+| `SEC-20` | As the last admin, open your own account, untick `admin`, **Save** | **Remove admin access?** with both warnings; **Cancel** changes nothing | *none* |
+| `SEC-21` | Sign in as a second admin in another browser; delete that user here | The other browser is denied on its next request. Deleting your own account lands on the sign-in page | W `deleting_a_user_ends_their_sessions`, `the_last_admin_can_delete_their_own_account`; `security.test_delete_user` |
 
 The access rules are well covered by tests. The page itself has none.
