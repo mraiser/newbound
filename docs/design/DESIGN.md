@@ -397,7 +397,7 @@ One shared piece shows how a part of a page is doing, **in the place the content
 
 ### X.20 System pages
 
-The pages outside any app have a slim header: ⌂ and a title, plus the bell and You when you're signed in; no search, ⚙ or `?`. Their content is the §X.19 shape, in the 860 px column (§X.5). They never link to the web and never repeat what was typed into the address.
+The pages outside any app have a slim header: ⌂ and a title, plus the bell and You when you're signed in; no search, ⚙ or `?`. Their content is the §X.19 shape, in the 860 px column (§X.5). They never link to the web.
 
 | Page | What it says | Way forward |
 |---|---|---|
