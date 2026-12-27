@@ -236,16 +236,22 @@ fn newest_artifact_mtime(root: &std::path::Path) -> Option<std::time::SystemTime
     newest
 }
 
-fn extract_error_text(stderr: &str) -> String {
+pub fn extract_error_text(stderr: &str) -> String {
     // Pull the rustc error blocks (header line + continuation until blank).
+    // A cargo error keeps its "Caused by:" chain: each link comes after a
+    // blank line, and the last one is the real cause (no network, a missing
+    // crate...). Without it a failed download read only "failed to get `x`
+    // as a dependency".
     // If nothing matches (killed build, decorated output), fall back to the raw tail —
     // NEVER return an empty error for a failed build.
     let mut s = String::new();
     let mut in_block = false;
-    for line in stderr.lines() {
+    let lines: Vec<&str> = stderr.lines().collect();
+    for (i, line) in lines.iter().enumerate() {
         if in_block {
             s += line; s += "\n";
-            in_block = !line.trim().is_empty();
+            in_block = !line.trim().is_empty()
+                || lines.get(i + 1).map(|n| n.starts_with("Caused by:")).unwrap_or(false);
         } else if line.starts_with("error") {
             s += line; s += "\n";
             in_block = true;
