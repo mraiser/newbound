@@ -65,6 +65,10 @@ function escHTML(s) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
   });
 }
+// ui.escHTML(text): text made safe to put in HTML. The snackbar, prompt and
+// confirm take HTML, so escape anything a user or a peer wrote before
+// passing it in: ui.snackbarMsg('Hello, ' + ui.escHTML(name)).
+me.escHTML = escHTML;
 me.info = function(o) {
   o = o || {};
   var data = { name: o.name, text: o.text, more: o.more, details: o.details };
@@ -321,6 +325,7 @@ document.addEventListener('click', function(event) {
   window.lastClick = event;
 });
 
+// msg takes HTML. Escape anything a user or a peer wrote: ui.escHTML(text).
 me.snackbarMsg = function(msg, width) {
   var d = { "message": msg };
   if (width) d.width = width;
@@ -355,6 +360,8 @@ me.announce = function(msg, assertive) {
 // data: message (HTML), kind ('error' announces assertively), actionText +
 // actionHandler (a real button), timeout, width. The bar stays while it is
 // hovered or has focus (WCAG 2.2.1); with an action it stays at least 6 s.
+// message takes HTML. Escape anything a user or a peer wrote:
+// ui.escHTML(text). actionText is shown as text.
 me.snackbar = function(data) {
   if (me.snacking) {
     me.snacks.push(data);
@@ -922,8 +929,13 @@ me.popup = function(data, cb) {
   });
 };
 
+// d: title, text (the field's label), subtext (the hint), ok (the button),
+// value, validate(value), error, cb(value).
+// title, text, subtext and ok take HTML. Escape anything a user or a peer
+// wrote: ui.escHTML(text). value and error are plain text: pass them as
+// they are, the kit escapes value itself.
 me.prompt = function(d) {
-  var val = d.value ? d.value : "";
+  var val = escHTML(d.value ? d.value : "");
   var sub = d.subtext ? d.subtext : "";
   var ok = d.ok ? d.ok : "ok";
 
@@ -993,6 +1005,9 @@ me.prompt = function(d) {
   });
 };
 
+// d: title, text, ok and cancel (the buttons), cb(confirmed).
+// title, text, ok and cancel take HTML. Escape anything a user or a peer
+// wrote: ui.escHTML(text).
 me.confirm = function(d) {
     var text = d.text ? d.text : "";
     var ok = d.ok ? d.ok : "OK";
