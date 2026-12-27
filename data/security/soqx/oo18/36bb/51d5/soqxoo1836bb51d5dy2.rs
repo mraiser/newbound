@@ -1,4 +1,12 @@
 let x = get_user(&id);
+// The id is the file name in users/ and the name is one line of that file.
+// An account already on record keeps its id; a new one must be usable.
+if x.is_none() && !valid_user_id(&id) {
+  panic!("User id not accepted: use only letters, numbers, underscore and hyphen");
+}
+if displayname.chars().any(|c| c.is_control()) {
+  panic!("Display name not accepted: it contains a line break or another control character");
+}
 let mut user;
 if x.is_none() { user = DataObject::new(); }
 else { user = x.unwrap(); }
