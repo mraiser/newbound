@@ -33,6 +33,11 @@ def verdict(s):
         problems.append(f"{len(s['look_new'])} screen(s) with new look issues")
     if s.get("cargo") and not s["cargo"]["ok"]:
         problems.append("backend/contract tests fail")
+    g = s.get("guards")
+    if g and not g["api_js"]["ok"]:
+        problems.append("api.js changed")
+    if g and g["theme_lines"]["status"] == "fail":
+        problems.append("the published page lacks the theme lines (not republished?)")
     return ("NEEDS REVIEW: " + "; ".join(problems)) if problems else "PASS: nothing lost"
 
 
@@ -141,6 +146,20 @@ def write(app, root, s):
             L += ["```", cg["tail"][-1500:], "```"]
     else:
         L.append("Not run (KITMOVE_CARGO=0).")
+    g = s.get("guards")
+    if g:
+        aj = g["api_js"]
+        L.append("")
+        L.append("`api.js` unchanged: " + ("yes" if aj["ok"] else "NO, changed: " + ", ".join(
+            f"`{f['file']}`" for f in aj["files"] if not f["same"]) + " (theme code never goes in api.js)"))
+        tl = g["theme_lines"]
+        if tl["status"] == "waiting":
+            L.append("Theme lines in the published page: waiting (" + tl["why"] + ")")
+        elif tl["status"] == "pass":
+            L.append("Theme lines in the published page: yes")
+        else:
+            miss = "; ".join(f"`{x['page']}` lacks {len(x['missing'])}" for x in tl["pages"] if x["missing"])
+            L.append("Theme lines in the published page: NO. " + (miss or tl.get("why", "")) + ". Publish the app again.")
     L.append("")
 
     # 6. tasks and features

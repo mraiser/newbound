@@ -50,7 +50,13 @@ function T(browser, page, task, ctx) {
     async open(path = '/app/index.html', { on = 'A', as = 'admin', settle = 900 } = {}) {
       const i = inst(on);
       t.current = on;
-      if (as) await page.setCookie(i.url, 'sessionid', i.sessions[as]);
+      // as: 'admin' = the task's sign-in; 'admin#fresh' = a second sign-in of the same person
+      if (as) {
+        const [user, fresh] = as.split('#');
+        const sid = fresh ? (i.fresh_sessions || {})[user] : i.sessions[user];
+        if (!sid) throw new Fail(`no ${fresh ? 'second ' : ''}sign-in for ${user} on ${on}`);
+        await page.setCookie(i.url, 'sessionid', sid);
+      }
       await page.goto(i.url + path, { settle });
       if (themeCss) {
         await page.eval(`(()=>{const s=document.createElement('style');s.id='kitmove-theme';s.textContent=${JSON.stringify(themeCss)};document.head.appendChild(s);
@@ -175,6 +181,21 @@ function T(browser, page, task, ctx) {
       writeFileSync(join(dir, id + '.json'), JSON.stringify(info, null, 1));
       ctx.shots.push({ task: task.id, id, file: `shots/${task.id}/${id}.png` });
     },
+    // Run a script in every page this tab opens, before the page's own scripts.
+    async beforeLoad(source) { await page.send('Page.addScriptToEvaluateOnNewDocument', { source }); },
+    // A new browser profile: no cookies, no localStorage, nothing shared with this one.
+    async profile() {
+      const { browserContextId } = await browser.send('Target.createBrowserContext', { disposeOnDetach: true });
+      const p2 = await browser.send('Target.createTarget', { url: 'about:blank', browserContextId });
+      const { sessionId } = await browser.send('Target.attachToTarget', { targetId: p2.targetId, flatten: true });
+      const { Page } = await import('./cdp.mjs');
+      const pg = new Page(browser, sessionId, p2.targetId);
+      await pg.init({ width: 1440, height: 900, mobile: false });
+      await pg.setIds(state.cmd_ids);
+      await pg.intercept(SAFETY);
+      ctx.profiles.push(browserContextId);
+      return T(browser, pg, task, ctx);
+    },
     // Open a second tab on the same profile (several tabs open at once).
     async tab() {
       const p2 = await browser.send('Target.createTarget', { url: 'about:blank', browserContextId: ctx.contextId });
@@ -223,7 +244,7 @@ for (const task of tasks) {
   await page.init({ width: vp[0], height: vp[1], mobile: vp[2] });
   await page.setIds(state.cmd_ids);
   await page.intercept(SAFETY);
-  const ctx = { shots: [], contextId: browserContextId,
+  const ctx = { shots: [], contextId: browserContextId, profiles: [],
     // pull the plug on an instance: a peer going offline mid-task
     kill: (k) => { const i = state.instances[k]; if (i && i.pid) { try { process.kill(i.pid, 'SIGKILL'); } catch (e) { /* gone */ } } } };
   const t = T(browser, page, task, ctx);
@@ -249,7 +270,9 @@ for (const task of tasks) {
     events: page.events, uncaught: uncaught.length, shots: ctx.shots, expectFail: task.expectFail || null,
     note: ctx.note || null, missing: ctx.missing || null });
   process.stdout.write(`${status.padEnd(15)} ${task.id}${error ? '  — ' + error.split('\n')[0].slice(0, 200) : ''}\n`);
-  try { await browser.send('Target.disposeBrowserContext', { browserContextId }); } catch (e) { /* gone */ }
+  for (const id of [browserContextId, ...ctx.profiles]) {
+    try { await browser.send('Target.disposeBrowserContext', { browserContextId: id }); } catch (e) { /* gone */ }
+  }
 }
 writeFileSync(join(OUT, 'results.json'), JSON.stringify(results, null, 1));
 await browser.close();

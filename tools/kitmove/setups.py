@@ -19,6 +19,32 @@ def publish_app(insts, on, lib, name, desc="A test app made by the kit-move suit
     return republish(insts, on, lib, name, desc)
 
 
+# A page that skips the kit: its own markup and fixed colors, no app:header,
+# no app.ui parts, no tokens. It still loads api.js (every published page does).
+OWN_UI_HTML = """<main class="own">
+  <h1>Own UI</h1>
+  <p>This app draws everything itself and uses none of the kit.</p>
+  <button type="button" class="own-btn">Plain button</button>
+</main>"""
+OWN_UI_CSS = """html, body { margin: 0; background: #fdf6e3; }
+.own { font: 16px/1.5 Georgia, serif; color: #073642; padding: 32px; }
+.own h1 { font-size: 28px; color: #b58900; margin: 0 0 8px; }
+.own-btn { font: inherit; background: #268bd2; color: #fff; border: 2px solid #073642; border-radius: 0; padding: 6px 14px; }"""
+
+
+def own_ui_app(insts, on, lib, name):
+    """A published app with its own UI that skips the kit (themes must leave it alone)."""
+    i = insts[on]
+    publish_app(insts, on, lib, name, "A test app with its own UI, made by the kit-move suite")
+    for facet, src in (("html", OWN_UI_HTML), ("css", OWN_UI_CSS)):
+        r = i.call("dev", "code", "patch_control_facet", {"lib": lib, "ctl": "main", "facet": facet, "old_snippet": "",
+                                                          "new_snippet": src, "base": "", "label": "kitmove own UI",
+                                                          "author": "", "nn_sessionid": ""})
+        if r.get("status") != "ok":
+            raise RuntimeError(f"own UI {facet} on {on}: {r}")
+    return republish(insts, on, lib, name)
+
+
 def republish(insts, on, lib, name=None, desc=None):
     """Publish `lib` again from `on`: its version goes up, and `on` becomes its author."""
     i = insts[on]

@@ -32,7 +32,9 @@
   "install-peer-goes-offline": "pass",
   "update-different-author": "expected-fail",
   "old-peer-new-peer": "skipped",
-  "publish-update-all": "pass"
+  "publish-update-all": "pass",
+  "theme-follows-person": "expected-fail",
+  "theme-skips-own-ui": "expected-fail"
  },
  "calls": {
   "update-different-author": [
@@ -277,7 +279,13 @@
    "app.sub:ALERT()",
    "app.sub:ALERTS_CHANGED()",
    "app.kinds(@via=exec)",
-   "app.away(@via=exec,seq=0)"
+   "app.away(@via=exec,seq=0)",
+   "app.read(id=controls,lib=security)",
+   "app.read(id=<record id>,lib=security)",
+   "app.settings()",
+   "security.groups(@via=exec)",
+   "security.users(@via=exec)",
+   "app.list(@via=exec)"
   ],
   "non-admin": [
    "security.current_user()",
@@ -498,9 +506,9 @@
    "app.read(id=controls,lib=dev)",
    "app.apps(@via=exec)",
    "app.read(id=<record id>,lib=dev)",
-   "dev.list_plugins(@via=exec)",
    "app.sub:ALERT()",
    "app.sub:ALERTS_CHANGED()",
+   "dev.list_plugins(@via=exec)",
    "peer.peers()",
    "app.kinds(@via=exec)",
    "app.away(@via=exec,seq=0)"
@@ -643,6 +651,40 @@
    "dev.fetch_lib(@peer=<peer>,lib=kmtest,uuid=<uuid>)",
    "dev.activate_libs(@peer=<peer>,libs=[list])",
    "app.since(@via=exec,seq=0)"
+  ],
+  "theme-follows-person": [
+   "security.current_user()",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.read(id=metabot_applist_filters,lib=runtime)",
+   "app.read(id=controls,lib=dev)",
+   "app.apps(@via=exec)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "peer.peers()",
+   "app.kinds(@via=exec)",
+   "app.away(@via=exec,seq=0)"
+  ],
+  "theme-skips-own-ui": [
+   "app.read(id=controls,lib=kmown)",
+   "app.read(id=<record id>,lib=kmown)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "security.current_user()",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.read(id=metabot_applist_filters,lib=runtime)",
+   "app.apps(@via=exec)",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "peer.peers()",
+   "app.kinds(@via=exec)",
+   "app.away(@via=exec,seq=0)"
   ]
  },
  "screens": {
@@ -1308,6 +1350,10 @@
    "checkbox “Select all peers”",
    "checkbox “Update B”",
    "button “Update Selected Peers”"
+  ],
+  "theme-skips-own-ui/default": [
+   "heading “Own UI”",
+   "button “Plain button”"
   ]
  }
 }
