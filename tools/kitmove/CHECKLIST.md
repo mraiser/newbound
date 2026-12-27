@@ -1,0 +1,26 @@
+# Edge cases for every kit move
+
+Go through this list for each app's PR. "Automated" means the suite does it
+on every `kitmove.py check`; "manual" means a person does it, with the steps here.
+
+| Edge case | How it's covered | Status |
+|---|---|---|
+| **Offline** | Every run is inside a network namespace with no route out (Linux). A page that needs the internet fails its task. | automated |
+| **No AI** | Sandboxes load the core libraries only (`app`, `dev`, `security`, `peer`), never the agent overlay. | automated |
+| **Non-admin user** | `tests/contracts.rs` checks what each command answers a non-admin and an anonymous visitor; the `non-admin` task records the page a non-admin gets. | automated |
+| **Old peer ↔ new peer** | `check --before REF` runs the `mixed` group: peer B runs the before-store, A the after-store; install and update between them. | automated |
+| **Apps not on the kit keep working** | The `every-app-opens` task opens every active app's page and fails on an uncaught error. Other people's apps: add their library to the sandbox (`KITMOVE_EXTRA_LIBS=/path/to/repo/data/<lib>`). | automated for core; manual for others' apps until their repos run it |
+| **Theme switch with several tabs open** | The `theme-tabs` task: two tabs, change the theme in one, the other follows. | expected to fail until the theme switch exists |
+| **Linux, macOS, Windows** | The Rust layers (`contracts`, `tokens`, the rest of `tests/`) run in `build.yml` on all three. The browser layer runs on Linux (needs namespaces for peers); on macOS/Windows run `--no-isolation` with single-instance groups. | automated (Rust) / manual (browser on macOS, Windows) |
+| **Raspberry Pi** | Manual: build on the Pi, `cargo test --release --features=serde_support --test contracts`, then open each screen listed in the app's baseline and compare with the pictures. | manual |
+| **Upgrading an install with real data** | Manual, never committed: copy a real device's folder somewhere outside the repo, run the after-build there with `http_address=127.0.0.1` and a new port, open each screen in the baseline. Nothing from that copy goes into the repo or a report. | manual |
+| **Phone width** | The `states` task takes 390 px pictures of the grid, Settings and Details. | automated |
+| **Loading and failed states** | `states`: the app list never answers / answers an error. | automated |
+
+## Per app
+
+| App | Ledger | Baseline | Suite | Notes |
+|---|---|---|---|---|
+| Applications | reviewed, every code item linked | yes | green except the known Peers blocker | pilot |
+| Development | first draft: features from the docs and parity list, code items scanned but not reviewed | yes (tour of every screen) | tour only | taken before the Shelf/Workbench/Root rename |
+| Peers, Security, Agent, Camera, Files, Peerchat, Calls, Automations, Atlas, Nebula | — | — | — | the multi-peer scenarios already cover Peers' update flow |

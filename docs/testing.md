@@ -76,6 +76,29 @@ A pure-Rust unit test (no server) goes next to the code in
 source through the `dev.code` tools (see `CLAUDE.md`), then `newbound
 rebuild`, and commit the store and generated source together.
 
+## Moving an app onto the kit
+
+Each app moves onto the shared building blocks (`app:header`, `app.ui`, the
+tokens) once, in its own PR. `tools/kitmove/` records what the app does
+before the move and compares after it:
+
+- a **feature ledger** per app (`tools/kitmove/ledgers/<app>.json` and `.md`):
+  the guide's feature IDs, the design parity list and every command call,
+  handler, timer, shortcut and saved setting found in the page's code;
+- **command contracts**, held by `tests/contracts.rs` (part of this suite, so
+  CI runs them on all three OSes): each command the page calls keeps
+  existing, keeps the params the page sends, keeps its groups, and answers
+  admin, non-admin and anonymous callers as before;
+- **browser tasks** that click through the real page on disposable instances
+  (headless Chrome), record its calls and take a picture of every state;
+- **multi-peer scenarios**: install from a peer, a peer going offline, Update
+  All, an update by a different author.
+
+`python3 tools/kitmove/kitmove.py check <app> --before origin/master` runs it
+all and writes a one-page report for the PR. How to use it and how to write a
+task: [`tools/kitmove/README.md`](../tools/kitmove/README.md); the edge cases
+to go through for each app: [`tools/kitmove/CHECKLIST.md`](../tools/kitmove/CHECKLIST.md).
+
 ## Before this work (2026-11-18)
 
 | What | Where | Result |
