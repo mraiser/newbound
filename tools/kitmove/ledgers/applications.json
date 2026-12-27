@@ -17,7 +17,8 @@
    "test": {
     "status": "tested",
     "refs": [
-     "tests/smoke.rs::app_apps_lists_the_loaded_apps"
+     "tests/smoke.rs::app_apps_lists_the_loaded_apps",
+     "browser: apps/applications.mjs › grid"
     ],
     "note": "S `app_apps_lists_the_loaded_apps` (command only)"
    },
@@ -38,8 +39,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › open-app"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -58,8 +61,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › deactivate-activate"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -78,8 +83,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › install-from-peer"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -99,8 +106,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › filters-remembered"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -121,8 +130,11 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › details",
+     "browser: apps/applications.mjs › deactivate-activate"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -146,8 +158,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › details"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -166,8 +180,11 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › details",
+     "browser: apps/applications.mjs › details-run"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -190,8 +207,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › deactivate-activate"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -214,8 +233,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › details"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -234,8 +255,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › deactivate-activate"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -259,8 +282,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › uninstall"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -281,8 +306,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › install-from-peer"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -305,9 +332,12 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
-    "note": "*none*"
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › install-from-peer"
+    ],
+    "note": "*none*",
+    "why": "partly: the no-restart path is tested (the app arrives turned off); the restart-needed path needs an app with Rust that changes the host"
    },
    "code": [
     "app.appinfo command app.apps()"
@@ -324,8 +354,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › install-peer-goes-offline"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -344,8 +376,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › settings-open-close"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -369,8 +403,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › settings-help"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -387,8 +423,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › settings-validate"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -408,7 +446,9 @@
    "test": {
     "status": "tested",
     "refs": [
-     "tests/smoke.rs::root_redirects_to_the_default_app"
+     "tests/smoke.rs::root_redirects_to_the_default_app",
+     "browser: apps/applications.mjs › settings-start-page",
+     "browser: apps/applications.mjs › settings-save"
     ],
     "note": "S `root_redirects_to_the_default_app` (default only)"
    },
@@ -430,8 +470,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › settings-validate"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -453,8 +495,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › settings-validate"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -476,8 +520,11 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › settings-validate",
+     "browser: apps/applications.mjs › settings-other-device"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -498,8 +545,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › settings-other-device"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -518,8 +567,12 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › settings-validate",
+     "browser: apps/applications.mjs › settings-save",
+     "browser: apps/applications.mjs › settings-restart"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -544,8 +597,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › settings-restart"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -571,8 +626,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › settings-restart"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -591,8 +648,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › alert-settings"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -621,9 +680,12 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
-    "note": "*none*"
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › alert-blocked"
+    ],
+    "note": "*none*",
+    "why": "partly: the steps are checked in Chrome only"
    },
    "code": [
     "app.alerts handler change [data-k=\"p:close\"]",
@@ -645,12 +707,13 @@
     "parity"
    ],
    "test": {
-    "status": "tested",
+    "status": "manual",
     "refs": [
      "tests/alerts.rs::kinds_come_from_installed_libraries",
      "tests/alerts.rs::the_switch_is_kept_for_this_device"
     ],
-    "note": "AL `kinds_come_from_installed_libraries`, `the_switch_is_kept_for_this_device`"
+    "note": "AL `kinds_come_from_installed_libraries`, `the_switch_is_kept_for_this_device`",
+    "why": "needs an app that declares alert kinds; the core declares none. The kinds list itself is covered by tests/alerts.rs"
    },
    "code": [
     "app.alerts command app.exec()",
@@ -674,8 +737,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › alert-settings"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -699,8 +764,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › alert-settings"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -719,8 +786,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › settings-engine"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -740,8 +809,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › settings-engine"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -772,8 +843,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › settings-reinstall"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -799,9 +872,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": "*none*"
+    "note": "*none*",
+    "why": "needs a real rebuild running in the background; the suite never runs one (it rebuilds the machine's Newbound)"
    },
    "code": [
     "app.app command dev.update_crates_status()",
@@ -818,8 +892,10 @@
     "code"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › signed-out"
+    ],
     "note": ""
    },
    "code": [
@@ -836,8 +912,10 @@
     "code"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › open-app"
+    ],
     "note": ""
    },
    "code": [
@@ -854,8 +932,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › secure-address"
+    ],
     "note": ""
    },
    "code": [
@@ -878,9 +958,10 @@
     "code"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": ""
+    "note": "",
+    "why": "needs a real certificate and Newbound's name server; the lookup command is held by tests/contracts.rs"
    },
    "code": [
     "app.https command app.secure_url(host)",
@@ -901,8 +982,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › alert-banner"
+    ],
     "note": ""
    },
    "code": [
@@ -958,8 +1041,10 @@
     "code"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › grid"
+    ],
     "note": ""
    },
    "code": [
@@ -974,8 +1059,10 @@
     "code"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › new-device"
+    ],
     "note": ""
    },
    "code": [
@@ -990,8 +1077,10 @@
     "code"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › settings-open-close"
+    ],
     "note": ""
    },
    "code": [
@@ -1007,8 +1096,10 @@
     "parity"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/applications.mjs › uninstall"
+    ],
     "note": ""
    },
    "code": [
@@ -1795,6 +1886,50 @@
  },
  "contracts": [
   {
+   "cmd": "app.alerts.away",
+   "sends": [],
+   "params": [
+    "seq"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.alerts.kinds",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.alerts.list",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.alerts.since",
+   "sends": [],
+   "params": [
+    "seq"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
    "cmd": "app.app.apps",
    "sends": [],
    "params": [],
@@ -1833,7 +1968,7 @@
    ],
    "groups": "anonymous",
    "invoke": null,
-   "why": "changes the device; the browser suite runs it on a disposable sandbox"
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
   },
   {
    "cmd": "app.app.libs",
@@ -1861,7 +1996,7 @@
    ],
    "groups": "",
    "invoke": null,
-   "why": "changes the device; the browser suite runs it on a disposable sandbox"
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
   },
   {
    "cmd": "app.app.read",
@@ -1913,7 +2048,7 @@
    ],
    "groups": "",
    "invoke": null,
-   "why": "changes the device; the browser suite runs it on a disposable sandbox"
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
   },
   {
    "cmd": "app.app.write",
@@ -1934,7 +2069,7 @@
    ],
    "groups": "anonymous",
    "invoke": null,
-   "why": "changes the device; the browser suite runs it on a disposable sandbox"
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
   },
   {
    "cmd": "app.https.secure_url",
@@ -1955,6 +2090,48 @@
    }
   },
   {
+   "cmd": "app.https.status",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.list_control_patches",
+   "sends": [],
+   "params": [
+    "lib",
+    "ctl",
+    "limit"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.read_control_facet",
+   "sends": [],
+   "params": [
+    "lib",
+    "ctl",
+    "facet"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.dev.activate_libs",
+   "sends": [],
+   "params": [
+    "libs"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
    "cmd": "dev.dev.crate_versions",
    "sends": [],
    "params": [],
@@ -1965,6 +2142,17 @@
     "tester": "err",
     "anonymous": "err"
    }
+  },
+  {
+   "cmd": "dev.dev.fetch_lib",
+   "sends": [],
+   "params": [
+    "uuid",
+    "lib"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
   },
   {
    "cmd": "dev.dev.hard_reset",
@@ -1988,7 +2176,17 @@
    ],
    "groups": "",
    "invoke": null,
-   "why": "changes the device; the browser suite runs it on a disposable sandbox"
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.dev.lib_info",
+   "sends": [],
+   "params": [
+    "lib"
+   ],
+   "groups": "update",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
   },
   {
    "cmd": "dev.dev.materialize_apps",
@@ -2000,7 +2198,7 @@
    ],
    "groups": "",
    "invoke": null,
-   "why": "changes the device; the browser suite runs it on a disposable sandbox"
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
   },
   {
    "cmd": "dev.dev.restart_instance",
@@ -2034,6 +2232,36 @@
    }
   },
   {
+   "cmd": "dev.plugins.list_plugins",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "peer.moons.ask",
+   "sends": [],
+   "params": [
+    "uuid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "needs the peer library, which the contract test leaves out (LAN discovery); the browser suite covers it inside a private network"
+  },
+  {
+   "cmd": "peer.moons.kinds",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "needs the peer library, which the contract test leaves out (LAN discovery); the browser suite covers it inside a private network"
+  },
+  {
    "cmd": "peer.peer.info",
    "sends": [],
    "params": [
@@ -2052,6 +2280,36 @@
    "groups": "",
    "invoke": null,
    "why": "needs the peer library, which the contract test leaves out (LAN discovery); the browser suite covers it inside a private network"
+  },
+  {
+   "cmd": "security.security.current_user",
+   "sends": [],
+   "params": [
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "ok",
+    "anonymous": "ok"
+   }
+  },
+  {
+   "cmd": "security.security.groups",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "security.security.users",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
   }
  ]
 }

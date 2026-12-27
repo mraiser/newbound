@@ -4,6 +4,8 @@
 // unchanged before and after the move onto the kit. A task whose group isn't
 // "main" gets fresh sandboxes of its own, so what it changes can't leak.
 
+import { groups as peerGroups, tasks as peerTasks } from './peers.mjs';
+
 const CORE = ['app', 'dev', 'security'];
 
 export const groups = {
@@ -16,7 +18,8 @@ export const groups = {
   restart: { A: { apps: CORE } },
   newdevice: { A: { apps: CORE } },
   lan: { A: { apps: CORE, config: { http_address: '0.0.0.0' } } },
-  peers: { A: { apps: CORE, peer: true }, B: { apps: CORE, peer: true }, pair: [['A', 'B']] },
+  // the multi-peer scenarios (install, a peer going offline, updates)
+  ...peerGroups,
 };
 
 // Open Applications and put away the first-visit alerts banner, which
@@ -379,7 +382,7 @@ export const tasks = [
     },
   },
   {
-    id: 'settings-engine', group: 'main', features: ['APPS-32', 'APPS-33', 'APPS-35'],
+    id: 'settings-engine', group: 'main', features: ['APPS-32', 'APPS-33'],
     title: 'Platform engine: versions, Update and rebuild asks first, then a checklist and a log',
     run: async (t) => {
       await home(t);
@@ -422,6 +425,43 @@ export const tasks = [
     },
   },
 
+  {
+    id: 'secure-address', group: 'main', features: ['APPS-L03'],
+    title: 'Settings › Secure address: each state, Copy, QR code, Turn on / off (the service is answered by the test)',
+    run: async (t) => {
+      // This build has no HTTPS feature and the sandbox has no internet, so
+      // app.https answers come from the test. Nothing reaches Let's Encrypt.
+      const V = (st, extra = {}) => ({ status: 'ok', data: Object.assign({ built_in: true, status: st, code: 'k3x9q2',
+        zone: 'd.example.test', port: 5443, not_after: Math.floor(Date.now() / 1000) + 60 * 86400, addresses: [{ ip: '192.168.1.20' }] }, extra) });
+      const on = [{ cmd: 'app.status', action: 'fulfill', body: V('on') }, { cmd: 'app.disable', action: 'fulfill', body: { status: 'ok' } }];
+      await t.intercept(on);
+      await home(t);
+      await openSettings(t);
+      await t.see('renews by itself');
+      await t.find('button', 'Turn off');
+      await t.find('button', 'Copy the secure address for 192.168.1.20');
+      await t.click('button', /^QR code for the secure address/);
+      await t.see('Scan it with the phone');
+      await t.shot('secure-on', { full: true });
+      // off, opened only from this computer: Turn on can't be pressed
+      await t.intercept([{ cmd: 'app.status', action: 'fulfill', body: V('off', { not_after: 0 }) }]);
+      await home(t);
+      await openSettings(t);
+      await t.find('button', 'Turn on');
+      t.expect((await t.state('button', 'Turn on')).disabled, 'Turn on can be pressed while only this computer can open Newbound');
+      await t.click('radio', /^Any device on the network/);
+      t.expect(!(await t.state('button', 'Turn on')).disabled, 'Turn on stays disabled after choosing Any device');
+      await t.see("Let’s Encrypt");
+      await t.shot('secure-off', { full: true });
+      // failed: no internet
+      await t.intercept([{ cmd: 'app.status', action: 'fulfill', body: V('failed', { error_kind: 'net' }) }]);
+      await home(t);
+      await openSettings(t);
+      await t.see('couldn’t reach the internet');
+      await t.find('button', 'Try now');
+      await t.shot('secure-failed', { full: true });
+    },
+  },
   // ---------------------------------------------------------------- alerts
   {
     id: 'alert-banner', group: 'main', features: ['APPS-L05'],
@@ -438,7 +478,7 @@ export const tasks = [
     },
   },
   {
-    id: 'alert-settings', group: 'main', features: ['APPS-27', 'APPS-29', 'APPS-30', 'APPS-31'],
+    id: 'alert-settings', group: 'main', features: ['APPS-27', 'APPS-30', 'APPS-31'],
     title: 'Alert settings from Settings and from #settings-alerts',
     run: async (t) => {
       await home(t);
@@ -446,9 +486,14 @@ export const tasks = [
       await t.click('button', 'Open alert settings', { settle: 1200 });
       await t.gone('dialog', 'Settings');
       await t.find('dialog', /Alert/i, { exact: false });
+      await t.find('switch', 'Notifications in this browser');
+      await t.find('combobox', 'Alert sound');
+      await t.find('slider', 'Alert volume');
+      await t.find('button', 'Play the sound');
       await t.shot('alert-settings', { full: true });
-      const inv = await t.eval(`__km.inventory().map(x=>x.role+':'+x.name)`);
-      t.ctx.note = inv.join(' | ');
+      // APPS-29 (one switch per kind of alert) needs an app that declares
+      // kinds; the core has none, so the list is empty here.
+      t.ctx.note = 'Alert me about: ' + ((await t.has(null, /Alert me about/)) ? 'shown' : 'not shown (no app declares alert kinds)');
       await t.press('Escape');
       await t.open('/app/index.html#settings-alerts', { settle: 1500 });
       await t.find('dialog', /Alert/i, { exact: false });
@@ -470,9 +515,10 @@ export const tasks = [
   // ---------------------------------------------------------------- other people
   {
     id: 'non-admin', group: 'main', features: [],
-    title: 'A signed-in user who is not an admin',
+    title: 'A signed-in user who is not an admin (today: sent to the sign-in page)',
     run: async (t) => {
-      await t.open('/app/index.html', { as: 'tester' });
+      await t.open('/app/index.html', { as: 'tester', settle: 1500 });
+      t.ctx.note = 'lands on ' + (await t.eval('location.pathname'));
       if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
       await t.sleep(800);
       await t.shot('grid');
@@ -496,6 +542,40 @@ export const tasks = [
     },
   },
 
+  // ---------------------------------------------------------------- edge cases
+  {
+    id: 'every-app-opens', group: 'main', features: [],
+    title: 'Every active app\'s page still opens without an error (apps not on the kit included)',
+    run: async (t) => {
+      const apps = (await t.http('A', '/app/apps')).data.filter((a) => a.active);
+      const bad = [];
+      for (const a of apps) {
+        const before = t.page.events.filter((e) => e.kind === 'exception').length;
+        await t.open('/' + a.id + '/index.html', { settle: 2000 });
+        const errs = t.page.events.filter((e) => e.kind === 'exception').slice(before);
+        const blank = await t.eval(`__km.inventory().length === 0`);
+        if (errs.length || blank) bad.push(a.id + ': ' + (errs.map((e) => (e.text || '').split('\n')[0]).join('; ') || 'nothing on screen'));
+        await t.shot(a.id);
+      }
+      t.ctx.note = apps.map((a) => a.id).join(', ');
+      if (bad.length) throw new Error(bad.join(' | '));
+    },
+  },
+  {
+    id: 'theme-tabs', group: 'main', features: [],
+    expectFail: 'There is no theme switch yet. Once one exists (one setting, like nb-showdetails), this checks that a second open tab follows a change made in the first.',
+    title: 'Changing the theme in one tab changes it in the others',
+    run: async (t) => {
+      await home(t);
+      const t2 = await t.tab();
+      await t2.open('/app/index.html');
+      const hasSwitch = await t.eval(`!!(window.NBTheme || document.querySelector('[data-theme-switch]'))`);
+      if (!hasSwitch) throw new Error('no theme switch on the page');
+      const before = await t2.eval(`getComputedStyle(document.body).backgroundColor`);
+      await t.eval(`window.NBTheme.set(window.NBTheme.list().find(x => x !== window.NBTheme.current()))`);
+      await t2.until(async () => (await t2.eval(`getComputedStyle(document.body).backgroundColor`)) !== before, 'the other tab follows', 5000);
+    },
+  },
   // ---------------------------------------------------------------- states
   {
     id: 'states', group: 'main', features: [],
@@ -528,17 +608,7 @@ export const tasks = [
   },
 
   // ---------------------------------------------------------------- peers
-  {
-    id: 'available', group: 'peers', features: ['APPS-04'], timeout: 180,
-    title: 'Available shows what a connected peer has and this device does not',
-    run: async (t) => {
-      // B gets an app A doesn't have: a small library made and published there
-      await t.http('B', '/dev/add_library?lib=kmtest');
-      t.ctx.note = 'see the multi-peer scenarios for the full install flow';
-      await home(t);
-      await t.click('switch', 'Available');
-      await t.sleep(1500);
-      await t.shot('available');
-    },
-  },
+  // Install from a peer, a peer going offline, and updates live in peers.mjs:
+  // they run here too, because Applications is where installs start.
+  ...peerTasks,
 ];

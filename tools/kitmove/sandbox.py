@@ -90,6 +90,12 @@ class Source:
         if p.is_dir() and (p / "data").is_dir():
             self.root = p.resolve()
             self.label = str(self.root)
+            if self.root == REPO.resolve():
+                # no local paths in what gets committed: name the commit instead
+                sha = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--short=10", "HEAD"], capture_output=True, text=True).stdout.strip()
+                dirty = subprocess.run(["git", "-C", str(REPO), "status", "--porcelain", "--", "data", "html", "runtime"],
+                                       capture_output=True, text=True).stdout.strip()
+                self.label = f"this checkout ({sha}{', uncommitted store changes' if dirty else ''})"
         else:
             self._tmp = Path(tempfile.mkdtemp(prefix="kitmove-src-"))
             sha = subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "--verify", self.spec + "^{commit}"],
@@ -124,7 +130,7 @@ def _copy_tree(src, dst):
 
 class Instance:
     def __init__(self, name, source=None, apps=None, peer=False, config=None, binary=None, keep=False,
-                 http_port=0, p2p_port=None, workdir=None):
+                 http_port=0, p2p_port=None, workdir=None, extra_libs=None):
         self.name = name
         self.source = source if isinstance(source, Source) else Source(source)
         self.apps = list(apps or CORE)
@@ -135,6 +141,7 @@ class Instance:
         self.keep = keep
         base = Path(workdir) if workdir else Path(tempfile.gettempdir())
         self.dir = base / f"kitmove-{name}-{os.getpid()}-{secrets.token_hex(4)}"
+        self.extra_libs = [Path(p) for p in (extra_libs or [])]
         self.http_port = http_port
         self.p2p_port = p2p_port
         self.proc = None
@@ -154,6 +161,14 @@ class Instance:
                 shutil.copy2(rt_src / "app.properties", rt_dst / "app.properties")
             if (rt_src / "src").is_dir():
                 _copy_tree(rt_src / "src", rt_dst / "src")
+        # Other people's libraries (their repo's data/<lib>), with their app bundles.
+        for p in self.extra_libs:
+            _copy_tree(p, self.dir / "data" / p.name)
+            for bundle in (p / "_APPS").glob("*") if (p / "_APPS").is_dir() else []:
+                _copy_tree(bundle, self.dir / "runtime" / bundle.name)
+                self.apps.append(bundle.name) if bundle.name not in self.apps else None
+            if p.name not in self.apps:
+                self.apps.append(p.name)
         _copy_tree(src / "html", self.dir / "html")
         # The crate manifests, so Settings' Platform engine can read the
         # flowlang/ndata versions (dev.crate_versions), as on a real install.
@@ -187,6 +202,11 @@ class Instance:
             self.build()
         log = open(self.dir / "newbound.log", "ab")
         env = dict(os.environ, TMPDIR=str(self.dir / "tmp"), TMP=str(self.dir / "tmp"), TEMP=str(self.dir / "tmp"))
+        # Builds an instance starts (installing an FFI library) can't reach
+        # crates.io from inside the private network: use cargo's local cache.
+        # (Not a shared CARGO_TARGET_DIR: the hot-loader looks in <lib>/target.)
+        env.setdefault("CARGO_NET_OFFLINE", "true")
+        env.pop("CARGO_TARGET_DIR", None)
         self.proc = subprocess.Popen([str(self.binary)], cwd=self.dir, stdin=subprocess.DEVNULL,
                                      stdout=log, stderr=subprocess.STDOUT, env=env)
         self.port = self._wait_port()
@@ -294,6 +314,7 @@ class Instance:
 
     def state(self):
         return {"name": self.name, "url": self.url, "port": self.port, "p2p_port": self.p2p_port, "dir": str(self.dir),
+                "pid": self.proc.pid if self.proc else None,
                 "apps": self.apps, "source": self.source.label,
                 "sessions": {u: self.session(u) for u in ("admin", "tester")}}
 
@@ -325,9 +346,7 @@ class Group:
                 i.destroy()
             except Exception as e:  # keep tearing down the others
                 print(f"teardown {i.name}: {e}", file=sys.stderr)
-        sources = {id(i.source): i.source for i in self.instances}
-        for s in sources.values():
-            s.cleanup()
+        # Sources belong to whoever made them (a run reuses one across groups).
 
 
 def info(inst):

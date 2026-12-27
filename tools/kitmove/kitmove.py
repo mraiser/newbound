@@ -40,20 +40,31 @@ def node(*args, capture=False):
     return subprocess.call(cmd)
 
 
+def extra_libs():
+    """Other people's libraries to load too: KITMOVE_EXTRA_LIBS=/path/a/data/x:/path/b/data/y"""
+    v = os.environ.get("KITMOVE_EXTRA_LIBS", "")
+    return [p for p in v.split(os.pathsep) if p]
+
+
 def list_tasks(app):
     return json.loads(node("--app", app, "--list", capture=True))
 
 
 # ------------------------------------------------------------ run
 
-def run(app, source=None, out=None, only=None, theme_css=None, binary=None, quiet=False):
-    """Run the app's browser tasks group by group, each group on fresh sandboxes."""
+def run(app, source=None, out=None, only=None, theme_css=None, binary=None, quiet=False, other=None, other_binary=None):
+    """Run the app's browser tasks group by group, each group on fresh sandboxes.
+
+    `other` is a second source (a git ref): an instance whose spec says
+    "source": "other" runs it, so an old peer can talk to a new one. Groups
+    that need it are skipped when there is none."""
     spec = list_tasks(app)
     out = Path(out or OUT_ROOT / app / time.strftime("run-%Y%m%d-%H%M%S"))
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
     src = sb.Source(source)
+    osrc = sb.Source(other) if other else None
     meta = {"app": app, "source": src.label, "started": time.strftime("%Y-%m-%d %H:%M:%S"), "groups": {}}
     if src.rust_differs_from_checkout():
         meta["warning"] = ("the source's generated Rust differs from this checkout's; the checkout's binary "
@@ -71,21 +82,30 @@ def run(app, source=None, out=None, only=None, theme_css=None, binary=None, quie
     try:
         for gname, ids in groups.items():
             gspec = spec["groups"].get(gname) or {"A": {}}
+            if any(isinstance(v, dict) and v.get("source") == "other" for v in gspec.values()) and not osrc:
+                results += [{"id": i, "group": gname, "status": "skipped", "features": [],
+                             "error": "needs a second source (check --before REF)"} for i in ids]
+                continue
             gout = out / gname
             gout.mkdir()
             t0 = time.time()
             with sb.Group() as g:
                 insts = {}
                 for key, ispec in gspec.items():
-                    if key == "pair":
+                    if key in ("pair", "setup"):
                         continue
                     port += 1
+                    mine = osrc if ispec.get("source") == "other" else src
                     insts[key] = g.add(sb.Instance(
-                        f"{key}", src, apps=ispec.get("apps"), peer=ispec.get("peer", False),
-                        config=ispec.get("config"), binary=binary, p2p_port=port if ispec.get("peer") else None,
-                        workdir=os.environ.get("KITMOVE_WORKDIR"))).start()
+                        f"{key}", mine, apps=ispec.get("apps"), peer=ispec.get("peer", False),
+                        config=ispec.get("config"), binary=other_binary if mine is osrc and other_binary else binary,
+                        p2p_port=port if ispec.get("peer") else None,
+                        extra_libs=extra_libs(), workdir=os.environ.get("KITMOVE_WORKDIR"))).start()
                 for a, b in gspec.get("pair", []):
                     sb.pair(insts[a], insts[b])
+                if gspec.get("setup"):
+                    import setups
+                    setups.run(insts, gspec["setup"])
                 state = {"instances": {k: i.state() for k, i in insts.items()}, "other_address": sb.OTHER_ADDRESS,
                          "cmd_ids": cmd_ids}
                 (gout / "state.json").write_text(json.dumps(state, indent=1))
@@ -105,6 +125,8 @@ def run(app, source=None, out=None, only=None, theme_css=None, binary=None, quie
             meta["groups"][gname] = {"tasks": ids, "seconds": round(time.time() - t0, 1)}
     finally:
         src.cleanup()
+        if osrc:
+            osrc.cleanup()
     meta["finished"] = time.strftime("%Y-%m-%d %H:%M:%S")
     (out / "results.json").write_text(json.dumps(results, indent=1))
     (out / "meta.json").write_text(json.dumps(meta, indent=1))
@@ -338,10 +360,10 @@ def check(app, before=None, after=None, binary=None, before_binary=None, theme_c
     summary["ledger"] = led_res
 
     # 2. browser tasks, after (and before, to compare)
-    a_out, a_res = run(app, after, root / "after", binary=binary, theme_css=theme_css)
+    a_out, a_res = run(app, after, root / "after", binary=binary, theme_css=theme_css, other=before, other_binary=before_binary)
     b_out = b_res = None
     if before:
-        b_out, b_res = run(app, before, root / "before", binary=before_binary, theme_css=theme_css)
+        b_out, b_res = run(app, before, root / "before", binary=before_binary, theme_css=theme_css, other=after, other_binary=binary)
     summary["tasks"] = {"after": a_res, "before": b_res}
 
     # 3. same calls

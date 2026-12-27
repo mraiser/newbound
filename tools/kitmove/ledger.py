@@ -11,6 +11,8 @@ three sources, with each item's test status.
   python3 tools/kitmove/ledger.py init    <app>   first ledger from docs + parity + scan
   python3 tools/kitmove/ledger.py refresh <app>   rescan; report new, vanished and unreviewed items
   python3 tools/kitmove/ledger.py render  <app>   write the .md
+  python3 tools/kitmove/ledger.py contracts <app> record each command's params, groups and answers
+  python3 tools/kitmove/ledger.py mark <app> <run> set each feature's test status from a run
 
 Every code item must be reviewed: linked to a feature (`APPS-07`), or marked
 `internal: why`, `kit: why` or `dead: why`. Unreviewed items are listed by
@@ -74,8 +76,12 @@ def parse_parity(path):
             section = line[3:].strip()
             continue
         m = re.match(r"\| (.+?) \| (.+?) \|$", line)
+        b = re.match(r"- (.+): ([^:]+)$", line)
         if m and not m.group(1).startswith("Feature") and not m.group(1).startswith("---"):
             rows.append({"feature": m.group(1), "where": m.group(2)})
+        elif b and section and not re.match(r"(Different|Missing|Not )", section):
+            # the bullet form: "- what it does: where in the mockup"
+            rows.append({"feature": b.group(1), "where": b.group(2), "section": section})
         elif line.startswith("- ") and section:
             notes.append({"section": section, "text": line[2:]})
     return rows, notes
@@ -108,7 +114,7 @@ def init(app, cfg):
                          "test": {"status": "tested" if dt else "needs", "refs": dt,
                                   "note": f.get("docs_check", {}).get("tests", "")},
                          "code": [], "parity": []})
-    led = {"app": app, "root": cfg["root"], "sources": {"guide": cfg["guide"], "how": cfg.get("how"),
+    led = {"app": app, "root": cfg["root"], "follow": cfg.get("follow", []), "sources": {"guide": cfg["guide"], "how": cfg.get("how"),
                                                         "parity": ("design parity list " + cfg["parity"]) if parity else None},
            "features": features, "parity_rows": parity, "parity_notes": pnotes, "code_review": {}}
     save(app, led)
@@ -118,7 +124,7 @@ def init(app, cfg):
 def refresh(app, quiet=False):
     led = load(app)
     lib, ctl = led["root"].split(".")
-    scan = scan_app(REPO, lib, ctl)
+    scan = scan_app(REPO, lib, ctl, led.get("follow"))
     items = {}
     for it in scan["items"]:
         if it["kind"] not in KINDS_REVIEWED:
@@ -204,7 +210,9 @@ APPS = {
     "applications": {"root": "app.app", "guide": "docs/apps/applications/guide.md",
                      "how": "docs/apps/applications/how-it-works.md",
                      "parity": "applications.md"},
-    "development": {"root": "dev.shelf", "guide": "docs/apps/development/guide.md",
+    "development": {"root": "dev.dev", "guide": "docs/apps/development/guide.md",
+                    "follow": ["dev.shelf", "dev.card", "dev.jump", "dev.workbench", "dev.preview", "dev.flowedit3d",
+                               "dev.sceneeditor", "dev.session", "dev.git", "dev.github", "dev.libsettings"],
                     "how": "docs/apps/development/how-it-works.md",
                     "parity": "dev.md"},
 }
@@ -220,7 +228,7 @@ if __name__ == "__main__":
         sys.exit(1 if r["unreviewed"] or r["bad_links"] else 0)
     elif verb == "render":
         render(app)
-    elif verb == "contracts":
+    elif verb in ("contracts", "mark"):
         pass  # handled at the end of the file
     else:
         sys.exit(__doc__)
@@ -293,12 +301,67 @@ def contracts(app):
                         c["invoke"][who or "anonymous"] = "http-error"
             else:
                 c["invoke"] = None
-                c["why"] = "changes the device; the browser suite runs it on a disposable sandbox"
+                c["why"] = "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
             out.append(c)
     led["contracts"] = out
     save(app, led)
     print(f"{app}: {len(out)} contracts, {sum(1 for c in out if c['invoke'])} called")
 
 
+# Features no task can prove, and why. Kept here so `mark` never marks them
+# "needs a test" again by mistake.
+MANUAL = {
+    "applications": {
+        "APPS-29": "needs an app that declares alert kinds; the core declares none. The kinds list itself is covered by tests/alerts.rs",
+        "APPS-35": "needs a real rebuild running in the background; the suite never runs one (it rebuilds the machine's Newbound)",
+        "APPS-L04": "needs a real certificate and Newbound's name server; the lookup command is held by tests/contracts.rs",
+    },
+}
+PARTLY = {
+    "applications": {
+        "APPS-14": "the no-restart path is tested (the app arrives turned off); the restart-needed path needs an app with Rust that changes the host",
+        "APPS-28": "the steps are checked in Chrome only",
+    },
+}
+
+
+def mark(app, run_dir):
+    """Set each feature's test status from a run's results (browser tasks)
+    plus the Rust tests already named in the docs."""
+    led = load(app)
+    results = json.loads((Path(run_dir) / "results.json").read_text())
+    by = {}
+    for r in results:
+        for f in r.get("features", []):
+            by.setdefault(f, []).append(r)
+    for f in led["features"]:
+        t = f["test"]
+        rust = [x for x in t.get("refs", []) if x.startswith("tests/")]
+        passing = [r for r in by.get(f["id"], []) if r["status"] == "pass"]
+        failing = [r for r in by.get(f["id"], []) if r["status"] in ("fail", "expected-fail")]
+        refs = rust + [f"browser: apps/{app}.mjs › {r['id']}" for r in passing]
+        t["refs"] = refs
+        t.pop("why", None)
+        if f["id"] in MANUAL.get(app, {}):
+            t["status"], t["why"] = "manual", MANUAL[app][f["id"]]
+        elif passing or rust:
+            t["status"] = "tested"
+            if f["id"] in PARTLY.get(app, {}):
+                t["why"] = "partly: " + PARTLY[app][f["id"]]
+        elif failing:
+            t["status"] = "expected-fail" if all(r["status"] == "expected-fail" for r in failing) else "needs"
+            t["why"] = "; ".join((r.get("error") or "").splitlines()[0][:200] for r in failing)
+        else:
+            t["status"] = "needs"
+    save(app, led)
+    render(app)
+    n = {}
+    for f in led["features"]:
+        n[f["test"]["status"]] = n.get(f["test"]["status"], 0) + 1
+    print(app, n)
+
+
 if __name__ == "__main__" and len(sys.argv) > 2 and sys.argv[1] == "contracts":
     contracts(sys.argv[2])
+if __name__ == "__main__" and len(sys.argv) > 3 and sys.argv[1] == "mark":
+    mark(sys.argv[2], sys.argv[3])

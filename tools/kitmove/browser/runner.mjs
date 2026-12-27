@@ -28,6 +28,8 @@ const state = JSON.parse(readFileSync(args.state, 'utf8'));
 const OUT = resolve(args.out);
 const only = args.only ? String(args.only).split(',') : null;
 const themeCss = args['theme-css'] && existsSync(args['theme-css']) ? readFileSync(args['theme-css'], 'utf8') : null;
+// e.g. "data-theme=half-light;data-hl=colors": attributes the theme needs on <html>
+const themeAttrs = String(args['theme-attrs'] || process.env.KITMOVE_THEME_ATTRS || '').split(';').filter(Boolean).map((kv) => kv.split('='));
 mkdirSync(join(OUT, 'calls'), { recursive: true });
 mkdirSync(join(OUT, 'shots'), { recursive: true });
 
@@ -50,7 +52,11 @@ function T(browser, page, task, ctx) {
       t.current = on;
       if (as) await page.setCookie(i.url, 'sessionid', i.sessions[as]);
       await page.goto(i.url + path, { settle });
-      if (themeCss) await page.eval(`(()=>{const s=document.createElement('style');s.id='kitmove-theme';s.textContent=${JSON.stringify(themeCss)};document.head.appendChild(s);})()`);
+      if (themeCss) {
+        await page.eval(`(()=>{const s=document.createElement('style');s.id='kitmove-theme';s.textContent=${JSON.stringify(themeCss)};document.head.appendChild(s);
+          for (const [k, v] of ${JSON.stringify(themeAttrs)}) document.documentElement.setAttribute(k, v);})()`);
+        await sleep(300);
+      }
     },
     async signOut(on = 'A') { await page.clearCookies(); },
     async has(role, name, opts = {}) {
@@ -208,7 +214,9 @@ for (const task of tasks) {
   await page.init({ width: vp[0], height: vp[1], mobile: vp[2] });
   await page.setIds(state.cmd_ids);
   await page.intercept(SAFETY);
-  const ctx = { shots: [], contextId: browserContextId };
+  const ctx = { shots: [], contextId: browserContextId,
+    // pull the plug on an instance: a peer going offline mid-task
+    kill: (k) => { const i = state.instances[k]; if (i && i.pid) { try { process.kill(i.pid, 'SIGKILL'); } catch (e) { /* gone */ } } } };
   const t = T(browser, page, task, ctx);
   const t0 = Date.now();
   page.startRecording();
@@ -229,7 +237,8 @@ for (const task of tasks) {
   writeFileSync(join(OUT, 'calls', task.id + '.json'), JSON.stringify(calls, null, 1));
   const uncaught = page.events.filter((e) => e.kind === 'exception');
   results.push({ id: task.id, title: task.title || '', features: task.features || [], status, error, ms: Date.now() - t0,
-    events: page.events, uncaught: uncaught.length, shots: ctx.shots, expectFail: task.expectFail || null });
+    events: page.events, uncaught: uncaught.length, shots: ctx.shots, expectFail: task.expectFail || null,
+    note: ctx.note || null, missing: ctx.missing || null });
   process.stdout.write(`${status.padEnd(15)} ${task.id}${error ? '  — ' + error.split('\n')[0].slice(0, 200) : ''}\n`);
   try { await browser.send('Target.disposeBrowserContext', { browserContextId }); } catch (e) { /* gone */ }
 }

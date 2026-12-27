@@ -292,6 +292,35 @@ def scan_control(store, lib, ctl, shared=False):
             sent_params=query_param_names(a[1]) if len(a) > 1 else [])
     for m in re.finditer(r"\bjson\s*\(\s*([^'\"\s][^,]*),", js):
         add("dynamic_call", "json(" + m.group(1).strip() + ", ...)", m.start(), via="json")
+    # Wrappers. invokeP/invoke = (l, c, m, a) => ...invokeCommand(l, c, m, ...)
+    # take the same three names; code = (m, a) => invokeP("dev", "code", m, a)
+    # binds the library and control. Both kinds are followed.
+    aliases = {"invokeCommand"}
+    for _ in range(3):
+        for m in re.finditer(r"(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\(\s*([\w$]+)\s*,\s*([\w$]+)\s*,\s*([\w$]+)[^)]*\)\s*=>([^\n]*(?:\n[^\n]*){0,8})", js):
+            body = m.group(5)
+            for a in list(aliases):
+                if re.search(re.escape(a) + r"\s*\(\s*" + m.group(2) + r"\s*,\s*" + m.group(3) + r"\s*,\s*" + m.group(4) + r"\b", body):
+                    aliases.add(m.group(1))
+    bound = {}
+    for m in re.finditer(r"(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\(\s*([\w$]+)[^)]*\)\s*=>\s*(?:await\s*)?([\w$]+)\s*\(\s*['\"]([\w-]+)['\"]\s*,\s*['\"]([\w-]+)['\"]\s*,\s*\2\b", js):
+        if m.group(3) in aliases:
+            bound[m.group(1)] = (m.group(4), m.group(5))
+    for name, (blib, bctl) in bound.items():
+        for m in re.finditer(r"(?<![\w$.])" + re.escape(name) + r"\s*\(\s*(['\"])([\w-]+)\1", js):
+            a = split_top(call_args(js, m.start()))
+            keys = object_keys(a[1]) if len(a) > 1 else []
+            add("command", f"{blib}.{m.group(2)}", m.start(), lib=blib, ctl=bctl, cmd=m.group(2), via=name + "()",
+                sent_params=keys if keys is not None else "(dynamic)")
+        for m in re.finditer(r"(?<![\w$.])" + re.escape(name) + r"\s*\(\s*(?!['\")])", js):
+            if not js[m.end():m.end() + 1] in "'\"":
+                add("dynamic_call", f"{name}(<computed>)", m.start(), via=name + "()")
+    for alias in sorted(aliases - {"invokeCommand"}):
+        for m in re.finditer(r"(?<![\w$.])" + re.escape(alias) + r"\s*\(\s*(['\"])([\w-]+)\1\s*,\s*(['\"])([\w-]+)\3\s*,\s*(['\"])([\w-]+)\5", js):
+            a = split_top(call_args(js, m.start()))
+            keys = object_keys(a[3]) if len(a) > 3 else []
+            add("command", f"{m.group(2)}.{m.group(6)}", m.start(), lib=m.group(2), ctl=m.group(4), cmd=m.group(6),
+                via=alias + "()", sent_params=keys if keys is not None else "(dynamic)")
     for m in re.finditer(r"\binvokeCommand\s*\(", js):
         a = split_top(call_args(js, m.start()))
         if len(a) >= 3 and all(literal(x) is not None for x in a[:3]):
@@ -425,10 +454,14 @@ def scan_control(store, lib, ctl, shared=False):
     return res
 
 
-def scan_app(root_dir, lib, ctl):
-    """Walk the control tree from lib.ctl. Returns {controls: [...], items: [...]}."""
+def scan_app(root_dir, lib, ctl, follow=None):
+    """Walk the control tree from lib.ctl. Returns {controls: [...], items: [...]}.
+
+    `follow` names controls the page loads by a name it computes at runtime
+    (installControl(el, "dev", name)), which the walk can't see: the ledger
+    config lists them so they're scanned too."""
     store = Store(root_dir)
-    todo = [(lib, ctl, False, None)]
+    todo = [(lib, ctl, False, None)] + [(f.split(".")[0], f.split(".")[1], False, "(loaded by a computed name)") for f in (follow or [])]
     seen = {}
     order = []
     while todo:
