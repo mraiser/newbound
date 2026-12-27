@@ -198,10 +198,38 @@ pub fn set_user(username:&str, user:DataObject) {
       s += &g
     }
     user.put_string("groups", &s);
+    // The id is the file name: never write outside users/ or to a name with
+    // control characters. (New ids are held to valid_user_id in setuser.)
+    if username.is_empty() || username == "." || username == ".."
+      || username.chars().any(|c| c.is_control() || c == '/' || c == '\\') {
+      println!("set_user: not saving a user with an unusable id");
+      return;
+    }
+    // One key=value per line: every key and value is written as text with its
+    // control characters replaced by a space, so no value - a peer's name or
+    // session id included - can add a line (a second groups= line) to the file.
+    let mut clean = DataObject::new();
+    for (k, v) in user.objects() {
+      clean.put_string(&clean_text(&k), &clean_text(&Data::as_string(v)));
+    }
     let root = DataStore::new().root.parent().unwrap().join("users");
     let propfile = root.join(&(username.to_owned()+".properties"));
-    write_properties(propfile.into_os_string().into_string().unwrap(), user);
+    write_properties(propfile.into_os_string().into_string().unwrap(), clean);
   }
+}
+
+// A users/<id>.properties file is one key=value per line, so a line break
+// inside a value would start a new line - e.g. a second groups= line. Every
+// control character becomes a space. Used by set_user for everything it
+// saves, and by callers that take text from a peer.
+pub fn clean_text(s:&str) -> String {
+  s.chars().map(|c| if c.is_control() { ' ' } else { c }).collect()
+}
+
+// A user id is also the file name in users/: letters, digits, underscore and
+// hyphen only (peer ids are hyphenated UUIDs).
+pub fn valid_user_id(id:&str) -> bool {
+  !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
 }
 
 pub fn load_users() {
