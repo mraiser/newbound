@@ -1888,7 +1888,9 @@
   ],
   "app.appinfo element button.ai-btn “Uninstall”": [
    "APPS-44"
-  ]
+  ],
+  "app.app handler nb-refresh (document)": "kit: the connection bar's \"Back online.\" (ui.connbar, §X.19): the page loads again for what it missed",
+  "app.app kit_api ui.fit": "kit: the title bar goes compact when the full title bar doesn't fit (ui.fit, §X.2 v1.14): Newbound search becomes its icon"
  },
  "contracts": [
   {

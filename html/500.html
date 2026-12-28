@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+  <meta charset="utf-8">
+  <!-- A system page (DESIGN.md §X.20). The server sends it for any address, so
+       everything it loads is named from /app/. It shows nothing from the
+       address or the request: app.system (app.ui's ui.system) draws it. -->
+  <base href="/app/">
+  <title>Something went wrong</title>
+  <link rel='icon' href='/favicon.ico' sizes='32x32'>
+  <link rel='icon' href='/favicon.svg' type='image/svg+xml'>
+  <link rel='apple-touch-icon' href='/apple-touch-icon.png'>
+  <link rel='manifest' href='/manifest.json'>
+  <script>/* nb-theme (DESIGN.md §X.17): this browser's copy of the person's theme, set before the body draws; app.ui checks it against their record */ (function(){try{var t=localStorage.getItem('nb-theme')||'graphite',c=t!=='graphite'&&localStorage.getItem('nb-theme-css');document.documentElement.setAttribute('data-theme',t);if(c){var s=document.createElement('style');s.id='nb-theme-css';s.textContent=c;document.head.appendChild(s);}}catch(e){}})();</script>
+  <script src='/app/asset/app/jquery-3.6.1.min.js'></script>
+  <script src='/app/asset/app/api.js'></script>
+  <script>$(document).ready(function() { activateControls(document); });</script>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
+  </head>
+  <body class='data-control' data-control='{"lib":"app","id":"zrszjr1a2bb72f40ay0","page":"error","ref":"NB_ERROR_REF"}'>
+  <noscript><p style='margin:16px;font:16px/1.5 sans-serif'>Newbound needs JavaScript. Turn it on in this browser's settings, then reload.</p><p style='margin:16px;font:16px/1.5 sans-serif'>Something went wrong. Newbound on this device hit a problem showing this page. Reference for help: NB_ERROR_REF. <a href='/app/index.html'>All apps</a></p></noscript>
+  </body>
+</html>

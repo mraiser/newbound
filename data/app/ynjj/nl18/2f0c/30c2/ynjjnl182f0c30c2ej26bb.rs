@@ -14,6 +14,17 @@ for file in fs::read_dir(&p).unwrap() {
       
       let ctldb = appdata.get_string("ctldb");
       let ctlid = appdata.get_string("ctlid");
+
+      // The kit's metadata (kit v1, "App metadata"): the `kit` key the app's
+      // library ships in its meta.json (pages, settings, its own search,
+      // things to do), for Newbound search. Passed on only when it is an object.
+      if let Ok(s) = fs::read_to_string(store.root.join(&ctldb).join("meta.json")) {
+        if let Ok(meta) = DataObject::try_from_string(&s) {
+          if meta.has("kit") && meta.get_property("kit").is_object() {
+            appdata.put_object("kit", meta.get_object("kit"));
+          }
+        }
+      }
       
       let path = store.get_data_file(&ctldb, &ctlid);
       if Path::new(&path).exists() {

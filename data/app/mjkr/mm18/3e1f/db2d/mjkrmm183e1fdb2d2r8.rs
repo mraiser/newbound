@@ -827,14 +827,13 @@ pub fn http_listen() {
           Err(e) => {
             let s = match e.downcast::<String>() {
               Ok(panic_msg) => format!("{}", panic_msg),
-              Err(_) => "unknown error".to_string()
+              Err(e) => match e.downcast::<&'static str>() {
+                Ok(panic_msg) => panic_msg.to_string(),
+                Err(_) => "unknown error".to_string()
+              }
             };
 
-            let mut o = DataObject::new();
-            let s_html = format!("<html><head><title>500 - Server Error</title></head><body><h2>500</h2>Server Error: {}</body></html>", s); // Renamed s to s_html
-            o.put_string("body", &s_html);
-            o.put_int("code", 500);
-            o.put_string("mimetype", "text/html");
+            let o = server_error_page(&s);
             response_obj.put_object("a", o); // Use response_obj
           }
         }
@@ -1098,6 +1097,43 @@ pub fn http_listen() {
       }
     });
   }
+}
+
+// The server error page (DESIGN.md §X.20): "Something went wrong", Try
+// again and a short reference. The page never repeats the address or anything
+// from the request; what went wrong goes to the log only, under the same
+// reference, so the two can be matched up.
+pub fn server_error_page(detail: &str) -> DataObject {
+  let reference = error_reference();
+  println!("HTTP 500 [{}]: {}", reference, detail);
+  let mut o = DataObject::new();
+  match fs::read_to_string("html/500.html") {
+    Ok(page) => {
+      o.put_string("body", &page.replace("NB_ERROR_REF", &reference));
+      o.put_string("mimetype", "text/html; charset=utf-8");
+    }
+    Err(_) => {
+      o.put_string("body", &format!("Something went wrong. Reference for help: {}", reference));
+      o.put_string("mimetype", "text/plain; charset=utf-8");
+    }
+  }
+  o.put_int("code", 500);
+  o.put_string("msg", "SERVER ERROR");
+  o
+}
+
+// A short reference for one server error: 8 hex digits, from the time and a
+// counter, so two errors in the same instant still differ.
+pub fn error_reference() -> String {
+  static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+  let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+  let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(0);
+  let mut h: u64 = 0xcbf29ce484222325;
+  for b in t.to_le_bytes().iter().chain(n.to_le_bytes().iter()) {
+    h ^= *b as u64;
+    h = h.wrapping_mul(0x100000001b3);
+  }
+  format!("{:08x}", (h >> 32) as u32)
 }
 
 pub fn handle_request(mut request: DataObject, stream: TcpStream) -> DataObject {

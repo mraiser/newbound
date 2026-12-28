@@ -1238,3 +1238,504 @@ body.nb-details .nb-info { display: inline-grid; }
   .nb-you-scrim { display: block; position: fixed; inset: 0; z-index: 9992; background: var(--scrim); }
   .nb-you-det { display: block; }
 }
+
+/* --- The kit's parts (kit v1; DESIGN.md §X.5, §X.10, §X.14, §X.18–§X.22) ---
+   Tokens only. The components' own off-scale values are the ones §X.14 lists
+   (10 px sides on search boxes and menu items, 14 px on buttons, 6 px inside
+   buttons and on the toast's right). */
+.nb-btn, .nb-ib, .nb-state, .nb-state *, .nb-banner, .nb-banner *, .nb-toast, .nb-toast *,
+.nb-table, .nb-table *, .nb-tmenu, .nb-tmenu *, .nb-find, .nb-find *, .nb-find-panel, .nb-find-panel *,
+.nb-pagefind, .nb-pagefind *, .nb-cdel, .nb-cdel *, .nb-sysbar, .nb-sysbar *, .nb-sys, .nb-sys * { box-sizing: border-box; }
+
+/* buttons (§X.10): 32 px, 14 px sides, 8 px corners, 13/500 */
+.nb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px; /* design-ok: §X.14, inside buttons */
+  height: var(--control-height);
+  padding: 0 14px; /* design-ok: §X.10, the button's 14 px sides */
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font: 500 13px/16px var(--sans);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+.nb-btn img { width: 14px; height: 14px; display: block; }
+.nb-btn.main { border-color: var(--accent); color: var(--accent); }
+.nb-btn.main:hover { background: var(--accent-tint); }
+.nb-btn.main:focus-visible { background: var(--accent); color: var(--on-accent); }
+.nb-btn.secondary { border-color: var(--line); background: var(--panel-2); color: var(--text); }
+.nb-btn.secondary:hover { background: var(--panel-3); }
+.nb-btn.quiet { color: var(--text-dim); }
+.nb-btn.quiet:hover { color: var(--text); background: var(--panel-2); }
+.nb-btn.danger { border-color: var(--danger); color: var(--danger-text); }
+.nb-btn.danger:hover { background: var(--danger-tint); }
+.nb-btn[disabled] { opacity: .45; cursor: default; }
+.nb-btn.main[disabled], .nb-btn.quiet[disabled], .nb-btn.danger[disabled] { background: transparent; }
+.nb-btn.secondary[disabled] { background: var(--panel-2); }
+.nb-ib {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.nb-ib img { width: 18px; height: 18px; opacity: .6; display: block; }
+.nb-ib:hover { background: var(--panel-2); color: var(--text); }
+.nb-ib:hover img, .nb-ib:focus-visible img { opacity: 1; }
+.nb-btn:focus:not(:focus-visible), .nb-ib:focus:not(:focus-visible) { outline: none; }
+.nb-btn:focus-visible, .nb-ib:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* the five status dots (§X.14): filled = finished or steady, a 2 px ring = not done yet */
+.nb-dot { width: 8px; height: 8px; flex: none; display: inline-block; border-radius: var(--radius-round); background: var(--good); }
+.nb-dot.bad { background: var(--danger); }
+.nb-dot.off { background: var(--text-dim); }
+.nb-dot.run { background: none; box-shadow: inset 0 0 0 2px var(--good); }
+.nb-dot.wait { background: none; box-shadow: inset 0 0 0 2px var(--text-dim); }
+.nb-dot[hidden] { display: none; }
+.nb-pill {
+  height: var(--pill-height);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0 var(--space-8);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-round);
+  background: var(--panel-2);
+  color: var(--text);
+  font: 400 13px/16px var(--sans);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* the page heading (§X.5): 20/500, 4 px, one 13 px line, then 20 px */
+.nb-ph h2 { margin: 0 0 var(--space-4); font: 500 20px/24px var(--sans); color: var(--text); }
+.nb-ph p { margin: 0; font: 400 13px/20px var(--sans); color: var(--text-dim); }
+.nb-pagetop { display: flex; align-items: flex-start; gap: var(--space-16); }
+.nb-pagetop .nb-pagefind { width: 240px; flex: none; margin-left: auto; }
+/* phones: the search goes under the heading, full width, so the heading keeps its line */
+@media (max-width: 759px) {
+  .nb-pagetop { flex-wrap: wrap; gap: var(--space-12); }
+  .nb-pagetop .nb-ph { flex: 1 0 100%; }
+  .nb-pagetop .nb-pagefind { width: 100%; margin-left: 0; }
+}
+
+/* checkbox (§X.11): a 16 px box with 4 px corners */
+.nb-check {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex: none;
+  vertical-align: middle;
+  border: 1px solid var(--text-dim);
+  border-radius: 4px; /* design-ok: §X.14, the checkbox's box */
+  background: var(--ground);
+  cursor: pointer;
+}
+.nb-check:hover { border-color: var(--text); }
+.nb-check:checked, .nb-check:indeterminate { background: var(--accent); border-color: var(--accent); }
+.nb-check:checked::after { content: ""; position: absolute; left: 4px; top: 1px; width: 5px; height: 9px; border: solid var(--on-accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.nb-check:indeterminate::after { content: ""; position: absolute; left: 3px; top: 6px; width: 8px; height: 2px; background: var(--on-accent); }
+.nb-check:focus:not(:focus-visible) { outline: none; }
+.nb-check:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* states (§X.19): in the place the content would be, on its left edge */
+.nb-state { padding: var(--space-24) 0 0; max-width: 560px; color: var(--text); font: 400 14px/20px var(--sans); text-align: left; }
+.nb-state-in-list { padding: var(--space-12) var(--space-16); }
+.nb-state-ln { display: flex; align-items: center; gap: var(--space-8); min-height: 24px; font: 400 14px/20px var(--sans); color: var(--text); }
+.nb-state-ln.nb-state-err { color: var(--danger-text); }
+.nb-state-ln .nb-info { margin: 0 0 0 -2px; } /* design-ok: the line's 8 px gap less 2 px puts the ⓘ 6 px after the words (§X.13) */
+.nb-state-help { margin: var(--space-4) 0 0; font: 400 13px/20px var(--sans); color: var(--text-dim); }
+.nb-state-acts { display: flex; gap: var(--space-8); margin-top: var(--space-16); }
+.nb-state-acts .nb-btn.quiet:first-child { margin-left: -15px; } /* design-ok: a quiet button's words line up with the content's edge (14 px padding + 1 px border) */
+.nb-state.nb-ph h2 + .nb-state-help { margin-top: 0; }
+.nb-state.nb-ph .nb-state-acts { margin-top: 20px; } /* design-ok: §X.5, 20 px after the page heading's line */
+
+/* banners (§X.12): in the page under the header, pushing the content down */
+.nb-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 48px;
+  padding: var(--space-8) var(--space-16);
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font: 400 13px/20px var(--sans);
+  text-align: left;
+}
+.nb-banner[hidden] { display: none; }
+.nb-banner-t { flex: 1; min-width: 0; }
+.nb-banner-acts { display: flex; gap: var(--space-8); flex: none; }
+.nb-banner-acts:empty { display: none; }
+
+/* toasts (§X.21): bottom center, 24 px up, 320 to 560 px; phones: 16 px from each side */
+.nb-toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-24);
+  transform: translateX(-50%);
+  z-index: 9989;
+  min-width: 320px;
+  max-width: min(560px, calc(100% - 32px));
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: 0 6px 0 var(--space-16); /* design-ok: §X.14, the toast's right side */
+  background: var(--panel-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-popover);
+  color: var(--text);
+  font: 400 14px/20px var(--sans);
+  text-align: left;
+}
+.nb-toast-msg { flex: 1; min-width: 0; padding: 10px 0; } /* design-ok: two lines of words keep 10 px above and below in the 40 px toast */
+.nb-toast .nb-btn { height: 28px; flex: none; }
+/* on --panel-3 a quiet button's --text-dim is 4.1:1; its words take --text (§X.16, 4.5:1) */
+.nb-toast .nb-btn.quiet { color: var(--text); }
+.nb-toast .nb-ib { width: 28px; height: 28px; }
+.nb-toast .nb-ib img { width: 14px; height: 14px; }
+@media (max-width: 759px) {
+  .nb-toast { left: var(--space-16); right: var(--space-16); bottom: var(--space-16); transform: none; min-width: 0; max-width: none; }
+}
+
+/* the inline delete confirm (§X.12, bench §5.6) */
+.nb-cdel { display: flex; flex-direction: column; gap: var(--space-4); max-width: 420px; font: 400 13px/20px var(--sans); color: var(--text); }
+.nb-cdel-l { color: var(--text-dim); }
+.nb-cdel-row { display: flex; align-items: center; gap: var(--space-8); }
+.nb-cdel-row .nb-input { flex: 1; min-width: 0; }
+.nb-cdel-err { margin: 0; color: var(--danger-text); }
+.nb-cdel-err[hidden] { display: none; }
+.nb-cdel .nb-input {
+  height: var(--control-height);
+  padding: 0 10px; /* design-ok: §X.14, a field's 10 px sides */
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--ground);
+  color: var(--text);
+  font: 400 13px/16px var(--sans);
+}
+.nb-cdel .nb-input:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nb-cdel .nb-input[aria-invalid="true"] { border-color: var(--danger); }
+
+/* tables (§X.22): 32 px header, 40 px rows, the first column on the content's edge */
+.nb-table { width: 100%; font: 400 13px/16px var(--sans); color: var(--text); }
+.nb-table-t { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.nb-table-t th {
+  height: 32px;
+  padding: 0 var(--space-16) 0 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-dim);
+  font: 400 13px/16px var(--sans);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nb-table-t th button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.nb-table-t th button:hover, .nb-table-t th[aria-sort] button { color: var(--text); }
+.nb-table-t th button:focus:not(:focus-visible) { outline: none; }
+.nb-table-t th button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; } /* design-ok: §X.14, the ring's corners on a header word */
+.nb-table-arr { font: 400 11px/1 var(--mono); }
+.nb-table-t td {
+  height: 40px;
+  padding: 0 var(--space-16) 0 0;
+  border-bottom: 1px solid var(--line-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nb-table-t th:first-child, .nb-table-t td:first-child { padding-left: 0; }
+.nb-table-t .nb-num { text-align: right; font-variant-numeric: tabular-nums; }
+.nb-table-t th.nb-num button { width: 100%; justify-content: flex-end; }
+.nb-table-t td.nb-mono { font: 400 13px/16px var(--mono); color: var(--text-dim); }
+.nb-table-t tbody tr:hover { background: var(--panel-2); }
+.nb-table-t tbody tr[tabindex] { cursor: pointer; }
+.nb-table-t tbody tr:focus:not(:focus-visible) { outline: none; }
+.nb-table-t tbody tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.nb-table-t tbody tr.nb-table-sel { background: var(--accent-tint); }
+.nb-table-t .nb-table-ck { width: 32px; padding: 0; }
+.nb-table-t .nb-table-act { width: 40px; padding: 0; text-align: right; }
+.nb-table-t td.nb-table-act .nb-ib { visibility: hidden; margin-right: var(--space-4); }
+.nb-table-t tr:hover td.nb-table-act .nb-ib, .nb-table-t tr:focus-within td.nb-table-act .nb-ib,
+.nb-table-t td.nb-table-act .nb-ib[aria-expanded="true"] { visibility: visible; }
+@media (hover: none) { .nb-table-t td.nb-table-act .nb-ib { visibility: visible; } }
+.nb-table-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 40px;
+  margin-bottom: var(--space-8);
+  padding: 0 var(--space-8) 0 var(--space-12);
+  border-radius: var(--radius-control);
+  background: var(--panel-2);
+}
+.nb-table-bar .nb-btn { height: 28px; }
+.nb-table-bar .nb-table-first { margin-left: auto; }
+.nb-table-more { display: flex; justify-content: center; margin-top: var(--space-12); }
+.nb-table-under:empty { display: none; }
+.nb-table-under .nb-state { padding-top: var(--space-16); }
+/* phones: a list */
+.nb-table-sortrow { display: flex; align-items: center; gap: var(--space-8); height: 40px; border-bottom: 1px solid var(--line); color: var(--text-dim); }
+.nb-table-sortrow .nb-btn { height: 28px; }
+.nb-table-li { display: flex; align-items: center; gap: var(--space-12); min-height: 56px; padding: var(--space-8) 0; border-bottom: 1px solid var(--line-soft); }
+.nb-table-li.nb-table-sel { background: var(--accent-tint); }
+.nb-table-w { flex: 1; min-width: 0; }
+.nb-table-w[tabindex] { cursor: pointer; }
+.nb-table-w:focus:not(:focus-visible) { outline: none; }
+.nb-table-w:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; } /* design-ok: §X.14, the ring's corners on a list row */
+.nb-table-t1 { font: 400 14px/20px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nb-table-t2 { font: 400 13px/16px var(--sans); color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nb-table-li > .nb-ib { margin-right: -8px; } /* design-ok: the ⋯ icon's own edge lines up with the content's edge */
+
+/* a row's ⋯ menu: a small popover at the button's end; a sheet on phones */
+.nb-tmenu {
+  position: fixed;
+  z-index: 9996;
+  width: 200px;
+  padding: var(--space-4);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-popover);
+}
+.nb-tmenu-i {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px; /* design-ok: §X.14, menu items' 10 px sides */
+  border: 0;
+  border-radius: 6px; /* design-ok: §X.14, menu items' 6 px corners */
+  background: transparent;
+  color: var(--text);
+  font: 400 13px/16px var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.nb-tmenu-i:hover { background: var(--panel-2); }
+.nb-tmenu-i:focus:not(:focus-visible) { outline: none; }
+.nb-tmenu-i:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.nb-tmenu-danger { color: var(--danger-text); }
+.nb-tmenu-scrim { position: fixed; inset: 0; z-index: 9995; background: var(--scrim); }
+@media (max-width: 759px) {
+  .nb-tmenu { left: 0; right: 0; bottom: 0; width: auto; border-bottom: 0; border-radius: var(--radius-card) var(--radius-card) 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  .nb-tmenu-i { height: 40px; }
+}
+
+/* the page's own search (§X.4, §X.5) */
+.nb-pagefind {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  min-width: 0;
+  height: var(--control-height);
+  padding: 0 10px; /* design-ok: §X.14, a search box's 10 px sides */
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--panel-2);
+  color: var(--text-dim);
+  cursor: text;
+}
+.nb-pagefind img { width: 14px; height: 14px; opacity: .8; flex: none; }
+.nb-pagefind input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 400 13px/16px var(--sans);
+  outline: none;
+}
+.nb-pagefind input::placeholder { color: var(--text-dim); }
+.nb-pagefind input::-webkit-search-cancel-button { display: none; }
+.nb-pagefind kbd, .nb-find kbd {
+  flex: none;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: 4px; /* design-ok: §X.14, the key in the search box */
+  color: var(--text-dim);
+  font: 400 11px/14px var(--mono);
+}
+.nb-pagefind:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nb-pagefind:focus-within kbd { display: none; }
+
+/* Newbound search (§X.18): the header's box; its icon when the header is
+   compact (ui.fit: the full header doesn't fit, or a phone) */
+.nb-find {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 220px;
+  height: var(--control-height);
+  flex: none;
+  margin: 0;
+  padding: 0 var(--space-8) 0 10px; /* design-ok: §X.14, the search box's 10 px side */
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--ground);
+  color: var(--text-dim);
+  font: 400 13px/16px var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.nb-find img { width: 14px; height: 14px; opacity: .6; flex: none; display: block; }
+.nb-find-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nb-find:hover { border-color: var(--text-dim); color: var(--text); }
+.nb-find:hover img { opacity: 1; }
+.nb-find:focus:not(:focus-visible) { outline: none; }
+.nb-find:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nb-compact .nb-find { width: 32px; padding: 0; justify-content: center; border-color: transparent; background: transparent; }
+.nb-compact .nb-find:hover { background: var(--panel-2); border-color: transparent; }
+.nb-compact .nb-find img { width: 18px; height: 18px; }
+.nb-compact .nb-find .nb-find-label, .nb-compact .nb-find kbd { display: none; }
+/* the panel: 640 px, 64 px from the top, centered, over --scrim; full screen on phones */
+.nb-find-scrim { position: fixed; inset: 0; z-index: 9990; background: var(--scrim); }
+.nb-find-panel {
+  position: fixed;
+  z-index: 9991;
+  left: 50%;
+  top: 64px; /* design-ok: §X.18, the panel's place, 64 px from the top */
+  transform: translateX(-50%);
+  width: 640px;
+  max-width: calc(100% - 32px);
+  max-height: calc(100% - 128px);
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-popover);
+  color: var(--text);
+  font: 400 14px/20px var(--sans);
+  text-align: left;
+}
+.nb-find-in { height: 52px; flex: none; display: flex; align-items: center; gap: var(--space-12); padding: 0 var(--space-16); border-bottom: 1px solid var(--line); }
+.nb-find-in img { width: 16px; height: 16px; opacity: .9; flex: none; }
+.nb-find-in input { flex: 1; min-width: 0; height: 32px; padding: 0; border: 0; background: transparent; color: var(--text); font: 400 16px/20px var(--sans); outline: none; }
+.nb-find-in input::placeholder { color: var(--text-dim); }
+.nb-find-in kbd, .nb-find-foot kbd {
+  padding: 2px var(--space-4); /* design-ok: §X.14, a key: 2 px above and below its letters, as in the approved mockup */
+  border: 1px solid var(--line);
+  border-radius: 4px; /* design-ok: §X.14, a key */
+  color: var(--text-dim);
+  font: 400 11px/14px var(--mono);
+}
+.nb-find-cancel { display: none; }
+.nb-find-res { flex: 1; min-height: 0; overflow: auto; padding: var(--space-8) 0; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.nb-find-gh { height: 32px; display: flex; align-items: center; gap: var(--space-8); margin-top: var(--space-4); padding: 0 var(--space-16); }
+.nb-find-gh .nb-btn { height: 28px; margin-left: auto; padding: 0 var(--space-8); }
+.nb-find-it {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 48px;
+  padding: 6px var(--space-16) 6px 14px; /* design-ok: §X.18, a 48 px row with a 2 px amber edge on the left */
+  border-left: 2px solid transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.nb-find-it.nb-find-sel { background: var(--panel-2); border-left-color: var(--accent); }
+.nb-find-ic { width: 28px; height: 28px; flex: none; display: grid; place-items: center; }
+.nb-find-ic img { width: 28px; height: 28px; display: block; }
+.nb-find-ic.nb-find-ui img { width: 16px; height: 16px; opacity: .85; }
+.nb-find-w { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } /* design-ok: the title and its line under it, as in the approved mockup */
+.nb-find-t { font: 400 14px/20px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nb-find-s { font: 400 13px/16px var(--sans); color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nb-find-code { display: none; flex: none; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); font: 400 11px/14px var(--mono); }
+body.nb-details .nb-find-code { display: block; }
+.nb-find-it mark { background: var(--accent-tint); color: var(--text); border-radius: 2px; box-shadow: 0 0 0 1px var(--accent-tint); } /* design-ok: the match's highlight, as in the approved mockup */
+.nb-find-none { padding: var(--space-16) var(--space-16) var(--space-8); font: 400 14px/20px var(--sans); color: var(--text); }
+.nb-find-none p { margin: var(--space-4) 0 0; font: 400 13px/20px var(--sans); color: var(--text-dim); }
+.nb-find-line { height: 32px; display: flex; align-items: center; gap: var(--space-8); padding: 0 var(--space-16); font: 400 13px/16px var(--sans); color: var(--text-dim); }
+.nb-find-foot { height: 40px; flex: none; display: flex; align-items: center; gap: var(--space-16); padding: 0 var(--space-16); border-top: 1px solid var(--line); font: 400 13px/16px var(--sans); color: var(--text-dim); }
+.nb-find-foot kbd { margin-right: var(--space-4); }
+.nb-find-foot span:last-child { margin-left: auto; }
+@media (max-width: 759px) {
+  .nb-find-scrim { display: none; }
+  .nb-find-panel { left: 0; top: 0; transform: none; width: 100%; max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0; }
+  .nb-find-foot, .nb-find-esc { display: none; }
+  .nb-find-cancel { display: inline-flex; margin-right: -8px; } /* design-ok: Cancel's words end on the 16 px edge */
+}
+
+/* the slim header of the pages outside any app (§X.20), and No access */
+.nb-sysbar {
+  height: var(--header-height);
+  box-sizing: content-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: 0 var(--space-16);
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font-family: var(--sans);
+}
+.nb-sysbar-home {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  padding: 0 0 var(--space-4);
+  border-radius: var(--radius-control);
+  color: var(--text-dim);
+  font: 400 20px/1 var(--sans);
+  text-decoration: none;
+}
+.nb-sysbar-home:hover { background: var(--panel-2); color: var(--text); }
+.nb-sysbar-home:focus:not(:focus-visible) { outline: none; }
+.nb-sysbar-home:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nb-sysbar-title { margin: 0; min-width: 0; font: 500 16px/24px var(--disp); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nb-sysbar-right { display: flex; align-items: center; gap: var(--space-8); margin-left: auto; flex: none; }
+/* the content: the state's shape in the 860 px column (§X.5) */
+.nb-sys { display: block; }
+.nb-syscol { width: 860px; max-width: calc(100% - 48px); margin: 0 auto; padding-top: var(--space-24); color: var(--text); text-align: left; }
+.nb-syscol .nb-state { padding-top: 0; max-width: none; }
+.nb-sys-acts { display: flex; align-items: center; gap: var(--space-8); margin-top: 20px; } /* design-ok: §X.5, 20 px after the page heading's line */
+.nb-sys-acts .nb-btn.quiet:first-child { margin-left: -15px; } /* design-ok: a quiet button's words line up with the column's edge */
+.nb-sys-ref { margin: var(--space-24) 0 0; font: 400 13px/20px var(--sans); color: var(--text-dim); }
+.nb-sys-ref code { font: 400 13px/20px var(--mono); color: var(--text); }
+.nb-noaccess { min-height: 100vh; background: var(--ground); }
+/* No access sits where the app's page would, on its 24 px edge (§X.19) */
+.nb-noaccess-page { padding: var(--space-24); color: var(--text); text-align: left; }
+.nb-noaccess-page .nb-state { padding-top: 0; }
+/* the slim bar has no app controls: no line before the bell or You, except
+   after Newbound search (No access) */
+.nb-sysbar .nb-hdr-vsep, .nb-sysbar .nb-you-vsep { display: none; }
+.nb-sysbar .nb-find ~ .nb-you-vsep { display: block; }
+@media (max-width: 759px) {
+  .nb-syscol { max-width: calc(100% - 32px); padding-top: var(--space-16); }
+  .nb-noaccess-page { padding: var(--space-16); }
+}
