@@ -101,10 +101,18 @@ PARTS_HTML = """<div class='data-control' data-control='app:ui:{}'></div>
 <div class='nb-frame'><main class='km-main' data-region='center'></main></div>"""
 PARTS_CSS = """.km-page { padding: var(--space-24); }
 .km-side { display: flex; }
-.km-side nav { width: var(--sidelist-width); min-height: 400px; border-right: 1px solid var(--line); }
+.km-side nav { min-height: 400px; }
 .km-side .km-side-find { padding: var(--space-12) var(--space-16) var(--space-4); }
 .km-gap { height: 20px; }
-@media (max-width: 759px) { .km-page { padding: var(--space-16); } }"""
+.km-col { width: 360px; max-width: 100%; margin-top: var(--space-24); display: flex; flex-direction: column; align-items: flex-start; }
+.km-col > .nb-field, .km-col > .km-set { align-self: stretch; }
+.km-col > fieldset { margin-top: var(--space-16); }
+.km-set { border: 1px solid var(--line); border-radius: var(--radius-card); padding: 0 var(--space-16); }
+.km-sideh { display: flex; min-height: 480px; }
+.km-bar { display: flex; flex-wrap: wrap; gap: var(--space-8); margin-top: var(--space-24); }
+.km-counts { display: flex; flex-wrap: wrap; gap: var(--space-24); }
+.km-ct { display: inline-flex; align-items: center; gap: var(--space-8); font-size: 13px; color: var(--text); }
+@media (max-width: 759px) { .km-page { padding: var(--space-16); } .km-sideh { flex: 1; min-width: 0; } .km-sideh + .km-page { display: none; } }"""
 PARTS_JS = r"""var me = this;
 var ME = document.getElementById(me.UUID);
 var N = Date.parse('2026-12-28T10:00:00Z'), DAY = 86400000;
@@ -121,6 +129,128 @@ var STATES = {
     details: [{ title: 'Command', value: 'automations.automations.list' }, { title: 'Answer', value: 'timed out after 10 s' }, { title: 'When', value: 'Dec 28, 10:02:14' }] },
   peer: { kind: 'peer', text: 'Couldn’t load runs from Kitchen Pi.', peer: 'Kitchen Pi' },
   noaccess: { kind: 'noaccess', app: 'Automations' }
+};
+// kit-parts-2: fields, checkbox rows, switches, the side list, popovers and
+// drawers, counts. Each draws its states side by side.
+function kmHead(page, h, p) {
+  var d = document.createElement('div');
+  d.className = 'nb-ph';
+  d.innerHTML = '<h2></h2><p></p>';
+  d.firstChild.textContent = h;
+  d.lastChild.textContent = p;
+  page.appendChild(d);
+}
+function kmCol(page, cls) {
+  var c = document.createElement('div');
+  c.className = 'km-col ' + (cls || '');
+  page.appendChild(c);
+  return c;
+}
+var NEW_PARTS = {
+  field: function(ui, page) {
+    kmHead(page, 'Edit automation', 'What it does and when.');
+    var c = kmCol(page);
+    c.appendChild(ui.field({ label: 'Short name', value: 'daily_backup', help: 'Lowercase letters, digits and _ only.' }));
+    c.appendChild(ui.field({ label: 'Folder', placeholder: '/home/backups', info: { text: 'Where each backup is written, on this device.', details: [{ title: 'Setting key', value: 'automations.backup.folder' }] } }));
+    c.appendChild(ui.field({ label: 'Repeat', type: 'select', options: ['Every day', 'Every hour', 'Every week'] }));
+    c.appendChild(ui.field({ label: 'Notes', type: 'textarea', rows: 2 }));
+    c.appendChild(ui.field({ label: 'Device', value: 'Kitchen Pi', disabled: true, help: 'Set when the automation was made.' }));
+    var k = ui.field({ label: 'Keep for', value: 'ten', help: 'A number of days, 1 to 365.' });
+    c.appendChild(k);
+    ui.fieldError(k.input, 'Type a number from 1 to 365.', { focus: false });
+    var c2 = kmCol(page);
+    c2.appendChild(ui.check({ label: 'Delete the recordings too' }));
+    c2.appendChild(ui.check({ label: 'Don’t ask again', checked: true }));
+    c2.appendChild(ui.check({ label: 'Keep a copy on Kitchen Pi', disabled: true, help: 'Kitchen Pi is offline.' }));
+    var must = ui.check({ label: 'I have a copy of these files somewhere else', help: 'Check this to go on.' });
+    c2.appendChild(must);
+    must.input.setAttribute('aria-invalid', 'true');
+    must.querySelector('.nb-help').classList.add('nb-err');
+    var fs = document.createElement('fieldset');
+    fs.className = 'nb-checks';
+    fs.innerHTML = '<legend>Tell me when</legend>';
+    fs.appendChild(ui.check({ label: 'A run fails', checked: true }));
+    fs.appendChild(ui.check({ label: 'A run is skipped' }));
+    fs.appendChild(ui.check({ label: 'A run takes longer than usual, which can happen when the device is busy with something else' }));
+    c2.appendChild(fs);
+    window.kmParts.fieldsDrawn = true;
+  },
+  sw: function(ui, page) {
+    kmHead(page, 'Switches', 'They act at once: no Save.');
+    var c = kmCol(page);
+    window.kmParts.changes = [];
+    c.appendChild(ui.sw({ label: 'Motion alerts', onChange: function(on) { window.kmParts.changes.push(on); } }));
+    c.appendChild(ui.sw({ label: 'Active', on: true }));
+    c.appendChild(ui.sw({ label: 'Record sound', disabled: true, reason: 'This camera has no microphone.' }));
+    c.appendChild(ui.sw({ label: 'Back up at night', onChange: function(on, fail) { setTimeout(function() { fail('Couldn’t save: Kitchen Pi didn’t answer.'); }, 100); } }));
+    c.appendChild(ui.sw({ name: 'Daily backup', on: true }));
+    var set = kmCol(page);
+    set = set.appendChild(document.createElement('div'));
+    set.className = 'km-set';
+    set.appendChild(ui.sw({ row: true, label: 'Motion alerts', on: true }));
+    set.appendChild(ui.sw({ row: true, label: 'A peer goes offline' }));
+    set.appendChild(ui.sw({ row: true, label: 'An automation fails', on: true }));
+  },
+  sidelist: function(ui, page, kind) {
+    page.className = 'km-side';
+    var holder = document.createElement('div');
+    holder.className = 'km-sideh';
+    page.appendChild(holder);
+    var right = document.createElement('div');
+    right.className = 'km-page';
+    page.appendChild(right);
+    kmHead(right, 'Marc', 'Online');
+    window.kmParts.picked = null;
+    window.kmParts.side = ui.side(holder, {
+      label: 'Chats', find: { placeholder: 'Search chats' }, selected: 'marc',
+      sections: [{ label: 'Today', rows: [{ id: 'marc', title: 'Marc', time: '10:02', dot: 'ok' }, { id: 'kp', title: 'Kitchen Pi', meta: 'offline', time: '09:40', dot: 'off' },
+        { id: 'nas', title: 'Backups on the big NAS in the garage, the one with four disks', time: '08:15', dot: 'run' }] },
+        { label: 'Earlier', rows: [{ id: 'sam', title: 'Sam', time: 'Dec 24' }, { id: 'ana', title: 'Ana', time: 'Dec 20', dot: 'wait' }] }],
+      onSelect: function(r) { window.kmParts.picked = r.id; },
+      actions: kind === 'plain' ? null : function(r) { return [{ label: 'Rename', onClick: function() { window.kmParts.renamed = r.id; } }, { label: 'Delete chat…', danger: true, onClick: function() {} }]; }
+    });
+  },
+  pop: function(ui, page, kind) {
+    kmHead(page, 'Popovers and drawers', 'Up to four fields: a popover. More: a drawer.');
+    var bar = document.createElement('div');
+    bar.className = 'km-bar';
+    bar.innerHTML = '<button type="button" class="nb-btn secondary km-cam">Camera settings</button><button type="button" class="nb-btn quiet km-sort">Sort</button>'
+      + '<button type="button" class="nb-btn secondary km-edit">Edit user…</button><button type="button" class="nb-btn quiet km-after">After</button>';
+    page.appendChild(bar);
+    window.kmParts.log = [];
+    function camera() {
+      var b = document.createElement('div');
+      b.appendChild(ui.field({ label: 'Name', value: 'Kitchen' }));
+      b.appendChild(ui.field({ label: 'Keep recordings', type: 'select', options: ['7 days', '30 days', '90 days'], help: 'Saving restarts recording.' }));
+      window.kmParts.p = ui.pop(bar.querySelector('.km-cam'), { title: 'Camera settings', body: b,
+        foot: [{ label: 'Cancel', kind: 'quiet' }, { label: 'Save', kind: 'main', onClick: function(close) { window.kmParts.log.push('saved'); close(); } }],
+        onClose: function() { window.kmParts.log.push('closed'); } });
+    }
+    function sort() {
+      var b = document.createElement('div');
+      b.appendChild(ui.sw({ row: true, label: 'Newest first', on: true }));
+      b.appendChild(ui.sw({ row: true, label: 'Group by device' }));
+      window.kmParts.p = ui.pop(bar.querySelector('.km-sort'), { title: 'Sort', body: b });
+    }
+    function edit() {
+      var b = document.createElement('div');
+      ['Name', 'Username', 'Email', 'Groups', 'Password'].forEach(function(l) { b.appendChild(ui.field({ label: l, type: l === 'Password' ? 'password' : 'text' })); });
+      window.kmParts.d = ui.drawer({ title: 'Edit user', body: b, foot: [{ label: 'Cancel', kind: 'quiet' }, { label: 'Save', kind: 'main' }] });
+    }
+    bar.querySelector('.km-cam').addEventListener('click', camera);
+    bar.querySelector('.km-sort').addEventListener('click', sort);
+    bar.querySelector('.km-edit').addEventListener('click', edit);
+    bar.querySelector('.km-after').addEventListener('click', function() { window.kmParts.log.push('after'); });
+    if (kind === 'pop') camera();
+    if (kind === 'sort') sort();
+    if (kind === 'drawer') edit();
+  },
+  count: function(ui, page) {
+    kmHead(page, 'Counts', 'Unread, missed.');
+    var c = kmCol(page, 'km-counts');
+    c.innerHTML = '<span class="km-ct">Unread <span class="nb-count">3</span></span><span class="km-ct">Waiting <span class="nb-count">128</span></span>'
+      + '<span class="km-ct">Missed <span class="nb-count red">2</span></span><span class="km-ct">Status <span class="nb-pill"><span class="nb-dot run" aria-hidden="true"></span>Running</span></span>';
+  }
 };
 me.uiReady = function(ui) {
   var main = ME.querySelector('.km-main');
@@ -188,6 +318,12 @@ me.uiReady = function(ui) {
     }
     else if (part === 'banner') {
       window.kmParts.banner = ui.banner(main, { text: 'Kitchen Pi is offline. Its runs are the ones saved before it went.', actions: [{ label: 'Show runs', kind: 'secondary' }] });
+    }
+    else if (NEW_PARTS[part]) {
+      // kit-parts-2's parts (ui.version 4)
+      if (!(ui.version >= 4)) { page.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
+      top.remove(); spot.remove();
+      NEW_PARTS[part](ui, page, kind, main);
     }
     else if (part === 'conn') {
       document.addEventListener('nb-refresh', function() { window.kmParts.refreshed = (window.kmParts.refreshed || 0) + 1; });

@@ -116,6 +116,7 @@ const SMALL = `(() => {
   for (const el of document.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, [role=button], [role=switch], [tabindex="0"]')) {
     if (!__km.visible(el) || el.closest('.nb-sr-only')) continue;
     const b = el.getBoundingClientRect();
+    if (el.matches('input[type=checkbox]') && el.closest('label')) el.scrollIntoView({ block: 'center' });
     const t = el.matches('input[type=checkbox]') && el.closest('label') ? __kmHit(el) : { w: b.width, h: b.height };
     if (t.w < 24 || t.h < 24) out.push({ name: __km.name(el) || el.className, w: Math.round(t.w), h: Math.round(t.h) });
   }
@@ -867,6 +868,337 @@ export const partsTasks = [
         await t.eval('document.body.ui.details.set(false); 0');
       }
       await t.viewport(1440, 900, false);
+    },
+  },
+
+  // ---------------------------------------------------------------- kit-parts-2: fields, switches, side list, popovers, counts
+  {
+    id: 'kit-fields', group: 'parts', features: [], timeout: 240,
+    title: 'Fields and checkbox rows: label above, 32 px field, its rule linked; errors linked and red-edged; the ring on click; words check the box; disabled says why; pictures at rest, pointed at and on the keyboard, 1440 / 1023 / 390',
+    run: async (t) => {
+      await fresh(t, 'part=field');
+      const m = await t.eval(`(() => { const r = (e) => e.getBoundingClientRect(); const f = [...document.querySelectorAll('.nb-field')]; const a = f[0];
+        const lab = a.querySelector('.nb-label'), inp = a.querySelector('.nb-input'), help = a.querySelector('.nb-help');
+        const k = f[5].querySelector('.nb-input'), err = f[5].querySelector('.nb-field-err');
+        return { h: r(inp).height, gap1: Math.round(r(inp).top - r(lab).bottom), gap2: Math.round(r(help).top - r(inp).bottom), forOk: lab.htmlFor === inp.id,
+          described: (inp.getAttribute('aria-describedby') || '').split(' ').includes(help.id), labelLeft: Math.round(r(lab).left), inLeft: Math.round(r(inp).left),
+          err: !!err && k.getAttribute('aria-invalid') === 'true' && (k.getAttribute('aria-describedby') || '').includes(err.id) && getComputedStyle(k).borderColor,
+          errAfterRule: !!err && err.previousElementSibling && err.previousElementSibling.classList.contains('nb-help'),
+          sel: f[2].querySelector('select.nb-input') && r(f[2].querySelector('select')).height, ta: r(f[3].querySelector('textarea')).height,
+          dis: f[4].querySelector('.nb-input').disabled, ph: getComputedStyle(f[1].querySelector('.nb-input'), '::placeholder').color }; })()`);
+      t.expect(m.h === 32 && m.sel === 32, 'fields aren\'t 32 px: ' + JSON.stringify(m));
+      t.expect(m.gap1 === 4 && m.gap2 === 4, 'label, field and rule aren\'t 4 px apart: ' + JSON.stringify(m));
+      t.expect(m.forOk && m.described, 'the label or the rule isn\'t linked to the field: ' + JSON.stringify(m));
+      t.expect(m.labelLeft === m.inLeft, 'the label and the field don\'t share a left edge: ' + JSON.stringify(m));
+      t.expect(m.err === 'rgb(193, 90, 90)', 'the error isn\'t linked or red-edged: ' + JSON.stringify(m));
+      t.expect(m.errAfterRule, 'the error isn\'t under the field\'s rule');
+      t.expect(m.ta >= 32 && m.dis, 'text area or disabled field: ' + JSON.stringify(m));
+      // a click on the words puts the cursor in the field, with the ring (fields keep it on click)
+      await t.clickText('Short name', { exact: true });
+      const r1 = await t.eval(RING);
+      t.expect(r1.name === 'Short name' && r1.ring, 'a click on the label: ' + JSON.stringify(r1));
+      // the ⓘ shows with Show details, after the label
+      t.expect(!(await t.has('button', 'About Folder')), 'Folder\'s ⓘ shows with Show details off');
+      await t.eval('document.body.ui.details.set(true); 0');
+      await t.find('button', 'About Folder');
+      await t.click('button', 'About Folder');
+      await t.see('automations.backup.folder');
+      await t.press('Escape');
+      await t.eval('document.body.ui.details.set(false); 0');
+      // checkbox rows: the words check it, Space checks it, disabled doesn't
+      const ck = (n) => t.eval(`__km.one('checkbox', ${JSON.stringify(n)}).checked`);
+      await t.clickText('Delete the recordings too', { exact: true });
+      t.expect(await ck('Delete the recordings too'), 'a click on the words doesn\'t check the box');
+      await t.eval(`__km.one('checkbox', 'Delete the recordings too').focus()`);
+      await t.press(' ');
+      t.expect(!(await ck('Delete the recordings too')), 'Space doesn\'t uncheck the box');
+      const r2 = await t.eval(RING);
+      t.expect(r2.ring && r2.w === 16, 'the box\'s keyboard ring: ' + JSON.stringify(r2));
+      await t.clickText('Keep a copy on Kitchen Pi', { exact: true });
+      t.expect(!(await ck('Keep a copy on Kitchen Pi')), 'a disabled box checked');
+      const g = await t.eval(`(() => { const r = (e) => e.getBoundingClientRect(); const l = [...document.querySelectorAll('.nb-check-l')]; const box = l[0].querySelector('.nb-check'), words = l[0].querySelector('span');
+        const long = l[6], lw = long.querySelector('span'), rg = document.createRange(); rg.selectNodeContents(lw); const lines = [...rg.getClientRects()];
+        const dis = document.querySelectorAll('.nb-check-l')[2]; const h = dis.nextElementSibling;
+        return { row: Math.round(r(l[0]).height), gap: Math.round(r(words).left - r(box).right), center: Math.abs((r(box).top + 8) - (r(words).top + 10)),
+          wrapLeft: lines.length > 1 ? Math.round(lines[lines.length - 1].left - lines[0].left) : null, op: getComputedStyle(dis).opacity,
+          help: h && h.classList.contains('nb-help') ? (() => { const q = document.createRange(); q.selectNodeContents(h); return Math.round(q.getClientRects()[0].left - r(dis).left); })() : null,
+          described: (dis.querySelector('input').getAttribute('aria-describedby') || '') === (h && h.id),
+          legend: getComputedStyle(document.querySelector('fieldset.nb-checks legend')).fontSize }; })()`);
+      t.expect(g.row === 32 && g.gap === 8 && g.center <= 1, 'the checkbox row: ' + JSON.stringify(g));
+      t.expect(g.wrapLeft === 0, 'a wrapped label doesn\'t run on under its own first word: ' + JSON.stringify(g));
+      t.expect(g.op === '0.45' && g.help === 24 && g.described, 'the disabled row or its help line: ' + JSON.stringify(g));
+      // pictures: at rest, pointed at, on the keyboard, at three widths
+      for (const [w, h, mobile] of [[1440, 900, false], [1023, 900, false], [390, 844, true]]) {
+        await t.viewport(w, h, mobile);
+        await fresh(t, 'part=field');
+        if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
+        await t.shot('fields-' + w, { full: true });
+        await t.hover('checkbox', 'Delete the recordings too');
+        await t.shot('fields-hover-' + w, { full: true });
+        await t.eval(`__km.one('textbox', 'Folder').focus(); 0`);
+        await t.shot('fields-focus-' + w, { full: true, keepFocus: true });
+        await t.eval(`__km.one('textbox', 'Keep for').focus(); 0`);
+        await t.press('Tab');
+        await t.shot('fields-check-focus-' + w, { full: true, keepFocus: true });
+      }
+      await t.viewport(1440, 900, false);
+    },
+  },
+  {
+    id: 'kit-switch', group: 'parts', features: [], timeout: 240,
+    title: 'Switch: one look, 40 × 32 target; click, Space and Enter flip it and it acts at once; disabled does nothing and says why; a failed save flips back and says why; in a settings row the track ends on the row\'s edge',
+    run: async (t) => {
+      await fresh(t, 'part=sw');
+      const st = (n) => t.eval(`__km.one('switch', ${JSON.stringify(n)}).getAttribute('aria-checked')`);
+      await t.find('switch', 'Motion alerts');
+      t.expect(await st('Motion alerts') === 'false' && await st('Active') === 'true', 'the switches don\'t start as drawn');
+      await t.click('switch', 'Motion alerts');
+      t.expect(await st('Motion alerts') === 'true', 'a click doesn\'t flip it');
+      await t.eval(`__km.one('switch', 'Motion alerts').focus()`);
+      await t.press(' ');
+      t.expect(await st('Motion alerts') === 'false', 'Space doesn\'t flip it');
+      await t.press('Enter');
+      t.expect(await st('Motion alerts') === 'true', 'Enter doesn\'t flip it');
+      const ring = await t.eval(RING);
+      t.expect(ring.ring && ring.h === 32 && ring.w >= 40, 'the switch\'s ring or target: ' + JSON.stringify(ring));
+      t.expect(JSON.stringify(await t.eval('window.kmParts.changes')) === '[true,false,true]', 'onChange didn\'t run on each flip: ' + JSON.stringify(await t.eval('window.kmParts.changes')));
+      // disabled: nothing happens, the reason is on screen and linked
+      await t.click('switch', 'Record sound');
+      t.expect(await st('Record sound') === 'false', 'a disabled switch flipped');
+      const d = await t.eval(`(() => { const b = __km.one('switch', 'Record sound'); const id = b.getAttribute('aria-describedby'); const h = id && document.getElementById(id);
+        return { reason: h && h.textContent, color: getComputedStyle(b).color, dis: b.getAttribute('aria-disabled') }; })()`);
+      t.expect(d.reason === 'This camera has no microphone.' && d.dis === 'true', 'a disabled switch doesn\'t say why: ' + JSON.stringify(d));
+      // a failed save: back where it was, and why
+      await t.click('switch', 'Back up at night');
+      await t.sleep(400);
+      const f = await t.eval(`(() => { const b = __km.one('switch', 'Back up at night'); const id = (b.getAttribute('aria-describedby') || '').split(' ').pop(); const e = id && document.getElementById(id);
+        return { on: b.getAttribute('aria-checked'), msg: e && e.textContent, role: e && e.getAttribute('role'), color: e && getComputedStyle(e).color }; })()`);
+      t.expect(f.on === 'false' && /didn’t answer/.test(f.msg || '') && f.role === 'alert', 'a failed save: ' + JSON.stringify(f));
+      // no words: named by its row
+      await t.find('switch', 'Daily backup');
+      // the parts: track 28 × 16, a 10 px knob; in a settings row the track's right edge is the row's
+      const g = await t.eval(`(() => { const r = (e) => e.getBoundingClientRect(); const b = __km.one('switch', 'Active'), i = b.querySelector('i'), k = getComputedStyle(i, '::after');
+        const row = document.querySelector('.nb-setrow');
+        return { track: [Math.round(r(i).width), Math.round(r(i).height)], knob: k.width, gap: Math.round(r(b.querySelector('span')).left - r(i).right),
+          rowH: Math.round(r(row).height), rowName: __km.name(row.querySelector('.nb-sw')) }; })()`);
+      t.expect(g.track.join() === '28,16' && g.knob === '10px' && g.gap === 8, 'the switch\'s parts: ' + JSON.stringify(g));
+      t.expect(g.rowH === 40 && g.rowName === 'Motion alerts', 'the settings row: ' + JSON.stringify(g));
+      const edge = await t.eval(`(() => { const r = (e) => e.getBoundingClientRect(); const row = document.querySelector('.nb-setrow'); return Math.round(r(row).right - r(row.querySelector('.nb-sw i')).right); })()`);
+      t.expect(edge === 0, 'in a settings row the track ends ' + edge + ' px from the row\'s edge, not on it');
+      for (const [w, h, mobile] of [[1440, 900, false], [1023, 900, false], [390, 844, true]]) {
+        await t.viewport(w, h, mobile);
+        await fresh(t, 'part=sw');
+        if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
+        await t.shot('switch-' + w);
+        await t.hover('switch', 'Motion alerts');
+        await t.shot('switch-hover-' + w);
+        await t.eval(`__km.one('switch', 'Motion alerts').focus(); 0`);
+        await t.press('Tab');
+        await t.shot('switch-focus-' + w, { keepFocus: true });
+      }
+      await t.viewport(1440, 900, false);
+    },
+  },
+  {
+    id: 'kit-side', group: 'parts', features: [], timeout: 240,
+    title: 'Side list: 280 px, 40 px rows on one 16 px left line, the picked row\'s amber bar; Tab, Enter and the ⋯ menu by keyboard; ⋯ replaces the time when pointed at, on focus and on touch; the whole width on phones',
+    run: async (t) => {
+      await fresh(t, 'part=sidelist');
+      const m = await t.eval(`(() => { const r = (e) => e.getBoundingClientRect(); const nav = document.querySelector('.nb-side'); const rows = [...nav.querySelectorAll('.nb-row')];
+        const words = (el) => { const g = document.createRange(); g.selectNodeContents(el); return g.getClientRects()[0].left; };
+        const t0 = rows[1].querySelector('.nb-row-t'), lab = nav.querySelector('.nb-mlabel');
+        return { w: Math.round(r(nav).width), h: rows.map((x) => Math.round(r(x).height)), title: Math.round(words(t0) - r(nav).left), label: Math.round(words(lab) - r(nav).left),
+          bar: getComputedStyle(rows[0]).borderLeftColor, picked: rows[0].querySelector('.nb-row-b').getAttribute('aria-current'), bg: getComputedStyle(rows[0]).backgroundColor,
+          more: getComputedStyle(rows[1].querySelector('.nb-row-more')).display, time: getComputedStyle(rows[1].querySelector('.nb-row-tm')).display, line: getComputedStyle(nav).borderRightColor }; })()`);
+      t.expect(m.w === 280 && m.h.every((x) => x === 40), 'width or rows: ' + JSON.stringify(m));
+      t.expect(m.label === 16, 'section labels don\'t start 16 px in: ' + JSON.stringify(m));
+      t.expect(m.bar === 'rgb(240, 166, 60)' && m.picked === 'true', 'the picked row has no amber bar: ' + JSON.stringify(m));
+      // a screen you can't point with (this headless browser says (hover: none)) always shows ⋯; one you can shows the time until you point
+      const touchy = await t.eval(`matchMedia('(hover: none), (any-pointer: coarse)').matches`);
+      t.expect(touchy ? m.more !== 'none' && m.time === 'none' : m.more === 'none' && m.time !== 'none', 'a row\'s ⋯ and time (touch: ' + touchy + '): ' + JSON.stringify(m));
+      const hoverRule = await t.eval(`[...document.styleSheets].some((sh) => { try { return [...sh.cssRules].some((r) => /nb-row-acts:hover \\.nb-row-more/.test(r.selectorText || '') && /nb-row-acts:focus-within/.test(r.selectorText || '')); } catch (e) { return false; } })`);
+      t.expect(hoverRule, 'no rule shows ⋯ on pointing and on keyboard focus');
+      // a row's words start 16 px in, under the section label (the dot comes first when there is one)
+      const nodot = await t.eval(`(() => { const nav = document.querySelector('.nb-side'); const r = [...nav.querySelectorAll('.nb-row')].find((x) => !x.querySelector('.nb-dot'));
+        const g = document.createRange(); g.selectNodeContents(r.querySelector('.nb-row-t')); return Math.round(g.getClientRects()[0].left - nav.getBoundingClientRect().left); })()`);
+      t.expect(nodot === 16, 'a row\'s words start ' + nodot + ' px in, not 16');
+      // pointing: ⋯ replaces the time
+      const hp = await t.eval(`__km.point(document.querySelectorAll('.nb-row-b')[1])`);
+      await t.page.hover(hp.x, hp.y);
+      await t.sleep(400);
+      const hv = await t.eval(`(() => { const r = document.querySelectorAll('.nb-row')[1]; return [getComputedStyle(r.querySelector('.nb-row-more')).display, getComputedStyle(r.querySelector('.nb-row-tm')).display, getComputedStyle(r).backgroundColor]; })()`);
+      t.expect(hv[0] !== 'none' && hv[1] === 'none', 'pointing at a row doesn\'t show ⋯ in place of the time: ' + hv);
+      await t.shot('side-hover-1440');
+      // keyboard: search, then each row and (once you're on it) its ⋯
+      await t.eval(`document.querySelector('.nb-side-find input').focus()`);
+      await t.press('Tab');
+      const k1 = await t.eval(RING);
+      t.expect(/^Marc/.test(k1.name) && k1.ring === false, 'Tab from the search: ' + JSON.stringify(k1));
+      const rowRing = await t.eval(`(() => { const r = document.activeElement.closest('.nb-row'), c = getComputedStyle(r); return c.outlineStyle + ' ' + c.outlineWidth + ' ' + c.outlineColor + ' ' + c.outlineOffset; })()`);
+      t.expect(rowRing === 'solid 2px rgb(240, 166, 60) -2px', 'the row\'s keyboard ring isn\'t inside the row: ' + rowRing);
+      await t.press('Tab');
+      t.expect(await t.eval('__km.name(document.activeElement)') === 'More for Marc', 'Tab from a row doesn\'t go to its ⋯: ' + await t.eval('__km.name(document.activeElement)'));
+      await t.press('Tab');
+      await t.press('Enter');
+      t.expect(await t.eval('window.kmParts.picked') === 'kp' && await t.eval(`document.querySelectorAll('.nb-row')[1].classList.contains('on')`), 'Enter on a row doesn\'t pick it');
+      await t.press('Tab');
+      await t.press('Enter');
+      await t.until(() => t.eval('!!document.querySelector(".nb-tmenu")'), 'the ⋯ menu', 5000);
+      t.expect(await t.eval('__km.name(document.activeElement)') === 'Rename', 'the ⋯ menu doesn\'t start on its first item');
+      await t.press('Escape');
+      t.expect(await t.eval('__km.name(document.activeElement)') === 'More for Kitchen Pi', 'Escape doesn\'t go back to ⋯');
+      await t.press('Enter');
+      await t.press('Enter');
+      t.expect(await t.eval('window.kmParts.renamed') === 'kp', 'the menu\'s item didn\'t run');
+      // the search on top
+      t.expect(await t.has('searchbox', 'Search chats') || await t.has('textbox', 'Search chats'), 'no search on top of the list');
+      // touch: ⋯ always there; phones: the list is the page
+      await t.viewport(1024, 768, true);
+      await fresh(t, 'part=sidelist');
+      const tch = await t.eval(`getComputedStyle(document.querySelectorAll('.nb-row')[1].querySelector('.nb-row-more')).display`);
+      t.expect(tch !== 'none', 'on a touch screen ⋯ shows only when pointed at: ' + tch);
+      await t.viewport(1440, 900, false);
+      for (const [w, h, mobile] of [[1440, 900, false], [1023, 900, false], [390, 844, true]]) {
+        await t.viewport(w, h, mobile);
+        await fresh(t, 'part=sidelist');
+        if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
+        if (mobile) {
+          const pw = await t.eval(`Math.round(document.querySelector('.nb-side').getBoundingClientRect().width)`);
+          t.expect(pw === 390, 'on a phone the list is ' + pw + ' px, not the whole width');
+        }
+        await t.shot('side-' + w);
+        await t.eval(`document.querySelectorAll('.nb-row-b')[1].focus(); 0`);
+        await t.press('Tab');
+        await t.press('Tab');
+        await t.shot('side-focus-' + w, { keepFocus: true });
+      }
+      await t.viewport(1440, 900, false);
+    },
+  },
+  {
+    id: 'kit-pop', group: 'parts', features: [], timeout: 300,
+    title: 'Popover and drawer: under the button / on the right below the header; one at a time; Escape, ✕ and Cancel close and go back; Tab past the end goes on from the button; a sheet with the scrim on phones',
+    run: async (t) => {
+      await fresh(t, 'part=pop');
+      if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
+      await t.click('button', 'Camera settings');
+      await t.find('dialog', 'Camera settings');
+      const p = await t.eval(`(() => { const r = (e) => e.getBoundingClientRect(); const b = __km.one('button', 'Camera settings'), d = document.querySelector('.nb-pop');
+        return { top: Math.round(r(d).top - r(b).bottom), left: Math.round(r(d).left - r(b).left), w: Math.round(r(d).width), focus: __km.name(document.activeElement),
+          exp: b.getAttribute('aria-expanded'), head: Math.round(r(d.querySelector('.nb-pop-h')).height), shadow: getComputedStyle(d).boxShadow !== 'none',
+          foot: [...d.querySelectorAll('.nb-foot .nb-btn')].map((x) => x.textContent).join(',') }; })()`);
+      t.expect(p.top === 4 && p.left === 0 && p.w === 320, 'the popover isn\'t under its button: ' + JSON.stringify(p));
+      t.expect(p.focus === 'Name' && p.exp === 'true' && p.head === 48 && p.shadow && p.foot === 'Cancel,Save', 'the popover: ' + JSON.stringify(p));
+      await t.shot('pop-1440');
+      await t.press('Escape');
+      t.expect(!(await t.has('dialog', 'Camera settings')) && await t.eval('__km.name(document.activeElement)') === 'Camera settings', 'Escape doesn\'t close it, back on its button');
+      // the same button again closes it; ✕ and Cancel close it, back on the button
+      await t.click('button', 'Camera settings');
+      await t.click('button', 'Camera settings');
+      t.expect(!(await t.has('dialog', 'Camera settings')), 'its button again doesn\'t close it');
+      for (const closer of ['Close', 'Cancel']) {
+        await t.click('button', 'Camera settings');
+        await t.click('button', closer);
+        t.expect(!(await t.has('dialog', 'Camera settings')) && await t.eval('__km.name(document.activeElement)') === 'Camera settings', closer + ' doesn\'t close it, back on its button');
+      }
+      await t.click('button', 'Camera settings');
+      await t.click('button', 'Save');
+      t.expect((await t.eval('window.kmParts.log')).includes('saved'), 'Save didn\'t run');
+      // Tab past Save: closed, and on to what follows its button (Sort)
+      await t.eval(`__km.one('button', 'Camera settings').focus()`);
+      await t.press('Enter');
+      await t.find('dialog', 'Camera settings');
+      await t.eval(`__km.one('button', 'Save').focus()`);
+      await t.press('Tab');
+      t.expect(!(await t.has('dialog', 'Camera settings')) && await t.eval('__km.name(document.activeElement)') === 'Sort', 'Tab past Save: ' + await t.eval('__km.name(document.activeElement)'));
+      // with no footer it applies at once and a click outside closes it
+      await t.click('button', 'Sort');
+      await t.find('dialog', 'Sort');
+      t.expect(!(await t.eval(`!!document.querySelector('.nb-pop .nb-foot')`)), 'a popover that applies at once has a footer');
+      await t.shot('pop-sort-1440');
+      await t.click('heading', 'Popovers and drawers');
+      t.expect(!(await t.has('dialog', 'Sort')), 'a click outside doesn\'t close the popover');
+      // one at a time
+      await t.click('button', 'Camera settings');
+      await t.click('button', 'Edit user…', { force: true });
+      t.expect(!(await t.has('dialog', 'Camera settings')) && await t.has('dialog', 'Edit user'), 'two open at once');
+      const d = await t.eval(`(() => { const r = (e) => e.getBoundingClientRect(); const d = document.querySelector('.nb-drawer'), h = document.querySelector('.nb-hdr');
+        return { top: Math.round(r(d).top - r(h).bottom), right: Math.round(innerWidth - r(d).right), bottom: Math.round(innerHeight - r(d).bottom), w: Math.round(r(d).width),
+          shadow: getComputedStyle(d).boxShadow, focus: __km.name(document.activeElement), scrim: !!document.querySelector('.nb-pop-scrim:not([hidden])') }; })()`);
+      t.expect(d.top === 0 && d.right === 0 && d.bottom === 0 && d.w === 420 && d.focus === 'Name' && !d.scrim, 'the drawer: ' + JSON.stringify(d));
+      await t.shot('drawer-1440');
+      // non-modal: the page beside it still works, the drawer stays
+      await t.click('button', 'After');
+      t.expect((await t.eval('window.kmParts.log')).includes('after') && await t.has('dialog', 'Edit user'), 'the page beside the drawer doesn\'t work, or the drawer closed');
+      // Tab past its last control: on from what opened it, the drawer stays open
+      await t.eval(`[...document.querySelectorAll('.nb-drawer .nb-foot .nb-btn')].pop().focus()`);
+      await t.press('Tab');
+      t.expect(await t.has('dialog', 'Edit user') && await t.eval('__km.name(document.activeElement)') === 'After', 'Tab past the drawer\'s Save: ' + await t.eval('__km.name(document.activeElement)'));
+      await t.eval(`document.querySelector('.nb-drawer .nb-input').focus()`);
+      await t.press('Escape');
+      t.expect(!(await t.has('dialog', 'Edit user')) && await t.eval('__km.name(document.activeElement)') === 'Edit user…', 'Escape doesn\'t close the drawer, back on Edit user…');
+      // 1023 and phones: a sheet from the bottom, the scrim behind
+      for (const [w, h, mobile] of [[1023, 900, false], [390, 844, true]]) {
+        await t.viewport(w, h, mobile);
+        for (const k of ['pop', 'drawer']) {
+          await fresh(t, 'part=pop&kind=' + k);
+          await t.find('dialog', k === 'pop' ? 'Camera settings' : 'Edit user');
+          const s = await t.eval(`(() => { const d = document.querySelector('.nb-pop, .nb-drawer'), b = d.getBoundingClientRect();
+            return { sheet: d.classList.contains('nb-sheet'), left: Math.round(b.left), right: Math.round(innerWidth - b.right), bottom: Math.round(innerHeight - b.bottom), scrim: !!document.querySelector('.nb-pop-scrim:not([hidden])') }; })()`);
+          if (mobile) t.expect(s.sheet && s.left === 0 && s.right === 0 && s.bottom === 0 && s.scrim, `${k} on a phone isn't a sheet: ` + JSON.stringify(s));
+          else t.expect(!s.sheet && !s.scrim, `${k} at ${w} is a sheet: ` + JSON.stringify(s));
+          await t.shot(k + '-' + w);
+        }
+        if (mobile) {
+          await t.press('Escape');
+          t.expect(!(await t.has('dialog', 'Edit user')), 'Escape doesn\'t close the sheet');
+        }
+      }
+      await t.viewport(1440, 900, false);
+    },
+  },
+  {
+    id: 'kit-count', group: 'parts', features: [], timeout: 120,
+    title: 'Counts: 18 px tall, at least as wide, 11/500 tabular figures; red is red text on a red tint with a red edge, never white on red',
+    run: async (t) => {
+      await fresh(t, 'part=count');
+      const c = await t.eval(`[...document.querySelectorAll('.nb-count')].map((e) => { const b = e.getBoundingClientRect(), s = getComputedStyle(e); return { h: Math.round(b.height), w: Math.round(b.width), f: s.fontSize + ' ' + s.fontWeight, num: s.fontVariantNumeric, color: s.color, edge: s.borderTopColor }; })`);
+      t.expect(c.length === 3 && c.every((x) => x.h === 18 && x.w >= 18 && x.f === '11px 500' && x.num === 'tabular-nums'), 'counts: ' + JSON.stringify(c));
+      t.expect(c[2].color === 'rgb(224, 133, 133)' && c[2].edge !== c[0].edge, 'the red count: ' + JSON.stringify(c[2]));
+      for (const [w, h, mobile] of [[1440, 900, false], [1023, 900, false], [390, 844, true]]) {
+        await t.viewport(w, h, mobile);
+        await fresh(t, 'part=count');
+        if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
+        await t.shot('count-' + w);
+      }
+      await t.viewport(1440, 900, false);
+    },
+  },
+  {
+    id: 'kit-parts2-touch', group: 'parts', features: [], timeout: 240,
+    title: 'Touch and targets on the new parts: every target 24 px or more on desktop and phone; the side list\'s ⋯ shows on any touch screen (any-pointer: coarse)',
+    run: async (t) => {
+      for (const [w, h, mobile] of [[1440, 900, false], [390, 844, true]]) {
+        await t.viewport(w, h, mobile);
+        await fresh(t, 'part=field');
+        for (const hsh of ['part=field', 'part=sw', 'part=sidelist', 'part=pop&kind=pop', 'part=pop&kind=drawer', 'part=count']) {
+          await fresh(t, hsh);
+          await t.eval('document.body.ui.details.set(true); 0');
+          const small = await t.eval(SMALL);
+          t.expect(!small.length, `${w} ${hsh}: targets under 24 px: ` + JSON.stringify(small));
+        }
+        await t.eval('document.body.ui.details.set(false); 0');
+      }
+      await t.viewport(1440, 900, false);
+      await fresh(t, 'part=sidelist');
+      const rule = await t.eval(`(() => {
+        const out = [];
+        for (const sh of document.styleSheets) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+          for (const r of rs) if (r.media && /any-pointer: *coarse/.test(r.conditionText || r.media.mediaText))
+            for (const x of r.cssRules) if (/nb-row-more/.test(x.selectorText) && x.style.display && x.style.display !== 'none') out.push(x.selectorText); }
+        return out;
+      })()`);
+      t.expect(rule.length > 0, 'on a touch laptop the side list\'s ⋯ shows only when pointed at: no (any-pointer: coarse) rule shows it');
     },
   },
 
