@@ -35,68 +35,34 @@ function loadImg(img) {
   ME.appendChild(el);
 }
 
+// Shown, or out of the gallery (the grid closes the gap): an active app
+// always; an inactive one with "Show inactive"; one a peer offers with
+// "Show available". A hidden tile is out of the tab order too.
 me.updateFilters = function() {
-  var x = 0;
-  var y = 0;
-
-  var b = false;
-  if (ME.DATA.active) b = true;
-  else {
-    if (ME.DATA.remote) {
-      if (dget("appfilter-available").checked) b = true;
-    }
-    else {
-      if (dget("appfilter-inactive").checked) b = true;
-    }
-  }
-
-  if (b) {
-    x = 228;
-    y = 16;
-  }
-
-  // A filtered-out tile shrinks to nothing; take it out of the tab order too.
+  var on = function(id) { var b = dget(id); return !!b && b.getAttribute('aria-checked') === 'true'; };
+  var b = !!ME.DATA.active || (ME.DATA.remote ? on('appfilter-available') : on('appfilter-inactive'));
+  ME.hidden = !b;
   ME.inert = !b;
-
-  var props = { width: x + 'px', height: x + 'px', margin: y + 'px' };
-  try {
-    // single-keyframe form animates from the current computed style
-    var anim = ME.animate([props], { duration: 500, easing: 'ease' });
-    anim.onfinish = function() { for (var k in props) ME.style[k] = props[k]; };
-  } catch (xx) {
-    for (var k in props) ME.style[k] = props[k];
-  }
-}
+};
 
 ME.querySelector('.appcard').addEventListener('click', function(e) {
   // The title link navigates on its own (and keeps ctrl/middle-click).
   if (e.target.closest && e.target.closest('a.appcard-open')) return;
   if (!e.defaultPrevented) {
-    window.lastClick = e;
     if (!ME.DATA.active) ME.querySelector('.maximize-app-icon').click();
     else window.location.href = "../" + ME.DATA.id + "/index.html";
   }
 });
 
+// ⋯ (and a click on a tile that doesn't open an app) opens Details: a drawer
+// on the right (§X.12), a sheet on phones. Focus goes back to ⋯ when it closes.
 ME.querySelector('.maximize-app-icon').addEventListener('click', function(e) {
   e.preventDefault();
-  if (!e.clientX) e = window.lastClick;
-  // From the keyboard there is no pointer: grow the dialog out of the tile.
-  if (!e || !e.clientX) {
-    var r = ME.getBoundingClientRect();
-    e = { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
-  }
-  var d = {"selector":".app-settings", "closeselector":".close-app-settings", "modal":true};
-  d.clientX = e.clientX;
-  d.clientY = e.clientY;
-  document.body.api.closedata = d;
-  document.body.api.ui.popup(d, function() {
-    var dlg = document.querySelector(d.selector);
-    dlg.style.width = "90vw";
-    dlg.style.height = "90vh";
-    dlg.style.left = "5vw";
-  });
-  var el = dget('app-settings');
-  el.querySelector('.appname').textContent = ME.DATA.name;
-  installControl(el.querySelector('.appinfo'), 'app', 'appinfo', function(api) {}, ME.DATA);
+  var ui = document.body.ui;
+  var body = document.createElement('div');
+  body.className = 'appinfo';
+  var d = ui.drawer({ title: ME.DATA.name, body: body, from: this });
+  if (!d) return;
+  d.el.classList.add('apps-details');
+  installControl(body, 'app', 'appinfo', function(api) {}, ME.DATA);
 });

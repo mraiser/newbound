@@ -1,58 +1,92 @@
 var me = this;
 var ME = document.getElementById(me.UUID);
 
-// The login check/redirect now rides the shared app:home control in the titlebar.
+// The login check rides app.ui: the page names who may use it ("needs":
+// ["admin"] in index.html), and app.ui sends nobody to the sign-in page and
+// someone without the group to the No access page (APP-4).
 
 me.uiReady = function(ui) {
+  // kit v1: an older Newbound's app.ui lacks the parts this page uses
+  if (!(ui.version >= 4)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
   me.ui = ui;
-  ui.initPopups(ME);
-  ME.querySelector('.wrap').style.display = 'flex'; // a column: titlebar, then the scrolling .padme
-  // You (DESIGN.md §X.2, §X.17): app.ui draws the line and the button after ⚙
-  if (ui.you) ui.you.mount(ME.querySelector('.titlebar .upper-right'));
-  // Newbound search (§X.18) before ⚙, and the connection bar (§X.19) under
-  // the title bar: both app.ui's. After the bar's "Back online." the page
+  ME.querySelector('.wrap').style.display = 'flex'; // a column: the header, then the scrolling page
+  // the page heading's line says how you open an app: click, or tap on a phone
+  var lead = ME.querySelector('.apps-lead');
+  var leadWords = function() { lead.textContent = 'Apps installed here. ' + (ui.phone.matches ? 'Tap' : 'Click') + ' one to open it.'; };
+  leadWords();
+  ui.phone.addEventListener('change', leadWords);
+  // Settings' own "Show help" became Show details (§X.13): its old key goes,
+  // like the kit's old per-app keys
+  try { window.localStorage.removeItem('app-settings-showhelp'); } catch (e) {}
+  // After the connection bar's "Back online." (app:header, §X.19) the page
   // loads again, for whatever it missed.
-  if (ui.find) ui.find.mount(ME.querySelector('.titlebar .upper-right'), { before: ME.querySelector('.open-system-settings') });
-  // compact when the full title bar doesn't fit (§X.2 v1.14): its right side
-  // isn't in the row, so it is short by however much it would cover the title
-  if (ui.fit) {
-    var tbTitle = ME.querySelector('.titlebar .nb-title'), tbRight = ME.querySelector('.titlebar .upper-right');
-    ui.fit(ME.querySelector('.titlebar'), { measure: function() {
-      return tbTitle.getBoundingClientRect().right + 12 - tbRight.getBoundingClientRect().left;
-    } });
-  }
-  if (ui.connbar) {
-    ui.connbar.mount(ME.querySelector('.titlebar'));
-    document.addEventListener('nb-refresh', function() { location.reload(); });
-  }
-
-  // Dark-mode toggle retired: graphite is the one theme (ui doctrine, 2026-09).
+  document.addEventListener('nb-refresh', function() { location.reload(); });
+  // ⚙ in the header opens Settings, and closes it when it's open
+  ME.addEventListener('nb-header-settings', function() { me.toggleSettings(); });
+  // the page's address (§X.15): #settings opens Settings
+  ui.route(function(a) {
+    if (a.settings) { if (!me.ssDrawer) { if (me.list) me.openSettings(); else me.settingsWanted = true; } }
+    else if (me.ssDrawer && !a['settings-alerts']) me.closeSettings();
+  });
+  me.drawFilters(ui);
+  // the two switches, as this device remembers them
   json('../app/read', 'lib=runtime&id=metabot_applist_filters', function(result) {
     if (result.data) {
-      ME.querySelector('#appfilter-inactive').checked = !!result.data.inactive;
-      ME.querySelector('#appfilter-available').checked = !!result.data.remote;
+      me.filterSw.inactive.swSet(!!result.data.inactive);
+      me.filterSw.remote.swSet(!!result.data.remote);
     }
-    send_apps(function(result) {
-      if (result.status != 'ok' && result.msg.indexOf("UNAUTHORIZED") != -1) {
-        window.location.href = '../app/login.html';
-      } else if (result.status != "ok") alert(result.msg);
-      else {
-        var div = ME.querySelector(".applist");
-        me.list = result.data;
-        me.list.sort((a, b) => (a.name > b.name) ? 1 : -1)
-        for (var i in me.list) {
-          var o = me.list[i];
-          var el = document.createElement('div');
-          el.className = 'appcard-wrap appcard_' + o.id;
-          div.appendChild(el);
-          installControl(el, "app", "appcard", function(api) {}, o);
-        }
-        json('../peer/peers', null, function(result) {
-          for (var i in result.data) {
-            var p = result.data[i];
-            if (p.connected) addRemoteApps(p);
-          }
-        });
+    me.loadApps();
+  });
+};
+
+// "Show inactive" and "Show available" (§X.11: switches act at once): on the
+// gallery's left edge, under the heading, remembered for this device.
+me.filterSw = {};
+me.drawFilters = function(ui) {
+  var box = ME.querySelector('.apps-filters');
+  [['inactive', 'appfilter-inactive', 'Show inactive'], ['remote', 'appfilter-available', 'Show available']].forEach(function(f) {
+    var s = ui.sw({ label: f[2], on: false, onChange: function(on, fail) { updateFilters(fail); } });
+    s.id = f[1];
+    me.filterSw[f[0]] = s;
+    box.appendChild(s);
+  });
+};
+function filterOn(key) { var s = me.filterSw[key]; return !!s && s.getAttribute('aria-checked') === 'true'; }
+me.filterOn = filterOn;
+
+// The gallery: the apps installed here, sorted by name, then the ones a
+// connected peer offers. Loading and failing are the kit's states (§X.19).
+me.loadApps = function() {
+  var ui = me.ui, spot = ME.querySelector('.apps-state');
+  var wait = ui.loading(spot, 'Loading apps…');
+  send_apps(function(result) {
+    wait.done();
+    if (result.status != 'ok' && String(result.msg || '').indexOf("UNAUTHORIZED") != -1) {
+      window.location.href = '../app/login.html';
+      return;
+    }
+    if (result.status != "ok") {
+      ui.state(spot, { kind: 'error', text: 'Couldn’t load your apps.',
+        help: 'Something went wrong on this device. Try again; if it keeps happening, the details help.',
+        details: [{ title: 'Command', value: 'app.apps' }, { title: 'Answer', value: String(result.msg || 'no reply') },
+                  { title: 'Time', value: ui.when ? ui.when(Date.now()) : new Date().toString() }] });
+      return;
+    }
+    var div = ME.querySelector(".applist");
+    me.list = result.data;
+    me.list.sort((a, b) => (a.name > b.name) ? 1 : -1)
+    for (var i in me.list) {
+      var o = me.list[i];
+      var el = document.createElement('div');
+      el.className = 'appcard-wrap appcard_' + o.id;
+      div.appendChild(el);
+      installControl(el, "app", "appcard", function(api) {}, o);
+    }
+    if (me.settingsWanted) { me.settingsWanted = false; me.openSettings(); }
+    json('../peer/peers', null, function(result) {
+      for (var i in result.data) {
+        var p = result.data[i];
+        if (p.connected) addRemoteApps(p);
       }
     });
   });
@@ -71,7 +105,6 @@ function addRemoteApps(p) {
         me.list.sort((a, b) => (a.name > b.name) ? 1 : -1);
         var n = me.list.indexOf(papp);
         el = document.createElement('div');
-        // appcard-wrap-remote lets the css swap the amber hover ring for the Available one
         el.className = 'appcard-wrap appcard-wrap-remote appcard_' + papp.id;
         var div = ME.querySelector(".applist>div:nth-child(" + n + ")");
         if (div) div.after(el);
@@ -85,85 +118,74 @@ function addRemoteApps(p) {
   }, p.id);
 }
 
-function updateFilters() {
-  ME.querySelectorAll(".appcard-wrap").forEach(function(el) {
-    if (el.api && el.api.updateFilters) el.api.updateFilters();
-  });
-  var args = {
-    inactive: ME.querySelector('#appfilter-inactive').checked,
-    remote: ME.querySelector('#appfilter-available').checked
-  }
+// A switch flipped: show or hide the tiles, and remember it for this device.
+// If that fails the switch flips back and says why under it.
+function updateFilters(fail) {
+  var tiles = function() {
+    ME.querySelectorAll(".appcard-wrap").forEach(function(el) {
+      if (el.api && el.api.updateFilters) el.api.updateFilters();
+    });
+  };
+  tiles();
+  var args = { inactive: filterOn('inactive'), remote: filterOn('remote') };
   json('../app/write', 'lib=runtime&id=metabot_applist_filters&readers=[]&writers=[]&data=' + encodeURIComponent(JSON.stringify(args)), function(result) {
-    if (result.status != "ok") alert(result.msg);
+    if (result.status != "ok") {
+      if (fail) fail('Couldn’t save this for the device: ' + (result.msg || 'no reply'));
+      tiles();
+    }
   });
 }
 
-ME.querySelectorAll('.switch-input').forEach(function(el) {
-  el.addEventListener('change', updateFilters);
-});
-
-ME.querySelectorAll('.close-app-settings').forEach(function(el) {
-  el.addEventListener('click', function() {
-    document.body.api.ui.closePopup(document.body.api.closedata);
-  });
-});
-
-// The gear toggles Settings. app.ui's popup() builds a new backdrop on every
-// call and the gear stays clickable above it, so repeated clicks stacked
-// backdrops that ✕ could no longer clear. One popup record lives here: a click
-// while it is open closes it, a click while it is closing does nothing, and
-// either way the open-time loaders below (registered after this) don't run.
-me.settingsPopup = null;
-ME.querySelector('.open-system-settings').addEventListener('click', function(e) {
-  var open = me.settingsPopup;
-  if (open) {
-    e.stopImmediatePropagation();
-    if (!open.closed) me.ui.closePopup(open);
-    return;
-  }
-  var d = me.settingsPopup = {
-    selector: '.system-settings', closeselector: '.close-system-settings', modal: true,
-    clientX: e.clientX, clientY: e.clientY,
-    // Escape is handled below (it skips the restart overlay and selects);
-    // the gear stays clickable above the backdrop to toggle Settings shut.
-    noEscape: true, keepLive: [this]
-  };
-  // From the keyboard there is no pointer: grow the dialog out of the gear.
-  if (!e.clientX && !e.clientY) {
-    var r = this.getBoundingClientRect();
-    d.clientX = r.left + r.width / 2;
-    d.clientY = r.top + r.height / 2;
-  }
-  // app.ui calls close() once the close animation ends, whichever control closed it
-  d.close = function() {
-    if (me.settingsPopup === d) me.settingsPopup = null;
-    var then = me.afterSettings;           // "Open alert settings" waits for the dialog to go
+// --- Settings (§X.12): a drawer under the header ---
+// Its body, footer and restart overlay are parked in the page and move into
+// the kit's drawer while it's open, so every handler below stays put. Each
+// open starts from the config as it is now (Cancel, ✕ and Escape discard
+// edits); the loaders that run on each open register with onSettingsOpen.
+var SS = ME.querySelector('.ss-body');
+var SF = ME.querySelector('.ss-foot');
+var SO = ME.querySelector('.ss-overlay');
+var PARK = ME.querySelector('.apps-park');
+function sq(sel) { return SS.querySelector(sel) || SF.querySelector(sel) || SO.querySelector(sel); }
+var settingsOpeners = [];
+function onSettingsOpen(fn) { settingsOpeners.push(fn); }
+function gearButton() { return ME.querySelector('.nb-hdr-gear'); }
+// the address says Settings is open (§X.15), without a history step of its own
+function settingsHash(on) {
+  var h = on ? '#settings' : '';
+  if (location.hash != h && (on || location.hash == '#settings')) history.replaceState(null, '', location.pathname + location.search + h);
+}
+me.ssDrawer = null;
+me.openSettings = function() {
+  if (me.ssDrawer || !me.ui) return;
+  var d = me.ui.drawer({ title: 'Device settings', body: SS, from: gearButton(), onClose: function() {
+    if (me.ssDrawer === d) me.ssDrawer = null;
+    PARK.appendChild(SS);
+    PARK.appendChild(SF);
+    PARK.appendChild(SO);
+    settingsHash(false);
+    var then = me.afterSettings;           // "Open alert settings" waits for Settings to go
     me.afterSettings = null;
     if (then) then();
-  };
-  me.ui.popup(d);
-});
-
-// --- Settings dialog: read side ---
-var SS = ME.querySelector('.system-settings');
-
-// "Show help": remembered per browser. Storage may be missing or throw; then help starts off.
-me.readShowHelp = function(store) {
-  try { return (store || window.localStorage).getItem('app-settings-showhelp') === '1'; } catch (e) { return false; }
-};
-me.writeShowHelp = function(on, store) {
-  try { (store || window.localStorage).setItem('app-settings-showhelp', on ? '1' : '0'); } catch (e) {}
-};
-(function() {
-  var sw = SS.querySelector('.ss-showhelp-input');
-  var on = me.readShowHelp();
-  sw.checked = on;
-  SS.classList.toggle('ss-showhelp', on);
-  sw.addEventListener('change', function() {
-    SS.classList.toggle('ss-showhelp', sw.checked);
-    me.writeShowHelp(sw.checked);
+  } });
+  if (!d) return;
+  me.ssDrawer = d;
+  d.el.classList.add('apps-ss');
+  d.el.appendChild(SF);
+  d.el.appendChild(SO);
+  // Escape closes Settings like ✕ (edits discarded), but not while the
+  // restart overlay shows, and not from a <select>: there Escape belongs to
+  // its list (a page can't tell an open list from a closed one).
+  d.el.addEventListener('keydown', function(e) {
+    if (e.key != 'Escape') return;
+    if (SO.classList.contains('ss-show') || (e.target && e.target.tagName == 'SELECT')) e.stopPropagation();
   });
-})();
+  settingsHash(true);
+  settingsOpeners.forEach(function(fn) { fn(); });
+};
+me.closeSettings = function() { if (me.ssDrawer) me.ssDrawer.close(); };
+me.toggleSettings = function() { if (me.ssDrawer) me.closeSettings(); else me.openSettings(); };
+me.ssIsOpen = function() { return !!me.ssDrawer; };
+SF.querySelector('.ss-cancel').addEventListener('click', function() { me.closeSettings(); });
 
 // "Who can open this device": the radios map to http_address.
 function bindChoice() {
@@ -310,15 +332,12 @@ me.settingsState = function() {
 
 function ssUpdate() {
   var st = me.settingsState();
-  var q = function(sel) { return SS.querySelector(sel); };
+  var q = sq;
   var loaded = !!me.saved;
   var ipBad = loaded && st.custom && st.cur.http_address !== '' && !st.v.ip;
-  q('#ss-name-err').classList.toggle('ss-show', loaded && !st.v.name);
-  ssBad(dget('devicename'), loaded && !st.v.name);
-  q('#ss-port-err').classList.toggle('ss-show', loaded && !st.v.port);
-  ssBad(dget('portnum'), loaded && !st.v.port);
-  q('#ss-ip-err').classList.toggle('ss-show', ipBad);
-  ssBad(dget('ipaddr'), ipBad);
+  ssBad(dget('devicename'), loaded && !st.v.name, 'Give the device a name.');
+  ssBad(dget('portnum'), loaded && !st.v.port, 'Use a number from 0 to 65535.');
+  ssBad(dget('ipaddr'), ipBad, "That doesn't look like an IP address.", dget('ss-ip-help'));
   q('.ss-f-name').classList.toggle('ss-dirty', st.dirty.name);
   q('.ss-f-app').classList.toggle('ss-dirty', st.dirty.app);
   q('.ss-f-bind').classList.toggle('ss-dirty', st.dirty.bind);
@@ -350,36 +369,27 @@ function progHold() {
   });
 }
 
-// An invalid field: the red border and, for assistive tech, aria-invalid.
-function ssBad(input, bad) {
-  input.classList.toggle('ss-bad', bad);
-  if (bad) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+// An invalid field: the kit's error under it (§X.11): the red edge, the
+// message linked with aria-describedby, aria-invalid. Shown once, not on
+// every keystroke, so a screen reader says it once.
+function ssBad(input, bad, msg, after) {
+  var ui = document.body.ui;
+  if (!ui || !ui.fieldError) return;
+  if (!bad) { if (input.getAttribute('aria-invalid') == 'true') ui.clearFieldError(input); return; }
+  var e = dget(input.id + '-err');
+  if (input.getAttribute('aria-invalid') == 'true' && e && !e.hidden) return;
+  ui.fieldError(input, msg, after ? { after: after, focus: false } : { focus: false });
 }
 
 function ssFootErr(msg) {
-  var e = SS.querySelector('.ss-foot-err');
+  var e = SF.querySelector('.ss-foot-err');
   e.textContent = msg || '';
   e.classList.toggle('ss-show', !!msg);
 }
 function ssSetBusy(b) { me.ssBusy = b; ssUpdate(); }
-function ssToast(msg) { if (me.ui && me.ui.snackbarMsg) me.ui.snackbarMsg(msg); }
-// The header's ✕ is app.ui's close: it runs the close animation and removes the backdrop.
-function ssClose() { SS.querySelector('.ss-head .close-system-settings').click(); }
-
-// Escape closes Settings like the ✕ (edits discarded). Not while the restart
-// overlay shows, and not from a <select>: there Escape belongs to its list
-// (a page can't tell an open list from a closed one, so a focused select keeps it).
-me.ssIsOpen = function() {
-  return SS.getClientRects().length > 0 && getComputedStyle(SS).visibility != 'hidden';
-};
-document.addEventListener('keydown', function(e) {
-  if (e.key != 'Escape' || e.defaultPrevented || e.isComposing) return;
-  if (!me.ssIsOpen()) return;
-  if (SS.querySelector('.ss-overlay').classList.contains('ss-show')) return;
-  if (e.target && e.target.tagName == 'SELECT') return;
-  e.preventDefault();
-  ssClose();
-});
+// A confirmation at the bottom (§X.21): past tense, one short sentence.
+function ssToast(msg) { if (me.ui && me.ui.toast) me.ui.toast(msg); }
+function ssClose() { me.closeSettings(); }
 
 // Save sends only the four keys. With restart, a saved config is followed by
 // restart_instance; an ERROR: reply stays inline and the dialog stays open.
@@ -400,7 +410,7 @@ function ssSave(restart) {
     if (!restart) {
       ssSetBusy(false);
       ssClose();
-      ssToast(st.restart ? 'Saved. Network changes apply on the next restart.' : 'Saved');
+      ssToast(st.restart ? 'Settings saved. Network changes apply on the next restart.' : 'Settings saved.');
       return;
     }
     me.restartNow(function(msg) {
@@ -429,12 +439,12 @@ me.restartNow = function(onErr) {
     me.restartFlow(me.saved.http_address, me.saved.http_port);
   });
 };
-SS.querySelector('.ss-save').addEventListener('click', function() {
+SF.querySelector('.ss-save').addEventListener('click', function() {
   var st = me.settingsState();
   if (st.pending) me.restartNow(function(msg) { ssFootErr('The restart failed: ' + msg); });
   else ssSave(st.restart);
 });
-SS.querySelector('.ss-save-only').addEventListener('click', function() { ssSave(false); });
+SF.querySelector('.ss-save-only').addEventListener('click', function() { ssSave(false); });
 dget('devicename').addEventListener('input', refreshSettings);
 dget('defaultbot').addEventListener('change', refreshSettings);
 dget('portnum').addEventListener('change', refreshSettings);
@@ -459,7 +469,7 @@ me.restartTarget = function(address, port, page) {
 // new origin, or explain why this page can't follow.
 me.restartFlow = function(address, port) {
   var t = me.restartTarget(address, port);
-  var ov = SS.querySelector('.ss-overlay');
+  var ov = SO;
   var m2 = ov.querySelector('.ss-ov-msg2'), m3 = ov.querySelector('.ss-ov-msg3');
   m2.textContent = '';
   m3.textContent = '';
@@ -508,12 +518,12 @@ me.restartFlow = function(address, port) {
   return t;
 };
 
-ME.querySelector('.open-system-settings').addEventListener('click', function() {
+onSettingsOpen(function() {
   // Cancel and ✕ discard edits: every open starts from the config as it is now.
   me.saved = null;
   me.ssBusy = false;
   ssFootErr('');
-  SS.querySelector('.ss-overlay').classList.remove('ss-show', 'ss-stopped');
+  SO.classList.remove('ss-show', 'ss-stopped');
   ssUpdate();
   send_settings({}, function(result) {
     if (result && result.data) {
@@ -614,7 +624,8 @@ me.renderRun = function(r) {
     var li = document.createElement('li');
     li.className = state == 'done' || n < step ? 'ss-done' : n == step ? (failed ? 'ss-fail' : 'ss-run') : '';
     var dot = document.createElement('span');
-    dot.className = 'ss-st';
+    dot.className = 'nb-dot' + (li.className == 'ss-done' ? '' : li.className == 'ss-fail' ? ' bad' : li.className == 'ss-run' ? ' run' : ' wait');
+    dot.setAttribute('aria-hidden', 'true');
     var tx = document.createElement('span');
     tx.textContent = text;
     li.appendChild(dot);
@@ -647,7 +658,7 @@ me.renderRun = function(r) {
       kind == 'hardreset' ? 'Reinstalled. Restart to finish.' : 'Built. Restart to switch to the new versions.'));
     var b = document.createElement('button');
     b.type = 'button';
-    b.className = 'coloredbutton ss-restart-now';
+    b.className = 'nb-btn secondary ss-restart-now';
     b.textContent = 'Restart now';
     var berr = document.createElement('div');
     berr.className = 'ss-prog-err';
@@ -768,7 +779,7 @@ eq('.ss-hr-go').addEventListener('click', function() {
   startRun('hardreset', '../dev/hard_reset', 'url=', '.ss-hr-err');
 });
 
-ME.querySelector('.open-system-settings').addEventListener('click', function() {
+onSettingsOpen(function() {
   eq('.ss-upd-confirm').classList.remove('ss-show');
   hrReset();
   engineErr('.ss-upd-err', '');
@@ -799,17 +810,16 @@ ME.querySelector('.open-system-settings').addEventListener('click', function() {
 (function() {
 var AL = SS.querySelector('.ss-alerts');
 if (!AL) return;
-var gear = ME.querySelector('.open-system-settings');
 function N() { return window.NBAlerts; }
 me.renderAlerts = function() { var A = N(); AL.hidden = !A || !A.settings || A.gets() === false; };
 // Settings closes first (its close animation ends in d.close), then the panel opens.
 me.openAlertSettings = function() {
   if (me.ssIsOpen()) { me.afterSettings = me.openAlertSettings; ssClose(); return; }
   var A = N();
-  if (A && A.settings) A.settings(gear);
+  if (A && A.settings) A.settings(gearButton());
 };
 AL.querySelector('.ss-al-open').addEventListener('click', function() { me.openAlertSettings(); });
-gear.addEventListener('click', function() { me.renderAlerts(); });
+onSettingsOpen(function() { me.renderAlerts(); });
 function fromHash() {
   if (location.hash != '#settings-alerts') return;
   history.replaceState(null, '', location.pathname + location.search);
@@ -1003,22 +1013,24 @@ me.renderSecure = function() {
     failed: ['<b>Couldn’t get a certificate</b>', V.next_try ? 'Tries again by itself ' + when(V.next_try) : 'Press Try now to try again'],
     expired: ['<b>Certificate expired</b> ' + Math.max(1, Math.round((Date.now() / 1000 - V.not_after) / 86400)) + ' days ago', 'Renews as soon as this device is online']
   }[st] || ['', ''];
-  var btn = st == 'off' ? '<button type="button" class="coloredbutton" data-sa="enable"' + (local ? ' disabled' : '') + '>Turn on</button>'
-    : st == 'on' ? '<button type="button" class="regularbutton" data-sa="disable">Turn off</button>'
-    : (st == 'failed' || st == 'expired') ? '<button type="button" class="regularbutton" data-sa="renew">Try now</button>' : '';
-  var dot = st == 'working' ? '<span class="ss-sa-spin"></span>' : '<span class="ss-al-dot"></span>';
+  // Settings' one main button is Save, so these are secondary (§X.10)
+  var btn = st == 'off' ? '<button type="button" class="nb-btn secondary" data-sa="enable"' + (local ? ' disabled' : '') + '>Turn on</button>'
+    : st == 'on' ? '<button type="button" class="nb-btn secondary" data-sa="disable">Turn off</button>'
+    : (st == 'failed' || st == 'expired') ? '<button type="button" class="nb-btn secondary" data-sa="renew">Try now</button>' : '';
+  // one of the five dots (§X.14): a ring while it's turning on, nothing moves
+  var dot = '<span class="nb-dot' + ({ working: ' run', on: '', failed: ' bad', expired: ' bad' }[st] || ' off') + '" aria-hidden="true"></span>';
   q('.ss-sa-state').className = 'ss-al-state ss-sa-state ss-sa-' + st + (st == 'on' ? ' ss-al-on' : '');
   q('.ss-sa-state').innerHTML = '<div class="ss-al-left"><span class="ss-al-dotbox">' + dot + '</span><div><div class="ss-al-words">' + T[0] + '</div>'
     + '<div class="ss-al-where">' + esc(T[1]) + '</div></div></div>' + (btn ? '<div class="ss-al-btns">' + btn + '</div>' : '');
 
   var box = '';
   if ((st == 'off' || st == 'on') && local) box = 'Only this computer can open Newbound now, so ' + (st == 'on' ? 'other devices can’t use the secure address yet' : 'there’s nothing to secure') + '. Pick <b>Any device on the network</b> above first.';
-  else if (st == 'off') box = '<span class="ss-hint">Turning it on gets a free certificate from <b>Let’s Encrypt</b> and a name from <b>Newbound’s name server</b>. The name server learns this device’s code and which of its addresses get looked up. No calls, files or messages ever go through it.</span>'
+  else if (st == 'off') box = 'Turning it on gets a free certificate from <b>Let’s Encrypt</b> and a name from <b>Newbound’s name server</b>. The name server learns this device’s code and which of its addresses get looked up. No calls, files or messages ever go through it.'
     + '<div class="ss-sa-tos">Turning it on accepts Let’s Encrypt’s <a href="https://letsencrypt.org/repository/" target="_blank" rel="noopener">Subscriber Agreement</a>.</div>';
   else if (st == 'failed') box = {
       net: '<b>This device couldn’t reach the internet.</b> A certificate needs it once, then again about every two months to renew. Everything else in Newbound works offline as before.',
       limit: '<b>Let’s Encrypt has given out its weekly share of certificates to new Newbound devices.</b> Nothing is wrong here; it tries again tomorrow by itself. Devices that already have one keep renewing.',
-      nbdns: '<b>Newbound’s name server didn’t answer or isn’t set up yet.</b> It tries again by itself.<span class="ss-hint"><br>' + esc(V.error || '') + '</span>'
+      nbdns: '<b>Newbound’s name server didn’t answer or isn’t set up yet.</b> It tries again by itself.' + (V.error && me.ui ? me.ui.info({ name: 'Technical details', text: 'What failed, for whoever helps you fix it.', details: [{ title: 'Answer', value: String(V.error) }] }) : '')
     }[V.error_kind] || ('<b>Something went wrong.</b> It tries again by itself.<br><span class="ss-sa-code">' + esc(V.error || '') + '</span>');
   else if (st == 'expired') box = 'This device hasn’t been online to renew. Until it is, the secure addresses below show a browser warning. Plain http and localhost keep working.';
   q('.ss-sa-box').innerHTML = box;
@@ -1027,7 +1039,7 @@ me.renderSecure = function() {
   var steps = ['Made this device’s keys', 'Asked Let’s Encrypt for a certificate', 'Proved the name to Newbound’s name server', 'Loaded the certificate'];
   q('.ss-sa-steps').innerHTML = st != 'working' ? '' : steps.map(function(s, i) {
     var cls = i < V.step ? ' ss-sa-done' : i == V.step ? ' ss-sa-now' : '';
-    var mark = i < V.step ? ic('check') : i == V.step ? '<span class="ss-sa-spin"></span>' : '<i></i>';
+    var mark = i < V.step ? ic('check') : '<span class="nb-dot ' + (i == V.step ? 'run' : 'wait') + '" aria-hidden="true"></span>';
     return '<div class="ss-sa-step' + cls + '"><span class="ss-sa-mark">' + mark + '</span>' + s + '</div>';
   }).join('');
 
@@ -1041,14 +1053,18 @@ me.renderSecure = function() {
     var h = secureHost(r.ip), url = 'https://' + h + ':' + V.port;
     return '<div class="ss-sa-row"><div class="ss-sa-top"><span class="ss-sa-net">' + esc(r.name) + '<span>' + esc(r.ip) + '</span></span>'
       + (copied === i ? '<span class="ss-sa-copied">Copied</span>' : '')
-      + '<button type="button" class="ss-sa-ib" data-sa-copy="' + esc(url) + '" data-i="' + i + '" title="Copy" aria-label="Copy the secure address for ' + esc(r.ip) + '">' + ic('copy') + '</button>'
-      + '<button type="button" class="ss-sa-ib' + (qrOpen === i ? ' ss-sa-on' : '') + '" data-sa-qr="' + i + '" title="Show a QR code" aria-expanded="' + (qrOpen === i) + '" aria-label="QR code for the secure address for ' + esc(r.ip) + '">' + ic('qr') + '</button>'
-      + '<a class="ss-sa-ib" href="' + esc(url) + '/app/index.html" target="_blank" rel="noopener" title="Open" aria-label="Open the secure address for ' + esc(r.ip) + '">' + ic('open') + '</a></div>'
+      + '<button type="button" class="nb-ib ss-sa-ib" data-sa-copy="' + esc(url) + '" data-i="' + i + '" title="Copy" aria-label="Copy the secure address for ' + esc(r.ip) + '">' + ic('copy') + '</button>'
+      + '<button type="button" class="nb-ib ss-sa-ib' + (qrOpen === i ? ' ss-sa-on' : '') + '" data-sa-qr="' + i + '" title="Show a QR code" aria-expanded="' + (qrOpen === i) + '" aria-label="QR code for the secure address for ' + esc(r.ip) + '">' + ic('qr') + '</button>'
+      + '<a class="nb-ib ss-sa-ib" href="' + esc(url) + '/app/index.html" target="_blank" rel="noopener" title="Open" aria-label="Open the secure address for ' + esc(r.ip) + '">' + ic('open') + '</a></div>'
       + '<div class="ss-sa-url">https://<wbr><b>' + esc(r.ip.replace(/\./g, '-')) + '</b>.<wbr>' + esc(V.code) + '.<wbr>' + esc(V.zone) + '<wbr>:' + V.port + '</div>'
       + (qrOpen === i ? '<div class="ss-sa-qr">' + nbQRsvg(url + '/app/index.html', 128) + '<p>Scan it with the phone’s camera. The phone has to be on the same network as this device.</p></div>' : '') + '</div>';
   }).join('');
-  q('.ss-sa-codef').hidden = !V.code;
-  q('.ss-sa-code').textContent = V.code || '';
+  // what the addresses are, and the device code, in the ⓘ (§X.13)
+  q('.ss-sa-info').innerHTML = !show || !me.ui ? '' : me.ui.info({ name: 'Secure addresses',
+    text: ['One address per network this device is on. If an address changes, its secure address follows by itself.',
+           'The “open securely” card uses them, so nobody has to type one.',
+           'The device code is made from this device’s peer key, so only this device can get certificates for its addresses.'],
+    details: V.code ? [{ title: 'Device code', value: String(V.code) }] : [] });
 };
 
 SA.addEventListener('click', function(e) {
@@ -1069,5 +1085,5 @@ SA.addEventListener('click', function(e) {
   call(a, function(v) { if (v) V = v; me.renderSecure(); watch(); });
 });
 SS.querySelectorAll('input[name=ss-bind]').forEach(function(r) { r.addEventListener('change', function() { me.renderSecure(); }); });
-ME.querySelector('.open-system-settings').addEventListener('click', function() { copied = null; qrOpen = null; load(watch); });
+onSettingsOpen(function() { copied = null; qrOpen = null; load(watch); });
 })();

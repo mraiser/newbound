@@ -1,101 +1,66 @@
-<div class='data-control' data-control='app:ui:{}'></div> 
+<div class='data-control' data-control='app:ui:{}'></div>
 <div class='wrap' style='display:none;'>
-  <div class='titlebar'>
-    <div class='data-control' data-control='app:home:{}' style='display:contents'></div>
-    <span class='nb-title'>Applications</span>
-    <div class='upper-right'>
-      <button class='roundbutton-small-white open-system-settings' aria-label='Settings'>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 3-1 3-3 1-2 4 2 2v4l4 2 3-1 3 1 4-2v-4l2-2-2-4-3-1-1-3Z"/><circle cx="12" cy="12" r="3"/></svg>
-      </button>
+  <div class='data-control apps-hdr' data-control='app:header:{"title":"Applications","help":"https://github.com/mraiser/newbound/blob/master/docs/apps/applications/guide.md","settings":true}'></div>
+  <div class='nb-frame'><main data-region='center' class='apps-main'>
+    <div class='apps-col'>
+      <div class='nb-ph'><h2>On this device</h2><p class='apps-lead'>Apps installed here. Click one to open it.</p></div>
+      <div class='apps-filters'></div>
+      <div class='apps-state'></div>
+      <div class='applist'></div>
     </div>
-  </div>
-  <div class='padme appwrap'>
-    <table class='applist-filters'>
-      <tr>
-        <td>
-          <label style="display:inline-flex; align-items:center; gap: 8px;">
-            <div class="switch">
-              <input id="appfilter-inactive" type="checkbox" class="switch-input" role="switch" aria-label="Inactive" />
-              <label for="appfilter-inactive" class="switch-label"></label>
-            </div>
-            <span>Inactive</span>
-          </label>
-        </td>
-        <td width="100px"></td>
-        <td>
-          <label style="display:inline-flex; align-items:center; gap: 8px;">
-            <div class="switch">
-              <input id="appfilter-available" type="checkbox" class="switch-input" role="switch" aria-label="Available" />
-              <label for="appfilter-available" class="switch-label"></label>
-            </div>
-            <span>Available</span>
-           </label>
-        </td>
-      </tr>
-    </table>
-    <div class='applist'></div>
-    <br><br>
-  </div>
-  <!-- System Settings Modal - Moved out of the transformed parent -->
-  <div class='card modal system-settings' role='dialog' aria-labelledby='ss-title'>
-    <div class='ss-frame'>
-      <div class='ss-head'>
-        <div class='ss-head-left'>
-          <div class='ss-title' id='ss-title'>Settings</div>
-          <div class='ss-sub'>This Newbound device</div>
-        </div>
-        <div class='ss-head-right'>
-          <label class='ss-helpsw' title='Show a short explanation under each setting'>Show help
-            <span class='tg'><input type='checkbox' class='ss-showhelp-input' aria-label='Show help'><span></span></span>
-          </label>
-          <button class='popupcard-close close-system-settings' aria-label='Close'>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-          </button>
-        </div>
-      </div>
+  </main></div>
 
-      <div class='ss-body'>
-        <section class='ss-section'>
+  <!-- Settings (DESIGN.md §X.12): its body and footer live here and move into
+       the kit's drawer (ui.drawer) while it's open, so every handler stays put. -->
+  <div class='apps-park' hidden>
+  <div class='system-settings ss-body'>
+        <section class='ss-section' aria-labelledby='ss-h-device'>
           <div class='ss-sec-head'>
-            <span class='ss-sec-title'>This device</span>
-            <span class='ss-tag ss-hint'>Applies on save</span>
+            <h3 class='ss-sec-title' id='ss-h-device'>This device</h3>
+            <span class='ss-tag'>Applies on save</span>
           </div>
-          <div class='ss-field ss-f-name'>
-            <label class='textinputlabel ss-label' for='devicename'>Device name <span class='ss-dot' aria-hidden='true'></span></label>
-            <input type='text' class='textinput' id='devicename' autocomplete='off' aria-describedby='ss-name-err'>
-            <div class='ss-err' id='ss-name-err'>Give the device a name.</div>
-            <div class='ss-help ss-hint'>How this device shows up to your other Newbound devices, for example in Peers.</div>
+          <div class='nb-field ss-field ss-f-name'>
+            <div class='nb-lrow'>
+              <label class='nb-label ss-label' for='devicename'>Device name <span class='ss-dot' aria-hidden='true'></span></label>
+              <button type='button' class='nb-info' aria-label='About Device name' data-info='{"text":"How this device shows up to your other Newbound devices, for example in Peers.","details":[{"title":"Setting key","value":"machineid"}]}'></button>
+            </div>
+            <input type='text' class='nb-input' id='devicename' autocomplete='off'>
           </div>
-          <div class='ss-field ss-f-app'>
-            <label class='textinputlabel ss-label' for='defaultbot'>Start page <span class='ss-dot' aria-hidden='true'></span></label>
-            <select name='defaultbot' class='textinput' id='defaultbot'></select>
-            <div class='ss-help ss-hint'>The app that opens when you go to this device's address without naming an app.</div>
+          <div class='nb-field ss-field ss-f-app'>
+            <div class='nb-lrow'>
+              <label class='nb-label ss-label' for='defaultbot'>Start page <span class='ss-dot' aria-hidden='true'></span></label>
+              <button type='button' class='nb-info' aria-label='About Start page' data-info='{"text":"The app that opens when you go to this device’s address without naming an app.","details":[{"title":"Setting key","value":"default_app"}]}'></button>
+            </div>
+            <select name='defaultbot' class='nb-input' id='defaultbot'></select>
           </div>
         </section>
 
-        <section class='ss-section ss-alerts' id='settings-alerts' hidden>
+        <section class='ss-section ss-alerts' id='settings-alerts' aria-labelledby='ss-h-alerts' hidden>
           <div class='ss-sec-head'>
-            <span class='ss-sec-title'>Alerts</span>
+            <h3 class='ss-sec-title' id='ss-h-alerts'>Alerts</h3>
           </div>
           <div class='ss-al-one'>
             <span>Alert settings are under the bell.</span>
-            <div class='ss-al-btns'><button type='button' class='regularbutton ss-al-open'>Open alert settings</button></div>
+            <div class='ss-al-btns'><button type='button' class='nb-btn secondary ss-al-open'>Open alert settings</button></div>
           </div>
         </section>
 
-        <section class='ss-section'>
+        <section class='ss-section' aria-labelledby='ss-h-net'>
           <div class='ss-sec-head'>
-            <span class='ss-sec-title'>Network</span>
-            <span class='ss-tag ss-net-tag ss-hint'>Needs restart</span>
+            <h3 class='ss-sec-title' id='ss-h-net'>Network</h3>
+            <span class='ss-tag ss-net-tag'>Needs restart</span>
           </div>
-          <div class='ss-field ss-f-bind'>
-            <div class='textinputlabel ss-label' id='ss-bind-label'>Who can open this device <span class='ss-dot' aria-hidden='true'></span></div>
+          <div class='nb-field ss-field ss-f-bind'>
+            <div class='nb-lrow'>
+              <div class='nb-label ss-label' id='ss-bind-label'>Who can open this device <span class='ss-dot' aria-hidden='true'></span></div>
+              <button type='button' class='nb-info' aria-label='About Who can open this device' data-info='{"text":"Which network addresses Newbound’s web interface answers on. Signing in still applies to everyone.","details":[{"title":"Setting key","value":"http_address"}]}'></button>
+            </div>
             <div class='ss-choices' role='radiogroup' aria-labelledby='ss-bind-label'>
               <label class='ss-choice'>
                 <input type='radio' name='ss-bind' value='127.0.0.1'>
                 <span class='ss-choice-box'>
                   <span class='ss-radio'></span>
-                  <span><span class='ss-choice-title'>Only this computer</span><span class='ss-choice-desc ss-hint'>Other devices can't reach the web interface.</span></span>
+                  <span><span class='ss-choice-title'>Only this computer</span><span class='ss-choice-desc'>Other devices can't reach the web interface.</span></span>
                   <span class='ss-choice-code'>127.0.0.1</span>
                 </span>
               </label>
@@ -103,7 +68,7 @@
                 <input type='radio' name='ss-bind' value='0.0.0.0'>
                 <span class='ss-choice-box'>
                   <span class='ss-radio'></span>
-                  <span><span class='ss-choice-title'>Any device on the network</span><span class='ss-choice-desc ss-hint'>Phones and other computers can open it too. Login still applies.</span></span>
+                  <span><span class='ss-choice-title'>Any device on the network</span><span class='ss-choice-desc'>Phones and other computers can open it too. Login still applies.</span></span>
                   <span class='ss-choice-code'>0.0.0.0</span>
                 </span>
               </label>
@@ -111,21 +76,23 @@
                 <input type='radio' name='ss-bind' value='custom'>
                 <span class='ss-choice-box'>
                   <span class='ss-radio'></span>
-                  <span><span class='ss-choice-title'>One specific address</span><span class='ss-choice-desc ss-hint'>For computers with more than one network connection.</span></span>
+                  <span><span class='ss-choice-title'>One specific address</span><span class='ss-choice-desc'>For computers with more than one network connection.</span></span>
                   <span class='ss-choice-code'>custom</span>
                 </span>
               </label>
             </div>
             <div class='ss-custom-ip'>
-              <input type='text' class='textinput ss-mono' id='ipaddr' placeholder='e.g. 192.168.1.42' autocomplete='off' aria-label='Specific IP address' aria-describedby='ss-ip-err'>
-              <div class='ss-err' id='ss-ip-err'>That doesn't look like an IP address.</div>
+              <input type='text' class='nb-input ss-mono' id='ipaddr' placeholder='e.g. 192.168.1.42' autocomplete='off' aria-label='Specific IP address' aria-describedby='ss-ip-help'>
+              <p class='nb-help' id='ss-ip-help'>An IPv4 address of this computer, like 192.168.1.42.</p>
             </div>
           </div>
-          <div class='ss-field ss-f-port'>
-            <label class='textinputlabel ss-label' for='portnum'>Port <span class='ss-dot' aria-hidden='true'></span></label>
-            <input type='number' class='textinput ss-mono' id='portnum' min='0' max='65535' inputmode='numeric' aria-describedby='ss-port-err'>
-            <div class='ss-err' id='ss-port-err'>Use a number from 0 to 65535.</div>
-            <div class='ss-help ss-hint'>Enter 0 to let Newbound pick a free port when it starts. Changing it breaks bookmarks and peer links that use the old port.</div>
+          <div class='nb-field ss-field ss-f-port'>
+            <div class='nb-lrow'>
+              <label class='nb-label ss-label' for='portnum'>Port <span class='ss-dot' aria-hidden='true'></span></label>
+              <button type='button' class='nb-info' aria-label='About Port' data-info='{"text":"The port in this device’s web address.","details":[{"title":"Setting key","value":"http_port"}]}'></button>
+            </div>
+            <input type='number' class='nb-input ss-mono' id='portnum' min='0' max='65535' inputmode='numeric' aria-describedby='ss-port-help'>
+            <p class='nb-help' id='ss-port-help'>A number from 0 to 65535. 0 lets Newbound pick one at start. Changing it breaks bookmarks and peer links that use the old port.</p>
           </div>
           <div class='ss-addr' aria-live='polite'>
             <div class='ss-addr-row'><span>On this computer</span><code class='ss-addr-local'></code></div>
@@ -135,24 +102,21 @@
           <div class='ss-warn ss-warn-port0'>Newbound will pick a new port at start. You'll find it in config.properties (http_port).</div>
         </section>
 
-        <section class='ss-section ss-secure' id='settings-secure' hidden>
+        <section class='ss-section ss-secure' id='settings-secure' aria-labelledby='ss-h-secure' hidden>
           <div class='ss-sec-head'>
-            <span class='ss-sec-title'>Secure address</span>
-            <span class='ss-tag ss-hint'>Applies at once</span>
+            <h3 class='ss-sec-title' id='ss-h-secure'>Secure address</h3>
+            <span class='ss-tag'>Applies at once</span>
           </div>
-          <div class='ss-help ss-sa-lead'>Lets phones and other computers use camera, mic and alerts here, with no browser warning.</div>
+          <p class='ss-help ss-sa-lead'>Lets phones and other computers use camera, mic and alerts here, with no browser warning.</p>
           <div class='ss-al-state ss-sa-state' aria-live='polite'></div>
           <div class='ss-al-box ss-sa-box'></div>
           <div class='ss-sa-steps'></div>
           <div class='ss-field ss-sa-addrs' hidden>
-            <div class='textinputlabel ss-label ss-al-label'><span>Secure addresses</span><span class='ss-al-scope'>for other devices</span></div>
+            <div class='nb-lrow ss-al-label'>
+              <span class='nb-label'>Secure addresses <span class='ss-al-scope'>for other devices</span></span>
+              <span class='ss-sa-info'></span>
+            </div>
             <div class='ss-sa-list'></div>
-            <div class='ss-help ss-hint'>One address per network this device is on. If an address changes, its secure address follows by itself. The “open securely” card uses them, so nobody has to type one.</div>
-          </div>
-          <div class='ss-field ss-hint ss-sa-codef' hidden>
-            <div class='textinputlabel ss-label'>Device code</div>
-            <div class='ss-sa-code'></div>
-            <div class='ss-help'>Made from this device’s peer key, so only this device can get certificates for its addresses.</div>
           </div>
           <div class='ss-al-note'><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg><span>localhost and plain http keep working as before, offline too.</span></div>
         </section>
@@ -163,91 +127,84 @@
               <span class='ss-sec-title'>Advanced · Platform engine</span>
               <span class='ss-sum-meta'></span>
             </span>
-            <svg class='ss-chev' width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            <svg class='ss-chev' width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
           </summary>
           <div class='ss-sub-block'>
-            <p class='ss-sub-title'>Engine versions</p>
-            <div class='ss-help ss-hint ss-help-top'>flowlang runs Newbound's code and ndata stores its data. Changing either one rebuilds the whole platform. That takes several minutes, then a restart.</div>
+            <div class='nb-lrow'>
+              <h4 class='ss-sub-title'>Engine versions</h4>
+              <button type='button' class='nb-info' aria-label='About Engine versions' data-info='{"text":"flowlang runs Newbound’s code and ndata stores its data."}'></button>
+            </div>
+            <p class='ss-help ss-help-top'>Changing either one rebuilds the whole platform. That takes several minutes, then a restart.</p>
             <div class='ss-pair'>
-              <div>
-                <label class='textinputlabel ss-label' for='flowlangver'>flowlang</label>
-                <input type='text' class='textinput ss-mono' id='flowlangver' placeholder='e.g. 0.3.35' autocomplete='off'>
+              <div class='nb-field'>
+                <label class='nb-label' for='flowlangver'>flowlang</label>
+                <input type='text' class='nb-input ss-mono' id='flowlangver' placeholder='e.g. 0.3.35' autocomplete='off'>
               </div>
-              <div>
-                <label class='textinputlabel ss-label' for='ndataver'>ndata</label>
-                <input type='text' class='textinput ss-mono' id='ndataver' placeholder='e.g. 0.3.18' autocomplete='off'>
+              <div class='nb-field'>
+                <label class='nb-label' for='ndataver'>ndata</label>
+                <input type='text' class='nb-input ss-mono' id='ndataver' placeholder='e.g. 0.3.18' autocomplete='off'>
               </div>
             </div>
             <div class='ss-err ss-ver-err' role='alert'></div>
-            <div class='ss-help ss-hint ss-ver-help'>Edit a version above to enable the update. Versions aren't saved by the Save button.</div>
+            <p class='ss-help ss-ver-help'>Edit a version above to enable the update. Versions aren't saved by the Save button.</p>
             <div class='ss-btn-row'>
-              <button type='button' class='regularbutton ss-upd' disabled>Update and rebuild</button>
+              <button type='button' class='nb-btn secondary ss-upd' disabled>Update and rebuild</button>
             </div>
             <div class='ss-err ss-upd-err' role='alert'></div>
             <div class='ss-confirm ss-upd-confirm'>
               Rebuild the platform with <b class='ss-upd-what'></b>? Newbound keeps running while it builds.
               <div class='ss-btn-row'>
-                <button type='button' class='coloredbutton ss-upd-go'>Start rebuild</button>
-                <button type='button' class='clearbutton ss-upd-cancel'>Not now</button>
+                <button type='button' class='nb-btn quiet ss-upd-cancel'>Not now</button>
+                <button type='button' class='nb-btn secondary ss-upd-go'>Start rebuild</button>
               </div>
             </div>
             <div class='ss-prog ss-prog-update' aria-live='polite'>
               <ul class='ss-steps'></ul>
               <div class='ss-prog-msg'></div>
-              <button type='button' class='ss-loglink'>Show build log</button>
+              <button type='button' class='nb-btn quiet ss-loglink'>Show build log</button>
               <div class='ss-log'></div>
             </div>
           </div>
           <div class='ss-danger'>
-            <p class='ss-sub-title'>Reinstall Newbound (hard reset)</p>
-            <div class='ss-help ss-help-top'>Downloads a fresh copy of Newbound from GitHub and replaces the platform code and core data with it. Your own libraries are kept. Any changes you made to the built-in apps are lost. Rebuilds everything, then asks you to restart.</div>
+            <h4 class='ss-sub-title'>Reinstall Newbound (hard reset)</h4>
+            <p class='ss-help ss-help-top'>Downloads a fresh copy of Newbound from GitHub and replaces the platform code and core data with it. Your own libraries are kept. Any changes you made to the built-in apps are lost. Rebuilds everything, then asks you to restart.</p>
             <div class='ss-btn-row'>
-              <button type='button' class='regularbutton ss-btn-danger ss-hr'>Reinstall…</button>
+              <button type='button' class='nb-btn danger ss-hr'>Reinstall…</button>
             </div>
             <div class='ss-err ss-hr-err' role='alert'></div>
             <div class='ss-confirm ss-confirm-danger ss-hr-confirm'>
               Type <b class='ss-hr-want ss-mono'></b> to confirm.
-              <input type='text' class='textinput ss-mono ss-hr-name' placeholder='Device name' autocomplete='off' aria-label='Type the device name to confirm'>
+              <input type='text' class='nb-input ss-mono ss-hr-name' placeholder='Device name' autocomplete='off' aria-label='Type the device name to confirm'>
               <div class='ss-btn-row'>
-                <button type='button' class='regularbutton ss-btn-danger-solid ss-hr-go' disabled>Reinstall now</button>
-                <button type='button' class='clearbutton ss-hr-cancel'>Cancel</button>
+                <button type='button' class='nb-btn quiet ss-hr-cancel'>Cancel</button>
+                <button type='button' class='nb-btn danger ss-hr-go' disabled>Reinstall now</button>
               </div>
             </div>
             <div class='ss-prog ss-prog-hardreset' aria-live='polite'>
               <ul class='ss-steps'></ul>
               <div class='ss-prog-msg'></div>
-              <button type='button' class='ss-loglink'>Show build log</button>
+              <button type='button' class='nb-btn quiet ss-loglink'>Show build log</button>
               <div class='ss-log'></div>
             </div>
           </div>
         </details>
-      </div>
+  </div>
 
-      <div class='ss-foot'>
-        <div class='ss-foot-err' role='alert'></div>
-        <div class='ss-foot-status' aria-live='polite'>No changes</div>
-        <div class='ss-foot-btns'>
-          <button type='button' class='regularbutton close-system-settings ss-cancel'>Cancel</button>
-          <button type='button' class='clearbutton ss-save-only' hidden>Save only</button>
-          <button type='button' class='coloredbutton ss-save' disabled>Save</button>
-        </div>
-      </div>
-
-      <div class='ss-overlay' role='status' aria-live='polite'>
-        <div class='ss-spinner'></div>
-        <div class='ss-ov-msg'>Restarting Newbound…</div>
-        <div class='ss-ov-msg2'></div>
-        <div class='ss-ov-msg3'></div>
-      </div>
+  <div class='nb-foot ss-foot system-settings'>
+    <div class='ss-foot-err' role='alert'></div>
+    <div class='ss-foot-status' aria-live='polite'>No changes</div>
+    <div class='ss-foot-btns'>
+      <button type='button' class='nb-btn secondary close-system-settings ss-cancel'>Cancel</button>
+      <button type='button' class='nb-btn quiet ss-save-only' hidden>Save only</button>
+      <button type='button' class='nb-btn main ss-save' disabled>Save</button>
     </div>
   </div>
-  <div class='card hideme app-settings dialog-wide' id='app-settings'>
-    <div class='appinfo-header pad16'>
-      <span class='appname'>Application Name</span>
-      <button type="button" class="popupcard-close close-app-settings" aria-label="Close">
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-      </button>
-    </div>
-    <div class='padme appinfo'></div>
+
+  <div class='ss-overlay system-settings' role='status' aria-live='polite'>
+    <span class='nb-dot run ss-ov-dot' aria-hidden='true'></span>
+    <div class='ss-ov-msg'>Restarting Newbound…</div>
+    <div class='ss-ov-msg2'></div>
+    <div class='ss-ov-msg3'></div>
+  </div>
   </div>
 </div>
