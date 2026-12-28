@@ -40,7 +40,7 @@ export const tasks = [
     run: async (t) => {
       await home(t);
       t.expect(!(await t.has('button', /^KM Test/)), 'KM Test shows before Available is on');
-      await t.click('switch', 'Available');
+      await t.click('switch', /^(Show )?available$/i);
       await t.find('button', /^KM Test, available/, { timeout: 15000 });
       await t.shot('available');
       await t.click('button', /^KM Test, available/);
@@ -64,7 +64,7 @@ export const tasks = [
     title: 'B disappears during the install: A says it couldn\'t install, and nothing is half there',
     run: async (t) => {
       await home(t);
-      await t.click('switch', 'Available');
+      await t.click('switch', /^(Show )?available$/i);
       await t.click('button', /^KM Test, available/, { timeout: 15000 });
       // B goes away the moment the install asks it for the library
       await t.intercept([{ cmd: 'dev.install_lib', action: 'delay', ms: 4000 }]);
@@ -123,7 +123,7 @@ export const tasks = [
     title: 'A new device installs an app from a peer still on the old version',
     run: async (t) => {
       await home(t);
-      await t.click('switch', 'Available');
+      await t.click('switch', /^(Show )?available$/i);
       await t.click('button', /^KM Test, available/, { timeout: 15000 });
       await t.click('button', 'Install', { settle: 1500 });
       await t.until(async () => ((await t.http('A', '/app/apps')).data || []).some((x) => x.id === 'kmtest'), 'kmtest arrives from the old peer', 120000);
@@ -134,15 +134,15 @@ export const tasks = [
     title: 'An older device installs a moved app from a newer one: it works there, or says it needs a newer Newbound',
     run: async (t) => {
       await home(t, { on: 'B' });
-      await t.click('switch', 'Available');
+      await t.click('switch', /^(Show )?available$/i);
       await t.click('button', /^KM Kit, available/, { timeout: 15000 });
       await t.click('button', 'Install', { settle: 1500 });
       await t.until(async () => ((await t.http('B', '/app/apps')).data || []).some((x) => x.id === 'kmkit'), 'kmkit arrives on the old peer', 120000);
       // it arrives turned off (APPS-14): turn it on, as a person would
       await home(t, { on: 'B' });
-      await t.click('switch', 'Inactive');
+      await t.click('switch', /^(Show )?inactive$/i);
       await t.click('button', 'KM Kit, inactive', { timeout: 15000 });
-      await t.click('button', 'activate', { settle: 1500 });
+      await t.click('button', /^(activate|Turn on)$/, { settle: 1500 });
       await t.until(async () => ((await t.http('B', '/app/apps')).data || []).some((x) => x.id === 'kmkit' && x.active), 'kmkit is on', 15000);
       const before = t.page.events.filter((e) => e.kind === 'exception').length;
       await t.open('/kmkit/index.html', { on: 'B', settle: 2500 });

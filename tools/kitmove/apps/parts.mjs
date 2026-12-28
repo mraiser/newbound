@@ -383,11 +383,13 @@ export const partsTasks = [
       t.expect(!bare.tabs && !bare.action, 'the short header has tabs or an action: ' + JSON.stringify(bare));
       t.expect(short.swWords && short.findW === 220 && !short.compact && !short.titleCut && short.worst <= 0.5, '1023, a short header is full: ' + JSON.stringify(short));
       await t.shot('header-1023-short');
-      // Applications' title bar is short too: full at 1023
+      // Applications' header is short too: full at 1023 (its own title bar
+      // before its move onto the kit, app:header after)
+      const BAR = `(document.querySelector('.titlebar') || document.querySelector('.nb-hdr'))`;
       await t.open('/app/index.html');
-      await t.until(() => t.eval("!!document.querySelector('.titlebar .nb-find')"), 'Applications\' Newbound search', 15000);
+      await t.until(() => t.eval(`!!${BAR} && !!${BAR}.querySelector('.nb-find')`), 'Applications\' Newbound search', 15000);
       await t.sleep(300);
-      const apps = await t.eval(`({ w: Math.round(document.querySelector('.titlebar .nb-find').getBoundingClientRect().width), compact: document.querySelector('.titlebar').classList.contains('nb-compact') })`);
+      const apps = await t.eval(`({ w: Math.round(${BAR}.querySelector('.nb-find').getBoundingClientRect().width), compact: ${BAR}.classList.contains('nb-compact') || !!${BAR}.closest('.nb-compact') })`);
       t.expect(apps.w === 220 && !apps.compact, '1023, Applications is full: ' + JSON.stringify(apps));
       // resizing, without a reload: compact only when the full header doesn't
       // fit, back to full as soon as it does, the title never cut
