@@ -1888,7 +1888,8 @@
   ],
   "app.appinfo element button.ai-btn “Uninstall”": [
    "APPS-44"
-  ]
+  ],
+  "app.app handler nb-refresh (document)": "kit: the connection bar's \"Back online.\" (ui.connbar, §X.19): the page loads again for what it missed"
  },
  "contracts": [
   {

@@ -1925,18 +1925,28 @@ me.noAccess = function(app) {
 // require_groups did); someone signed in without one of the groups gets the
 // No access page. It's how the page looks to people; the server still checks
 // every command. app.ui is the one part every page can read: app:home,
-// app:header and app:tokens are readable only by admins.
+// app:header and app:tokens are readable only by admins. Until the check is
+// done the app's uiReady waits, so a page someone can't use never starts.
+var ACCESS = { done: true, ok: true, waiting: [] };
+function whenAllowed(fn) {
+  if (!ACCESS.done) ACCESS.waiting.push(fn);
+  else if (ACCESS.ok) fn();
+}
 (function() {
   if (!document.documentElement.hasAttribute('data-theme')) return;
   var c = document.body && document.body.getAttribute('data-control');
   var needs = null;
   try { needs = c && c.trim().charAt(0) === '{' ? JSON.parse(c).needs : null; } catch (x) {}
   if (!Array.isArray(needs) || !needs.length) return;
+  ACCESS.done = false;
   youWho(function(w) {
     // with Security turned off nobody can be checked: the page stays, as it did
-    if (!w.known) return;
-    if (!w.person) { location.href = '../app/login.html'; return; }
-    if (!needs.some(function(g) { return (w.groups || []).indexOf(g) > -1; })) me.noAccess();
+    if (w.known && !w.person) { ACCESS.ok = false; location.href = '../app/login.html'; }
+    else if (w.known && !needs.some(function(g) { return (w.groups || []).indexOf(g) > -1; })) { ACCESS.ok = false; me.noAccess(); }
+    ACCESS.done = true;
+    var q = ACCESS.waiting;
+    ACCESS.waiting = [];
+    if (ACCESS.ok) q.forEach(function(f) { f(); });
   });
 })();
 
@@ -2009,8 +2019,9 @@ me.ready = function() {
   me.snacks = [];
   // When the core UI is ready, it looks for a uiReady function on its parent control's API and calls it.
   // This is how ui_reference.js gets its 'ui' object.
+  // on a page on the kit that names who may use it, only once they may (above)
   if (el.api && el.api.uiReady)
-    el.api.uiReady(me);
+    whenAllowed(function() { el.api.uiReady(me); });
 };
 
 document.addEventListener('click', function(event) {

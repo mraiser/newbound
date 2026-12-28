@@ -1408,6 +1408,8 @@ body.nb-details .nb-info { display: inline-grid; }
 }
 .nb-toast-msg { flex: 1; min-width: 0; padding: 10px 0; } /* design-ok: two lines of words keep 10 px above and below in the 40 px toast */
 .nb-toast .nb-btn { height: 28px; flex: none; }
+/* on --panel-3 a quiet button's --text-dim is 4.1:1; its words take --text (§X.16, 4.5:1) */
+.nb-toast .nb-btn.quiet { color: var(--text); }
 .nb-toast .nb-ib { width: 28px; height: 28px; }
 .nb-toast .nb-ib img { width: 14px; height: 14px; }
 @media (max-width: 759px) {
