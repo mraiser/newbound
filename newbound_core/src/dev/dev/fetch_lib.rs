@@ -36,6 +36,8 @@ pub fn fetch_lib(uuid: String, lib: String) -> DataObject {
 // right after) and by the fetch_lib command (generate = true: the Rust is
 // generated here and compiled later, once per crate root, by
 // dev.dev.activate_libs). Panics with a readable message on any failure.
+// A refusal - this device's own uncommitted edits to a library installed
+// from a git checkout - is not a failure: it returns {status: err, msg}.
 pub fn fetch(uuid: String, lib: String, generate: bool) -> DataObject {
     fn gitc(path: &std::path::Path, args: &[&str]) -> (bool, String) {
         match std::process::Command::new("git").arg("--no-optional-locks").arg("-C").arg(path).args(args).output() {
@@ -103,7 +105,19 @@ pub fn fetch(uuid: String, lib: String, generate: bool) -> DataObject {
                         if !marked {
                             let (_, st) = gitc(&topc, &["status", "--porcelain", "--", &rel]);
                             if !st.trim().is_empty() {
-                                panic!("Refused: {} is installed from the git checkout {} and has uncommitted edits there ({} path(s)). Commit or discard them first - a push from a peer is undone by restoring the checkout, which would discard them.", lib, topc.display(), st.lines().count());
+                                // A refusal, not a failure: answered as {status: err, msg}
+                                // without a panic, in words the person updating from
+                                // another device can act on. The path goes to this log.
+                                println!("Skipped a peer update of {}: the git checkout {} has uncommitted edits to it ({} path(s)). A push from a peer is undone by restoring the checkout, which would discard them.", lib, topc.display(), st.lines().count());
+                                let device = DataStore::globals().try_get_object("system").ok()
+                                    .and_then(|s| s.try_get_object("config").ok())
+                                    .and_then(|c| c.try_get_string("machineid").ok())
+                                    .filter(|s| !s.trim().is_empty())
+                                    .unwrap_or_else(|| "that device".to_string());
+                                let mut e = DataObject::new();
+                                e.put_string("status", "err");
+                                e.put_string("msg", &format!("Skipped: {} has uncommitted changes in Development on {}. Commit or discard them there first, then update again.", lib, device));
+                                return e;
                             }
                         }
                         ov_head = gitc(&topc, &["rev-parse", "HEAD"]).1.trim().to_string();

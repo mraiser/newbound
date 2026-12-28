@@ -15,7 +15,8 @@ pub fn install_lib(uuid: String, lib: String) -> bool {
     // package record) - the half shared with dev.dev.fetch_lib. generate is
     // false because activate_lib generates the Rust itself and skips the
     // compile when the generated source already matches the store.
-    let _f = fetch(uuid, lib.to_owned(), false);
+    let f = fetch(uuid, lib.to_owned(), false);
+    if f.try_get_string("status").unwrap_or_default() == "err" { panic!("{}", f.try_get_string("msg").unwrap_or_default()); }
 
     // Shared activation (dev.dev.activate_lib): a static library rebuilds in
     // place; an FFI library gets its crate manifest mended, its crate built
