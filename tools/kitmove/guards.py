@@ -24,11 +24,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import sandbox as sb  # noqa: E402
+import appcfg  # noqa: E402
 
 API_JS = ["data/app/_ASSETS/api.js", "data/app/_APPS/app/src/html/app/api.js", "runtime/app/src/html/app/api.js"]
 TEMPLATES = ["runtime/dev/src/html/dev/template.html", "data/dev/_APPS/dev/src/html/dev/template.html"]
-# the app's id is its library's id, except where the ledger says otherwise
-LIB = {"applications": "app", "development": "dev", "peers": "peer", "security": "security"}
 
 
 def _sha(p):
@@ -66,8 +65,10 @@ def theme_lines(root):
     return None, []
 
 
-def page_has_theme(root, lib):
-    """Is the app's published page carrying the template's theme lines in <head>?"""
+def page_has_theme(root, lib, page_root=None):
+    """Is the app's published page carrying the template's theme lines in <head>?
+    The template is core's (`root`); the page is in `page_root` when the app
+    lives in another repo."""
     tpl, want = theme_lines(root)
     out = {"template": tpl, "theme_lines": want, "pages": []}
     if not want:
@@ -76,7 +77,7 @@ def page_has_theme(root, lib):
     pages = [f"data/{lib}/_APPS/{lib}/src/html/{lib}/index.html", f"runtime/{lib}/src/html/{lib}/index.html"]
     status = "pass"
     for rel in pages:
-        p = Path(root) / rel
+        p = Path(page_root or root) / rel
         if not p.is_file():
             continue
         head = {_norm(x) for x in _head(p.read_text(errors="replace")).split("\n")}
@@ -95,15 +96,22 @@ def page_has_theme(root, lib):
     return out
 
 
-def run(app, before=None, after=None):
-    lib = LIB.get(app, app)
+def run(app, before=None, after=None, app_before=None, app_after=None):
+    cfg = appcfg.get(app)
+    lib = cfg["lib"]
     b, a = sb.Source(before or "origin/master"), sb.Source(after)
+    # an app from another repo: its published page is in that repo
+    pa = sb.Source(app_after or str(cfg["repo"]), repo=cfg["repo"], paths=["data"]) if cfg["external"] else None
     try:
-        return {"before": b.label, "after": a.label,
-                "api_js": api_js(b.root, a.root), "theme_lines": page_has_theme(a.root, lib)}
+        out = {"before": b.label, "after": a.label,
+               "api_js": api_js(b.root, a.root), "theme_lines": page_has_theme(a.root, lib, pa.root if pa else None)}
+        if pa:
+            out["app_after"] = pa.label
+        return out
     finally:
-        b.cleanup()
-        a.cleanup()
+        for x in (b, a, pa):
+            if x:
+                x.cleanup()
 
 
 def failed(g):

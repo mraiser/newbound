@@ -8,7 +8,8 @@ on every `kitmove.py check`; "manual" means a person does it, with the steps her
 | **Offline** | Every run is inside a network namespace with no route out (Linux). A page that needs the internet fails its task. | automated |
 | **No AI** | Sandboxes load the core libraries only (`app`, `dev`, `security`, `peer`), never the agent overlay. | automated |
 | **Non-admin user** | `tests/contracts.rs` checks what each command answers a non-admin and an anonymous visitor; the `non-admin` task records the page a non-admin gets. | automated |
-| **Old peer ↔ new peer** | `check --before REF` runs the `mixed` group: peer B runs the before-store, A the after-store; install and update between them. | automated |
+| **Old peer ↔ new peer** | `check --before REF` runs the `mixed` group (a new device installs from a peer still on the before-store) and the `kitold` group (an old device installs a moved app from a new one: the app uses what the newer `app.ui` has and the older lacks; it must work there, or say it needs a newer Newbound). First real run 2026-12-28: passes with nothing changed, fails on a fake newer `app.ui` without a version check, passes when that fake has `ui.version`. | automated |
+| **Rollback** | `ROLLBACK.md`; `rollback.py drill` on two sandboxes. | steps written, drill automated |
 | **Apps not on the kit keep working** | The `every-app-opens` task opens every active app's page and fails on an uncaught error. Other people's apps: add their library to the sandbox (`KITMOVE_EXTRA_LIBS=/path/to/repo/data/<lib>`). | automated for core; manual for others' apps until their repos run it |
 | **Theme switch with several tabs open** | The `theme-tabs` task: two tabs, change the theme in one, the other follows. | expected to fail until the theme switch exists |
 | **Theme follows the person** | `theme-follows-person`: the same person in a fresh browser profile gets their theme; another person doesn't; from the second page on it's set before the body draws. Peers (users too) get no theme record, and the user records in security stay byte-for-byte the same. | expected to fail until the theme switch exists |
@@ -26,6 +27,8 @@ on every `kitmove.py check`; "manual" means a person does it, with the steps her
 | App | Ledger | Baseline | Suite | Notes |
 |---|---|---|---|---|
 | Applications | reviewed, every code item linked | yes | green except the known Peers blocker | pilot |
+| Security | reviewed, every code item linked (44; 7 features the guide lacks, SEC-L01..L07) | yes (21 screens) | green except the 2 theme rules | contracts include `security.users`/`groups` answers per role |
+| Automations | reviewed in its own repo (139; 7 features the guide lacks, AUTO-L01..L07) | yes, from its `origin/main` (23 screens) | green except the 2 theme rules | runs through `KITMOVE_APP_DIRS`; 10 features still need a browser task |
 | Development | first draft: features from the docs and parity list, code items scanned but not reviewed | yes (tour of every screen) | tour only | taken before the Shelf/Workbench/Root rename |
 | Calls, Peerchat | — | — | — | next: every Newbound app moves onto the kit, side apps included (Marc, 2026-12-27). Their scenarios go in their own repos (core never names them), run through `KITMOVE_EXTRA_LIBS` |
-| Peers, Security, Agent, Camera, Files, Automations, Atlas, Nebula | — | — | — | the multi-peer scenarios already cover Peers' update flow |
+| Peers, Agent, Camera, Files, Atlas, Nebula | — | — | — | the multi-peer scenarios already cover Peers' update flow |

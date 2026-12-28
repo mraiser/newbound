@@ -1,6 +1,6 @@
 // Runs an app's browser tasks against running sandboxes.
 //
-//   node runner.mjs --state state.json --app applications --out DIR [--only id,id] [--theme-css file]
+//   node runner.mjs --state state.json --app applications --out DIR [--only id,id] [--theme-css file] [--spec file.mjs]
 //
 // state.json (written by kitmove.py) names the instances: {"instances": {"A": {url, sessions}, ...}}.
 // Each task in apps/<app>.mjs runs in a fresh browser profile, its traffic is
@@ -17,7 +17,9 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => {
   if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]);
   return a;
 }, []));
-const spec0 = await import(pathToFileURL(resolve(new URL('.', import.meta.url).pathname, '..', 'apps', args.app + '.mjs')).href);
+// --spec: an app's tasks from another repo (kitmove.py passes it from appcfg)
+const specPath = args.spec ? resolve(String(args.spec)) : resolve(new URL('.', import.meta.url).pathname, '..', 'apps', args.app + '.mjs');
+const spec0 = await import(pathToFileURL(specPath).href);
 if (args.list) {
   // For kitmove.py: the tasks and the instances each group needs.
   process.stdout.write(JSON.stringify({ groups: spec0.groups || { main: { A: {} } },
