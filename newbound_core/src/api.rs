@@ -189,6 +189,12 @@ pub mod app {
             ::flowlang::rustcmd::RustCmd::call("tjgrop1a2b9e055cao1", d).get_object("a")
         }
 
+        pub fn logout(nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("owihoq1a2bb339d35t1", d).get_object("a")
+        }
+
     }
     pub mod appcard {
         use ::ndata::dataobject::DataObject;
