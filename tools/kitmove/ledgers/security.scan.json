@@ -101,14 +101,14 @@
    "count": 2,
    "lines": [
     265,
-    337
+    338
    ]
   },
   "security.security command security.deleteuser(dynamic)": {
    "kind": "command",
    "key": "security.deleteuser",
    "where": "security.security",
-   "line": 305,
+   "line": 306,
    "file": "js",
    "near": "deleteUser",
    "lib": "security",
@@ -206,7 +206,7 @@
    "count": 2,
    "lines": [
     245,
-    268
+    269
    ]
   },
   "security.security link ../app/asset/app/icons/ui/dark/add.svg": {
@@ -301,7 +301,7 @@
    "kind": "handler",
    "key": "click .usercard-delete",
    "where": "security.security",
-   "line": 286,
+   "line": 287,
    "file": "js",
    "near": "leaveIfSignedOut",
    "event": "click",
@@ -312,7 +312,7 @@
    "kind": "handler",
    "key": "click .adduserbutton",
    "where": "security.security",
-   "line": 348,
+   "line": 351,
    "file": "js",
    "near": "addUser",
    "event": "click",
@@ -323,7 +323,7 @@
    "kind": "handler",
    "key": "keydown .newusername",
    "where": "security.security",
-   "line": 349,
+   "line": 352,
    "file": "js",
    "near": "addUser",
    "event": "keydown",
@@ -334,7 +334,7 @@
    "kind": "handler",
    "key": "input (?)",
    "where": "security.security",
-   "line": 354,
+   "line": 357,
    "file": "js",
    "near": "addUser",
    "event": "input",
@@ -345,7 +345,7 @@
    "kind": "handler",
    "key": "click .addgroupbutton",
    "where": "security.security",
-   "line": 381,
+   "line": 385,
    "file": "js",
    "near": "addGroup",
    "event": "click",
@@ -356,7 +356,7 @@
    "kind": "handler",
    "key": "keydown .usercard-newgroupname",
    "where": "security.security",
-   "line": 382,
+   "line": 386,
    "file": "js",
    "near": "addGroup",
    "event": "keydown",
@@ -375,8 +375,8 @@
    "count": 3,
    "lines": [
     136,
-    350,
-    383
+    353,
+    387
    ]
   },
   "security.security shortcut  ": {
@@ -409,9 +409,9 @@
    "count": 4,
    "lines": [
     161,
-    334,
-    354,
-    369
+    335,
+    357,
+    372
    ]
   },
   "security.security kit_api ui.popup": {
@@ -427,21 +427,21 @@
    "kind": "kit_api",
    "key": "ui.confirm",
    "where": "security.security",
-   "line": 277,
+   "line": 278,
    "file": "js",
    "near": "leaveIfSignedOut",
    "shared": false,
    "count": 2,
    "lines": [
-    277,
-    296
+    278,
+    297
    ]
   },
   "security.security kit_api ui.snackbar": {
    "kind": "kit_api",
    "key": "ui.snackbar",
    "where": "security.security",
-   "line": 309,
+   "line": 310,
    "file": "js",
    "near": "deleteUser",
    "shared": false
@@ -450,16 +450,16 @@
    "kind": "kit_api",
    "key": "ui.fieldError",
    "where": "security.security",
-   "line": 328,
+   "line": 329,
    "file": "js",
    "near": "addUser",
    "shared": false,
    "count": 4,
    "lines": [
-    328,
-    331,
-    363,
-    366
+    329,
+    332,
+    366,
+    369
    ]
   },
   "security.security message alert(dynamic text)": {
@@ -471,28 +471,30 @@
    "near": "uiReady",
    "via": "alert",
    "shared": false,
-   "count": 5,
+   "count": 7,
    "lines": [
     31,
     41,
     64,
     177,
-    306
+    266,
+    307,
+    340
    ]
   },
   "security.security message confirm(dynamic text)": {
    "kind": "message",
    "key": "confirm(dynamic text)",
    "where": "security.security",
-   "line": 277,
+   "line": 278,
    "file": "js",
    "near": "leaveIfSignedOut",
    "via": "confirm",
    "shared": false,
    "count": 2,
    "lines": [
-    277,
-    296
+    278,
+    297
    ]
   },
   "security.security element input#security-power-switch “Security”": {
