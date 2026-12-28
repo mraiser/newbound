@@ -1,0 +1,1037 @@
+{
+ "app": "security",
+ "root": "security.security",
+ "follow": [],
+ "sources": {
+  "guide": "docs/apps/security/guide.md",
+  "how": "docs/apps/security/how-it-works.md",
+  "parity": "design parity list security.md"
+ },
+ "features": [
+  {
+   "id": "SEC-01",
+   "text": "The switch shows **Security is on** or **Security is off**, with a sentence explaining what that means.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/security.mjs › page"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "security.security command app.settings()",
+    "security.security element input#security-power-switch “Security”"
+   ],
+   "parity": [
+    "SEC-01 switch, \"Security is on / off\", the sentence under it"
+   ]
+  },
+  {
+   "id": "SEC-02",
+   "text": "With security off, anyone who can reach the device can use every app and command without signing in, and the user list is hidden.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/security.mjs › power"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "security.security command app.settings(settings)",
+    "security.security handler change #security-power-switch"
+   ],
+   "parity": [
+    "SEC-02/03 off: the users are hidden; applies at once"
+   ]
+  },
+  {
+   "id": "SEC-03",
+   "text": "Turning the switch on or off applies at once.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/security.mjs › power"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "security.security command app.settings(settings)",
+    "security.security element input#security-power-switch “Security”",
+    "security.security handler change #security-power-switch"
+   ],
+   "parity": [
+    "SEC-02/03 off: the users are hidden; applies at once"
+   ]
+  },
+  {
+   "id": "SEC-04",
+   "text": "Users are split into **People** and **Connected devices**, each with a count.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/security.mjs › page",
+     "browser: apps/security.mjs › devices"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "security.security command security.users()"
+   ],
+   "parity": [
+    "SEC-04 People and Connected devices, each with a count and a line"
+   ]
+  },
+  {
+   "id": "SEC-05",
+   "text": "Each row shows the display name, the ID and the groups, or \"no groups\".",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/security.mjs › page",
+     "browser: apps/security.mjs › filter"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "security.security command security.users()"
+   ],
+   "parity": [
+    "SEC-05 rows: icon, name, ID, groups or \"no groups\", A to Z"
+   ]
+  },
+  {
+   "id": "SEC-06",
+   "text": "**Filter by group** shows only that group's members, and the counts read like \"2 of 5\". Filtering by `anonymous` also shows users with no groups.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/security.mjs › filter"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "security.security command security.groups()",
+    "security.security element select#userfilterselect",
+    "security.security handler change #userfilterselect"
+   ],
+   "parity": [
+    "Users heading, Filter by group, Add user with +",
+    "SEC-06 filter: \"1 of 3\", anonymous also shows users with no groups"
+   ]
+  },
+  {
+   "id": "SEC-07",
+   "text": "An empty part says \"No people yet. Add one above.\", \"No devices yet. Pair one in the Peers app.\" or, when filtered, \"None in this group.\"",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/security.mjs › page",
+     "browser: apps/security.mjs › filter"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "security.security handler change #userfilterselect"
+   ],
+   "parity": [
+    "SEC-07 empty parts"
+   ]
+  },
+  {
+   "id": "SEC-08",
+   "text": "**Add user** accepts lowercase letters, digits and `_` only, and refuses a name that already exists.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/security.mjs › keyboard",
+     "browser: apps/security.mjs › add-user"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "security.security command security.setuser(dynamic)",
+    "security.security element button.sec-addbtn “Add user”",
+    "security.security element input#sec-newusername “Add user”",
+    "security.security handler click .adduserbutton",
+    "security.security link ../app/asset/app/icons/ui/dark/add.svg"
+   ],
+   "parity": [
+    "Users heading, Filter by group, Add user with +",
+    "SEC-08 Add user: rule, name taken, Enter"
+   ]
+  },
+  {
+   "id": "SEC-09",
+   "text": "A new user gets a random password, and the **Edit user** dialog opens for it.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/writes.rs::admin_creates_and_deletes_a_user",
+     "browser: apps/security.mjs › add-user"
+    ],
+    "note": "W `admin_creates_and_deletes_a_user`"
+   },
+   "code": [
+    "security.security command security.setuser(dynamic)",
+    "security.security element button.sec-addbtn “Add user”",
+    "security.security handler click .adduserbutton"
+   ],
+   "parity": [
+    "SEC-09 a new user's dialog opens; random password"
+   ]
+  },
+  {
+   "id": "SEC-10",
+   "text": "**New password** left empty keeps the current password. The current password is never sent to the browser.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/security.mjs › open-user",
+     "browser: apps/security.mjs › edit-save"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "security.security command security.users()",
+    "security.security element input#sec-password “New password”"
+   ],
+   "parity": [
+    "Edit user: display name, new password (empty keeps it), its ⓘ with the password file",
+    "SEC-10, 17 to 19: password never sent, sessions, first start"
+   ]
+  },
+  {
+   "id": "SEC-11",
+   "text": "**Groups** always lists `admin`, `update` and `anonymous` first, with an explanation of each.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/security.mjs › open-user"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "security.security command security.groups()"
+   ],
+   "parity": [
+    "SEC-11 built-in groups first, each explained, then the others"
+   ]
+  },
+  {
+   "id": "SEC-12",
+   "text": "**New group** accepts lowercase letters, digits and `_`, refuses an existing group, and checks the new group's box.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/security.mjs › edit-save"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "security.security element button.sec-addbtn “Add group”",
+    "security.security element input#sec-newgroupname “New group”",
+    "security.security handler click .addgroupbutton",
+    "security.security link ../app/asset/app/icons/ui/dark/add.svg"
+   ],
+   "parity": [
+    "SEC-12 New group: rule, exists already, box ticked, \"New. Kept when you save.\""
+   ]
+  },
+  {
+   "id": "SEC-13",
+   "text": "A device opens as **Edit device**, without a password field, and with a note that its connection settings are in Peers.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/security.mjs › devices"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "security.security element input#sec-password “New password”",
+    "security.security handler click .userlist .userrow"
+   ],
+   "parity": [
+    "SEC-13 Edit device: no password, note about Peers"
+   ]
+  },
+  {
+   "id": "SEC-14",
+   "text": "**Save** applies the name, password and groups, and the list updates.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/security.mjs › edit-save"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "security.security command security.setuser(dynamic)",
+    "security.security element button.coloredbutton “Save”",
+    "security.security element input.textinput",
+    "security.security handler click .usercard-cancel (closed by ui.popup)",
+    "security.security handler click .usercard-save"
+   ],
+   "parity": [
+    "SEC-14 Save"
+   ]
+  },
+  {
+   "id": "SEC-15",
+   "text": "**Delete** asks you to confirm and says it can't be undone.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/writes.rs::admin_creates_and_deletes_a_user",
+     "browser: apps/security.mjs › delete"
+    ],
+    "note": "W `admin_creates_and_deletes_a_user`"
+   },
+   "code": [
+    "security.security command security.deleteuser(dynamic)",
+    "security.security element button.clearbutton “Delete”",
+    "security.security handler click .usercard-delete"
+   ],
+   "parity": [
+    "SEC-15/16 Delete, never admin"
+   ]
+  },
+  {
+   "id": "SEC-16",
+   "text": "Nothing is refused, `admin` included. The confirmation says so when you delete the account you're signed in with, and when you delete the last person in the `admin` group.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/writes.rs::the_last_admin_can_delete_their_own_account",
+     "browser: apps/security.mjs › delete-self"
+    ],
+    "note": "W `the_last_admin_can_delete_their_own_account` (server only)"
+   },
+   "code": [
+    "security.security command security.current_user()",
+    "security.security command security.deleteuser(dynamic)",
+    "security.security handler click .usercard-delete"
+   ],
+   "parity": [
+    "SEC-15/16 Delete, never admin"
+   ]
+  },
+  {
+   "id": "SEC-20",
+   "text": "**Save** asks you to confirm when it takes `admin` away from your own account or from the last admin.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/security.mjs › admin-loss"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "security.security command security.current_user()",
+    "security.security command security.setuser(dynamic)",
+    "security.security handler click .usercard-save",
+    "security.security link ../app/login.html"
+   ],
+   "parity": []
+  },
+  {
+   "id": "SEC-21",
+   "text": "A deleted user is signed out everywhere at once. If you delete your own account, you land on the sign-in page.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/writes.rs::deleting_a_user_ends_their_sessions",
+     "tests/writes.rs::the_last_admin_can_delete_their_own_account",
+     "browser: apps/security.mjs › delete",
+     "browser: apps/security.mjs › delete-self"
+    ],
+    "note": "W `deleting_a_user_ends_their_sessions`, `the_last_admin_can_delete_their_own_account`; `security.test_delete_user`"
+   },
+   "code": [
+    "security.security command security.current_user()",
+    "security.security command security.deleteuser(dynamic)",
+    "security.security link ../app/login.html"
+   ],
+   "parity": []
+  },
+  {
+   "id": "SEC-17",
+   "text": "With security on, a request without a signed-in session gets only what `anonymous` allows. The Newbound pages send you to the sign-in page.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/smoke.rs::admin_only_commands_are_denied_to_anonymous_and_plain_users",
+     "tests/writes.rs::only_admin_manages_users",
+     "tests/writes.rs::records_obey_their_reader_groups",
+     "tests/websocket.rs::socket_commands_obey_permissions",
+     "browser: apps/security.mjs › signed-out"
+    ],
+    "note": "S `admin_only_commands_are_denied_to_anonymous_and_plain_users`, W `only_admin_manages_users`, `records_obey_their_reader_groups`, WS `socket_commands_obey_permissions`"
+   },
+   "code": [],
+   "parity": [
+    "SEC-10, 17 to 19: password never sent, sessions, first start"
+   ]
+  },
+  {
+   "id": "SEC-18",
+   "text": "A session ends after it has been idle for the time in `sessiontimeoutmillis` (15 minutes in the example config).",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/session_expiry.rs::idle_sessions_expire_and_active_ones_survive"
+    ],
+    "note": "X `idle_sessions_expire_and_active_ones_survive`"
+   },
+   "code": [],
+   "parity": [
+    "SEC-10, 17 to 19: password never sent, sessions, first start"
+   ]
+  },
+  {
+   "id": "SEC-19",
+   "text": "On first start, Newbound creates `admin` with a random password in `users/admin.properties`.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "manual",
+    "refs": [],
+    "note": "*none*",
+    "why": "the sandboxes write their own admin user, so no task sees a first start; check by hand: start a fresh instance with no users/ folder and look for users/admin.properties with a random password"
+   },
+   "code": [],
+   "parity": [
+    "SEC-10, 17 to 19: password never sent, sessions, first start"
+   ]
+  },
+  {
+   "id": "SEC-L01",
+   "text": "Keyboard: a user row opens with Enter or Space; Enter in Add user or New group adds it.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/security.mjs › keyboard"
+    ],
+    "note": ""
+   },
+   "code": [
+    "security.security handler keydown .newusername",
+    "security.security handler keydown .usercard-newgroupname",
+    "security.security handler keydown .userlist .userrow",
+    "security.security shortcut  ",
+    "security.security shortcut Enter"
+   ],
+   "parity": [
+    "SEC-08 Add user: rule, name taken, Enter"
+   ]
+  },
+  {
+   "id": "SEC-L02",
+   "text": "The built-in groups listed first are admin, update, status and anonymous: `status` (\"Can see counts in Peers…\") is built in too, which SEC-11 doesn't say.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/security.mjs › open-user"
+    ],
+    "note": ""
+   },
+   "code": [],
+   "parity": [
+    "SEC-11 built-in groups first, each explained, then the others"
+   ]
+  },
+  {
+   "id": "SEC-L03",
+   "text": "The ⓘ beside New password says the current password is never shown and names the user's password file (Show details).",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/security.mjs › open-user"
+    ],
+    "note": ""
+   },
+   "code": [
+    "security.security element button.nb-info “About New password”"
+   ],
+   "parity": [
+    "Edit user: display name, new password (empty keeps it), its ⓘ with the password file"
+   ]
+  },
+  {
+   "id": "SEC-L04",
+   "text": "When the settings, the groups, the users or a save can't be read or done, a browser alert shows the message; a delete that answers ERROR shows it in a red snackbar.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/security.mjs › states"
+    ],
+    "note": ""
+   },
+   "code": [
+    "security.security message alert(dynamic text)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "SEC-L05",
+   "text": "The dialog's ✕ closes it without saving.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/security.mjs › open-user"
+    ],
+    "note": ""
+   },
+   "code": [
+    "security.security element button.roundbutton-small “Close”",
+    "security.security handler click .usercard-cancel (closed by ui.popup)",
+    "security.security link ../app/asset/app/icons/ui/dark/close.svg"
+   ],
+   "parity": []
+  },
+  {
+   "id": "SEC-L06",
+   "text": "Clicking a row opens Edit user (or Edit device) with the display name, the ID and the groups ticked.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/security.mjs › open-user"
+    ],
+    "note": ""
+   },
+   "code": [
+    "security.security handler click .userlist .userrow"
+   ],
+   "parity": [
+    "Edit user: display name, new password (empty keeps it), its ⓘ with the password file"
+   ]
+  },
+  {
+   "id": "SEC-L07",
+   "text": "An error under Add user or New group is announced, and typing again clears it.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/security.mjs › keyboard",
+     "browser: apps/security.mjs › add-user"
+    ],
+    "note": ""
+   },
+   "code": [
+    "security.security handler input (?)"
+   ],
+   "parity": []
+  }
+ ],
+ "parity_rows": [
+  {
+   "feature": "SEC-01 switch, \"Security is on / off\", the sentence under it",
+   "where": "Top of the page, same words"
+  },
+  {
+   "feature": "SEC-02/03 off: the users are hidden; applies at once",
+   "where": "Same"
+  },
+  {
+   "feature": "Users heading, Filter by group, Add user with +",
+   "where": "Same row, same order"
+  },
+  {
+   "feature": "SEC-04 People and Connected devices, each with a count and a line",
+   "where": "Same"
+  },
+  {
+   "feature": "SEC-05 rows: icon, name, ID, groups or \"no groups\", A to Z",
+   "where": "Same, two columns"
+  },
+  {
+   "feature": "SEC-06 filter: \"1 of 3\", anonymous also shows users with no groups",
+   "where": "Same"
+  },
+  {
+   "feature": "SEC-07 empty parts",
+   "where": "\"None in this group.\" by filtering; no devices with the mockup select. \"No people yet\" can't be reached here: admin always exists"
+  },
+  {
+   "feature": "SEC-08 Add user: rule, name taken, Enter",
+   "where": "Error under the field"
+  },
+  {
+   "feature": "SEC-09 a new user's dialog opens; random password",
+   "where": "Same"
+  },
+  {
+   "feature": "Edit user: display name, new password (empty keeps it), its ⓘ with the password file",
+   "where": "Drawer"
+  },
+  {
+   "feature": "SEC-11 built-in groups first, each explained, then the others",
+   "where": "Same words"
+  },
+  {
+   "feature": "SEC-12 New group: rule, exists already, box ticked, \"New. Kept when you save.\"",
+   "where": "Same"
+  },
+  {
+   "feature": "SEC-13 Edit device: no password, note about Peers",
+   "where": "Same"
+  },
+  {
+   "feature": "SEC-14 Save",
+   "where": "Same"
+  },
+  {
+   "feature": "SEC-15/16 Delete, never admin",
+   "where": "Type the name, in the drawer; for admin: \"You can't delete the admin user.\""
+  },
+  {
+   "feature": "SEC-10, 17 to 19: password never sent, sessions, first start",
+   "where": "Nothing to show"
+  }
+ ],
+ "parity_notes": [
+  {
+   "section": "Extra (not in today's app)",
+   "text": "⚠ \"No other person is an admin. Nobody could open Security after this.\": shows only when you untick the last person's admin. Kept: it stops you from locking yourself out."
+  },
+  {
+   "section": "Extra (not in today's app)",
+   "text": "Two ⓘ (Groups, Connected devices). Kept: only with Show details."
+  },
+  {
+   "section": "Extra (not in today's app)",
+   "text": "Reading the list, and \"The list didn't load\" with Try again (today: a browser alert). Kept: DESIGN.md wants those states."
+  },
+  {
+   "section": "Extra (not in today's app)",
+   "text": "Security settings (gear): only for the lamp, the room color and the mockup select. The real page has no gear."
+  },
+  {
+   "section": "Extra (not in today's app)",
+   "text": "Removed from round 1: the \"What they can do here\" column, the group buttons and their sentence, the group drawer, \"After you save\", Sign out, the \"Who can use eyevea\" heading, Add person in the header."
+  },
+  {
+   "section": "Different from the real page, and why",
+   "text": "The dialog is a right-hand drawer with Cancel and Save; Delete isn't beside Save and asks for the name (DESIGN.md X.10, X.12)."
+  },
+  {
+   "section": "Different from the real page, and why",
+   "text": "\"Lowercase letters, digits and _ only.\" is a line under the field, not a placeholder (X.11)."
+  },
+  {
+   "section": "Different from the real page, and why",
+   "text": "⚠ in front of the sentence when security is off, in white, not amber (X.7)."
+  }
+ ],
+ "code_review": {
+  "security.security command security.groups()": [
+   "SEC-06",
+   "SEC-11"
+  ],
+  "security.security command security.users()": [
+   "SEC-04",
+   "SEC-05",
+   "SEC-10"
+  ],
+  "security.security command security.setuser(dynamic)": [
+   "SEC-08",
+   "SEC-09",
+   "SEC-14",
+   "SEC-20"
+  ],
+  "security.security command security.deleteuser(dynamic)": [
+   "SEC-15",
+   "SEC-16",
+   "SEC-21"
+  ],
+  "security.security command app.settings()": [
+   "SEC-01"
+  ],
+  "security.security command app.settings(settings)": [
+   "SEC-02",
+   "SEC-03"
+  ],
+  "security.security command security.current_user()": [
+   "SEC-16",
+   "SEC-20",
+   "SEC-21"
+  ],
+  "security.security link ../app/login.html": [
+   "SEC-20",
+   "SEC-21"
+  ],
+  "security.security link ../app/asset/app/icons/ui/dark/add.svg": [
+   "SEC-08",
+   "SEC-12"
+  ],
+  "security.security link ../app/asset/app/icons/ui/dark/close.svg": [
+   "SEC-L05"
+  ],
+  "security.security handler click .usercard-cancel (closed by ui.popup)": [
+   "SEC-L05",
+   "SEC-14"
+  ],
+  "security.security handler change #security-power-switch": [
+   "SEC-02",
+   "SEC-03"
+  ],
+  "security.security handler change #userfilterselect": [
+   "SEC-06",
+   "SEC-07"
+  ],
+  "security.security handler keydown .userlist .userrow": [
+   "SEC-L01"
+  ],
+  "security.security handler click .userlist .userrow": [
+   "SEC-L06",
+   "SEC-13"
+  ],
+  "security.security handler click .usercard-save": [
+   "SEC-14",
+   "SEC-20"
+  ],
+  "security.security handler click .usercard-delete": [
+   "SEC-15",
+   "SEC-16"
+  ],
+  "security.security handler click .adduserbutton": [
+   "SEC-08",
+   "SEC-09"
+  ],
+  "security.security handler keydown .newusername": [
+   "SEC-L01"
+  ],
+  "security.security handler input (?)": [
+   "SEC-L07"
+  ],
+  "security.security handler click .addgroupbutton": [
+   "SEC-12"
+  ],
+  "security.security handler keydown .usercard-newgroupname": [
+   "SEC-L01"
+  ],
+  "security.security shortcut Enter": [
+   "SEC-L01"
+  ],
+  "security.security shortcut  ": [
+   "SEC-L01"
+  ],
+  "security.security kit_api ui.announce": "kit: app.ui live region; says \"Security is on/off\" after the switch (SEC-03)",
+  "security.security kit_api ui.clearFieldError": "kit: app.ui field errors (SEC-08, SEC-12, SEC-L07)",
+  "security.security kit_api ui.fieldError": "kit: app.ui field errors (SEC-08, SEC-12, SEC-L07)",
+  "security.security kit_api ui.popup": "kit: app.ui popups; the Edit user / Edit device dialog (SEC-L06)",
+  "security.security kit_api ui.confirm": "kit: app.ui confirm; Delete (SEC-15, SEC-16) and Remove admin access (SEC-20)",
+  "security.security kit_api ui.snackbar": "kit: app.ui snackbar; a delete that answers ERROR (SEC-L04)",
+  "security.security message alert(dynamic text)": [
+   "SEC-L04"
+  ],
+  "security.security message confirm(dynamic text)": "internal: the scanner reads `ui.confirm({...})` as confirm(); there is no browser confirm() on the page. The kit's confirm is listed as kit_api ui.confirm",
+  "security.security element input#security-power-switch “Security”": [
+   "SEC-01",
+   "SEC-03"
+  ],
+  "security.security element select#userfilterselect": [
+   "SEC-06"
+  ],
+  "security.security element input#sec-newusername “Add user”": [
+   "SEC-08"
+  ],
+  "security.security element button.sec-addbtn “Add user”": [
+   "SEC-08",
+   "SEC-09"
+  ],
+  "security.security element button.roundbutton-small “Close”": [
+   "SEC-L05"
+  ],
+  "security.security element input.textinput": [
+   "SEC-14"
+  ],
+  "security.security element button.nb-info “About New password”": [
+   "SEC-L03"
+  ],
+  "security.security element input#sec-password “New password”": [
+   "SEC-10",
+   "SEC-13"
+  ],
+  "security.security element input#sec-newgroupname “New group”": [
+   "SEC-12"
+  ],
+  "security.security element button.sec-addbtn “Add group”": [
+   "SEC-12"
+  ],
+  "security.security element button.clearbutton “Delete”": [
+   "SEC-15"
+  ],
+  "security.security element button.coloredbutton “Save”": [
+   "SEC-14"
+  ]
+ },
+ "parity_answers": {
+  "SEC-15/16 Delete, never admin": "out of date: since 2026-12-26 nothing is refused, admin included; the confirmation warns instead (SEC-16)",
+  "SEC-11 built-in groups first, each explained, then the others": "the page also lists `status` as built in (SEC-L02)",
+  "missing from the list": "SEC-20 (Remove admin access? on Save) and SEC-21 (a deleted user is signed out everywhere), both added to the guide after the list was made; keyboard on rows (SEC-L01); the ✕ (SEC-L05); the failure alerts (SEC-L04)"
+ },
+ "contracts": [
+  {
+   "cmd": "app.alerts.away",
+   "sends": [],
+   "params": [
+    "seq"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.alerts.kinds",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.alerts.list",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.alerts.read",
+   "sends": [],
+   "params": [
+    "seqs"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.alerts.since",
+   "sends": [],
+   "params": [
+    "seq"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.app.newlib",
+   "sends": [],
+   "params": [
+    "lib",
+    "readers",
+    "writers"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.app.read",
+   "sends": [],
+   "params": [
+    "lib",
+    "id",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "invoke": {
+    "args": {
+     "lib": "runtime",
+     "id": "metabot_applist_filters"
+    },
+    "admin": "err",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.app.settings",
+   "sends": [
+    "settings"
+   ],
+   "params": [
+    "settings"
+   ],
+   "groups": "",
+   "invoke": {
+    "args": {
+     "settings": "{}"
+    },
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "dev.plugins.list_plugins",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "security.security.current_user",
+   "sends": [],
+   "params": [
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "ok",
+    "anonymous": "ok"
+   }
+  },
+  {
+   "cmd": "security.security.deleteuser",
+   "sends": [],
+   "params": [
+    "id"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "security.security.groups",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "security.security.setuser",
+   "sends": [],
+   "params": [
+    "id",
+    "displayname",
+    "password",
+    "groups",
+    "keepalive",
+    "address",
+    "port"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "security.security.users",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  }
+ ]
+}
