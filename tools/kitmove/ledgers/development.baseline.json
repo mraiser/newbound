@@ -1,16 +1,42 @@
 {
- "source": "this checkout (f6140e6964)",
- "taken": "2026-12-27 09:18:58",
+ "source": "this checkout (af248a0d4a)",
+ "taken": "2026-12-28 15:02:25",
  "tasks": {
   "gallery": "pass",
   "library": "pass",
   "control": "pass",
   "header-tools": "pass",
   "phone": "pass",
+  "find-library": "pass",
+  "jump-and-address": "pass",
   "theme-tabs": "expected-fail",
+  "new-library-control": "pass",
   "theme-follows-person": "expected-fail"
  },
  "calls": {
+  "new-library-control": [
+   "security.current_user()",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "app.read(id=controls,lib=app)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=<record id>,lib=app)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "app.away(@via=exec,seq=0)",
+   "app.libs()",
+   "app.read(id=controls,lib=runtime)",
+   "app.read(id=controls,lib=security)",
+   "dev.add_library(@via=exec,lib=kmnew)",
+   "app.read(id=controls,lib=kmnew)",
+   "app.since(@via=exec,seq=0)",
+   "dev.create_control(@via=exec,author=,desc=,lib=kmnew,name=first)",
+   "app.read(id=<record id>,lib=kmnew)",
+   "dev.list_control_patches(@via=exec,ctl=first,lib=kmnew,limit=40)",
+   "dev.read_control_facet(@via=exec,ctl=first,facet=html,lib=kmnew)"
+  ],
   "control": [
    "security.current_user()",
    "app.read(id=controls,lib=dev)",
@@ -29,6 +55,22 @@
    "dev.list_control_patches(@via=exec,ctl=app,lib=app,limit=40)",
    "dev.read_control_facet(@via=exec,ctl=app,facet=html,lib=app)",
    "app.since(@via=exec,seq=0)"
+  ],
+  "find-library": [
+   "security.current_user()",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "app.read(id=controls,lib=app)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=<record id>,lib=app)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "app.away(@via=exec,seq=0)",
+   "app.libs()",
+   "app.read(id=controls,lib=runtime)",
+   "app.read(id=controls,lib=security)"
   ],
   "gallery": [
    "security.current_user()",
@@ -51,8 +93,8 @@
    "app.read(id=controls,lib=dev)",
    "app.read(id=<record id>,lib=dev)",
    "app.read(id=controls,lib=app)",
-   "app.read(id=<record id>,lib=app)",
    "dev.list_plugins(@via=exec)",
+   "app.read(id=<record id>,lib=app)",
    "app.newlib(lib=runtime,readers=[list],writers=[list])",
    "app.sub:ALERT()",
    "app.sub:ALERTS_CHANGED()",
@@ -65,13 +107,36 @@
    "dev.repos(@via=exec)",
    "dev.list_targets(@via=exec)"
   ],
-  "library": [
+  "jump-and-address": [
    "security.current_user()",
    "app.read(id=controls,lib=dev)",
    "app.read(id=<record id>,lib=dev)",
    "app.read(id=controls,lib=app)",
    "app.read(id=<record id>,lib=app)",
    "dev.list_plugins(@via=exec)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "app.away(@via=exec,seq=0)",
+   "app.libs()",
+   "app.read(id=controls,lib=runtime)",
+   "app.read(id=controls,lib=security)",
+   "dev.query(@via=exec,ctl=,kinds=,lib=,limit=20,query=securi)",
+   "app.read(id=<record id>,lib=security)",
+   "dev.list_control_patches(@via=exec,ctl=security,lib=security,limit=40)",
+   "dev.read_control_facet(@via=exec,ctl=security,facet=html,lib=security)",
+   "dev.read_command(@via=exec,cmd=current_user,ctl=security,lib=security)",
+   "app.since(@via=exec,seq=0)",
+   "dev.read_control_facet(@via=exec,ctl=security,facet=css,lib=security)"
+  ],
+  "library": [
+   "security.current_user()",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "app.read(id=controls,lib=app)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=<record id>,lib=app)",
    "app.newlib(lib=runtime,readers=[list],writers=[list])",
    "app.sub:ALERT()",
    "app.sub:ALERTS_CHANGED()",
@@ -90,8 +155,8 @@
    "app.read(id=controls,lib=dev)",
    "app.read(id=<record id>,lib=dev)",
    "app.read(id=controls,lib=app)",
-   "app.read(id=<record id>,lib=app)",
    "dev.list_plugins(@via=exec)",
+   "app.read(id=<record id>,lib=app)",
    "app.newlib(lib=runtime,readers=[list],writers=[list])",
    "app.sub:ALERT()",
    "app.sub:ALERTS_CHANGED()",
@@ -122,8 +187,8 @@
    "app.read(id=controls,lib=dev)",
    "app.read(id=<record id>,lib=dev)",
    "app.read(id=controls,lib=app)",
-   "dev.list_plugins(@via=exec)",
    "app.read(id=<record id>,lib=app)",
+   "dev.list_plugins(@via=exec)",
    "app.newlib(lib=runtime,readers=[list],writers=[list])",
    "app.sub:ALERT()",
    "app.sub:ALERTS_CHANGED()",
@@ -136,6 +201,36 @@
   ]
  },
  "screens": {
+  "new-library-control/new-control": [
+   "link “All apps”",
+   "button “shelf”",
+   "button “kmnew”",
+   "textbox “Jump to a library or control”",
+   "button “⎇ git”",
+   "button “⇪ deploy”",
+   "button “▤ session”",
+   "button “admin”",
+   "group “this control”",
+   "status “Control security: admin only”",
+   "button “show preview”",
+   "button “meta ▸”",
+   "button “publish ▸”",
+   "button “timers/events ▸”",
+   "button “change control security ▸”",
+   "tablist “facets”",
+   "tab “html none”",
+   "tab “css none”",
+   "tab “js none”",
+   "tab “data none”",
+   "tab “scene none”",
+   "tab “commands none”",
+   "status “no control changes”",
+   "textbox “label this patch (optional)”",
+   "button “Save control Ctrl+S” (disabled)",
+   "tabpanel “htmlnone”",
+   "textbox “”",
+   "status “create_control → kmnew ▸ first — admin only until you set its security; its facets are empty”"
+  ],
   "control/control": [
    "link “All apps”",
    "button “shelf”",
@@ -164,7 +259,7 @@
    "tab “js”",
    "tab “data”",
    "tab “scene none”",
-   "tab “commands 23”",
+   "tab “commands 26”",
    "status “no control changes”",
    "textbox “label this patch (optional)”",
    "button “Save control Ctrl+S” (disabled)",
@@ -227,7 +322,7 @@
    "textbox “Find a library”",
    "combobox “Filter by root”",
    "button “All libraries”",
-   "heading “app / 25 controls”",
+   "heading “app / 27 controls”",
    "button “New control”",
    "button “Close library”",
    "status “Library security: anonymous (anyone)”",
@@ -286,6 +381,22 @@
    "img “scene: absent”",
    "img “cmd: absent”",
    "button “delete control dial”",
+   "button “graphite ↗ anonymous THEME graphite (Graphite): today's look, the default theme (DESIGN.md §X.17). Its tokens are app.to”",
+   "img “html: absent”",
+   "img “css: present”",
+   "img “js: absent”",
+   "img “data: absent”",
+   "img “scene: absent”",
+   "img “cmd: absent”",
+   "button “delete control graphite”",
+   "button “half_light ↗ anonymous THEME half-light (Half-Light): the second built-in theme (DESIGN.md §X.17). STUB: only the ground”",
+   "img “html: absent”",
+   "img “css: present”",
+   "img “js: absent”",
+   "img “data: absent”",
+   "img “scene: absent”",
+   "img “cmd: absent”",
+   "button “delete control half_light”",
    "button “header ↗ admin The shared app header (DESIGN.md §X.2): ⌂ (app:home), the title as the page h1, then ▸ and tabs or an ope”",
    "img “html: present”",
    "img “css: present”",
@@ -453,7 +564,7 @@
    "button “New library”",
    "textbox “Find a library”",
    "combobox “Filter by root”",
-   "button “security 1 control · v51 newbound_core”",
+   "button “security 1 control · v53 newbound_core”",
    "status “”"
   ],
   "gallery/gallery": [
@@ -469,10 +580,10 @@
    "button “New library”",
    "textbox “Find a library”",
    "combobox “Filter by root”",
-   "button “app 25 controls · v140 newbound_core”",
-   "button “dev 36 controls · v86 newbound_core”",
+   "button “app 27 controls · v142 newbound_core”",
+   "button “dev 36 controls · v88 newbound_core”",
    "button “runtime 0 controls admin runtime”",
-   "button “security 1 control · v51 newbound_core”",
+   "button “security 1 control · v53 newbound_core”",
    "status “”"
   ],
   "gallery/new-library": [
@@ -491,10 +602,10 @@
    "button “Cancel”",
    "textbox “Find a library”",
    "combobox “Filter by root”",
-   "button “app 25 controls · v140 newbound_core”",
-   "button “dev 36 controls · v86 newbound_core”",
+   "button “app 27 controls · v142 newbound_core”",
+   "button “dev 36 controls · v88 newbound_core”",
    "button “runtime 0 controls admin runtime”",
-   "button “security 1 control · v51 newbound_core”",
+   "button “security 1 control · v53 newbound_core”",
    "status “”"
   ],
   "gallery/plugins": [
@@ -513,10 +624,10 @@
    "button “Close plugins”",
    "textbox “Find a library”",
    "combobox “Filter by root”",
-   "button “app 25 controls · v140 newbound_core”",
-   "button “dev 36 controls · v86 newbound_core”",
+   "button “app 27 controls · v142 newbound_core”",
+   "button “dev 36 controls · v88 newbound_core”",
    "button “runtime 0 controls admin runtime”",
-   "button “security 1 control · v51 newbound_core”",
+   "button “security 1 control · v53 newbound_core”",
    "status “”"
   ],
   "header-tools/deploy": [
@@ -529,6 +640,7 @@
    "button “▤ session”",
    "button “admin”",
    "heading “Deploy”",
+   "button “+ new target”",
    "status “”"
   ],
   "header-tools/git": [
@@ -551,10 +663,10 @@
    "link “All apps”",
    "button “shelf”",
    "textbox “Jump to a library or control”",
-   "listbox “in content facet app · css app 96: badge. Available apps are also active:false, so the grey is scoped to .local. */ face”",
-   "option “facet app · css app 96: badge. Available apps are also active:false, so the grey is scoped to .local. */”",
+   "listbox “in content facet app · css app 98: badge. Available apps are also active:false, so the grey is scoped to .local. */ face”",
+   "option “facet app · css app 98: badge. Available apps are also active:false, so the grey is scoped to .local. */”",
    "option “facet app · html app 203: <div class='ss-help ss-help-top'>Downloads a fresh copy of Newbound from GitHub and replaces t”",
-   "option “facet app · js app 17: send_apps(function(result) {”",
+   "option “facet app · js app 19: send_apps(function(result) {”",
    "option “cmd app.apps app 1: apps”",
    "option “cmd app.deletelib app 5: use flowlang::appserver::init_globals;”",
    "option “cmd app.deviceid app 6: let o = system.get_object(\"apps\").get_object(\"app\").get_object(\"runtime\");”",
@@ -564,14 +676,14 @@
    "option “cmd app.settings app 6: use flowlang::appserver::init_globals;”",
    "option “cmd app.timeroff app 3: use flowlang::appserver::*;”",
    "option “cmd app.timeron app 2: Registers a timer with the appserver. Takes a String `id` naming the timer and a JSONObject `data”",
+   "option “cmd app.logout app 4: use flowlang::appserver::fire_event;”",
    "option “facet appinfo · js app 50: // (dev.materialize_apps). Any failure stops the run and says why.”",
    "option “cmd service.init app 8: use flowlang::appserver::save_config;”",
+   "option “facet ui · js app 318: + me.info({ name: 'Theme', text: 'Changes how Newbound looks for you: colors, light and the share”",
    "option “cmd util.init app 12: let mut o = system.get_object(\"apps\").get_object(\"app\").get_object(\"runtime\");”",
    "option “facet tokens · css app 5: the .lbl role are STABLE — bricks and host apps may rely on them.”",
    "option “ctl home app 2: The shared home icon for app titlebars: renders the ⌂ 'All apps' link (class nb-home; hosts with their o”",
    "option “facet home · html app 1: <a class='nb-home' href='../app/index.html' title='All apps' aria-label='All apps'>&#8962;</a><”",
-   "option “ctl alerts app 2: Alerts: one Newbound-wide way to alert the user. Apps declare kinds in data/<lib>/_ASSETS/alerts.json ”",
-   "option “facet alerts · js app 4: // No backup values in var() (DESIGN.md §X.15): this piece shows on other apps'”",
    "button “⎇ git”",
    "button “⇪ deploy”",
    "button “▤ session”",
@@ -581,10 +693,10 @@
    "button “New library”",
    "textbox “Find a library”",
    "combobox “Filter by root”",
-   "button “app 25 controls · v140 newbound_core”",
-   "button “dev 36 controls · v86 newbound_core”",
+   "button “app 27 controls · v142 newbound_core”",
+   "button “dev 36 controls · v88 newbound_core”",
    "button “runtime 0 controls admin runtime”",
-   "button “security 1 control · v51 newbound_core”",
+   "button “security 1 control · v53 newbound_core”",
    "status “”"
   ],
   "header-tools/session": [
@@ -600,10 +712,10 @@
    "button “New library”",
    "textbox “Find a library”",
    "combobox “Filter by root”",
-   "button “app 25 controls · v140 newbound_core”",
-   "button “dev 36 controls · v86 newbound_core”",
+   "button “app 27 controls · v142 newbound_core”",
+   "button “dev 36 controls · v88 newbound_core”",
    "button “runtime 0 controls admin runtime”",
-   "button “security 1 control · v51 newbound_core”",
+   "button “security 1 control · v53 newbound_core”",
    "dialog “Session”",
    "button “─ new context”",
    "button “wipe”",
@@ -627,10 +739,10 @@
    "button “New library”",
    "textbox “Find a library”",
    "combobox “Filter by root”",
-   "button “app 25 controls · v140 newbound_core”",
-   "button “dev 36 controls · v86 newbound_core”",
+   "button “app 27 controls · v142 newbound_core”",
+   "button “dev 36 controls · v88 newbound_core”",
    "button “runtime 0 controls admin runtime”",
-   "button “security 1 control · v51 newbound_core”",
+   "button “security 1 control · v53 newbound_core”",
    "status “”"
   ],
   "library/library-dev": [
@@ -977,7 +1089,7 @@
    "button “delete library”",
    "heading “Archive · dev”",
    "button “Close archive”",
-   "link “⇓ dev_86.zip”",
+   "link “⇓ dev_88.zip”",
    "button “card ↗ admin The shelf's control card widget.”",
    "img “html: present”",
    "img “css: present”",
@@ -1643,7 +1755,7 @@
    "button “delete library”",
    "heading “Library security · dev”",
    "button “Close groups”",
-   "textbox “Security groups of the LIBRARY dev — who can reach anything in it known groups: admin, testers, anonymous”",
+   "textbox “Security groups of the LIBRARY dev — who can reach anything in it known groups: testers, admin, anonymous”",
    "button “Change library security…”",
    "button “Cancel”",
    "button “card ↗ admin The shelf's control card widget.”",
@@ -2915,10 +3027,10 @@
    "button “New library”",
    "textbox “Find a library”",
    "combobox “Filter by root”",
-   "button “app 25 controls · v140 newbound_core”",
-   "button “dev 36 controls · v86 newbound_core”",
+   "button “app 27 controls · v142 newbound_core”",
+   "button “dev 36 controls · v88 newbound_core”",
    "button “runtime 0 controls admin runtime”",
-   "button “security 1 control · v51 newbound_core”",
+   "button “security 1 control · v53 newbound_core”",
    "status “”"
   ],
   "phone/library": [
@@ -3237,5 +3349,7406 @@
    "button “delete control workbench”",
    "status “”"
   ]
+ },
+ "look": {
+  "new-library-control/new-control": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "▸",
+     "where": "span.sep.sep2"
+    },
+    {
+     "text": "· two levels. that's the whole tree",
+     "where": "span.fr-cap"
+    },
+    {
+     "text": "1",
+     "where": "div.cm-gutterElement"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "cut-off",
+     "text": "p1 · Test Admin · control · create control kmnew.first (admi",
+     "where": "span.ptxt"
+    }
+   ]
+  },
+  "control/control": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "▸",
+     "where": "span.sep.sep2"
+    },
+    {
+     "text": "· two levels. that's the whole tree",
+     "where": "span.fr-cap"
+    },
+    {
+     "text": "·",
+     "where": "span.sepdot"
+    },
+    {
+     "text": "APP ▸ APP",
+     "where": "span.lbl.pv-where"
+    },
+    {
+     "text": "In-situ editing: this is the control's markup, rendered. Cli",
+     "where": "p.pv-hint"
+    },
+    {
+     "text": "js execution off in this milestone.",
+     "where": "span.pv-jsnote"
+    },
+    {
+     "text": "1",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "2",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "3",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "4",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "5",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "6",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "7",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "8",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "9",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "10",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "11",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "12",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "13",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "14",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "15",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "16",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "17",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "18",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "19",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "20",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "21",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "22",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "23",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "24",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "25",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "26",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "27",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "28",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "29",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "30",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "31",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "32",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "33",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "34",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "35",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "36",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "37",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "38",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "39",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "40",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "41",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "42",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "43",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "44",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "45",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "46",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "47",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "48",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "49",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "50",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "51",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "52",
+     "where": "div.cm-gutterElement"
+    },
+    {
+     "text": "<!-- System Settings Modal - Moved out of the transformed pa",
+     "where": "span.ͼu"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "cut-off",
+     "text": "p66 · claude · js · Escape closes the settings dialog (QA)",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p65 · claude-code · js · settings: reopening also closes a f",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p64 · claude-code · css · settings: held checklist is hidden",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p63 · claude-code · js · settings: a checklist that finishes",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p62 · claude-code · js · settings: a checklist records its r",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p61 · claude-code · js · settings: a pending restart hides f",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p60 · claude-code · js · settings: reopening hides a finishe",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p59 · claude-code · css · settings: disabled buttons look cl",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p58 · claude-code · css · settings: drop the faded engine-ro",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p57 · claude-code · css · settings: drop the faded footer di",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p56 · agent · js · P1: an empty specific address previews as",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p55 · agent · js · Advanced: Update and rebuild + Reinstall ",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p53 · agent · js · P2: restartNow runs inside a save; error ",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p52 · agent · js · P2: saved values are marked saved; one Re",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p51 · agent · js · P2: footer reads \"Saved · restart still n",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p50 · agent · js · P2: a failed restart after saving stays p",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p49 · agent · js · P1: address preview shows — while the por",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p48 · agent · css · Advanced: styles for inline confirms, st",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p47 · agent · html · Advanced: Update and rebuild, inline co",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p46 · agent · js · settings phase 2: drop the old Save and R",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p45 · agent · js · settings phase 2: drop waitForRestart (re",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p44 · agent · js · settings phase 2: change tracking, valida",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p43 · agent · js · settings phase 2: preview refresh also up",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p42 · agent · js · settings phase 2: isLocalHost and the pag",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p41 · agent · css · settings phase 2: narrow footer buttons ",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p40 · agent · css · settings phase 2: short screens hide the",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p39 · agent · css · settings phase 2: lit Network tag shows ",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p38 · agent · css · settings phase 2: footer, dots, errors, ",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p37 · agent · html · settings phase 2: footer with status, S",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p36 · agent · html · settings phase 2: network warnings",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p35 · agent · html · settings phase 2: ip and port inline er",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p34 · agent · html · settings phase 2: address changed dot",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p33 · agent · html · settings phase 2: start page changed do",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p32 · agent · html · settings phase 2: device name changed d",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p31 · agent · css · settings dialog: short-screen and narrow",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p30 · agent · css · settings dialog: cap the frame at the vi",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p29 · agent · js · settings dialog: Save and Restart reads t",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p28 · agent · js · settings dialog: engine summary line",
+     "where": "span.ptxt"
+    },
+    {
+     "kind": "cut-off",
+     "text": "p27 · agent · js · settings dialog: read side for the new fi",
+     "where": "span.ptxt"
+    }
+   ]
+  },
+  "control/library-app": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "· two levels. that's the whole tree",
+     "where": "span.fr-cap"
+    },
+    {
+     "text": "delete library",
+     "where": "button.fh-del-btn"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Alerts: one Newbound-wide way to alert the user. Apps declar",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Legacy stock control that renders an API explorer panel from",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The app library's boot and COMMAND HOST for the platform's c",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Stock card widget showing one installed app (icon, title, me",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Stock detail panel for one app: icon, metadata, install/upda",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Stock demo control: a canvas dial bound to its DATA. Also se",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "THEME graphite (Graphite): today's look, the default theme (",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "THEME half-light (Half-Light): the second built-in theme (DE",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The shared app header (DESIGN.md §X.2): ⌂ (app:home), the ti",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The shared home icon for app titlebars: renders the ⌂ 'All a",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Secure address: HTTPS for this device, with a free certifica",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Stock list widget: header plus rows, each row mounted as an ",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Stock row widget for app.list — renders one item from DATA.i",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The stock login card: sign-in over app.app.login with rememb",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the scene facet's document model — parse, byte-stabl",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the scene schema's pure expression language — parse/",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The component-scene host: a control IS a 3D object. Hosts a ",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: pure projection of a scene document to stage specs —",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the scene stack's material and color token tables (l",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Stock select/dropdown widget populated from its DATA.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Headless COMMAND HOST for app-level service startup (init ru",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Legacy 3D shape model for the old scenegraph stack. Deprecat",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: tokens.css — the design-token CONTRACT (graphite/pap",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The stock app chrome: installs itself as document.body.ui an",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Reference/demo page for the stock UI chrome and widgets. Mar",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST for utilities: hash and zip (plus init). Its UI",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: WebGL capability detection (hasWebGL).",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "cut-off",
+     "text": "Alerts: one Newbound-wide way to alert the user. Apps declar",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The app library's boot and COMMAND HOST for the platform's c",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "THEME graphite (Graphite): today's look, the default theme (",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "THEME half-light (Half-Light): the second built-in theme (DE",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The shared app header (DESIGN.md §X.2): ⌂ (app:home), the ti",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The shared home icon for app titlebars: renders the ⌂ 'All a",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: the scene facet's document model — parse, byte-stabl",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: the scene schema's pure expression language — parse/",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The component-scene host: a control IS a 3D object. Hosts a ",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: pure projection of a scene document to stage specs —",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: tokens.css — the design-token CONTRACT (graphite/pap",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The stock app chrome: installs itself as document.body.ui an",
+     "where": "span.c-desc"
+    }
+   ]
+  },
+  "gallery/find": {
+   "contrast": [
+    {
+     "text": "· two levels. that's the whole tree",
+     "where": "span.fr-cap"
+    }
+   ],
+   "layout": []
+  },
+  "gallery/gallery": {
+   "contrast": [
+    {
+     "text": "· two levels. that's the whole tree",
+     "where": "span.fr-cap"
+    },
+    {
+     "text": "admin",
+     "where": "span.s-gate"
+    }
+   ],
+   "layout": []
+  },
+  "gallery/new-library": {
+   "contrast": [
+    {
+     "text": "· two levels. that's the whole tree",
+     "where": "span.fr-cap"
+    },
+    {
+     "text": "admin",
+     "where": "span.s-gate"
+    }
+   ],
+   "layout": []
+  },
+  "gallery/plugins": {
+   "contrast": [
+    {
+     "text": "· two levels. that's the whole tree",
+     "where": "span.fr-cap"
+    },
+    {
+     "text": "admin",
+     "where": "span.s-gate"
+    }
+   ],
+   "layout": []
+  },
+  "header-tools/deploy": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "▸",
+     "where": "span.sep.sep2"
+    },
+    {
+     "text": "· two levels. that's the whole tree",
+     "where": "span.fr-cap"
+    }
+   ],
+   "layout": []
+  },
+  "header-tools/git": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "▸",
+     "where": "span.sep.sep2"
+    },
+    {
+     "text": "· two levels. that's the whole tree",
+     "where": "span.fr-cap"
+    },
+    {
+     "text": "no repos registered — register one above (dev.code.init also",
+     "where": "div.gp-rows.gp-empty"
+    }
+   ],
+   "layout": []
+  },
+  "header-tools/jump": {
+   "contrast": [
+    {
+     "text": "· two levels. that's the whole tree",
+     "where": "span.fr-cap"
+    },
+    {
+     "text": "IN CONTENT",
+     "where": "div.j-sep"
+    },
+    {
+     "text": "app",
+     "where": "span.j-path"
+    },
+    {
+     "text": "98: badge. Available apps are also active:false, so the grey",
+     "where": "span.j-prev"
+    },
+    {
+     "text": "app",
+     "where": "span.j-path"
+    },
+    {
+     "text": "203: <div class='ss-help ss-help-top'>Downloads a fresh copy",
+     "where": "span.j-prev"
+    },
+    {
+     "text": "app",
+     "where": "span.j-path"
+    },
+    {
+     "text": "19: send_apps(function(result) {",
+     "where": "span.j-prev"
+    },
+    {
+     "text": "app",
+     "where": "span.j-path"
+    },
+    {
+     "text": "1: apps",
+     "where": "span.j-prev"
+    },
+    {
+     "text": "app",
+     "where": "span.j-path"
+    },
+    {
+     "text": "5: use flowlang::appserver::init_globals;",
+     "where": "span.j-prev"
+    },
+    {
+     "text": "app",
+     "where": "span.j-path"
+    },
+    {
+     "text": "6: let o = system.get_object(\"apps\").get_object(\"app\").get_o",
+     "where": "span.j-prev"
+    },
+    {
+     "text": "app",
+     "where": "span.j-path"
+    },
+    {
+     "text": "3: use flowlang::appserver::*;",
+     "where": "span.j-prev"
+    },
+    {
+     "text": "app",
+     "where": "span.j-path"
+    },
+    {
+     "text": "3: use flowlang::appserver::*;",
+     "where": "span.j-prev"
+    },
+    {
+     "text": "app",
+     "where": "span.j-path"
+    },
+    {
+     "text": "5: use flowlang::appserver::load_library;",
+     "where": "span.j-prev"
+    },
+    {
+     "text": "app",
+     "where": "span.j-path"
+    },
+    {
+     "text": "6: use flowlang::appserver::init_globals;",
+     "where": "span.j-prev"
+    },
+    {
+     "text": "app",
+     "where": "span.j-path"
+    },
+    {
+     "text": "3: use flowlang::appserver::*;",
+     "where": "span.j-prev"
+    },
+    {
+     "text": "app",
+     "where": "span.j-path"
+    },
+    {
+     "text": "2: Registers a timer with the appserver. Takes a String `id`",
+     "where": "span.j-prev"
+    },
+    {
+     "text": "app",
+     "where": "span.j-path"
+    },
+    {
+     "text": "4: use flowlang::appserver::fire_event;",
+     "where": "span.j-prev"
+    },
+    {
+     "text": "app",
+     "where": "span.j-path"
+    },
+    {
+     "text": "50: // (dev.materialize_apps). Any failure stops the run and",
+     "where": "span.j-prev"
+    },
+    {
+     "text": "app",
+     "where": "span.j-path"
+    },
+    {
+     "text": "8: use flowlang::appserver::save_config;",
+     "where": "span.j-prev"
+    },
+    {
+     "text": "app",
+     "where": "span.j-path"
+    },
+    {
+     "text": "318: + me.info({ name: 'Theme', text: 'Changes how Newbound ",
+     "where": "span.j-prev"
+    },
+    {
+     "text": "app",
+     "where": "span.j-path"
+    },
+    {
+     "text": "12: let mut o = system.get_object(\"apps\").get_object(\"app\").",
+     "where": "span.j-prev"
+    },
+    {
+     "text": "app",
+     "where": "span.j-path"
+    },
+    {
+     "text": "5: the .lbl role are STABLE — bricks and host apps may rely ",
+     "where": "span.j-prev"
+    },
+    {
+     "text": "app",
+     "where": "span.j-path"
+    },
+    {
+     "text": "2: The shared home icon for app titlebars: renders the ⌂ 'Al",
+     "where": "span.j-prev"
+    },
+    {
+     "text": "app",
+     "where": "span.j-path"
+    },
+    {
+     "text": "1: <a class='nb-home' href='../app/index.html' title='All ap",
+     "where": "span.j-prev"
+    },
+    {
+     "text": "41 more content matches — refine the query",
+     "where": "div.j-none"
+    },
+    {
+     "text": "admin",
+     "where": "span.s-gate"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "cut-off",
+     "text": "98: badge. Available apps are also active:false, so the grey",
+     "where": "span.j-prev"
+    },
+    {
+     "kind": "cut-off",
+     "text": "203: <div class='ss-help ss-help-top'>Downloads a fresh copy",
+     "where": "span.j-prev"
+    },
+    {
+     "kind": "cut-off",
+     "text": "6: let o = system.get_object(\"apps\").get_object(\"app\").get_o",
+     "where": "span.j-prev"
+    },
+    {
+     "kind": "cut-off",
+     "text": "2: Registers a timer with the appserver. Takes a String `id`",
+     "where": "span.j-prev"
+    },
+    {
+     "kind": "cut-off",
+     "text": "50: // (dev.materialize_apps). Any failure stops the run and",
+     "where": "span.j-prev"
+    },
+    {
+     "kind": "cut-off",
+     "text": "318: + me.info({ name: 'Theme', text: 'Changes how Newbound ",
+     "where": "span.j-prev"
+    },
+    {
+     "kind": "cut-off",
+     "text": "12: let mut o = system.get_object(\"apps\").get_object(\"app\").",
+     "where": "span.j-prev"
+    },
+    {
+     "kind": "cut-off",
+     "text": "2: The shared home icon for app titlebars: renders the ⌂ 'Al",
+     "where": "span.j-prev"
+    },
+    {
+     "kind": "cut-off",
+     "text": "1: <a class='nb-home' href='../app/index.html' title='All ap",
+     "where": "span.j-prev"
+    },
+    {
+     "kind": "overlap",
+     "a": "facet app · js app 19: send_apps(function(result) {",
+     "b": "Find a library"
+    },
+    {
+     "kind": "overlap",
+     "a": "cmd app.apps app 1: apps",
+     "b": "dev 36 controls · v88 newbound_core"
+    },
+    {
+     "kind": "overlap",
+     "a": "cmd app.apps app 1: apps",
+     "b": "runtime 0 controls admin runtime"
+    },
+    {
+     "kind": "overlap",
+     "a": "cmd app.deletelib app 5: use flowlang::appserver::init_globals;",
+     "b": "dev 36 controls · v88 newbound_core"
+    },
+    {
+     "kind": "overlap",
+     "a": "cmd app.deletelib app 5: use flowlang::appserver::init_globals;",
+     "b": "runtime 0 controls admin runtime"
+    },
+    {
+     "kind": "overlap",
+     "a": "cmd app.deviceid app 6: let o = system.get_object(\"apps\").get_object(\"app\").get_object(\"runtime\");",
+     "b": "dev 36 controls · v88 newbound_core"
+    },
+    {
+     "kind": "overlap",
+     "a": "cmd app.deviceid app 6: let o = system.get_object(\"apps\").get_object(\"app\").get_object(\"runtime\");",
+     "b": "runtime 0 controls admin runtime"
+    }
+   ]
+  },
+  "header-tools/session": {
+   "contrast": [
+    {
+     "text": "· two levels. that's the whole tree",
+     "where": "span.fr-cap"
+    },
+    {
+     "text": "admin",
+     "where": "span.s-gate"
+    },
+    {
+     "text": "a notebook over your commands — every cell is a call, output",
+     "where": "span.ss-sub"
+    },
+    {
+     "text": "✕",
+     "where": "button.ss-close"
+    },
+    {
+     "text": "Read-listed commands run directly. Anything else asks for a ",
+     "where": "p.ss-cap"
+    }
+   ],
+   "layout": []
+  },
+  "header-tools/user-menu": {
+   "contrast": [
+    {
+     "text": "· two levels. that's the whole tree",
+     "where": "span.fr-cap"
+    },
+    {
+     "text": "admin",
+     "where": "span.s-gate"
+    }
+   ],
+   "layout": []
+  },
+  "library/library-dev": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "· two levels. that's the whole tree",
+     "where": "span.fr-cap"
+    },
+    {
+     "text": "delete library",
+     "where": "button.fh-del-btn"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The shelf's control card widget.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "THE WRITE API: every programmatic read and edit of libraries",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Build and deploy Newbound images. A generic engine driven by",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "update",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The Development app's boot (routed at /dev/) and COMMAND HOS",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST, slated for deletion (docs/cruft-audit.md): all",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST (the pre-flip control-editor UI is retired; its",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The CodeMirror 6 editor module the IDE embeds: facet-hue hig",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the facet registry the IDE shares — names, hues, can",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Flow step debugger P4 helper (LIBRARY control, headless, pur",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The flowlang Case model as a headless JS library control (pu",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The 3D flow editor (P2 gate of the floweditor3d → app-scene-",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The 2D flow VIEWER — the read-only no-WebGL/mock fallback. F",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "RETIRED (2026-08): a thin delegate kept so old mounters keep",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: pure flow layout — tidy (layering plus barycenter) a",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "ONE flow op as a scene-facet node control for the floweditor",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the static catalog of flowlang's 66 primitives.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: pure projection of a flow Case to stage and scene sp",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "P0 spike harness for the floweditor3d → app-scene-stack conv",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Flow step debugger for flowlang flows (spec: dev/_ASSETS/doc",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "One flow EXECUTION TOKEN as a scenehost node control (P4 of ",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "P1 GATE for the floweditor3d→app-scene-stack conversion: a r",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The Development app's chrome: home link, breadcrumb, jump, s",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Git as a first-class platform surface: the repo registry (ru",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST (the pre-flip github page UI is retired; its fa",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's jump-to-anything palette across libraries, control",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST for per-library build settings (meta.json cargo",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The plugin registry's home: list_plugins reads runtime/dev/p",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The workbench's static preview: html and css in a shadow roo",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The scene facet's editor: build/play, palette, inspector, sn",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Global text search over the store: one trigram mask per reco",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The session drawer and notebook: typed command cells (a REPL",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's home: library stacks and control cards, new librar",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The command signature line: builds, edits and displays a com",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's toast notifications.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the view-context registry. Surfaces register a provi",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's editor surface for one control: facet chips, edito",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "cut-off",
+     "text": "THE WRITE API: every programmatic read and edit of libraries",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Build and deploy Newbound images. A generic engine driven by",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The Development app's boot (routed at /dev/) and COMMAND HOS",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST, slated for deletion (docs/cruft-audit.md): all",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST (the pre-flip control-editor UI is retired; its",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Flow step debugger P4 helper (LIBRARY control, headless, pur",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The flowlang Case model as a headless JS library control (pu",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The 3D flow editor (P2 gate of the floweditor3d → app-scene-",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The 2D flow VIEWER — the read-only no-WebGL/mock fallback. F",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "RETIRED (2026-08): a thin delegate kept so old mounters keep",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: pure flow layout — tidy (layering plus barycenter) a",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "ONE flow op as a scene-facet node control for the floweditor",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: pure projection of a flow Case to stage and scene sp",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "P0 spike harness for the floweditor3d → app-scene-stack conv",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Flow step debugger for flowlang flows (spec: dev/_ASSETS/doc",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "One flow EXECUTION TOKEN as a scenehost node control (P4 of ",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "P1 GATE for the floweditor3d→app-scene-stack conversion: a r",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The Development app's chrome: home link, breadcrumb, jump, s",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Git as a first-class platform surface: the repo registry (ru",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST (the pre-flip github page UI is retired; its fa",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST for per-library build settings (meta.json cargo",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The plugin registry's home: list_plugins reads runtime/dev/p",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The workbench's static preview: html and css in a shadow roo",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The scene facet's editor: build/play, palette, inspector, sn",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Global text search over the store: one trigram mask per reco",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The session drawer and notebook: typed command cells (a REPL",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The IDE's home: library stacks and control cards, new librar",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The command signature line: builds, edits and displays a com",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: the view-context registry. Surfaces register a provi",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The IDE's editor surface for one control: facet chips, edito",
+     "where": "span.c-desc"
+    }
+   ]
+  },
+  "library/panel-archive": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "· two levels. that's the whole tree",
+     "where": "span.fr-cap"
+    },
+    {
+     "text": "delete library",
+     "where": "button.fh-del-btn"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The shelf's control card widget.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "THE WRITE API: every programmatic read and edit of libraries",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Build and deploy Newbound images. A generic engine driven by",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "update",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The Development app's boot (routed at /dev/) and COMMAND HOS",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST, slated for deletion (docs/cruft-audit.md): all",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST (the pre-flip control-editor UI is retired; its",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The CodeMirror 6 editor module the IDE embeds: facet-hue hig",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the facet registry the IDE shares — names, hues, can",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Flow step debugger P4 helper (LIBRARY control, headless, pur",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The flowlang Case model as a headless JS library control (pu",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The 3D flow editor (P2 gate of the floweditor3d → app-scene-",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The 2D flow VIEWER — the read-only no-WebGL/mock fallback. F",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "RETIRED (2026-08): a thin delegate kept so old mounters keep",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: pure flow layout — tidy (layering plus barycenter) a",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "ONE flow op as a scene-facet node control for the floweditor",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the static catalog of flowlang's 66 primitives.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: pure projection of a flow Case to stage and scene sp",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "P0 spike harness for the floweditor3d → app-scene-stack conv",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Flow step debugger for flowlang flows (spec: dev/_ASSETS/doc",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "One flow EXECUTION TOKEN as a scenehost node control (P4 of ",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "P1 GATE for the floweditor3d→app-scene-stack conversion: a r",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The Development app's chrome: home link, breadcrumb, jump, s",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Git as a first-class platform surface: the repo registry (ru",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST (the pre-flip github page UI is retired; its fa",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's jump-to-anything palette across libraries, control",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST for per-library build settings (meta.json cargo",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The plugin registry's home: list_plugins reads runtime/dev/p",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The workbench's static preview: html and css in a shadow roo",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The scene facet's editor: build/play, palette, inspector, sn",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Global text search over the store: one trigram mask per reco",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The session drawer and notebook: typed command cells (a REPL",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's home: library stacks and control cards, new librar",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The command signature line: builds, edits and displays a com",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's toast notifications.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the view-context registry. Surfaces register a provi",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's editor surface for one control: facet chips, edito",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "cut-off",
+     "text": "THE WRITE API: every programmatic read and edit of libraries",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Build and deploy Newbound images. A generic engine driven by",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The Development app's boot (routed at /dev/) and COMMAND HOS",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST, slated for deletion (docs/cruft-audit.md): all",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST (the pre-flip control-editor UI is retired; its",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Flow step debugger P4 helper (LIBRARY control, headless, pur",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The flowlang Case model as a headless JS library control (pu",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The 3D flow editor (P2 gate of the floweditor3d → app-scene-",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The 2D flow VIEWER — the read-only no-WebGL/mock fallback. F",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "RETIRED (2026-08): a thin delegate kept so old mounters keep",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: pure flow layout — tidy (layering plus barycenter) a",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "ONE flow op as a scene-facet node control for the floweditor",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: pure projection of a flow Case to stage and scene sp",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "P0 spike harness for the floweditor3d → app-scene-stack conv",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Flow step debugger for flowlang flows (spec: dev/_ASSETS/doc",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "One flow EXECUTION TOKEN as a scenehost node control (P4 of ",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "P1 GATE for the floweditor3d→app-scene-stack conversion: a r",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The Development app's chrome: home link, breadcrumb, jump, s",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Git as a first-class platform surface: the repo registry (ru",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST (the pre-flip github page UI is retired; its fa",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST for per-library build settings (meta.json cargo",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The plugin registry's home: list_plugins reads runtime/dev/p",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The workbench's static preview: html and css in a shadow roo",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The scene facet's editor: build/play, palette, inspector, sn",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Global text search over the store: one trigram mask per reco",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The session drawer and notebook: typed command cells (a REPL",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The IDE's home: library stacks and control cards, new librar",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The command signature line: builds, edits and displays a com",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: the view-context registry. Surfaces register a provi",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The IDE's editor surface for one control: facet chips, edito",
+     "where": "span.c-desc"
+    }
+   ]
+  },
+  "library/panel-assets": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "· two levels. that's the whole tree",
+     "where": "span.fr-cap"
+    },
+    {
+     "text": "delete library",
+     "where": "button.fh-del-btn"
+    },
+    {
+     "text": "10.9 KB",
+     "where": "span.fa-size"
+    },
+    {
+     "text": "Delete",
+     "where": "button.sh-btn.fa-act"
+    },
+    {
+     "text": "489 B",
+     "where": "span.fa-size"
+    },
+    {
+     "text": "Delete",
+     "where": "button.sh-btn.fa-act"
+    },
+    {
+     "text": "761 B",
+     "where": "span.fa-size"
+    },
+    {
+     "text": "Delete",
+     "where": "button.sh-btn.fa-act"
+    },
+    {
+     "text": "521.6 KB",
+     "where": "span.fa-size"
+    },
+    {
+     "text": "Delete",
+     "where": "button.sh-btn.fa-act"
+    },
+    {
+     "text": "1.9 KB",
+     "where": "span.fa-size"
+    },
+    {
+     "text": "Delete",
+     "where": "button.sh-btn.fa-act"
+    },
+    {
+     "text": "37.5 KB",
+     "where": "span.fa-size"
+    },
+    {
+     "text": "Delete",
+     "where": "button.sh-btn.fa-act"
+    },
+    {
+     "text": "5.6 KB",
+     "where": "span.fa-size"
+    },
+    {
+     "text": "Delete",
+     "where": "button.sh-btn.fa-act"
+    },
+    {
+     "text": "14.5 KB",
+     "where": "span.fa-size"
+    },
+    {
+     "text": "Delete",
+     "where": "button.sh-btn.fa-act"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The shelf's control card widget.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "THE WRITE API: every programmatic read and edit of libraries",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Build and deploy Newbound images. A generic engine driven by",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "update",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The Development app's boot (routed at /dev/) and COMMAND HOS",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST, slated for deletion (docs/cruft-audit.md): all",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST (the pre-flip control-editor UI is retired; its",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The CodeMirror 6 editor module the IDE embeds: facet-hue hig",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the facet registry the IDE shares — names, hues, can",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Flow step debugger P4 helper (LIBRARY control, headless, pur",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The flowlang Case model as a headless JS library control (pu",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The 3D flow editor (P2 gate of the floweditor3d → app-scene-",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The 2D flow VIEWER — the read-only no-WebGL/mock fallback. F",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "RETIRED (2026-08): a thin delegate kept so old mounters keep",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: pure flow layout — tidy (layering plus barycenter) a",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "ONE flow op as a scene-facet node control for the floweditor",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the static catalog of flowlang's 66 primitives.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: pure projection of a flow Case to stage and scene sp",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "P0 spike harness for the floweditor3d → app-scene-stack conv",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Flow step debugger for flowlang flows (spec: dev/_ASSETS/doc",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "One flow EXECUTION TOKEN as a scenehost node control (P4 of ",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "P1 GATE for the floweditor3d→app-scene-stack conversion: a r",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The Development app's chrome: home link, breadcrumb, jump, s",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Git as a first-class platform surface: the repo registry (ru",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST (the pre-flip github page UI is retired; its fa",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's jump-to-anything palette across libraries, control",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST for per-library build settings (meta.json cargo",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The plugin registry's home: list_plugins reads runtime/dev/p",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The workbench's static preview: html and css in a shadow roo",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The scene facet's editor: build/play, palette, inspector, sn",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Global text search over the store: one trigram mask per reco",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The session drawer and notebook: typed command cells (a REPL",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's home: library stacks and control cards, new librar",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The command signature line: builds, edits and displays a com",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's toast notifications.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the view-context registry. Surfaces register a provi",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's editor surface for one control: facet chips, edito",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "cut-off",
+     "text": "THE WRITE API: every programmatic read and edit of libraries",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Build and deploy Newbound images. A generic engine driven by",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The Development app's boot (routed at /dev/) and COMMAND HOS",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST, slated for deletion (docs/cruft-audit.md): all",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST (the pre-flip control-editor UI is retired; its",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Flow step debugger P4 helper (LIBRARY control, headless, pur",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The flowlang Case model as a headless JS library control (pu",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The 3D flow editor (P2 gate of the floweditor3d → app-scene-",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The 2D flow VIEWER — the read-only no-WebGL/mock fallback. F",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "RETIRED (2026-08): a thin delegate kept so old mounters keep",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: pure flow layout — tidy (layering plus barycenter) a",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "ONE flow op as a scene-facet node control for the floweditor",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: pure projection of a flow Case to stage and scene sp",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "P0 spike harness for the floweditor3d → app-scene-stack conv",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Flow step debugger for flowlang flows (spec: dev/_ASSETS/doc",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "One flow EXECUTION TOKEN as a scenehost node control (P4 of ",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "P1 GATE for the floweditor3d→app-scene-stack conversion: a r",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The Development app's chrome: home link, breadcrumb, jump, s",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Git as a first-class platform surface: the repo registry (ru",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST (the pre-flip github page UI is retired; its fa",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST for per-library build settings (meta.json cargo",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The plugin registry's home: list_plugins reads runtime/dev/p",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The workbench's static preview: html and css in a shadow roo",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The scene facet's editor: build/play, palette, inspector, sn",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Global text search over the store: one trigram mask per reco",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The session drawer and notebook: typed command cells (a REPL",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The IDE's home: library stacks and control cards, new librar",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The command signature line: builds, edits and displays a com",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: the view-context registry. Surfaces register a provi",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The IDE's editor surface for one control: facet chips, edito",
+     "where": "span.c-desc"
+    }
+   ]
+  },
+  "library/panel-change-library-security": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "· two levels. that's the whole tree",
+     "where": "span.fr-cap"
+    },
+    {
+     "text": "delete library",
+     "where": "button.fh-del-btn"
+    },
+    {
+     "text": "known groups: testers, admin, anonymous",
+     "where": "span.sh-hint.fg-known"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The shelf's control card widget.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "THE WRITE API: every programmatic read and edit of libraries",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Build and deploy Newbound images. A generic engine driven by",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "update",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The Development app's boot (routed at /dev/) and COMMAND HOS",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST, slated for deletion (docs/cruft-audit.md): all",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST (the pre-flip control-editor UI is retired; its",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The CodeMirror 6 editor module the IDE embeds: facet-hue hig",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the facet registry the IDE shares — names, hues, can",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Flow step debugger P4 helper (LIBRARY control, headless, pur",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The flowlang Case model as a headless JS library control (pu",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The 3D flow editor (P2 gate of the floweditor3d → app-scene-",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The 2D flow VIEWER — the read-only no-WebGL/mock fallback. F",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "RETIRED (2026-08): a thin delegate kept so old mounters keep",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: pure flow layout — tidy (layering plus barycenter) a",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "ONE flow op as a scene-facet node control for the floweditor",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the static catalog of flowlang's 66 primitives.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: pure projection of a flow Case to stage and scene sp",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "P0 spike harness for the floweditor3d → app-scene-stack conv",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Flow step debugger for flowlang flows (spec: dev/_ASSETS/doc",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "One flow EXECUTION TOKEN as a scenehost node control (P4 of ",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "P1 GATE for the floweditor3d→app-scene-stack conversion: a r",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The Development app's chrome: home link, breadcrumb, jump, s",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Git as a first-class platform surface: the repo registry (ru",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST (the pre-flip github page UI is retired; its fa",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's jump-to-anything palette across libraries, control",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST for per-library build settings (meta.json cargo",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The plugin registry's home: list_plugins reads runtime/dev/p",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The workbench's static preview: html and css in a shadow roo",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The scene facet's editor: build/play, palette, inspector, sn",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Global text search over the store: one trigram mask per reco",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The session drawer and notebook: typed command cells (a REPL",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's home: library stacks and control cards, new librar",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The command signature line: builds, edits and displays a com",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's toast notifications.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the view-context registry. Surfaces register a provi",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's editor surface for one control: facet chips, edito",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "cut-off",
+     "text": "THE WRITE API: every programmatic read and edit of libraries",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Build and deploy Newbound images. A generic engine driven by",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The Development app's boot (routed at /dev/) and COMMAND HOS",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST, slated for deletion (docs/cruft-audit.md): all",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST (the pre-flip control-editor UI is retired; its",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Flow step debugger P4 helper (LIBRARY control, headless, pur",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The flowlang Case model as a headless JS library control (pu",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The 3D flow editor (P2 gate of the floweditor3d → app-scene-",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The 2D flow VIEWER — the read-only no-WebGL/mock fallback. F",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "RETIRED (2026-08): a thin delegate kept so old mounters keep",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: pure flow layout — tidy (layering plus barycenter) a",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "ONE flow op as a scene-facet node control for the floweditor",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: pure projection of a flow Case to stage and scene sp",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "P0 spike harness for the floweditor3d → app-scene-stack conv",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Flow step debugger for flowlang flows (spec: dev/_ASSETS/doc",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "One flow EXECUTION TOKEN as a scenehost node control (P4 of ",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "P1 GATE for the floweditor3d→app-scene-stack conversion: a r",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The Development app's chrome: home link, breadcrumb, jump, s",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Git as a first-class platform surface: the repo registry (ru",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST (the pre-flip github page UI is retired; its fa",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST for per-library build settings (meta.json cargo",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The plugin registry's home: list_plugins reads runtime/dev/p",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The workbench's static preview: html and css in a shadow roo",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The scene facet's editor: build/play, palette, inspector, sn",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Global text search over the store: one trigram mask per reco",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The session drawer and notebook: typed command cells (a REPL",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The IDE's home: library stacks and control cards, new librar",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The command signature line: builds, edits and displays a com",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: the view-context registry. Surfaces register a provi",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The IDE's editor surface for one control: facet chips, edito",
+     "where": "span.c-desc"
+    }
+   ]
+  },
+  "library/panel-meta": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "· two levels. that's the whole tree",
+     "where": "span.fr-cap"
+    },
+    {
+     "text": "delete library",
+     "where": "button.fh-del-btn"
+    },
+    {
+     "text": "Comma-delimited — categorization, never security. Tags descr",
+     "where": "span.sh-hint"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The shelf's control card widget.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "THE WRITE API: every programmatic read and edit of libraries",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Build and deploy Newbound images. A generic engine driven by",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "update",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The Development app's boot (routed at /dev/) and COMMAND HOS",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST, slated for deletion (docs/cruft-audit.md): all",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST (the pre-flip control-editor UI is retired; its",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The CodeMirror 6 editor module the IDE embeds: facet-hue hig",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the facet registry the IDE shares — names, hues, can",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Flow step debugger P4 helper (LIBRARY control, headless, pur",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The flowlang Case model as a headless JS library control (pu",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The 3D flow editor (P2 gate of the floweditor3d → app-scene-",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The 2D flow VIEWER — the read-only no-WebGL/mock fallback. F",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "RETIRED (2026-08): a thin delegate kept so old mounters keep",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: pure flow layout — tidy (layering plus barycenter) a",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "ONE flow op as a scene-facet node control for the floweditor",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the static catalog of flowlang's 66 primitives.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: pure projection of a flow Case to stage and scene sp",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "P0 spike harness for the floweditor3d → app-scene-stack conv",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Flow step debugger for flowlang flows (spec: dev/_ASSETS/doc",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "One flow EXECUTION TOKEN as a scenehost node control (P4 of ",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "P1 GATE for the floweditor3d→app-scene-stack conversion: a r",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The Development app's chrome: home link, breadcrumb, jump, s",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Git as a first-class platform surface: the repo registry (ru",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST (the pre-flip github page UI is retired; its fa",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's jump-to-anything palette across libraries, control",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST for per-library build settings (meta.json cargo",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The plugin registry's home: list_plugins reads runtime/dev/p",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The workbench's static preview: html and css in a shadow roo",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The scene facet's editor: build/play, palette, inspector, sn",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Global text search over the store: one trigram mask per reco",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The session drawer and notebook: typed command cells (a REPL",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's home: library stacks and control cards, new librar",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The command signature line: builds, edits and displays a com",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's toast notifications.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the view-context registry. Surfaces register a provi",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's editor surface for one control: facet chips, edito",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "cut-off",
+     "text": "THE WRITE API: every programmatic read and edit of libraries",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Build and deploy Newbound images. A generic engine driven by",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The Development app's boot (routed at /dev/) and COMMAND HOS",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST, slated for deletion (docs/cruft-audit.md): all",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST (the pre-flip control-editor UI is retired; its",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Flow step debugger P4 helper (LIBRARY control, headless, pur",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The flowlang Case model as a headless JS library control (pu",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The 3D flow editor (P2 gate of the floweditor3d → app-scene-",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The 2D flow VIEWER — the read-only no-WebGL/mock fallback. F",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "RETIRED (2026-08): a thin delegate kept so old mounters keep",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: pure flow layout — tidy (layering plus barycenter) a",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "ONE flow op as a scene-facet node control for the floweditor",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: pure projection of a flow Case to stage and scene sp",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "P0 spike harness for the floweditor3d → app-scene-stack conv",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Flow step debugger for flowlang flows (spec: dev/_ASSETS/doc",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "One flow EXECUTION TOKEN as a scenehost node control (P4 of ",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "P1 GATE for the floweditor3d→app-scene-stack conversion: a r",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The Development app's chrome: home link, breadcrumb, jump, s",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Git as a first-class platform surface: the repo registry (ru",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST (the pre-flip github page UI is retired; its fa",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST for per-library build settings (meta.json cargo",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The plugin registry's home: list_plugins reads runtime/dev/p",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The workbench's static preview: html and css in a shadow roo",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The scene facet's editor: build/play, palette, inspector, sn",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Global text search over the store: one trigram mask per reco",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The session drawer and notebook: typed command cells (a REPL",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The IDE's home: library stacks and control cards, new librar",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The command signature line: builds, edits and displays a com",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: the view-context registry. Surfaces register a provi",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The IDE's editor surface for one control: facet chips, edito",
+     "where": "span.c-desc"
+    }
+   ]
+  },
+  "library/panel-rebuild": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "· two levels. that's the whole tree",
+     "where": "span.fr-cap"
+    },
+    {
+     "text": "delete library",
+     "where": "button.fh-del-btn"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The shelf's control card widget.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "THE WRITE API: every programmatic read and edit of libraries",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Build and deploy Newbound images. A generic engine driven by",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "update",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The Development app's boot (routed at /dev/) and COMMAND HOS",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST, slated for deletion (docs/cruft-audit.md): all",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST (the pre-flip control-editor UI is retired; its",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The CodeMirror 6 editor module the IDE embeds: facet-hue hig",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the facet registry the IDE shares — names, hues, can",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Flow step debugger P4 helper (LIBRARY control, headless, pur",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The flowlang Case model as a headless JS library control (pu",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The 3D flow editor (P2 gate of the floweditor3d → app-scene-",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The 2D flow VIEWER — the read-only no-WebGL/mock fallback. F",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "RETIRED (2026-08): a thin delegate kept so old mounters keep",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: pure flow layout — tidy (layering plus barycenter) a",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "ONE flow op as a scene-facet node control for the floweditor",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the static catalog of flowlang's 66 primitives.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: pure projection of a flow Case to stage and scene sp",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "P0 spike harness for the floweditor3d → app-scene-stack conv",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Flow step debugger for flowlang flows (spec: dev/_ASSETS/doc",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "One flow EXECUTION TOKEN as a scenehost node control (P4 of ",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "P1 GATE for the floweditor3d→app-scene-stack conversion: a r",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The Development app's chrome: home link, breadcrumb, jump, s",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Git as a first-class platform surface: the repo registry (ru",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST (the pre-flip github page UI is retired; its fa",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's jump-to-anything palette across libraries, control",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST for per-library build settings (meta.json cargo",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The plugin registry's home: list_plugins reads runtime/dev/p",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The workbench's static preview: html and css in a shadow roo",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The scene facet's editor: build/play, palette, inspector, sn",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Global text search over the store: one trigram mask per reco",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The session drawer and notebook: typed command cells (a REPL",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's home: library stacks and control cards, new librar",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The command signature line: builds, edits and displays a com",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's toast notifications.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the view-context registry. Surfaces register a provi",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's editor surface for one control: facet chips, edito",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "cut-off",
+     "text": "THE WRITE API: every programmatic read and edit of libraries",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Build and deploy Newbound images. A generic engine driven by",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The Development app's boot (routed at /dev/) and COMMAND HOS",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST, slated for deletion (docs/cruft-audit.md): all",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST (the pre-flip control-editor UI is retired; its",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Flow step debugger P4 helper (LIBRARY control, headless, pur",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The flowlang Case model as a headless JS library control (pu",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The 3D flow editor (P2 gate of the floweditor3d → app-scene-",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The 2D flow VIEWER — the read-only no-WebGL/mock fallback. F",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "RETIRED (2026-08): a thin delegate kept so old mounters keep",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: pure flow layout — tidy (layering plus barycenter) a",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "ONE flow op as a scene-facet node control for the floweditor",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: pure projection of a flow Case to stage and scene sp",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "P0 spike harness for the floweditor3d → app-scene-stack conv",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Flow step debugger for flowlang flows (spec: dev/_ASSETS/doc",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "One flow EXECUTION TOKEN as a scenehost node control (P4 of ",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "P1 GATE for the floweditor3d→app-scene-stack conversion: a r",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The Development app's chrome: home link, breadcrumb, jump, s",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Git as a first-class platform surface: the repo registry (ru",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST (the pre-flip github page UI is retired; its fa",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST for per-library build settings (meta.json cargo",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The plugin registry's home: list_plugins reads runtime/dev/p",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The workbench's static preview: html and css in a shadow roo",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The scene facet's editor: build/play, palette, inspector, sn",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Global text search over the store: one trigram mask per reco",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The session drawer and notebook: typed command cells (a REPL",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The IDE's home: library stacks and control cards, new librar",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The command signature line: builds, edits and displays a com",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: the view-context registry. Surfaces register a provi",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The IDE's editor surface for one control: facet chips, edito",
+     "where": "span.c-desc"
+    }
+   ]
+  },
+  "library/panel-rust-settings": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "· two levels. that's the whole tree",
+     "where": "span.fr-cap"
+    },
+    {
+     "text": "delete library",
+     "where": "button.fh-del-btn"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The shelf's control card widget.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "THE WRITE API: every programmatic read and edit of libraries",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Build and deploy Newbound images. A generic engine driven by",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "update",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The Development app's boot (routed at /dev/) and COMMAND HOS",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST, slated for deletion (docs/cruft-audit.md): all",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST (the pre-flip control-editor UI is retired; its",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The CodeMirror 6 editor module the IDE embeds: facet-hue hig",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the facet registry the IDE shares — names, hues, can",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Flow step debugger P4 helper (LIBRARY control, headless, pur",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The flowlang Case model as a headless JS library control (pu",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The 3D flow editor (P2 gate of the floweditor3d → app-scene-",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The 2D flow VIEWER — the read-only no-WebGL/mock fallback. F",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "RETIRED (2026-08): a thin delegate kept so old mounters keep",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: pure flow layout — tidy (layering plus barycenter) a",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "ONE flow op as a scene-facet node control for the floweditor",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the static catalog of flowlang's 66 primitives.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: pure projection of a flow Case to stage and scene sp",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "P0 spike harness for the floweditor3d → app-scene-stack conv",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Flow step debugger for flowlang flows (spec: dev/_ASSETS/doc",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "One flow EXECUTION TOKEN as a scenehost node control (P4 of ",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "P1 GATE for the floweditor3d→app-scene-stack conversion: a r",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The Development app's chrome: home link, breadcrumb, jump, s",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Git as a first-class platform surface: the repo registry (ru",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST (the pre-flip github page UI is retired; its fa",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's jump-to-anything palette across libraries, control",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST for per-library build settings (meta.json cargo",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The plugin registry's home: list_plugins reads runtime/dev/p",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The workbench's static preview: html and css in a shadow roo",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The scene facet's editor: build/play, palette, inspector, sn",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Global text search over the store: one trigram mask per reco",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The session drawer and notebook: typed command cells (a REPL",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's home: library stacks and control cards, new librar",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The command signature line: builds, edits and displays a com",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's toast notifications.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the view-context registry. Surfaces register a provi",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's editor surface for one control: facet chips, edito",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "cut-off",
+     "text": "THE WRITE API: every programmatic read and edit of libraries",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Build and deploy Newbound images. A generic engine driven by",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The Development app's boot (routed at /dev/) and COMMAND HOS",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST, slated for deletion (docs/cruft-audit.md): all",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST (the pre-flip control-editor UI is retired; its",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Flow step debugger P4 helper (LIBRARY control, headless, pur",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The flowlang Case model as a headless JS library control (pu",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The 3D flow editor (P2 gate of the floweditor3d → app-scene-",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The 2D flow VIEWER — the read-only no-WebGL/mock fallback. F",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "RETIRED (2026-08): a thin delegate kept so old mounters keep",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: pure flow layout — tidy (layering plus barycenter) a",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "ONE flow op as a scene-facet node control for the floweditor",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: pure projection of a flow Case to stage and scene sp",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "P0 spike harness for the floweditor3d → app-scene-stack conv",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Flow step debugger for flowlang flows (spec: dev/_ASSETS/doc",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "One flow EXECUTION TOKEN as a scenehost node control (P4 of ",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "P1 GATE for the floweditor3d→app-scene-stack conversion: a r",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The Development app's chrome: home link, breadcrumb, jump, s",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Git as a first-class platform surface: the repo registry (ru",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST (the pre-flip github page UI is retired; its fa",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST for per-library build settings (meta.json cargo",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The plugin registry's home: list_plugins reads runtime/dev/p",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The workbench's static preview: html and css in a shadow roo",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The scene facet's editor: build/play, palette, inspector, sn",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Global text search over the store: one trigram mask per reco",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The session drawer and notebook: typed command cells (a REPL",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The IDE's home: library stacks and control cards, new librar",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The command signature line: builds, edits and displays a com",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: the view-context registry. Surfaces register a provi",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The IDE's editor surface for one control: facet chips, edito",
+     "where": "span.c-desc"
+    }
+   ]
+  },
+  "phone/gallery": {
+   "contrast": [
+    {
+     "text": "admin",
+     "where": "span.s-gate"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "page wider than the window",
+     "width": 749,
+     "window": 390
+    }
+   ]
+  },
+  "phone/library": {
+   "contrast": [
+    {
+     "text": "▸",
+     "where": "span.sep"
+    },
+    {
+     "text": "delete library",
+     "where": "button.fh-del-btn"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The shelf's control card widget.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "THE WRITE API: every programmatic read and edit of libraries",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Build and deploy Newbound images. A generic engine driven by",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "update",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The Development app's boot (routed at /dev/) and COMMAND HOS",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST, slated for deletion (docs/cruft-audit.md): all",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST (the pre-flip control-editor UI is retired; its",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The CodeMirror 6 editor module the IDE embeds: facet-hue hig",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the facet registry the IDE shares — names, hues, can",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Flow step debugger P4 helper (LIBRARY control, headless, pur",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The flowlang Case model as a headless JS library control (pu",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The 3D flow editor (P2 gate of the floweditor3d → app-scene-",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The 2D flow VIEWER — the read-only no-WebGL/mock fallback. F",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "RETIRED (2026-08): a thin delegate kept so old mounters keep",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: pure flow layout — tidy (layering plus barycenter) a",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "ONE flow op as a scene-facet node control for the floweditor",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the static catalog of flowlang's 66 primitives.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: pure projection of a flow Case to stage and scene sp",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "P0 spike harness for the floweditor3d → app-scene-stack conv",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Flow step debugger for flowlang flows (spec: dev/_ASSETS/doc",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "One flow EXECUTION TOKEN as a scenehost node control (P4 of ",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "P1 GATE for the floweditor3d→app-scene-stack conversion: a r",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The Development app's chrome: home link, breadcrumb, jump, s",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Git as a first-class platform surface: the repo registry (ru",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST (the pre-flip github page UI is retired; its fa",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's jump-to-anything palette across libraries, control",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "COMMAND HOST for per-library build settings (meta.json cargo",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The plugin registry's home: list_plugins reads runtime/dev/p",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The workbench's static preview: html and css in a shadow roo",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The scene facet's editor: build/play, palette, inspector, sn",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "Global text search over the store: one trigram mask per reco",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The session drawer and notebook: typed command cells (a REPL",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's home: library stacks and control cards, new librar",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The command signature line: builds, edits and displays a com",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's toast notifications.",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "MODULE: the view-context registry. Surfaces register a provi",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "admin",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The IDE's editor surface for one control: facet chips, edito",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    }
+   ],
+   "layout": [
+    {
+     "kind": "cut-off",
+     "text": "THE WRITE API: every programmatic read and edit of libraries",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Build and deploy Newbound images. A generic engine driven by",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The Development app's boot (routed at /dev/) and COMMAND HOS",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST, slated for deletion (docs/cruft-audit.md): all",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST (the pre-flip control-editor UI is retired; its",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Flow step debugger P4 helper (LIBRARY control, headless, pur",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The flowlang Case model as a headless JS library control (pu",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The 3D flow editor (P2 gate of the floweditor3d → app-scene-",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "RETIRED (2026-08): a thin delegate kept so old mounters keep",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: pure flow layout — tidy (layering plus barycenter) a",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "ONE flow op as a scene-facet node control for the floweditor",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: pure projection of a flow Case to stage and scene sp",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "P0 spike harness for the floweditor3d → app-scene-stack conv",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Flow step debugger for flowlang flows (spec: dev/_ASSETS/doc",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "One flow EXECUTION TOKEN as a scenehost node control (P4 of ",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "P1 GATE for the floweditor3d→app-scene-stack conversion: a r",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The Development app's chrome: home link, breadcrumb, jump, s",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Git as a first-class platform surface: the repo registry (ru",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST (the pre-flip github page UI is retired; its fa",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "COMMAND HOST for per-library build settings (meta.json cargo",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The plugin registry's home: list_plugins reads runtime/dev/p",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The workbench's static preview: html and css in a shadow roo",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The scene facet's editor: build/play, palette, inspector, sn",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "Global text search over the store: one trigram mask per reco",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The session drawer and notebook: typed command cells (a REPL",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The IDE's home: library stacks and control cards, new librar",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The command signature line: builds, edits and displays a com",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "MODULE: the view-context registry. Surfaces register a provi",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
+     "text": "The IDE's editor surface for one control: facet chips, edito",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "page wider than the window",
+     "width": 812,
+     "window": 390
+    }
+   ]
+  }
  }
 }

@@ -6,6 +6,7 @@
 
 import { groups as peerGroups, tasks as peerTasks } from './peers.mjs';
 import { themeGroups, themeTasks } from './themes.mjs';
+import { partsGroups, partsTasks } from './parts.mjs';
 
 const CORE = ['app', 'dev', 'security'];
 
@@ -24,6 +25,8 @@ export const groups = {
   ...peerGroups,
   // the theme rules (themes.mjs)
   ...themeGroups,
+  // the kit's parts (parts.mjs)
+  ...partsGroups,
 };
 
 // Open Applications and put away the first-visit alerts banner, which
@@ -565,7 +568,7 @@ export const tasks = [
   // ---------------------------------------------------------------- other people
   {
     id: 'non-admin', group: 'main', features: [],
-    title: 'A signed-in user who is not an admin (today: sent to the sign-in page)',
+    title: 'A signed-in user who is not an admin: the No access page (before the parts PR: sent to the sign-in page)',
     run: async (t) => {
       await t.open('/app/index.html', { as: 'tester', settle: 1500 });
       t.ctx.note = 'lands on ' + (await t.eval('location.pathname'));
@@ -649,4 +652,11 @@ export const tasks = [
   // Install from a peer, a peer going offline, and updates live in peers.mjs:
   // they run here too, because Applications is where installs start.
   ...peerTasks,
+
+  // ---------------------------------------------------------------- the kit's parts
+  // States, tables, toasts, the delete confirm, banners, the page's own
+  // search, the header's narrow rules, the connection bar, Newbound search,
+  // the system pages and No access live in parts.mjs; Applications is the app
+  // on the kit, so they run here.
+  ...partsTasks,
 ];
