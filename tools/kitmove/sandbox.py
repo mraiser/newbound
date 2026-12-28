@@ -291,6 +291,19 @@ class Instance:
             self.sessions[user] = sid
         return op
 
+    def new_session(self, user):
+        """A second sign-in of the same user: what a fresh browser gets when
+        that person signs in there. The first session stays as it was."""
+        if not hasattr(self, "_fresh"):
+            self._fresh = {}
+        if user not in self._fresh:
+            jar = http.cookiejar.CookieJar()
+            op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+            body = urllib.parse.urlencode({"user": user, "pass": self.passwords[user]}).encode()
+            op.open(self.url + "/app/login", body, timeout=30).read()
+            self._fresh[user] = next((c.value for c in jar if c.name == "sessionid"), None)
+        return self._fresh[user]
+
     def session(self, user):
         if user not in self.sessions:
             self.opener(user)
@@ -316,7 +329,9 @@ class Instance:
         return {"name": self.name, "url": self.url, "port": self.port, "p2p_port": self.p2p_port, "dir": str(self.dir),
                 "pid": self.proc.pid if self.proc else None,
                 "apps": self.apps, "source": self.source.label,
-                "sessions": {u: self.session(u) for u in ("admin", "tester")}}
+                "sessions": {u: self.session(u) for u in ("admin", "tester")},
+                # a second sign-in per user, for "the same person in a fresh browser"
+                "fresh_sessions": {u: self.new_session(u) for u in ("admin", "tester")}}
 
 
 def free_port():

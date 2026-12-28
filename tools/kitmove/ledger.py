@@ -314,7 +314,7 @@ MANUAL = {
     "applications": {
         "APPS-29": "needs an app that declares alert kinds; the core declares none. The kinds list itself is covered by tests/alerts.rs",
         "APPS-35": "needs a real rebuild running in the background; the suite never runs one (it rebuilds the machine's Newbound)",
-        "APPS-L04": "needs a real certificate and Newbound's name server; the lookup command is held by tests/contracts.rs",
+        "APPS-39": "needs a real certificate and Newbound's name server; the lookup command is held by tests/contracts.rs",
     },
 }
 PARTLY = {

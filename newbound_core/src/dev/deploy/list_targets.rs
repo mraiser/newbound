@@ -61,8 +61,10 @@ for n in names.iter() {
         typical.put_int(&id, gi(&s, "ended") - gi(&s, "started"));
       }
     }
-    // The last build = the newest run from the first step that finished.
-    if last_build.is_none() && from_start && gs(j, "state") == "done" { last_build = Some(j.clone()); }
+    // The last build = the newest finished run from the first step through
+    // the end of the default range (a run stopped early is not a build).
+    if last_build.is_none() && from_start && gs(j, "state") == "done"
+      && gs(j, "to") == crate::dev::deploy::preflight::default_to(&t, "") { last_build = Some(j.clone()); }
   }
   t.put_object("typical", typical);
 

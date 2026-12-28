@@ -201,7 +201,7 @@
   },
   {
    "id": "APPS-09",
-   "text": "An inactive app has **Edit**, **activate** and **uninstall**.",
+   "text": "An inactive app has **Edit**, **activate** and **Uninstall…**.",
    "sources": [
     "docs",
     "parity"
@@ -276,7 +276,7 @@
   },
   {
    "id": "APPS-12",
-   "text": "**uninstall** removes the app from this device at once, without asking. Its libraries stay.",
+   "text": "**Uninstall…** removes the app from this device once you confirm. Its libraries stay.",
    "sources": [
     "docs",
     "parity"
@@ -293,9 +293,6 @@
    ],
    "parity": [
     "Open; ⋯ and right-click: Open, Details, move, room color, Turn off / on, Install, Uninstall…"
-   ],
-   "notes": [
-    "Out of date: Uninstall now asks first (APPS-L09). Docs to update."
    ]
   },
   {
@@ -886,9 +883,10 @@
    ]
   },
   {
-   "id": "APPS-L01",
+   "id": "APPS-36",
    "text": "Without a session, Applications sends you to the sign-in page.",
    "sources": [
+    "docs",
     "code"
    ],
    "test": {
@@ -906,9 +904,10 @@
    "parity": []
   },
   {
-   "id": "APPS-L02",
-   "text": "⌂ (All apps) in the title bar goes back to Applications from any app.",
+   "id": "APPS-37",
+   "text": "⌂ in an app's title bar goes back to Applications.",
    "sources": [
+    "docs",
     "code"
    ],
    "test": {
@@ -925,9 +924,10 @@
    "parity": []
   },
   {
-   "id": "APPS-L03",
-   "text": "Settings › Secure address: turn it on, follow its steps, see each address with Copy and a QR code, renew it, turn it off.",
+   "id": "APPS-38",
+   "text": "**Secure address**: turn it on, follow its steps, see each address with **Copy** and a QR code, renew it, turn it off.",
    "sources": [
+    "docs",
     "code",
     "parity"
    ],
@@ -952,9 +952,10 @@
    ]
   },
   {
-   "id": "APPS-L04",
-   "text": "A page opened by plain address finds this device's secure address and offers it (secure_url lookup, remembered per browser).",
+   "id": "APPS-39",
+   "text": "A page opened by its plain address looks up this device's secure address and offers it. Each browser remembers the answer.",
    "sources": [
+    "docs",
     "code"
    ],
    "test": {
@@ -975,9 +976,10 @@
    "parity": []
   },
   {
-   "id": "APPS-L05",
-   "text": "The alerts bell on every page: list, unread count, mark read, remove, toast, system notification; open/close syncs across tabs.",
+   "id": "APPS-40",
+   "text": "On the first visit in a browser, a banner offers to turn on alerts. **Not now** puts it away in this browser.",
    "sources": [
+    "docs",
     "code",
     "parity"
    ],
@@ -1035,9 +1037,10 @@
    ]
   },
   {
-   "id": "APPS-L06",
-   "text": "Tiles work from the keyboard: Tab reaches each shown tile (hidden ones are skipped); Enter opens an active app or shows the details of the others.",
+   "id": "APPS-41",
+   "text": "Tab reaches each tile on the grid in order. Enter opens an active app.",
    "sources": [
+    "docs",
     "code"
    ],
    "test": {
@@ -1053,9 +1056,10 @@
    "parity": []
   },
   {
-   "id": "APPS-L07",
-   "text": "On first load, the page makes sure the runtime library exists, so saved switches have somewhere to go.",
+   "id": "APPS-42",
+   "text": "On first load, Applications makes sure the `runtime` library exists, so the switches have somewhere to be saved.",
    "sources": [
+    "docs",
     "code"
    ],
    "test": {
@@ -1071,9 +1075,10 @@
    "parity": []
   },
   {
-   "id": "APPS-L08",
-   "text": "The gear toggles Settings: a second click closes it.",
+   "id": "APPS-43",
+   "text": "Pressing the gear while Settings is open closes it.",
    "sources": [
+    "docs",
     "code"
    ],
    "test": {
@@ -1089,9 +1094,10 @@
    "parity": []
   },
   {
-   "id": "APPS-L09",
-   "text": "Uninstall asks first: you type the app's ID; Enter works only when it matches; Escape or Cancel closes; a failure shows the reason.",
+   "id": "APPS-44",
+   "text": "To confirm an uninstall, you type the app's ID. **Uninstall *ID*** and Enter work only when it matches. Escape or **Cancel** closes without uninstalling. A failure shows the reason.",
    "sources": [
+    "docs",
     "code",
     "parity"
    ],
@@ -1172,7 +1178,7 @@
    "feature": "Uninstall: only when turned off; type the app's ID",
    "where": "Details",
    "features": [
-    "APPS-L09"
+    "APPS-44"
    ]
   },
   {
@@ -1207,7 +1213,7 @@
    "feature": "Secure address: Turn on, steps, address, Turn off",
    "where": "gear",
    "features": [
-    "APPS-L03"
+    "APPS-38"
    ]
   },
   {
@@ -1239,7 +1245,7 @@
    "feature": "Alert banner: Not now, Turn on",
    "where": "shows when Notifications is off for this browser; See it when",
    "features": [
-    "APPS-L05"
+    "APPS-40"
    ]
   },
   {
@@ -1275,7 +1281,7 @@
  "code_review": {
   "app.app command app.apps()": [
    "APPS-01",
-   "APPS-L01"
+   "APPS-36"
   ],
   "app.app command app.read(lib,id)": [
    "APPS-05"
@@ -1322,10 +1328,10 @@
   ],
   "app.app dynamic_call json(url, ...)": "internal: startRun() wrapper; its two URLs (dev.update_crates, dev.hard_reset) are listed as commands",
   "app.app dynamic_call invokeCommand('app', 'https', cmd)": [
-   "APPS-L03"
+   "APPS-38"
   ],
   "app.app link ../app/login.html": [
-   "APPS-L01"
+   "APPS-36"
   ],
   "app.app server_event window.NBAlerts": [
    "APPS-27"
@@ -1343,9 +1349,9 @@
   ],
   "app.app handler click .open-system-settings": [
    "APPS-16",
-   "APPS-L08",
+   "APPS-43",
    "APPS-22",
-   "APPS-L03"
+   "APPS-38"
   ],
   "app.app handler change .ss-showhelp-input": [
    "APPS-17"
@@ -1354,7 +1360,7 @@
    "APPS-20",
    "APPS-22",
    "APPS-23",
-   "APPS-L03"
+   "APPS-38"
   ],
   "app.app handler input (?)": [
    "APPS-20",
@@ -1417,7 +1423,7 @@
    "APPS-31"
   ],
   "app.app handler click .ss-secure": [
-   "APPS-L03"
+   "APPS-38"
   ],
   "app.app handler load (.onload)": [
    "APPS-25"
@@ -1451,13 +1457,13 @@
    "APPS-31"
   ],
   "app.app timer setTimeout 1000 in watch": [
-   "APPS-L03"
+   "APPS-38"
   ],
   "app.app timer setTimeout 1400 in renderSecure": [
-   "APPS-L03"
+   "APPS-38"
   ],
   "app.app timer setTimeout 400 in renderSecure": [
-   "APPS-L03"
+   "APPS-38"
   ],
   "app.app storage localStorage app-settings-showhelp": [
    "APPS-17"
@@ -1554,16 +1560,16 @@
    "APPS-24"
   ],
   "app.home command app.newlib(lib,readers,writers)": [
-   "APPS-L07"
+   "APPS-42"
   ],
   "app.home link ../app/login.html": [
-   "APPS-L01"
+   "APPS-36"
   ],
   "app.home link ../app/index.html": [
-   "APPS-L02"
+   "APPS-37"
   ],
   "app.home element a.nb-home “All apps”": [
-   "APPS-L02"
+   "APPS-37"
   ],
   "app.appcard link ../app/asset/app/icons/ui/dark/more.svg": [
    "APPS-06"
@@ -1587,34 +1593,34 @@
   "app.appcard kit_api ui.popup": "kit: app.ui popups",
   "app.appcard element button.maximize-app-icon": [
    "APPS-06",
-   "APPS-L06"
+   "APPS-41"
   ],
   "app.alerts command app.exec(lib,id,args)": [
-   "APPS-L05",
+   "APPS-40",
    "APPS-29"
   ],
   "app.alerts command app.read(lib,id)": [
-   "APPS-L05",
+   "APPS-40",
    "APPS-29"
   ],
   "app.alerts command app.exec()": [
-   "APPS-L05",
+   "APPS-40",
    "APPS-29"
   ],
   "app.alerts link ../app/asset/app/alerts-sw.js": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts link ../app/asset/app/icons/": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts server_event window.NBAlerts": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts handler statechange (w)": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts handler message (navigator.serviceWorker)": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts handler pointerdown (document)": [
    "APPS-27",
@@ -1629,22 +1635,22 @@
    "APPS-30"
   ],
   "app.alerts handler storage (window)": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts handler nb-socket (document)": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts handler visibilitychange (document)": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts handler click (btn)": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts handler scroll .nba-chips": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts handler pagehide (window)": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts handler click [data-k=\"p:close\"]": [
    "APPS-27",
@@ -1683,104 +1689,104 @@
    "APPS-30"
   ],
   "app.alerts handler mousedown (SCRIM)": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts handler resize (window)": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts handler change (PHONE)": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts handler nb-ui-ready (document)": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts storage_event storage event nb.alerts.opened": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts shortcut Tab": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts shortcut Enter": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts shortcut  ": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts shortcut Delete": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts shortcut Backspace": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts shortcut ArrowDown": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts shortcut ArrowUp": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts shortcut Home": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts shortcut End": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts shortcut shift+Escape": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts shortcut shift+Tab": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts timer setTimeout FADE_MS in toast": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts timer setTimeout 2000 in fade": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts timer setTimeout FADE_MS in test": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts timer setInterval POLL_MS in start": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts timer setInterval PRESENCE_MS in start": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts timer setTimeout 150 in list": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts timer setTimeout 6000 in removeRows": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts timer setInterval 30000 in openPanel": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts timer setTimeout 400 in closePanel": [
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.alerts storage localStorage nb.alerts.": [
    "APPS-30",
-   "APPS-L05"
+   "APPS-40"
   ],
   "app.https command app.secure_url(host)": [
-   "APPS-L04"
+   "APPS-39"
   ],
   "app.https server_event window.NBSecure": [
-   "APPS-L04"
+   "APPS-39"
   ],
   "app.https handler click (document)": [
-   "APPS-L04"
+   "APPS-39"
   ],
   "app.https timer setTimeout 5000 in reachable": [
-   "APPS-L04"
+   "APPS-39"
   ],
   "app.https timer setTimeout 1400 in go": [
-   "APPS-L04"
+   "APPS-39"
   ],
   "app.https storage localStorage nbs.": [
-   "APPS-L04"
+   "APPS-39"
   ],
   "app.https route #hash": [
-   "APPS-L04"
+   "APPS-39"
   ],
   "app.appinfo command app.libs()": [
    "APPS-07",
@@ -1798,7 +1804,7 @@
   ],
   "app.appinfo command app.uninstall(app)": [
    "APPS-12",
-   "APPS-L09"
+   "APPS-44"
   ],
   "app.appinfo command app.settings(settings)": [
    "APPS-11"
@@ -1816,19 +1822,19 @@
    "APPS-13"
   ],
   "app.appinfo handler click .app-uninstall-button": [
-   "APPS-L09"
+   "APPS-44"
   ],
   "app.appinfo handler input .ai-un-name": [
-   "APPS-L09"
+   "APPS-44"
   ],
   "app.appinfo handler click .ai-un-cancel": [
-   "APPS-L09"
+   "APPS-44"
   ],
   "app.appinfo handler click .ai-un-go": [
-   "APPS-L09"
+   "APPS-44"
   ],
   "app.appinfo handler keydown .ai-un-confirm": [
-   "APPS-L09"
+   "APPS-44"
   ],
   "app.appinfo handler click .app-activate-button": [
    "APPS-11"
@@ -1837,10 +1843,10 @@
    "APPS-11"
   ],
   "app.appinfo shortcut Escape": [
-   "APPS-L09"
+   "APPS-44"
   ],
   "app.appinfo shortcut Enter": [
-   "APPS-L09"
+   "APPS-44"
   ],
   "app.appinfo kit_api ui.initProgress": [
    "APPS-13"
@@ -1872,16 +1878,16 @@
    "APPS-11"
   ],
   "app.appinfo element button.app-uninstall-button “Uninstall…”": [
-   "APPS-L09"
+   "APPS-44"
   ],
   "app.appinfo element input.textinput": [
-   "APPS-L09"
+   "APPS-44"
   ],
   "app.appinfo element button.ai-btn “Cancel”": [
-   "APPS-L09"
+   "APPS-44"
   ],
   "app.appinfo element button.ai-btn “Uninstall”": [
-   "APPS-L09"
+   "APPS-44"
   ]
  },
  "contracts": [

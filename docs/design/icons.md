@@ -35,8 +35,8 @@ rounded:
 - **v1.4**: the Original is the Newbound mark, used for the favicon and on Login (Alex picked it on 2026-12-18). Connected N stays an icon.
 - **v1.3** takes in kit 1.5.1: every tile is see-through in the kit itself, and Calls joins the catalog (42 entries, 41 designs).
 
-- **v1.2** takes in the icon kit's 1.4.0 release: new colour families, the two Newbound greens on the core apps, a raspberry pair for Raspberry Pi, 41 catalog entries and two Newbound marks. Alex settled the greens on 2026-12-18; Marc may still change them.
-- **v1.1** (2026-12-17): app tiles are **see-through**. The plate has no fill, only its 1 px outline, so the tile takes the colour of the surface it sits on. Since kit 1.5.0 the kit ships them that way.
+- **v1.2** takes in the icon kit's 1.4.0 release: new color families, the two Newbound greens on the core apps, a raspberry pair for Raspberry Pi, 41 catalog entries and two Newbound marks. Alex settled the greens on 2026-12-18; Marc may still change them.
+- **v1.1** (2026-12-17): app tiles are **see-through**. The plate has no fill, only its 1 px outline, so the tile takes the color of the surface it sits on. Since kit 1.5.0 the kit ships them that way.
 - The authoring kit (`build.py`, `templates/`, `tokens.json`, `validate.py`, `verify.py`, the PNGs and the galleries) lives outside the repo, in `design/newbound-icon-design-system/` of the working copy.
 
 ## Overview
@@ -86,12 +86,12 @@ One glyph uses one identity ink. Filled details use that same ink. Do not add a 
 
 **Exceptions, each on purpose:**
 
-- **Applications** is the four-colour hub: top-left square blue, top-right coral, bottom-left violet, the plus rose.
+- **Applications** is the four-color hub: top-left square blue, top-right coral, bottom-left violet, the plus rose.
 - **The Newbound greens** are the original 2023 brand greens. Lime reads well on graphite but not on paper (2.3:1), so light assets use the dark green instead. Never give a light-theme tile a dark plate to keep the lime.
-- **The two Newbound marks** are kept as separate choices. *Connected N*: an upright N, a path from (7,25) through (7,7) and (25,25) to (25,7), with 2.5-radius rings at (7,7) and (25,25), no orbit; dark-green line with lime rings on dark, dark green throughout on light; the line breaks at the rings instead of being hidden by a patch in the surface colour, and the rings are unfilled. *Original*: the 2023 favicon redrawn as a vector, the dark-green stroke with the lime wave-arrow on dark, all dark green on light. The original 32 px `favicon.ico` is kept in the kit's `reference/`. **The Original is the Newbound mark** (picked by Alex on 2026-12-18): Newbound's `favicon.ico` (16, 32, 48), `favicon.svg` (the dark variant on dark browser themes, the light one on light) and the home-screen icons are drawn from it, and it sits beside the wordmark on Login.
-- **OneShotLoRA** keeps its exact aperture, colours and exports. Gudrun is the same mark under a second file name, not a second design.
+- **The two Newbound marks** are kept as separate choices. *Connected N*: an upright N, a path from (7,25) through (7,7) and (25,25) to (25,7), with 2.5-radius rings at (7,7) and (25,25), no orbit; dark-green line with lime rings on dark, dark green throughout on light; the line breaks at the rings instead of being hidden by a patch in the surface color, and the rings are unfilled. *Original*: the 2023 favicon redrawn as a vector, the dark-green stroke with the lime wave-arrow on dark, all dark green on light. The original 32 px `favicon.ico` is kept in the kit's `reference/`. **The Original is the Newbound mark** (picked by Alex on 2026-12-18): Newbound's `favicon.ico` (16, 32, 48), `favicon.svg` (the dark variant on dark browser themes, the light one on light) and the home-screen icons are drawn from it, and it sits beside the wordmark on Login.
+- **OneShotLoRA** keeps its exact aperture, colors and exports. Gudrun is the same mark under a second file name, not a second design.
 - **Raspberry Pi** uses our raspberry pair: `#c51d4a` on paper and the lighter `#e4567a` on graphite.
-- The jade pair `#62bd8c` / `#27784d` is no longer an app colour. It stays as the 3D facet colour.
+- The jade pair `#62bd8c` / `#27784d` is no longer an app color. It stays as the 3D facet color.
 
 **Apps in Newbound and their icons:**
 
@@ -206,7 +206,7 @@ png/light/{32,64,128,256,512}/<id>.png
 
 The brace notation describes five separate folders. There is one catalog layout. Theme variants share shape and differ only in ink/plate/border. Use one source body to generate them.
 
-Add the ID, label, primary meaning, colour family, resolved theme colours, and relative theme paths to the manifest. Aliases are explicit (`gudrun.aliasOf = oneshotlora`) and not counted as extra designs. Show the icon in the local gallery alongside existing references. Keep source geometry in the generator, not solely in a graphics editor's opaque file.
+Add the ID, label, primary meaning, color family, resolved theme colors, and relative theme paths to the manifest. Aliases are explicit (`gudrun.aliasOf = oneshotlora`) and not counted as extra designs. Show the icon in the local gallery alongside existing references. Keep source geometry in the generator, not solely in a graphics editor's opaque file.
 
 `templates/app-tile-dark.svg`, `app-tile-light.svg`, `app-glyph-dark.svg`, and `app-glyph-light.svg` are complete, renderable Camera examples. Duplicate them and replace only the title, inner body, and approved palette pair. Camera's miniature highlight and 2.5-unit indicator stroke are existing local details; they are not replacements for the 1.8-unit base stroke.
 
@@ -226,7 +226,7 @@ Do not rely on color alone to distinguish apps or communicate a control's state.
 
 Keep approved SVGs byte-for-byte when extending the family. Work from copies; add new filenames. `shape-baseline.json` checks the approved geometry and `oneshot-baseline.json` the exact OneShot exports. The top-level `CHECKSUMS.sha256` records the delivered files; a deliberate change means a new release with new checksums.
 
-`AUTHORING.md` contains the drawing workflow, detailed checks, build instructions, and release procedure. `FUTURE-AI-PROMPT.md` is the copy/paste handoff. `COLOR-GUIDELINES.md`, `color-policy.json` and `tokens.json` are the machine-readable colour contract. Package version numbers describe their own artifacts, not the whole Newbound product.
+`AUTHORING.md` contains the drawing workflow, detailed checks, build instructions, and release procedure. `FUTURE-AI-PROMPT.md` is the copy/paste handoff. `COLOR-GUIDELINES.md`, `color-policy.json` and `tokens.json` are the machine-readable color contract. Package version numbers describe their own artifacts, not the whole Newbound product.
 
 ## Do's and Don'ts
 

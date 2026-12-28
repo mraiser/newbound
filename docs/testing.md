@@ -92,7 +92,17 @@ before the move and compares after it:
 - **browser tasks** that click through the real page on disposable instances
   (headless Chrome), record its calls and take a picture of every state;
 - **multi-peer scenarios**: install from a peer, a peer going offline, Update
-  All, an update by a different author.
+  All, an update by a different author;
+- **theme rules**: the theme follows the person to any browser, peers and
+  the user records in security are left alone, and an app that skips the kit
+  looks the same with a theme on (expected to fail until the theme switch
+  exists);
+- **guards**: `api.js` stays byte-for-byte the same, and the app's published
+  page carries the publish template's theme lines (each kit PR ends with a
+  republish).
+
+Every Newbound app moves, side apps included. Apps outside core keep their
+scenarios in their own repos.
 
 `python3 tools/kitmove/kitmove.py check <app> --before origin/master` runs it
 all and writes a one-page report for the PR. How to use it and how to write a
@@ -181,6 +191,8 @@ shape only — never on timing, ports, or anything that changes between runs.
 | Test | Checks |
 |---|---|
 | `admin_creates_and_deletes_a_user` | `security/setuser` writes `users/<id>.properties` in the instance (not the checkout), the user appears in `security/users` and can log in; `security/deleteuser` removes the file and the login |
+| `deleting_a_user_ends_their_sessions` | every session of a deleted admin is denied on its next request, other users stay signed in, and deleting an unknown id answers `Not found` |
+| `the_last_admin_can_delete_their_own_account` | `deleteuser` refuses nothing: the last admin deletes `admin` while signed in as it, the file is gone, the session is ended and the login fails |
 | `only_admin_manages_users` | `setuser` / `deleteuser` are denied to anonymous and the plain user, and change nothing |
 | `records_obey_their_reader_groups` | `app/write` stores a record in the instance's store only; `app/read` serves a record with `anonymous` readers to everyone and one with no readers only to admin |
 | `only_admin_writes_records` | `app/write` is denied to anonymous and the plain user, and no record appears |
