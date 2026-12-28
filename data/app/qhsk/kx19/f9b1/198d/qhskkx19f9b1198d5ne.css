@@ -82,6 +82,12 @@
      raw black */
   --scrim: rgba(23,26,30,.7);
 
+  /* the room (kit v1, a theme's hook): each app's own color. app.ui sets it
+     on the page from the app's kit metadata (kit.room) or its icon's color,
+     in any theme but Graphite, which doesn't use it. This default is the
+     neutral icon ink: an app with no color of its own (icons.md). */
+  --room: #d8dee6;
+
   /* people: a circle and a name colour each, picked by a hash of the peer id
      mod 8. Only avatars and a sender's name in a group chat use them (§X.7). */
   --avatar-1: #3C4C5D;

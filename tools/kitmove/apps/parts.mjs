@@ -18,7 +18,7 @@ const PAGE = '/kmparts/index.html';
 // The kit metadata KM Parts ships for Newbound search (kit v1 "App metadata"),
 // as an app's library would in its meta.json.
 const KIT_META = {
-  v: 1, pages: [{ id: 'runs', label: 'Runs' }, { id: 'vault', label: 'Vault' }], settings: true, pagefind: 'Search automations',
+  v: 1, room: '#d96ba0', pages: [{ id: 'runs', label: 'Runs' }, { id: 'vault', label: 'Vault' }], settings: true, pagefind: 'Search automations',
   actions: [{ label: 'New automation', at: '#new', cmd: 'kmparts.main.save', words: 'create add' },
     { label: 'Back up this device', at: '#template=backup', cmd: 'kmparts.main.save', words: 'backup' }],
 };
@@ -33,6 +33,14 @@ export const partsGroups = {
 
 async function open(t, hash, opts = {}) {
   await t.open(PAGE + (hash ? '#' + hash : ''), opts);
+  await t.until(() => t.eval('!!window.kmParts'), 'the parts page (it needs the parts PR)', 15000);
+  await t.sleep(300);
+}
+// open() again on the page it's already on only changes the address after #
+// (no new page; the load it waits for never comes): fresh() always loads it.
+let freshN = 0;
+async function fresh(t, hash, opts = {}) {
+  await t.open(PAGE + '?fresh=' + (++freshN) + (hash ? '#' + hash : ''), opts);
   await t.until(() => t.eval('!!window.kmParts'), 'the parts page (it needs the parts PR)', 15000);
   await t.sleep(300);
 }
@@ -82,6 +90,37 @@ const HEADER = `(() => {
   }
 })()`;
 
+// Where the keyboard is: the focused control's name, whether it shows the
+// ring (the page's own search rings its box, §X.4), and its size.
+const RING = `(() => {
+  const a = document.activeElement;
+  if (!a || a === document.body) return { name: '(page)', ring: false, w: 0, h: 0 };
+  const el = a.closest('.nb-pagefind') || a;
+  const c = getComputedStyle(el), b = el.getBoundingClientRect();
+  return { name: __km.name(a), fv: a.matches(':focus-visible'), w: Math.round(b.width), h: Math.round(b.height),
+    ring: c.outlineStyle === 'solid' && c.outlineWidth === '2px' && c.outlineColor === 'rgb(240, 166, 60)' };
+})()`;
+// A control's target: how far from its center a tap still lands on it (or on
+// its label), across and down, in px. A table's checkbox takes its cell.
+const HIT = `function __kmHit(el) {
+  const b = el.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+  const own = (x, y) => { const h = document.elementFromPoint(x, y); const l = el.closest('label'); return !!h && (h === el || el.contains(h) || (l && (h === l || l.contains(h)))); };
+  const span = (dx, dy) => { let n = 0; while (n < 60 && own(cx + dx * (n + 1), cy + dy * (n + 1))) n++; return n; };
+  return { w: span(-1, 0) + span(1, 0) + 1, h: span(0, -1) + span(0, 1) + 1 };
+}`;
+// Targets under 24 px (WCAG 2.2 AA): every control on screen, by where a tap
+// lands (a checkbox with a label: the label's target too).
+const SMALL = `(() => {
+  ${HIT}
+  const out = [];
+  for (const el of document.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, [role=button], [role=switch], [tabindex="0"]')) {
+    if (!__km.visible(el) || el.closest('.nb-sr-only')) continue;
+    const b = el.getBoundingClientRect();
+    const t = el.matches('input[type=checkbox]') && el.closest('label') ? __kmHit(el) : { w: b.width, h: b.height };
+    if (t.w < 24 || t.h < 24) out.push({ name: __km.name(el) || el.className, w: Math.round(t.w), h: Math.round(t.h) });
+  }
+  return out;
+})()`;
 const near = (a, b, tol = 1) => a != null && b != null && Math.abs(a - b) <= tol;
 
 export const partsTasks = [
@@ -596,6 +635,318 @@ export const partsTasks = [
       await t.until(() => t.eval(`/login/.test(location.pathname)`), 'the sign-in page', 10000);
       const who = await t.http('A', '/security/current_user', 'tester');
       t.expect(who.status !== 'ok' || !(who.data || {}).id, 'the session is still someone');
+    },
+  },
+  // ---------------------------------------------------------------- keyboard and touch (kit v1 Gate 1)
+  // Every control reached with Tab, in the order it's drawn, each with the
+  // 2 px amber ring (DESIGN.md §X.10), none on a mouse click; Enter or Space
+  // works it; Escape closes what opened and puts focus back; nothing only on
+  // hover; targets of 24 px or more (§X.16, WCAG 2.2 AA).
+  {
+    id: 'kit-keyboard', group: 'parts', features: [], timeout: 240,
+    title: 'Keyboard: Tab reaches every control in the order it\'s drawn, each with the 2 px amber ring (none on a click); Enter and Space work them; Escape closes and puts focus back',
+    run: async (t) => {
+      await fresh(t, 'part=state&kind=empty');
+      if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
+      // from ⌂, the first control (Tab, then Shift+Tab, so ⌂ has the keyboard's ring too)
+      await t.eval(`document.querySelector('.nb-hdr .nb-home').focus()`);
+      await t.press('Tab');
+      await t.press('Tab', 8);
+      const seen = [await t.eval(RING)];
+      for (let i = 0; i < 12; i++) { await t.press('Tab'); seen.push(await t.eval(RING)); }
+      const names = seen.map((x) => x.name);
+      const want = ['All apps', 'All', 'Runs', 'Vault', 'New automation', 'Search Newbound', 'Show details', 'Settings', 'Help', 'Alerts', 'You: Test Admin', 'Search automations', 'New automation'];
+      t.expect(JSON.stringify(names) === JSON.stringify(want), 'Tab order: ' + names.join(' · '));
+      const noRing = seen.filter((x) => !x.ring);
+      t.expect(!noRing.length, 'no 2 px amber ring on: ' + JSON.stringify(noRing));
+      const small = seen.filter((x) => x.w < 24 || x.h < 24);
+      t.expect(!small.length, 'targets under 24 px: ' + JSON.stringify(small));
+      // a mouse click shows no ring
+      await t.click('button', 'Settings');
+      const m = await t.eval(RING);
+      t.expect(m.name === 'Settings' && !m.fv && !m.ring, 'a click shows a ring: ' + JSON.stringify(m));
+      // Space works a tab; Space and Enter flip Show details
+      await t.eval(`document.querySelector('.nb-hdr-tab[data-id=runs]').focus()`);
+      await t.press(' ');
+      t.expect(await t.eval(`document.querySelector('.nb-hdr-tab[data-id=runs]').getAttribute('aria-current')`) === 'page', 'Space doesn\'t pick a tab');
+      await t.eval(`document.querySelector('.nb-hdr-sw').focus()`);
+      const sw0 = await t.eval(`document.querySelector('.nb-hdr-sw').getAttribute('aria-checked')`);
+      await t.press(' ');
+      const sw1 = await t.eval(`document.querySelector('.nb-hdr-sw').getAttribute('aria-checked')`);
+      await t.press('Enter');
+      const sw2 = await t.eval(`document.querySelector('.nb-hdr-sw').getAttribute('aria-checked')`);
+      t.expect(sw0 !== sw1 && sw1 !== sw2, `Space and Enter don't flip Show details: ${sw0} ${sw1} ${sw2}`);
+      // Enter opens Newbound search; Escape closes it, back on its box
+      await t.eval(`document.querySelector('.nb-hdr .nb-find').focus()`);
+      await t.press('Enter');
+      await t.find('dialog', 'Search Newbound');
+      await t.press('Escape');
+      t.expect(!(await t.has('dialog', 'Search Newbound')) && await t.eval('__km.name(document.activeElement)') === 'Search Newbound', 'Escape doesn\'t close search and go back to its box');
+      // the bell: Enter opens its panel, Escape closes it, back on the bell
+      await t.eval(`document.querySelector('.nb-hdr [aria-label=Alerts]').focus()`);
+      await t.press('Enter');
+      await t.sleep(400);
+      const bellOpen = await t.eval(`document.querySelector('.nb-hdr [aria-label=Alerts]').getAttribute('aria-expanded')`);
+      await t.press('Escape');
+      t.expect(bellOpen === 'true' && await t.eval('__km.name(document.activeElement)') === 'Alerts', 'the bell\'s panel by keyboard: ' + bellOpen);
+      // the error state: its ⓘ and Try again by Tab
+      await show(t, 'part=state&kind=error');
+      await t.eval('document.body.ui.details.set(true); document.querySelector(".nb-pagefind input").focus(); 0');
+      await t.press('Tab');
+      const i1 = await t.eval(RING);
+      await t.press('Tab');
+      const i2 = await t.eval(RING);
+      t.expect(i1.name === 'About Technical details' && i1.ring && i2.name === 'Try again' && i2.ring, 'the error state by Tab: ' + JSON.stringify([i1, i2]));
+      await t.eval('document.body.ui.details.set(false); 0');
+      // a table: sort headers, rows (Enter opens), ⋯, checkboxes, each with the ring
+      await show(t, 'part=table&kind=select');
+      await t.eval(`document.querySelector('.nb-pagefind input').focus()`);
+      const tab = [];
+      for (let i = 0; i < 8; i++) { await t.press('Tab'); tab.push(await t.eval(RING)); }
+      t.expect(tab.every((x) => x.ring), 'a table stop without the ring: ' + JSON.stringify(tab.filter((x) => !x.ring)));
+      t.expect(tab[0].name === 'Select all' && tab[1].name === 'Automation' && /^More for /.test(tab[6].name), 'table Tab order: ' + tab.map((x) => x.name).join(' · '));
+      // Space on a row's checkbox checks it; on ⋯ opens the menu
+      await t.press('Tab', 8);
+      await t.press('Tab', 8);
+      t.expect(/^Select /.test(await t.eval('__km.name(document.activeElement)')), 'Shift+Tab twice from the row isn\'t its checkbox');
+      await t.press(' ');
+      await t.see('1 selected');
+      await t.eval(`document.querySelector('.nb-table-t tbody td.nb-table-act .nb-ib').focus()`);
+      await t.press(' ');
+      t.expect(await t.eval(`!!document.querySelector('.nb-tmenu[role=menu]')`), 'Space doesn\'t open ⋯');
+      await t.press('Escape');
+      t.expect(/^More for /.test(await t.eval('__km.name(document.activeElement)')), 'Escape doesn\'t go back to ⋯');
+      // phones: the tab row and the page action at its end, by Tab too
+      await t.viewport(390, 844, true);
+      await fresh(t, 'part=state&kind=empty');
+      await t.eval(`document.querySelector('.nb-hdr .nb-home').focus()`);
+      await t.press('Tab');
+      await t.press('Tab', 8);
+      const ph = [await t.eval(RING)];
+      for (let i = 0; i < 11; i++) { await t.press('Tab'); ph.push(await t.eval(RING)); }
+      const phn = ph.map((x) => x.name);
+      for (const n of ['All apps', 'Search Newbound', 'Settings', 'Help', 'You: Test Admin', 'All', 'Runs', 'Vault', 'New automation', 'Search automations'])
+        t.expect(phn.includes(n), `on a phone Tab doesn't reach “${n}”: ` + phn.join(' · '));
+      t.expect(ph.every((x) => x.ring), 'a phone stop without the ring: ' + JSON.stringify(ph.filter((x) => !x.ring)));
+      await t.viewport(1440, 900, false);
+    },
+  },
+  {
+    id: 'kit-you-keys', group: 'parts', features: [], timeout: 120,
+    title: 'You menu by keyboard: Enter opens it on your theme; Tab past either end closes it and goes on as if it weren\'t there; Escape closes it, back on You',
+    run: async (t) => {
+      await fresh(t, 'part=state&kind=empty');
+      if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
+      const you = 'You: Test Admin';
+      await t.eval(`__km.one('button', ${JSON.stringify(you)}).focus()`);
+      await t.press('Enter');
+      await t.find('dialog', /Test Admin/);
+      t.expect(await t.eval('__km.name(document.activeElement)') === 'Graphite Default', 'Enter doesn\'t open the menu on your theme: ' + await t.eval('__km.name(document.activeElement)'));
+      // past the last control (Sign out): closed, and on to what follows You
+      await t.press('Tab');
+      t.expect(await t.eval('__km.name(document.activeElement)') === 'Sign out', 'Tab doesn\'t reach Sign out');
+      await t.press('Tab');
+      const after = await t.eval('__km.name(document.activeElement)');
+      t.expect(!(await t.has('dialog', /Test Admin/)), 'Tab past Sign out leaves the menu open behind you (focus on “' + after + '”)');
+      t.expect(after === 'Search automations', 'Tab past Sign out doesn\'t go on from You: “' + after + '”');
+      // before the first control (✕): closed, back on You
+      await t.eval(`__km.one('button', ${JSON.stringify(you)}).focus()`);
+      await t.press('Enter');
+      await t.find('dialog', /Test Admin/);
+      await t.eval(`document.querySelector('.nb-you-x').focus()`);
+      await t.press('Tab', 8);   // Shift+Tab
+      t.expect(!(await t.has('dialog', /Test Admin/)) && await t.eval('__km.name(document.activeElement)') === you, 'Shift+Tab before ✕ doesn\'t close the menu, back on You');
+      // Escape: closed, back on You
+      await t.press('Enter');
+      await t.find('dialog', /Test Admin/);
+      await t.press('Escape');
+      t.expect(!(await t.has('dialog', /Test Admin/)) && await t.eval('__km.name(document.activeElement)') === you, 'Escape doesn\'t close the menu, back on You');
+      // on a phone (a sheet): the same
+      await t.viewport(390, 844, true);
+      await fresh(t, 'part=state&kind=empty');
+      await t.eval(`__km.one('button', ${JSON.stringify(you)}).focus()`);
+      await t.press('Enter');
+      await t.find('dialog', /Test Admin/);
+      await t.eval(`document.querySelector('.nb-you-signout').focus()`);
+      await t.press('Tab');
+      t.expect(!(await t.has('dialog', /Test Admin/)), 'on a phone, Tab past Sign out leaves the sheet open');
+      await t.viewport(1440, 900, false);
+    },
+  },
+  {
+    id: 'kit-toast-keys', group: 'parts', features: [], timeout: 120,
+    title: 'Toast by keyboard: Tab reaches Undo and ✕; Undo, ✕ or Escape close it and put focus back where it was',
+    run: async (t) => {
+      await fresh(t, 'part=toast');
+      const back = 'Delete automation…';
+      const toast = (o) => t.eval(`window.kmParts.ui.toast('Daily backup turned off.', ${JSON.stringify(o)}); 0`);
+      await t.eval(`__km.one('button', ${JSON.stringify(back)}).focus()`);
+      await toast({ action: 'Undo' });
+      // Tab from where you are goes on through the page to the toast
+      let n = 0;
+      while (n++ < 20 && await t.eval('__km.name(document.activeElement)') !== 'Undo') await t.press('Tab');
+      const u = await t.eval(RING);
+      t.expect(u.name === 'Undo' && u.ring, 'Tab doesn\'t reach Undo with the ring: ' + JSON.stringify(u));
+      // put the focus where it was, then into the toast
+      await t.eval(`__km.one('button', ${JSON.stringify(back)}).focus(); document.querySelector('.nb-toast .nb-btn').focus(); 0`);
+      await t.press('Enter');
+      t.expect(!(await t.eval(`!!document.querySelector('.nb-toast')`)), 'Undo didn\'t close the toast');
+      t.expect(await t.eval('__km.name(document.activeElement)') === back, 'after Undo focus is on “' + await t.eval('__km.name(document.activeElement)') + '”, not back where it was');
+      // Escape inside it closes it, back where you were
+      await toast({ action: 'Undo' });
+      await t.eval(`__km.one('button', ${JSON.stringify(back)}).focus(); document.querySelector('.nb-toast .nb-toast-x').focus(); 0`);
+      await t.press('Escape');
+      t.expect(!(await t.eval(`!!document.querySelector('.nb-toast')`)), 'Escape doesn\'t close the toast');
+      t.expect(await t.eval('__km.name(document.activeElement)') === back, 'after Escape focus is on “' + await t.eval('__km.name(document.activeElement)') + '”');
+      // ✕ closes it, back where you were
+      await toast({});
+      await t.eval(`__km.one('button', ${JSON.stringify(back)}).focus(); document.querySelector('.nb-toast .nb-toast-x').focus(); 0`);
+      await t.press('Enter');
+      t.expect(await t.eval('__km.name(document.activeElement)') === back, 'after ✕ focus is on “' + await t.eval('__km.name(document.activeElement)') + '”');
+    },
+  },
+  {
+    id: 'kit-touch', group: 'parts', features: [], timeout: 240,
+    title: 'Touch: a table\'s checkbox takes the whole box around it (a near miss checks it, never opens the row); ⋯ shows without pointing on any touch screen; every target on every part 24 px or more',
+    run: async (t) => {
+      // a tap 10 px under a row's checkbox, still in its cell: lands on the
+      // checkbox (its label), never on the row. On a desktop a real click
+      // checks it; under touch emulation every input event arrives twice in
+      // this harness, so on a phone the tap is checked by where it lands.
+      for (const [w, h, mobile, sel] of [[1440, 900, false, '.nb-table-t tbody .nb-check'], [390, 844, true, '.nb-table-li .nb-check']]) {
+        await t.viewport(w, h, mobile);
+        await fresh(t, 'part=table&kind=select');
+        if (!mobile && await t.has('button', 'Not now')) await t.click('button', 'Not now');
+        await t.sleep(600);
+        const p = await t.eval(`(() => { const c = document.querySelector(${JSON.stringify(sel)}); const b = c.getBoundingClientRect(); const x = b.left + b.width / 2, y = b.top + b.height / 2 + 10;
+          const h = document.elementFromPoint(x, y); const l = c.closest('label'); return { x, y, lands: !!h && (h === c || (l && (h === l || l.contains(h)))), hit: h ? h.tagName + '.' + h.className : null }; })()`);
+        t.expect(p.lands, `${w}: a tap 10 px under the checkbox lands on ${p.hit}, not on the checkbox`);
+        if (!mobile) {
+          await t.page.mouse(p.x, p.y);
+          await t.sleep(400);
+          const r = await t.eval(`({ checked: document.querySelector(${JSON.stringify(sel)}).checked, toast: (document.querySelector('.nb-toast') || {}).textContent || '' })`);
+          t.expect(r.checked && !/Opened/.test(r.toast), `${w}: a click just under the checkbox ${r.toast ? 'opened the row' : 'did nothing'}: ` + JSON.stringify(r));
+        }
+        const box = await t.eval(`(() => { ${HIT} return __kmHit(document.querySelector(${JSON.stringify(sel)})); })()`);
+        t.expect(box.w >= 24 && box.h >= 24, `${w}: the checkbox's target is ${box.w} × ${box.h} px`);
+        // the box itself is where it was (§X.22: the first column on the content's edge)
+        const at = await t.eval(`Math.round(document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect().left)`);
+        t.expect(at === (mobile ? 16 : 24), `${w}: the checkbox moved to ${at} px`);
+      }
+      await t.viewport(1440, 900, false);
+      // a touch screen with a mouse too (a touch laptop): ⋯ shows without
+      // pointing. Headless Chrome can't pretend to be one (it ignores the
+      // any-pointer feature), so this reads the rule: the stylesheet shows ⋯
+      // for (any-pointer: coarse), not only for (hover: none)
+      await fresh(t, 'part=table');
+      const rule = await t.eval(`(() => {
+        const out = [];
+        for (const sh of document.styleSheets) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+          for (const r of rs) if (r.media && /any-pointer: *coarse/.test(r.conditionText || r.media.mediaText))
+            for (const x of r.cssRules) if (/nb-table-act/.test(x.selectorText) && x.style.visibility === 'visible') out.push(r.conditionText || r.media.mediaText); }
+        return out;
+      })()`);
+      t.expect(rule.length > 0, 'on a touch laptop ⋯ shows only when pointed at: no (any-pointer: coarse) rule shows it');
+      // and a touch tablet (touch only) shows it without pointing
+      await t.viewport(1024, 768, true);
+      await fresh(t, 'part=table');
+      const v = await t.eval(`getComputedStyle(document.querySelector('.nb-table-t td.nb-table-act .nb-ib')).visibility`);
+      t.expect(v === 'visible', 'on a touch tablet ⋯ shows only when pointed at: ' + v);
+      await t.viewport(1440, 900, false);
+      // every target on every part, desktop and phone
+      for (const [w, h, mobile] of [[1440, 900, false], [390, 844, true]]) {
+        await t.viewport(w, h, mobile);
+        await fresh(t, 'part=state&kind=empty');
+        for (const hsh of ['part=state&kind=error', 'part=table&kind=select', 'part=toast&kind=undo', 'part=confirm', 'part=banner', 'part=side']) {
+          await show(t, hsh);
+          await t.eval('document.body.ui.details.set(true); 0');
+          if (hsh === 'part=confirm') await t.click('button', 'Delete automation…');
+          const small = await t.eval(SMALL);
+          t.expect(!small.length, `${w} ${hsh}: targets under 24 px: ` + JSON.stringify(small));
+        }
+        await t.eval('document.body.ui.details.set(false); 0');
+      }
+      await t.viewport(1440, 900, false);
+    },
+  },
+
+  // ---------------------------------------------------------------- the room and the regions (kit v1 Gate 1)
+  {
+    id: 'kit-regions', group: 'parts', features: [], timeout: 120,
+    title: 'Regions: the page frame has left, center and right; center is the page as it was, left and right are empty and take no space',
+    run: async (t) => {
+      for (const [w, h, mobile] of [[1440, 900, false], [390, 844, true]]) {
+        await t.viewport(w, h, mobile);
+        await fresh(t, 'part=state&kind=empty');
+        const r = await t.eval(`(() => {
+          const ui = document.body.ui, f = document.querySelector('.nb-frame');
+          const g = ui.regions ? ui.regions() : null;
+          const box = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.width), e.getClientRects().length]; };
+          return { v: ui.version, frame: f && getComputedStyle(f).display, names: g && Object.keys(g).join(','),
+            left: g && box(g.left), right: g && box(g.right), center: g && box(g.center), main: g && g.center && g.center.tagName,
+            leftHidden: g && g.left && g.left.hidden, rightHidden: g && g.right && g.right.hidden,
+            edge: Math.round(document.querySelector('.km-page .nb-ph h2').getBoundingClientRect().left) };
+        })()`);
+        t.expect(r.v >= 3, 'ui.version is ' + r.v);
+        t.expect(r.frame === 'contents' && r.names === 'left,center,right' && r.main === 'MAIN', `${w}: the frame: ` + JSON.stringify(r));
+        t.expect(r.leftHidden && r.rightHidden && r.left[2] === 0 && r.right[2] === 0, `${w}: left or right takes space: ` + JSON.stringify(r));
+        t.expect(r.center[0] === 0 && r.center[1] === w && r.edge === (mobile ? 16 : 24), `${w}: the center isn't the whole page: ` + JSON.stringify(r));
+        await t.shot('regions-' + w);
+      }
+      await t.viewport(1440, 900, false);
+    },
+  },
+  {
+    id: 'kit-room', group: 'parts', features: [], timeout: 120,
+    title: 'Room color: --room is the app\'s kit metadata room, else its icon\'s color; Graphite doesn\'t use it and asks nothing for it',
+    run: async (t) => {
+      const room = `(() => ({ token: getComputedStyle(document.documentElement).getPropertyValue('--room').trim().toLowerCase(),
+        set: document.documentElement.style.getPropertyValue('--room'), api: document.body.ui.room ? document.body.ui.room.current() : null }))()`;
+      // Graphite: the token's default, nothing set on the page, no lookup
+      await fresh(t, 'part=state&kind=empty');
+      const g = await t.eval(room);
+      t.expect(g.token === '#d8dee6' && !g.set, 'in Graphite: ' + JSON.stringify(g));
+      // Half-Light: KM Parts' metadata says rose
+      await t.eval(`new Promise((ok) => document.body.ui.theme.set('half-light', ok))`);
+      await fresh(t, 'part=state&kind=empty');
+      await t.until(async () => (await t.eval(room)).token === '#d96ba0', 'KM Parts\' room from its kit metadata', 8000).catch(() => null);
+      const h = await t.eval(room);
+      t.expect(h.token === '#d96ba0' && h.api === '#d96ba0', 'KM Parts in Half-Light: ' + JSON.stringify(h));
+      // Applications ships no room: its icon's color
+      await t.open('/app/index.html');
+      await t.until(async () => (await t.eval(room)).token === '#56a3d9', 'Applications\' room from its icon', 8000).catch(() => null);
+      const a = await t.eval(room);
+      t.expect(a.token === '#56a3d9', 'Applications in Half-Light: ' + JSON.stringify(a));
+      await t.eval(`new Promise((ok) => document.body.ui.theme.set('graphite', ok))`);
+    },
+  },
+  {
+    id: 'kit-room-first-frame', group: 'parts', features: [], timeout: 120,
+    title: 'Room color before the first paint: on a second Applications page in Half-Light, the first frame drawn in Half-Light already has its room (no flash of the default); in Graphite nothing is set',
+    run: async (t) => {
+      // every frame of every page this tab opens, from the very start: the
+      // theme on <html>, --room there, and whether app.ui has run yet
+      await t.beforeLoad(`window.__kmFrames = []; (function f() { const d = document.documentElement;
+        if (d) window.__kmFrames.push({ theme: d.getAttribute('data-theme'), room: getComputedStyle(d).getPropertyValue('--room').trim().toLowerCase(),
+          inline: d.style.getPropertyValue('--room'), ui: !!(document.body && document.body.ui) });
+        if (window.__kmFrames.length < 400) requestAnimationFrame(f); })();`);
+      const first = `(() => { const f = window.__kmFrames || []; const i = f.findIndex((x) => x.theme === 'half-light'); return i < 0 ? null : Object.assign({ at: i }, f[i]); })()`;
+      // a page that carries the head theme line (Applications; KM Parts'
+      // published page doesn't, so app.ui sets its theme): the first page in
+      // Half-Light learns Applications' room, its icon's ink
+      await t.open('/app/index.html');
+      await t.eval(`new Promise((ok) => document.body.ui.theme.set('half-light', ok))`);
+      await t.until(async () => (await t.eval(`document.body.ui.room.current()`)) === '#56a3d9', 'Applications\' room on the first page', 8000);
+      // the second page: its first Half-Light frame already has it, before app.ui runs
+      await t.open('/app/index.html?second=1');
+      const h = await t.eval(first);
+      t.expect(h && !h.ui, 'the page was in Half-Light only once app.ui ran (no head theme line?): ' + JSON.stringify(h));
+      t.expect(h && h.room === '#56a3d9', 'the second page\'s first Half-Light frame has room “' + (h && h.room) + '”, not Applications\' #56a3d9: ' + JSON.stringify(h));
+      // Graphite: nothing set on any frame
+      await t.eval(`new Promise((ok) => document.body.ui.theme.set('graphite', ok))`);
+      await t.open('/app/index.html?second=2');
+      const g = await t.eval(`(window.__kmFrames || []).filter((x) => x.inline).length`);
+      t.expect(g === 0, 'in Graphite --room was set on ' + g + ' frames');
     },
   },
 ];

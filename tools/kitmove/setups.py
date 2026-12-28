@@ -98,7 +98,7 @@ def kit_app(insts, on, lib, name, old):
 # widest header an app has, so the narrow-window rules show.
 PARTS_HTML = """<div class='data-control' data-control='app:ui:{}'></div>
 <div class='data-control' data-control='app:header:{"title":"Automations","help":"#help","tabs":[{"id":"all","label":"All"},{"id":"runs","label":"Runs"},{"id":"vault","label":"Vault"}],"active":"all","action":{"label":"New automation","icon":"../app/asset/app/icons/ui/dark/add.svg"},"settings":true}'></div>
-<main class='km-main'></main>"""
+<div class='nb-frame'><main class='km-main' data-region='center'></main></div>"""
 PARTS_CSS = """.km-page { padding: var(--space-24); }
 .km-side { display: flex; }
 .km-side nav { width: var(--sidelist-width); min-height: 400px; border-right: 1px solid var(--line); }

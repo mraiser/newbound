@@ -75,6 +75,7 @@
   --glass: rgba(31,36,42,.62);
   --glass-edge: rgba(255,255,255,.07);
   --scrim: rgba(23,26,30,.7);
+  --room: #d8dee6;
   --avatar-1: #3C4C5D;
   --avatar-1-text: #90B2D5;
   --avatar-2: #3C3E5D;
@@ -1487,7 +1488,17 @@ body.nb-details .nb-info { display: inline-grid; }
 .nb-table-t td.nb-table-act .nb-ib { visibility: hidden; margin-right: var(--space-4); }
 .nb-table-t tr:hover td.nb-table-act .nb-ib, .nb-table-t tr:focus-within td.nb-table-act .nb-ib,
 .nb-table-t td.nb-table-act .nb-ib[aria-expanded="true"] { visibility: visible; }
-@media (hover: none) { .nb-table-t td.nb-table-act .nb-ib { visibility: visible; } }
+/* any touch screen, a touch laptop with a mouse too: always (§X.22) */
+@media (hover: none), (any-pointer: coarse) { .nb-table-t td.nb-table-act .nb-ib { visibility: visible; } }
+/* a checkbox's target is its whole cell (on phones, its column of the row),
+   so a near miss checks it and never opens the row; the box stays where it
+   was (the label draws no box, its ::before is the target) */
+.nb-table-ckl { display: contents; cursor: pointer; }
+.nb-table-ckl::before { content: ""; position: absolute; inset: 0; cursor: pointer; }
+.nb-table-ckl:hover .nb-check { border-color: var(--text); }
+.nb-table-t .nb-table-ck { position: relative; }
+.nb-table-li { position: relative; }
+.nb-table-li > .nb-table-ckl::before { right: auto; width: 28px; } /* design-ok: the box and its 12 px gap, the checkbox's column of the row */
 .nb-table-bar {
   display: flex;
   align-items: center;
@@ -1503,6 +1514,10 @@ body.nb-details .nb-info { display: inline-grid; }
 .nb-table-more { display: flex; justify-content: center; margin-top: var(--space-12); }
 .nb-table-under:empty { display: none; }
 .nb-table-under .nb-state { padding-top: var(--space-16); }
+/* the page frame (kit v1): left, center and right regions, for three parts
+   later. Today the frame draws no box and the sides are hidden, so the
+   center is the page as it was. */
+.nb-frame { display: contents; }
 /* phones: a list */
 .nb-table-sortrow { display: flex; align-items: center; gap: var(--space-8); height: 40px; border-bottom: 1px solid var(--line); color: var(--text-dim); }
 .nb-table-sortrow .nb-btn { height: 28px; }
