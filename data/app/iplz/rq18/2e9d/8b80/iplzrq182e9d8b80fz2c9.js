@@ -18,7 +18,10 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 //     if (!(ui.version >= 1)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
 //     ...
 // 1: ui.theme, ui.route, ui.go, ui.you (DESIGN.md v1.13, the plumbing PR).
-me.version = 1;
+// 2: the parts: ui.state, ui.loading, ui.toast, ui.banner, ui.table,
+// ui.pagefind, ui.confirmDelete, ui.connbar, ui.find, ui.system, ui.noAccess
+// (the parts PR). An app that uses them checks ui.version >= 2.
+me.version = 2;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
 // Show details is one setting for all of Newbound, saved per browser in
@@ -229,7 +232,7 @@ function youWho(cb) {
     if (id && id !== 'anonymous' && id.length !== 36) {
       var name = u.displayname && u.displayname !== 'Anonymous' ? String(u.displayname) : id;
       var groups = Array.isArray(u.groups) ? u.groups : [];
-      w = { person: true, user: id, name: name, admin: groups.indexOf('admin') > -1 };
+      w = { person: true, user: id, name: name, admin: groups.indexOf('admin') > -1, groups: groups };
     }
     YOU.who = w;
     var q = YOU.waiting; YOU.waiting = null;
@@ -615,6 +618,1321 @@ new MutationObserver(function() {
   if (!infoTimer) infoTimer = setTimeout(scanInfo, 50);
 }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open'] });
 scanInfo();
+// --- The kit's parts (kit v1 "The parts"; DESIGN.md §X.18–§X.22) ---
+// Apps write words, the kit draws (kit ground rule 4): every part below takes
+// plain text and data and builds its own markup, so a theme restyles all of
+// them at once. Nothing here is in api.js.
+var KIT_ICONS = '../app/asset/app/icons/ui/dark/';
+function kitIcon(name) { return '<img src="' + KIT_ICONS + name + '.svg" alt="">'; }
+// a button with the §X.10 look: kind is main, secondary, quiet or danger
+function kitButton(label, kind, onClick) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'nb-btn ' + (kind || 'secondary');
+  b.textContent = label;
+  if (onClick) b.addEventListener('click', onClick);
+  return b;
+}
+function kitTyping(t) {
+  var tag = t && t.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!(t && t.isContentEditable);
+}
+var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function two(n) { return (n < 10 ? '0' : '') + n; }
+// a date as words, §X.22: "Dec 27, 10:02"
+function kitWhen(t) {
+  var d = new Date(t);
+  if (isNaN(d.getTime())) return '';
+  return MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + two(d.getHours()) + ':' + two(d.getMinutes());
+}
+me.when = kitWhen;
+// A command over a plain request, for routes the websocket doesn't carry
+// (a peer's commands at ../peer/remote/<id>/…). ms: give up after that long.
+function kitGet(url, cb, ms) {
+  var done = false, ctl = window.AbortController ? new AbortController() : null;
+  var to = setTimeout(function() { if (ctl) ctl.abort(); end(null); }, ms || 8000);
+  function end(r) { if (done) return; done = true; clearTimeout(to); cb(r); }
+  try {
+    fetch(url, { credentials: 'same-origin', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function(r) { return r.ok ? r.json() : null; }).then(end, function() { end(null); });
+  } catch (x) { end(null); }
+}
+
+// Sign out (the You menu's, and No access's "Sign in as someone else"): this
+// session becomes anonymous, this browser's "keep me signed in" goes, then
+// the sign-in page.
+function kitSignOut(cb) {
+  json('../app/logout', '', function(r) {
+    if (!r || r.status != 'ok') { if (cb) cb((r && r.msg) || 'Could not sign out. Try again.'); return; }
+    document.cookie = 'obj_placeholder=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    var sid = r.data && r.data.sessionid;
+    if (sid) { try { setCookie('sessionid', sid, 365); sessionid = sid; } catch (x) {} }
+    location.href = '../app/login.html';
+  });
+}
+
+// --- States (§X.19) ---
+// ui.state(el, {kind, text, help, action, details, peer, app}) shows how a
+// part of the page is doing, in the place its content would be: el's content
+// is replaced by one line saying what's going on, one help line saying what
+// to do and one button, on the content's left edge. ui.state(el, null) takes
+// it away again.
+//   kind     loading | slow | empty | nomatch | error | peer | noaccess
+//   text     the line, in the app's words ("No automations yet.")
+//   help     the help line
+//   action   the one button, {label, onClick}: quiet for slow and nomatch,
+//            secondary for the rest. slow and error default to Try again
+//            (reloads the page, or calls retry); nomatch to Clear search
+//            (clears the page's own search, ui.pagefind)
+//   retry    what Try again does, when there's no action
+//   details  [{title, value}]: an error's technical part (command, answer,
+//            time), in an ⓘ beside the line, with Copy, when Show details is on
+//   peer     for kind peer: the peer's name; the help line then says it
+//            didn't answer ("It may be offline or asleep."), never blaming anyone
+//   app      for kind noaccess: the app's name (default: the page title)
+// Loading shows a 2 px ring dot and its words; nothing moves (§X.14).
+var STATE_KINDS = ['loading', 'slow', 'empty', 'nomatch', 'error', 'peer', 'noaccess'];
+me.state = function(el, o) {
+  if (typeof el == 'string') el = document.querySelector(el);
+  if (!el) return null;
+  if (!o) {
+    Array.prototype.slice.call(el.children).forEach(function(c) { if (c.classList.contains('nb-state')) c.remove(); });
+    return null;
+  }
+  var kind = STATE_KINDS.indexOf(o.kind) < 0 ? 'empty' : o.kind;
+  var st = document.createElement('div');
+  st.className = 'nb-state nb-state-' + kind + (el.closest('.nb-side') ? ' nb-state-in-list' : '');
+  var bad = kind === 'error' || kind === 'peer';
+  st.setAttribute('role', bad ? 'alert' : 'status');
+  if (kind === 'noaccess') { stateNoAccess(st, o); el.replaceChildren(st); return st; }
+  var text = o.text || (kind === 'loading' ? 'Loading…'
+    : kind === 'slow' ? 'Still loading. This is taking longer than usual.'
+    : kind === 'error' ? 'Something went wrong.'
+    : kind === 'peer' ? (o.peer ? 'Couldn’t reach ' + o.peer + '.' : 'A peer didn’t answer.')
+    : kind === 'nomatch' ? 'Nothing matches.' : '');
+  var help = o.help || (kind === 'peer' ? (o.peer || 'It') + ' didn’t answer. It may be offline or asleep.'
+    : kind === 'error' ? 'Try again in a moment.' : '');
+  var ln = document.createElement('div');
+  ln.className = 'nb-state-ln' + (bad ? ' nb-state-err' : '');
+  if (kind === 'loading' || kind === 'slow') ln.innerHTML = '<span class="nb-dot wait" aria-hidden="true"></span>';
+  var t = document.createElement('span');
+  t.textContent = text;
+  ln.appendChild(t);
+  if (bad && o.details && o.details.length)
+    ln.insertAdjacentHTML('beforeend', me.info({ name: 'Technical details', text: 'What failed, for whoever helps you fix it.', details: o.details }));
+  st.appendChild(ln);
+  if (help) {
+    var h = document.createElement('p');
+    h.className = 'nb-state-help';
+    h.textContent = help;
+    st.appendChild(h);
+  }
+  var act = o.action;
+  var retry = o.retry || function() { location.reload(); };
+  if (!act && (kind === 'slow' || bad)) act = { label: 'Try again', onClick: retry };
+  if (!act && kind === 'nomatch' && PAGEFIND) act = { label: 'Clear search', onClick: function() { PAGEFIND.clear(true); PAGEFIND.focus(); } };
+  if (act && act.label) {
+    var acts = document.createElement('div');
+    acts.className = 'nb-state-acts';
+    acts.appendChild(kitButton(act.label, act.kind || (kind === 'slow' || kind === 'nomatch' ? 'quiet' : 'secondary'), act.onClick));
+    st.appendChild(acts);
+  }
+  el.replaceChildren(st);
+  return st;
+};
+// No access (§X.19, APP-4): the page heading, the decided words with the
+// person's and the app's names, and Sign in as someone else.
+function stateNoAccess(st, o) {
+  st.classList.add('nb-ph');
+  st.innerHTML = '<h2>No access</h2><p class="nb-state-help"></p><div class="nb-state-acts"></div>';
+  var p = st.querySelector('p');
+  var app = o.app || (document.title || '').trim() || 'this app';
+  youWho(function(w) {
+    p.textContent = 'Your account' + (w.person ? ', ' + w.name + ',' : '') + ' doesn’t have permission to open ' + app
+      + '. Ask your Newbound admin to give you access.';
+  });
+  var b = kitButton('Sign in as someone else', 'secondary', function() {
+    b.disabled = true;
+    kitSignOut(function(msg) { b.disabled = false; me.announce(msg, true); });
+  });
+  st.querySelector('.nb-state-acts').appendChild(b);
+}
+
+// ui.loading(el, text, {retry, slow}) waits: nothing shows for the first 0.4 s,
+// so quick answers don't flash; then the loading state; after 10 s "Still
+// loading" with Try again (retry, or a reload). Call done() when the answer
+// is in (before drawing it, or before ui.state with what came back).
+me.loading = function(el, text, o) {
+  o = o || {};
+  if (typeof el == 'string') el = document.querySelector(el);
+  var over = false;
+  var t1 = setTimeout(function() { if (!over) me.state(el, { kind: 'loading', text: text }); }, 400);
+  var t2 = setTimeout(function() {
+    if (!over) me.state(el, { kind: 'slow', text: o.slow, retry: o.retry });
+  }, 10000);
+  return {
+    done: function() {
+      if (over) return;
+      over = true;
+      clearTimeout(t1); clearTimeout(t2);
+      if (el) Array.prototype.slice.call(el.children).forEach(function(c) {
+        if (c.classList.contains('nb-state-loading') || c.classList.contains('nb-state-slow')) c.remove();
+      });
+    }
+  };
+};
+
+// --- The page's own search (§X.4, §X.5) ---
+// ui.pagefind(el, {placeholder, onInput, value}) puts the app's own search in
+// el: on top of the side list, or at the right of the page heading (in a
+// .nb-pagetop row it is 240 px). It looks only in this app; Newbound search
+// is the header's. "/" puts the cursor in it; Escape empties it, then leaves
+// it. onInput(value) on every change. Returns {input, value(), set(value,
+// fire), clear(fire), focus()}. The app fills it from its address (#q=…).
+var PAGEFIND = null;
+me.pagefind = function(el, o) {
+  o = o || {};
+  if (typeof el == 'string') el = document.querySelector(el);
+  var box = document.createElement('label');
+  box.className = 'nb-pagefind';
+  box.innerHTML = kitIcon('search') + '<input type="search" autocomplete="off" spellcheck="false" aria-keyshortcuts="/"><kbd aria-hidden="true">/</kbd>';
+  var input = box.querySelector('input');
+  var ph = o.placeholder || 'Search';
+  input.placeholder = ph;
+  input.setAttribute('aria-label', ph);
+  if (o.value) input.value = o.value;
+  function fire() { if (o.onInput) o.onInput(input.value); }
+  input.addEventListener('input', fire);
+  input.addEventListener('keydown', function(e) {
+    if (e.key !== 'Escape') return;
+    if (input.value) { e.preventDefault(); e.stopPropagation(); input.value = ''; fire(); }
+    else input.blur();
+  });
+  el.appendChild(box);
+  var api = {
+    input: input,
+    value: function() { return input.value; },
+    set: function(v, f) { input.value = v == null ? '' : String(v); if (f) fire(); },
+    clear: function(f) { input.value = ''; if (f) fire(); },
+    focus: function() { input.focus(); }
+  };
+  PAGEFIND = api;
+  return api;
+};
+function pagefindHere() { return PAGEFIND && PAGEFIND.input.isConnected && PAGEFIND.input.getClientRects().length ? PAGEFIND : null; }
+
+// --- Toasts (§X.21) ---
+// ui.toast(text, {action, onAction}) confirms something the person just did,
+// when the page doesn't already show it: "Daily backup saved." Past tense,
+// one short sentence. At most one quiet button (Undo, View) and ✕. 4 s, 6 s
+// with a button; pointing at it or moving the keyboard into it pauses the
+// clock. One at a time: a new one replaces the old. Read out politely. Not
+// for errors (the field, §X.11, or ui.state), decisions (a dialog) or news
+// from the background (the bell). Returns {close()}.
+var TOAST = null;
+me.toast = function(text, o) {
+  o = o || {};
+  if (TOAST) TOAST.close(true);
+  var el = document.createElement('div');
+  el.className = 'nb-toast';
+  var msg = document.createElement('span');
+  msg.className = 'nb-toast-msg';
+  msg.textContent = text;
+  el.appendChild(msg);
+  var t = { el: el, timer: null, left: o.action ? 6000 : 4000, started: 0, held: 0 };
+  if (o.action) {
+    el.appendChild(kitButton(o.action, 'quiet', function(e) {
+      close();
+      if (o.onAction) o.onAction(e);
+    }));
+  }
+  var x = document.createElement('button');
+  x.type = 'button';
+  x.className = 'nb-ib nb-toast-x';
+  x.setAttribute('aria-label', 'Close');
+  x.innerHTML = kitIcon('close');
+  x.addEventListener('click', function() { close(); });
+  el.appendChild(x);
+  function run() { t.started = Date.now(); t.timer = setTimeout(close, Math.max(t.left, 1500)); }
+  function hold() { if (t.held++ === 0 && t.timer) { clearTimeout(t.timer); t.timer = null; t.left -= Date.now() - t.started; } }
+  function release() { if (t.held > 0 && --t.held === 0 && el.isConnected) run(); }
+  function close(quiet) {
+    if (t.timer) clearTimeout(t.timer);
+    t.timer = null;
+    var back = el.contains(document.activeElement);
+    el.remove();
+    if (TOAST === api) TOAST = null;
+    if (back && !quiet) try { document.body.focus(); } catch (e) {}
+  }
+  el.addEventListener('mouseenter', hold);
+  el.addEventListener('mouseleave', release);
+  el.addEventListener('focusin', hold);
+  el.addEventListener('focusout', function(e) { if (!el.contains(e.relatedTarget)) release(); });
+  document.body.appendChild(el);
+  me.announce(text);
+  run();
+  var api = { close: function(quiet) { close(quiet); } };
+  TOAST = api;
+  return api;
+};
+
+// --- Banners (§X.12) ---
+// ui.banner(el, {text, actions}) puts a banner at the top of el, in the page
+// under the header: it pushes the content down and never covers a control.
+// actions: [{label, kind, onClick}] at its right (quiet or secondary). Returns
+// {el, set(text), close()}.
+me.banner = function(el, o) {
+  o = o || {};
+  if (typeof el == 'string') el = document.querySelector(el);
+  var b = document.createElement('div');
+  b.className = 'nb-banner';
+  b.setAttribute('role', 'status');
+  var dot = document.createElement('span');
+  dot.className = 'nb-dot';
+  dot.setAttribute('aria-hidden', 'true');
+  dot.hidden = !o.dot;
+  if (o.dot) dot.classList.add(o.dot);
+  var t = document.createElement('span');
+  t.className = 'nb-banner-t';
+  t.textContent = o.text || '';
+  b.appendChild(dot);
+  b.appendChild(t);
+  var acts = document.createElement('span');
+  acts.className = 'nb-banner-acts';
+  (o.actions || []).forEach(function(a) { acts.appendChild(kitButton(a.label, a.kind || 'secondary', a.onClick)); });
+  b.appendChild(acts);
+  if (el) el.insertBefore(b, el.firstChild);
+  return {
+    el: b,
+    set: function(text, dotKind) {
+      t.textContent = text;
+      dot.className = 'nb-dot' + (dotKind ? ' ' + dotKind : '');
+      dot.hidden = !dotKind;
+    },
+    actions: function(list) {
+      acts.replaceChildren();
+      (list || []).forEach(function(a) { acts.appendChild(kitButton(a.label, a.kind || 'secondary', a.onClick)); });
+    },
+    close: function() { b.remove(); }
+  };
+};
+
+// --- The connection bar (§X.19 "Lost connection") ---
+// Newbound's, like the bell: app:header draws it under itself, and a page
+// with its own title bar mounts it with ui.connbar.mount(bar). It listens to
+// api.js's own 'nb-socket' event. A dropped websocket alone shows nothing:
+// commands go over plain requests while it reconnects. Only when a plain
+// request fails too does the bar say "Can't reach Newbound on this device.
+// Trying again in 8 s." with Try now; the page stays readable under it. When
+// it's back: "Back online." for 3 s, then 'nb-refresh' on document, for the
+// page to load what it missed. ui.connbar.restarting() (after Restart now)
+// says "Newbound is restarting. This takes about 20 seconds." instead.
+var CONN = { bars: [], state: 'ok', timer: null, tick: null, wait: 0, down: false, since: 0 };
+var CONN_PING = KIT_ICONS + 'check.svg';
+var CONN_EVERY = 8;
+function connPing(cb) {
+  var done = false, ctl = window.AbortController ? new AbortController() : null;
+  var to = setTimeout(function() { if (ctl) ctl.abort(); finish(false); }, 4000);
+  function finish(ok) { if (done) return; done = true; clearTimeout(to); cb(ok); }
+  try {
+    fetch(CONN_PING + '?nb-ping=' + Date.now(), { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function(r) { finish(r.status > 0 && r.status < 500); }, function() { finish(false); });
+  } catch (x) { finish(false); }
+}
+function connShow(text, dot, tryNow) {
+  CONN.bars.forEach(function(b) {
+    b.bar.set(text, dot);
+    b.bar.actions(tryNow ? [{ label: 'Try now', kind: 'secondary', onClick: function() { connCheck(true); } }] : []);
+    b.bar.el.hidden = false;
+  });
+}
+function connHide() { CONN.bars.forEach(function(b) { b.bar.el.hidden = true; }); }
+function connLost() {
+  CONN.state = 'lost';
+  CONN.wait = CONN_EVERY;
+  clearInterval(CONN.tick);
+  var say = function() { connShow('Can’t reach Newbound on this device. Trying again in ' + CONN.wait + ' s.', 'wait', true); };
+  say();
+  CONN.tick = setInterval(function() {
+    if (--CONN.wait <= 0) { CONN.wait = CONN_EVERY; connCheck(false); }
+    if (CONN.state === 'lost') say();
+  }, 1000);
+}
+function connBack() {
+  clearInterval(CONN.tick);
+  clearTimeout(CONN.timer);
+  CONN.state = 'back';
+  connShow('Back online.', 'ok', false);
+  CONN.timer = setTimeout(function() {
+    CONN.state = 'ok';
+    connHide();
+    try { document.dispatchEvent(new CustomEvent('nb-refresh')); } catch (x) {}
+  }, 3000);
+}
+function connCheck(now) {
+  connPing(function(ok) {
+    if (CONN.state === 'restarting') {
+      if (!ok) CONN.down = true;
+      // back after it went down, or it never went down within 20 s
+      else if (CONN.down || Date.now() - CONN.since > 20000) connBack();
+      return;
+    }
+    if (ok) { if (CONN.state === 'lost') connBack(); }
+    else if (CONN.state !== 'lost') connLost();
+    else if (now) CONN.wait = CONN_EVERY;
+  });
+}
+document.addEventListener('nb-socket', function(e) {
+  var s = e.detail && e.detail.state;
+  if (s === 'closed') {
+    if (CONN.state === 'restarting') { CONN.down = true; return; }
+    if (CONN.state !== 'ok' && CONN.state !== 'back') return;
+    // a short reconnect isn't news: check with one plain request after 2 s
+    clearTimeout(CONN.timer);
+    CONN.timer = setTimeout(function() { connCheck(false); }, 2000);
+  }
+  else if (s === 'open') {
+    if (CONN.state === 'restarting' && !CONN.down) return;
+    if (CONN.state === 'lost' || CONN.state === 'restarting') connBack();
+    else if (CONN.state === 'ok') clearTimeout(CONN.timer);
+  }
+});
+me.connbar = {
+  // under `after` (a header, or the header's tab row): returns the bar
+  mount: function(after) {
+    if (!after) return null;
+    for (var i = 0; i < CONN.bars.length; i++) if (CONN.bars[i].after === after) return CONN.bars[i].bar.el;
+    var bar = me.banner(null, {});
+    bar.el.classList.add('nb-connbar');
+    bar.el.hidden = true;
+    after.insertAdjacentElement('afterend', bar.el);
+    CONN.bars.push({ after: after, bar: bar });
+    if (CONN.state === 'lost') connLost();
+    return bar.el;
+  },
+  restarting: function() {
+    clearInterval(CONN.tick);
+    clearTimeout(CONN.timer);
+    CONN.state = 'restarting';
+    CONN.down = false;
+    CONN.since = Date.now();
+    connShow('Newbound is restarting. This takes about 20 seconds.', 'wait', false);
+    CONN.tick = setInterval(function() { connCheck(false); }, 2000);
+  },
+  state: function() { return CONN.state; }
+};
+
+// --- Delete confirm (§X.12, bench §5.6) ---
+// ui.confirmDelete(button, {name, onDelete, label}) swaps the danger button,
+// in place, for "Type “<name>” to delete it.", a field, Delete and Cancel.
+// Delete works only when the field holds the exact name; Enter does the same;
+// Escape or Cancel puts the button back. onDelete(done) runs the delete: call
+// done() when it worked, done(message) when it didn't (the message shows under
+// the field and the box stays). A handler that takes no argument closes the box
+// at once.
+me.confirmDelete = function(btn, o) {
+  o = o || {};
+  if (typeof btn == 'string') btn = document.querySelector(btn);
+  if (!btn || btn.nbConfirm) return null;
+  var name = String(o.name || '');
+  var id = uid('del');
+  var box = document.createElement('div');
+  box.className = 'nb-cdel';
+  box.innerHTML = '<label class="nb-cdel-l" for="' + id + '"></label>'
+    + '<div class="nb-cdel-row"><input class="nb-input" id="' + id + '" autocomplete="off" spellcheck="false"></div>'
+    + '<p class="nb-cdel-err" id="' + id + '-err" hidden></p>';
+  box.querySelector('label').textContent = 'Type “' + name + '” to delete it.';
+  var input = box.querySelector('input');
+  var err = box.querySelector('.nb-cdel-err');
+  input.setAttribute('aria-describedby', id + '-err');
+  var row = box.querySelector('.nb-cdel-row');
+  var del = kitButton(o.label || 'Delete', 'danger', go);
+  var cancel = kitButton('Cancel', 'quiet', function() { close(true); });
+  row.appendChild(del);
+  row.appendChild(cancel);
+  var busy = false;
+  function update() { del.disabled = busy || input.value !== name; input.disabled = cancel.disabled = busy; }
+  function close(back) {
+    if (busy) return;
+    box.remove();
+    btn.hidden = false;
+    btn.nbConfirm = null;
+    if (back) btn.focus();
+  }
+  function go() {
+    if (busy || input.value !== name) return;
+    busy = true;
+    err.hidden = true;
+    update();
+    var f = o.onDelete || function() {};
+    if (f.length === 0) { busy = false; close(false); f(); return; }
+    f(function(problem) {
+      busy = false;
+      if (problem) { err.textContent = problem; err.hidden = false; input.setAttribute('aria-invalid', 'true'); update(); input.focus(); }
+      else close(false);
+    });
+  }
+  input.addEventListener('input', function() { err.hidden = true; input.removeAttribute('aria-invalid'); update(); });
+  box.addEventListener('keydown', function(e) {
+    if (e.isComposing) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); }
+    else if (e.key === 'Enter' && e.target === input) { e.preventDefault(); go(); }
+  });
+  btn.insertAdjacentElement('afterend', box);
+  btn.hidden = true;
+  btn.nbConfirm = box;
+  update();
+  input.focus();
+  return { close: function() { close(false); } };
+};
+
+// --- Tables (§X.22) ---
+// ui.table(el, {columns, rows, sort, select, actions, open, name, empty})
+// draws a table in el: a 32 px header, 40 px rows, the first column on the
+// content's left edge, words left and numbers right. On phones it is a list:
+// the first column as the title, the others in one line under it.
+//   columns  [{id, label, num, sort, width, text(row), value(row), pill(row),
+//            date, mono, details}]: text gives a cell's words (default
+//            row[id]); value what it sorts by; pill(row) → {dot, text} for a
+//            status (dot: ok, run, bad, off, wait); date: row[id] is a time,
+//            shown "Dec 27, 10:02"; details: only with Show details, in mono
+//   rows     objects; row.id names a row (the option `key` names another field)
+//   sort     {id, dir: 'asc' | 'desc'}: the first order; a person's choice is
+//            kept per browser (under `name`)
+//   select   {actions: [{label, danger, onClick(rows)}]}: a checkbox column
+//            and, while rows are checked, a bar above: "3 selected" + actions
+//   actions  [{label, danger, onClick(row)}] or function(row) → that list: the
+//            row's ⋯ menu, shown when pointing or focused (always on touch)
+//   open     function(row): a row is a thing; a click or Enter opens it
+//   empty    {text, help, action}: the state when there are no rows
+// Up to 200 rows, then Show more. Returns {setRows(rows), state(o), selected(),
+// draw()}: state(o) shows ui.state under the header instead of the rows
+// (state(null) takes it away).
+var TABLE_PAGE = 200;
+me.table = function(el, o) {
+  o = o || {};
+  if (typeof el == 'string') el = document.querySelector(el);
+  var cols = (o.columns || []).slice();
+  var key = o.key || 'id';
+  var store = 'nb-table-sort:' + (o.name || (location.pathname + '#' + (el.id || '')));
+  var sort = o.sort ? { id: o.sort.id, dir: o.sort.dir === 'desc' ? 'desc' : 'asc' } : null;
+  try { var saved = JSON.parse(localStorage.getItem(store) || 'null'); if (saved && saved.id && cols.some(function(c) { return c.id === saved.id && c.sort; })) sort = saved; } catch (x) {}
+  var rows = (o.rows || []).slice();
+  var picked = {};
+  var shown = TABLE_PAGE;
+  var stateOpts = null;
+  var wrap = document.createElement('div');
+  wrap.className = 'nb-table';
+  el.replaceChildren(wrap);
+
+  function idOf(r) { return String(r[key]); }
+  function textOf(c, r) {
+    if (c.pill) { var p = c.pill(r); return p ? p.text : ''; }
+    if (c.text) return String(c.text(r) == null ? '' : c.text(r));
+    var v = r[c.id];
+    if (c.date) return v ? kitWhen(v) : '';
+    return v == null ? '' : String(v);
+  }
+  function valueOf(c, r) { return c.value ? c.value(r) : (c.date || c.num) ? Number(r[c.id]) || 0 : textOf(c, r).toLowerCase(); }
+  function visibleCols() { return cols.filter(function(c) { return !c.details || me.details.on(); }); }
+  function ordered() {
+    var list = rows.slice();
+    if (!sort) return list;
+    var c = cols.filter(function(x) { return x.id === sort.id; })[0];
+    if (!c) return list;
+    var m = sort.dir === 'desc' ? -1 : 1;
+    list.sort(function(a, b) { var x = valueOf(c, a), y = valueOf(c, b); return (x < y ? -1 : x > y ? 1 : 0) * m; });
+    return list;
+  }
+  function setSort(id) {
+    if (sort && sort.id === id) sort.dir = sort.dir === 'asc' ? 'desc' : 'asc';
+    else sort = { id: id, dir: 'asc' };
+    try { localStorage.setItem(store, JSON.stringify(sort)); } catch (x) {}
+    draw();
+  }
+  function itemsFor(r) { return typeof o.actions == 'function' ? o.actions(r) || [] : o.actions || []; }
+  function pickedRows() { return rows.filter(function(r) { return picked[idOf(r)]; }); }
+  function cellHTML(c, r) {
+    if (c.pill) {
+      var p = c.pill(r);
+      if (!p) return '';
+      return '<span class="nb-pill"><span class="nb-dot ' + escHTML(p.dot || 'ok') + '" aria-hidden="true"></span>' + escHTML(p.text) + '</span>';
+    }
+    var t = textOf(c, r);
+    return '<span title="' + escHTML(t) + '">' + escHTML(t) + '</span>';
+  }
+  function bar() {
+    if (!o.select) return null;
+    var n = pickedRows().length;
+    if (!n) return null;
+    var b = document.createElement('div');
+    b.className = 'nb-table-bar';
+    b.setAttribute('role', 'status');
+    var s = document.createElement('span');
+    s.textContent = n + ' selected';
+    b.appendChild(s);
+    (o.select.actions || []).forEach(function(a, i) {
+      var x = kitButton(a.label, a.danger ? 'danger' : 'secondary', function() { a.onClick(pickedRows()); });
+      if (i === 0) x.classList.add('nb-table-first');
+      b.appendChild(x);
+    });
+    b.appendChild(kitButton('Clear', 'quiet', function() { picked = {}; draw(); }));
+    return b;
+  }
+  function draw() {
+    var keep = wrap.contains(document.activeElement) && document.activeElement.dataset ? document.activeElement.dataset.nbFocus : null;
+    wrap.replaceChildren();
+    var b = bar();
+    if (b) wrap.appendChild(b);
+    var list = ordered();
+    if (me.phone.matches) drawList(list); else drawTable(list);
+    var under = wrap.querySelector('.nb-table-under');
+    if (stateOpts) me.state(under, stateOpts);
+    else if (!rows.length && o.empty) me.state(under, Object.assign({ kind: 'empty' }, o.empty));
+    else if (list.length > shown) {
+      var more = document.createElement('div');
+      more.className = 'nb-table-more';
+      more.appendChild(kitButton('Show more', 'secondary', function() { shown += TABLE_PAGE; draw(); }));
+      wrap.appendChild(more);
+    }
+    if (keep) { var f = wrap.querySelector('[data-nb-focus="' + keep + '"]'); if (f) f.focus(); }
+  }
+  function drawTable(list) {
+    var vc = visibleCols();
+    var t = document.createElement('table');
+    t.className = 'nb-table-t';
+    var head = '<thead><tr>';
+    if (o.select) {
+      var all = rows.length && pickedRows().length === rows.length, some = pickedRows().length > 0;
+      head += '<th class="nb-table-ck"><input type="checkbox" class="nb-check" aria-label="Select all"' + (all ? ' checked' : '') + ' data-nb-focus="all"></th>';
+      t.dataset.mixed = some && !all ? '1' : '';
+    }
+    vc.forEach(function(c) {
+      var on = sort && sort.id === c.id;
+      head += '<th class="' + (c.num ? 'nb-num' : '') + '"' + (c.width ? ' style="width:' + escHTML(c.width) + '"' : '')
+        + (on ? ' aria-sort="' + (sort.dir === 'asc' ? 'ascending' : 'descending') + '"' : '') + '>'
+        + (c.sort ? '<button type="button" data-sort="' + escHTML(c.id) + '" data-nb-focus="sort-' + escHTML(c.id) + '">' + escHTML(c.label || '')
+          + (on ? '<span class="nb-table-arr" aria-hidden="true">' + (sort.dir === 'asc' ? '↑' : '↓') + '</span>' : '') + '</button>'
+          : escHTML(c.label || ''))
+        + '</th>';
+    });
+    if (o.actions) head += '<th class="nb-table-act"><span class="nb-sr-only">Actions</span></th>';
+    head += '</tr></thead>';
+    t.innerHTML = head + '<tbody></tbody>';
+    if (o.select && t.dataset.mixed) t.querySelector('thead .nb-check').indeterminate = true;
+    var tb = t.querySelector('tbody');
+    if (!stateOpts) list.slice(0, shown).forEach(function(r) {
+      var id = idOf(r), tr = document.createElement('tr');
+      if (picked[id]) tr.className = 'nb-table-sel';
+      if (o.open) { tr.tabIndex = 0; tr.dataset.nbFocus = 'row-' + id; }
+      var h = '';
+      if (o.select) h += '<td class="nb-table-ck"><input type="checkbox" class="nb-check" aria-label="Select ' + escHTML(textOf(cols[0], r)) + '"' + (picked[id] ? ' checked' : '') + ' data-nb-focus="ck-' + escHTML(id) + '"></td>';
+      vc.forEach(function(c) { h += '<td class="' + (c.num ? 'nb-num' : '') + (c.mono || c.details ? ' nb-mono' : '') + '">' + cellHTML(c, r) + '</td>'; });
+      if (o.actions) h += '<td class="nb-table-act"><button type="button" class="nb-ib" aria-label="More for ' + escHTML(textOf(cols[0], r)) + '" aria-haspopup="menu" data-nb-focus="more-' + escHTML(id) + '">' + kitIcon('more') + '</button></td>';
+      tr.innerHTML = h;
+      tr.nbRow = r;
+      tb.appendChild(tr);
+    });
+    wrap.appendChild(t);
+    var under = document.createElement('div');
+    under.className = 'nb-table-under';
+    wrap.appendChild(under);
+  }
+  function drawList(list) {
+    var sortable = cols.filter(function(c) { return c.sort; });
+    if (sortable.length) {
+      var sr = document.createElement('div');
+      sr.className = 'nb-table-sortrow';
+      var cur = cols.filter(function(c) { return sort && c.id === sort.id; })[0] || sortable[0];
+      sr.innerHTML = '<span>Sorted by</span>';
+      var sb = kitButton(cur.label + (sort ? ' ' + (sort.dir === 'asc' ? '↑' : '↓') : ''), 'quiet');
+      sb.dataset.nbFocus = 'sortrow';
+      sb.setAttribute('aria-haspopup', 'menu');
+      sb.addEventListener('click', function() {
+        tableMenu(sb, sortable.map(function(c) {
+          return { label: c.label + (sort && sort.id === c.id ? ' ' + (sort.dir === 'asc' ? '↑' : '↓') : ''), onClick: function() { setSort(c.id); } };
+        }));
+      });
+      sr.appendChild(sb);
+      wrap.appendChild(sr);
+    }
+    var ul = document.createElement('div');
+    ul.className = 'nb-table-list';
+    ul.setAttribute('role', 'list');
+    if (!stateOpts) list.slice(0, shown).forEach(function(r) {
+      var id = idOf(r), li = document.createElement('div');
+      li.className = 'nb-table-li' + (picked[id] ? ' nb-table-sel' : '');
+      li.setAttribute('role', 'listitem');
+      li.nbRow = r;
+      var vc = visibleCols();
+      var rest = vc.slice(1).map(function(c) { return textOf(c, r); }).filter(function(x) { return x && x !== '—'; }).join(' · ');
+      var h = '';
+      if (o.select) h += '<input type="checkbox" class="nb-check" aria-label="Select ' + escHTML(textOf(cols[0], r)) + '"' + (picked[id] ? ' checked' : '') + ' data-nb-focus="ck-' + escHTML(id) + '">';
+      h += '<div class="nb-table-w"' + (o.open ? ' tabindex="0" role="button" data-nb-focus="row-' + escHTML(id) + '"' : '') + '><div class="nb-table-t1"></div><div class="nb-table-t2"></div></div>';
+      if (o.actions) h += '<button type="button" class="nb-ib" aria-label="More for ' + escHTML(textOf(cols[0], r)) + '" aria-haspopup="menu" data-nb-focus="more-' + escHTML(id) + '">' + kitIcon('more') + '</button>';
+      li.innerHTML = h;
+      li.querySelector('.nb-table-t1').textContent = textOf(vc[0] || cols[0], r);
+      li.querySelector('.nb-table-t2').textContent = rest;
+      ul.appendChild(li);
+    });
+    wrap.appendChild(ul);
+    var under = document.createElement('div');
+    under.className = 'nb-table-under';
+    wrap.appendChild(under);
+  }
+  function rowOf(t) { var x = t.closest('tr, .nb-table-li'); return x && x.nbRow; }
+  wrap.addEventListener('click', function(e) {
+    var s = e.target.closest('[data-sort]');
+    if (s) { setSort(s.getAttribute('data-sort')); return; }
+    var ck = e.target.closest('.nb-check');
+    if (ck) {
+      var r = rowOf(ck);
+      if (r) picked[idOf(r)] = ck.checked;
+      else { var on = ck.checked; picked = {}; if (on) rows.forEach(function(x) { picked[idOf(x)] = true; }); }
+      draw();
+      return;
+    }
+    var more = e.target.closest('.nb-table-act .nb-ib, .nb-table-li > .nb-ib');
+    if (more) {
+      var row = rowOf(more);
+      tableMenu(more, itemsFor(row).map(function(a) { return { label: a.label, danger: a.danger, onClick: function() { a.onClick(row); } }; }));
+      return;
+    }
+    if (e.target.closest('button, a, input, .nb-table-bar')) return;
+    var rr = rowOf(e.target);
+    if (rr && o.open) o.open(rr);
+  });
+  wrap.addEventListener('keydown', function(e) {
+    if (e.key !== 'Enter' || !o.open) return;
+    var t = e.target;
+    if (t.tagName === 'TR' || t.classList.contains('nb-table-w')) { e.preventDefault(); o.open(rowOf(t)); }
+  });
+  function redraw() { if (wrap.isConnected) draw(); }
+  me.phone.addEventListener('change', redraw);
+  document.addEventListener('nb-details', redraw);
+  draw();
+  return {
+    setRows: function(list) {
+      rows = (list || []).slice();
+      var ids = {};
+      rows.forEach(function(r) { ids[idOf(r)] = 1; });
+      Object.keys(picked).forEach(function(k) { if (!ids[k]) delete picked[k]; });
+      stateOpts = null;
+      draw();
+    },
+    state: function(s) { stateOpts = s || null; draw(); },
+    selected: pickedRows,
+    draw: draw
+  };
+};
+// The ⋯ menu of a table row (and the phone list's sort menu): a small popover
+// at the button's end, arrow keys move, Escape closes and goes back.
+var TMENU = null;
+function tableMenuClose(back) {
+  if (!TMENU) return;
+  var b = TMENU.btn;
+  TMENU.el.remove();
+  if (TMENU.scrim) TMENU.scrim.remove();
+  b.setAttribute('aria-expanded', 'false');
+  TMENU = null;
+  if (back && b.isConnected) b.focus();
+}
+function tableMenu(btn, items) {
+  var again = TMENU && TMENU.btn === btn;
+  tableMenuClose(false);
+  if (again || !items.length) return;
+  var m = document.createElement('div');
+  m.className = 'nb-tmenu';
+  m.setAttribute('role', 'menu');
+  items.forEach(function(it) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'menuitem');
+    b.tabIndex = -1;
+    b.className = 'nb-tmenu-i' + (it.danger ? ' nb-tmenu-danger' : '');
+    b.textContent = it.label;
+    b.addEventListener('click', function() { tableMenuClose(true); it.onClick(); });
+    m.appendChild(b);
+  });
+  var scrim = null;
+  if (me.phone.matches) {
+    scrim = document.createElement('div');
+    scrim.className = 'nb-tmenu-scrim';
+    scrim.addEventListener('click', function() { tableMenuClose(true); });
+    document.body.appendChild(scrim);
+  }
+  document.body.appendChild(m);
+  if (!me.phone.matches) {
+    var a = btn.getBoundingClientRect(), h = m.offsetHeight;
+    var top = a.bottom + 4;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, a.top - h - 4);
+    m.style.top = Math.round(top) + 'px';
+    m.style.right = Math.round(document.documentElement.clientWidth - a.right) + 'px';
+  }
+  btn.setAttribute('aria-expanded', 'true');
+  TMENU = { el: m, btn: btn, scrim: scrim };
+  m.firstChild.focus();
+  m.addEventListener('keydown', function(e) {
+    var list = Array.prototype.slice.call(m.children), i = list.indexOf(document.activeElement);
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); tableMenuClose(true); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); list[(i - 1 + list.length) % list.length].focus(); }
+    else if (e.key === 'Tab') tableMenuClose(false);
+  });
+}
+document.addEventListener('pointerdown', function(e) {
+  if (TMENU && !TMENU.el.contains(e.target) && !TMENU.btn.contains(e.target)) tableMenuClose(false);
+}, true);
+window.addEventListener('resize', function() { if (!me.phone.matches) tableMenuClose(false); });
+
+// --- Newbound search (§X.18) ---
+// A launcher: it takes you to an app, a device or a page, or to the place
+// where you do something. It never shows what's inside an app. The header
+// draws its box ("Search Newbound", Ctrl K / ⌘K; an icon under 1024 px) with
+// ui.find.mount(box, {before}); Ctrl K / ⌘K opens it from anywhere, also
+// while typing; "/" goes to the page's own search (ui.pagefind), or opens this
+// on a page without one. Everything is answered in the page from what this
+// device's Newbound lists: app.apps (each app, whether it's on, its commands
+// and their groups, and the kit metadata its library ships: pages, settings,
+// own search, things to do), and for admins peer.peers and what each
+// connected peer offers. What you type isn't sent anywhere; recent searches
+// and opened places stay in this browser. Picking never runs a command: it
+// opens an address (ui.go).
+// ui.find.open(words), close(), mount(box, {before}); ui.find.provide(fn) adds
+// a group for this page (Development's jump): fn(q, who) → [{label, items:
+// [{title, sub, icon, go | pick}]}].
+var FIND = { el: null, scrim: null, input: null, q: '', sel: 0, items: [], back: null, data: null, loading: 0, providers: [], boxes: [], keys: false };
+var FIND_RECENT = 'nb-find-recent', FIND_USED = 'nb-find-used';
+var MAC = /Mac|iPhone|iPad/.test(navigator.platform || '') || /Mac OS X/.test(navigator.userAgent || '');
+function findKey() { return MAC ? '⌘K' : 'Ctrl K'; }
+function findStore(k, v) {
+  try {
+    if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null');
+    localStorage.setItem(k, JSON.stringify(v));
+  } catch (x) {}
+  return null;
+}
+function findHere() { return (location.pathname.split('/')[1] || '').toLowerCase(); }
+// What this device lists, fetched when the panel opens (stale answers are
+// dropped): the person, the apps, and for admins the peers and their apps.
+function findLoad(cb) {
+  var n = ++FIND.loading;
+  youWho(function(w) {
+    json('../app/apps', '', function(r) {
+      if (n !== FIND.loading) return;
+      var d = { who: w, apps: r && r.status == 'ok' && Array.isArray(r.data) ? r.data : [], peers: [], offered: {} };
+      FIND.data = d;
+      cb();
+      if (!w.admin) return;
+      json('../peer/peers', '', function(p) {
+        if (n !== FIND.loading || !p || p.status != 'ok' || !Array.isArray(p.data)) return;
+        d.peers = p.data;
+        cb();
+        // what each connected peer offers (Install), 800 ms each at most
+        p.data.filter(function(x) { return x.connected; }).forEach(function(x) {
+          kitGet('../peer/remote/' + encodeURIComponent(x.id) + '/app/apps', function(a) {
+            if (n !== FIND.loading || !a || a.status != 'ok' || !Array.isArray(a.data)) return;
+            a.data.forEach(function(app) { if (app && app.id && !d.offered[app.id]) d.offered[app.id] = { app: app, by: x.name || x.displayname || x.id }; });
+            cb();
+          }, 800);
+        });
+      });
+    });
+  });
+}
+// May this person use it? Admins may use everything. Anyone else: a command
+// whose groups include theirs (or anonymous), and an app with such a command.
+function findMay(groups, cmd) {
+  if (!cmd) return false;
+  var g = Array.isArray(cmd.include) ? cmd.include : String(cmd.groups || '').split(',');
+  return g.some(function(x) { x = String(x).trim(); return x === 'anonymous' || groups.indexOf(x) > -1; });
+}
+function findAppOk(d, a) {
+  if (d.who.admin) return true;
+  var groups = d.who.groups || [];
+  var c = a.commands || {};
+  return Object.keys(c).some(function(k) {
+    var g = Array.isArray(c[k].include) ? c[k].include : [];
+    return g.some(function(x) { return groups.indexOf(x) > -1; });
+  });
+}
+function findCmdOk(d, a, cmd) {
+  if (d.who.admin) return true;
+  var name = String(cmd || '').split('.').pop();
+  var c = (a.commands || {})[name];
+  return findMay(d.who.groups || [], c);
+}
+// exactly the words > starts with them > a word starts with them > contains them
+function findScore(t, q) {
+  t = String(t || '').toLowerCase();
+  if (!q || !t) return 0;
+  if (t === q) return 4;
+  if (t.indexOf(q) === 0) return 3;
+  if ((' ' + t.replace(/[^a-z0-9]+/g, ' ')).indexOf(' ' + q) > -1) return 2;
+  return t.indexOf(q) > -1 ? 1 : 0;
+}
+function findRank(items, q) {
+  return items.map(function(x) { x.sc = Math.max(findScore(x.title, q), findScore(x.match, q) * 0.9); return x; })
+    .filter(function(x) { return x.sc > 0; })
+    .sort(function(a, b) { return b.sc - a.sc || String(a.title).localeCompare(String(b.title)); });
+}
+function findAppItem(a, off) {
+  var sub = off ? 'Offered by ' + off.by + ' · Install' : a.active ? 'App' : 'Not active · Turn on';
+  return { title: a.name || a.id, sub: sub, img: a.img, go: a.id, match: a.id, app: a.id, kind: 'app' };
+}
+function findGroups() {
+  var d = FIND.data, q = FIND.q.trim().toLowerCase(), out = [];
+  if (!d) return out;
+  var apps = d.apps.filter(function(a) { return a && a.id && findAppOk(d, a); });
+  var on = apps.filter(function(a) { return a.active; });
+  var byId = {};
+  apps.forEach(function(a) { byId[a.id] = a; });
+  if (!q) {
+    var rec = findStore(FIND_RECENT) || [];
+    if (rec.length) out.push({ label: 'Recent', clear: true, items: rec.slice(0, 8).map(function(r) {
+      return r.q != null ? { title: r.q, sub: 'Search', ui: 'search', q: r.q } : { title: r.t, sub: r.s, img: r.img, ui: r.img ? null : 'chevron-right', go: r.go };
+    }) });
+    var used = findStore(FIND_USED) || {};
+    var top = on.slice().sort(function(a, b) { return (used[b.id] || 0) - (used[a.id] || 0) || String(a.name).localeCompare(String(b.name)); });
+    if (top.length) out.push({ label: 'Apps', items: top.slice(0, 5).map(function(a) { return findAppItem(a); }) });
+    return out;
+  }
+  var appItems = apps.map(function(a) { return findAppItem(a); });
+  if (d.who.admin) Object.keys(d.offered).forEach(function(id) {
+    if (!byId[id]) appItems.push(findAppItem(d.offered[id].app, d.offered[id]));
+  });
+  var g = findRank(appItems, q);
+  if (g.length) out.push({ label: 'Apps', items: g.slice(0, 5) });
+  if (d.who.admin && d.peers.length) {
+    var peersApp = byId.peer || byId.peers;
+    var pg = findRank(d.peers.map(function(p) {
+      var name = p.name || p.displayname || p.id;
+      return { title: name, sub: p.connected ? 'Online' : 'Offline', img: peersApp && peersApp.img, ui: peersApp ? null : 'peer',
+        go: (peersApp ? peersApp.id : 'peer') + '#peer=' + encodeURIComponent(p.id), match: p.id };
+    }), q);
+    if (pg.length) out.push({ label: 'Peers', items: pg.slice(0, 5) });
+  }
+  var acts = [], jumps = [];
+  on.forEach(function(a) {
+    var k = a.kit && typeof a.kit == 'object' ? a.kit : null;
+    if (!k) return;
+    (Array.isArray(k.actions) ? k.actions : []).forEach(function(x) {
+      if (!x || !x.label || !findCmdOk(d, a, x.cmd)) return;
+      acts.push({ title: x.label, sub: a.name, img: a.img, go: a.id + (x.at || ''), match: (x.words || '') + ' ' + (x.cmd || ''), code: x.cmd || '', app: a.id });
+    });
+    (Array.isArray(k.pages) ? k.pages : []).forEach(function(p) {
+      if (!p || !p.label) return;
+      jumps.push({ title: p.label, sub: a.name, ui: 'chevron-right', go: a.id + '#tab=' + encodeURIComponent(p.id), match: a.name, app: a.id });
+    });
+    if (k.settings) jumps.push({ title: a.name + ' settings', sub: a.name + ' · ⚙', ui: 'settings', go: a.id + '#settings', match: 'settings', app: a.id });
+  });
+  var ag = findRank(acts, q);
+  if (ag.length) out.push({ label: 'Things to do', items: ag.slice(0, 5) });
+  var jg = findRank(jumps, q);
+  if (jg.length) out.push({ label: 'Jump to', items: jg.slice(0, 5) });
+  FIND.providers.forEach(function(f) {
+    try { (f(q, d.who) || []).forEach(function(grp) { if (grp && grp.items && grp.items.length) out.push({ label: grp.label, items: grp.items.slice(0, 5) }); }); } catch (x) { console.error(x); }
+  });
+  if (q.length >= 2) {
+    var here = findHere(), words = FIND.q.trim();
+    var si = on.filter(function(a) { return a.kit && a.kit.pagefind; }).sort(function(a, b) { return (b.id === here) - (a.id === here); })
+      .map(function(a) {
+        return { title: 'Search ' + a.name + ' for “' + words + '”', sub: 'Opens ' + a.name + ' with its own search filled in', img: a.img,
+          go: a.id + '#q=' + encodeURIComponent(words), plain: true, app: a.id };
+      });
+    if (si.length) out.push({ label: 'Search in…', items: si.slice(0, 5), none: !out.length });
+  }
+  return out;
+}
+function findDraw() {
+  if (!FIND.el) return;
+  var res = FIND.el.querySelector('.nb-find-res'), q = FIND.q.trim();
+  var G = findGroups(), h = '', n = 0;
+  FIND.items = [];
+  G.forEach(function(g) {
+    if (g.none) h += '<div class="nb-find-none">No app, device, command or page matches “' + escHTML(q) + '”.<p>You can still look for it inside an app:</p></div>';
+    h += '<div class="nb-find-gh" role="presentation"><span class="lbl">' + escHTML(g.label) + '</span>' + (g.clear ? '<button type="button" class="nb-btn quiet nb-find-clear">Clear</button>' : '') + '</div>';
+    g.items.forEach(function(it) {
+      FIND.items.push(it);
+      var sel = n === FIND.sel;
+      var icon = it.img ? '<span class="nb-find-ic"><img src="' + escHTML(it.img) + '" alt=""></span>'
+        : '<span class="nb-find-ic nb-find-ui">' + kitIcon(it.ui || 'search') + '</span>';
+      var title = it.plain || !q ? escHTML(it.title) : findMark(it.title, q.toLowerCase());
+      h += '<div class="nb-find-it' + (sel ? ' nb-find-sel' : '') + '" role="option" id="nb-find-' + n + '" data-i="' + n + '" aria-selected="' + sel + '">' + icon
+        + '<span class="nb-find-w"><span class="nb-find-t">' + title + '</span><span class="nb-find-s">' + escHTML(it.sub || '') + '</span></span>'
+        + (it.code ? '<span class="nb-find-code">' + escHTML(it.code) + '</span>' : '') + '</div>';
+      n++;
+    });
+  });
+  if (!FIND.data) h = '<div class="nb-find-line"><span class="nb-dot wait" aria-hidden="true"></span>Loading…</div>';
+  else if (q && !G.length) h = '<div class="nb-find-none">Nothing matches “' + escHTML(q) + '”.<p>Try an app, a device, something to do, like “snapshot”, or a page, like “users”.</p></div>';
+  else if (!q && !G.length) h = '<div class="nb-find-none">Type to find an app, a device, a page or something to do.</div>';
+  res.innerHTML = h;
+  if (FIND.sel >= FIND.items.length) FIND.sel = Math.max(0, FIND.items.length - 1);
+  FIND.input.setAttribute('aria-activedescendant', FIND.items.length ? 'nb-find-' + FIND.sel : '');
+  var s = res.querySelector('.nb-find-sel');
+  if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest' });
+  var c = res.querySelector('.nb-find-clear');
+  if (c) c.addEventListener('click', function() { findStore(FIND_RECENT, []); findDraw(); FIND.input.focus(); });
+}
+function findMark(t, q) {
+  var i = String(t).toLowerCase().indexOf(q);
+  if (i < 0) return escHTML(t);
+  return escHTML(t.slice(0, i)) + '<mark>' + escHTML(t.slice(i, i + q.length)) + '</mark>' + escHTML(t.slice(i + q.length));
+}
+function findSelect(i) {
+  if (!FIND.items.length) return;
+  FIND.sel = Math.max(0, Math.min(FIND.items.length - 1, i));
+  FIND.el.querySelectorAll('.nb-find-it').forEach(function(x) {
+    var on = +x.getAttribute('data-i') === FIND.sel;
+    x.classList.toggle('nb-find-sel', on);
+    x.setAttribute('aria-selected', on ? 'true' : 'false');
+    if (on && x.scrollIntoView) x.scrollIntoView({ block: 'nearest' });
+  });
+  FIND.input.setAttribute('aria-activedescendant', 'nb-find-' + FIND.sel);
+}
+function findPick(it) {
+  if (!it) return;
+  if (it.q != null) { FIND.q = it.q; FIND.input.value = it.q; FIND.sel = 0; findDraw(); return; }
+  var q = FIND.q.trim();
+  var rec = (findStore(FIND_RECENT) || []).filter(function(r) { return !(q && r.q === q) && !(r.go && r.go === it.go); });
+  if (it.go) rec.unshift({ t: it.title, s: it.sub, img: it.img || null, go: it.go });
+  if (q) rec.unshift({ q: q });
+  findStore(FIND_RECENT, rec.slice(0, 8));
+  if (it.app) { var used = findStore(FIND_USED) || {}; used[it.app] = (used[it.app] || 0) + 1; findStore(FIND_USED, used); }
+  findClose(false);
+  if (it.pick) { it.pick(); return; }
+  if (it.go) me.go(it.go);
+}
+function findOpen(words) {
+  if (FIND.el) { if (words != null) { FIND.q = words; FIND.input.value = words; findDraw(); } FIND.input.focus(); return; }
+  tableMenuClose(false);
+  youClose(false);
+  closeInfo(false);
+  if (window.NBAlerts && NBAlerts.closePanel) try { NBAlerts.closePanel(); } catch (x) {}
+  FIND.back = document.activeElement;
+  FIND.q = words || '';
+  FIND.sel = 0;
+  var scrim = document.createElement('div');
+  scrim.className = 'nb-find-scrim';
+  scrim.addEventListener('mousedown', function(e) { e.preventDefault(); });
+  scrim.addEventListener('click', function() { findClose(true); });
+  var el = document.createElement('div');
+  el.className = 'nb-find-panel';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
+  el.setAttribute('aria-label', 'Search Newbound');
+  el.innerHTML = '<div class="nb-find-in">' + kitIcon('search')
+    + '<input type="text" role="combobox" aria-expanded="true" aria-controls="nb-find-res" aria-autocomplete="list" autocomplete="off" spellcheck="false"'
+    + ' placeholder="Go to an app, a device, a page, or something to do…" aria-label="Search Newbound">'
+    + '<kbd class="nb-find-esc" aria-hidden="true">Esc</kbd><button type="button" class="nb-btn quiet nb-find-cancel">Cancel</button></div>'
+    + '<div class="nb-find-res" id="nb-find-res" role="listbox" aria-label="Results"></div>'
+    + '<div class="nb-find-foot" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd>move</span><span><kbd>Enter</kbd>open</span><span><kbd>Esc</kbd>close</span><span>This device only</span></div>';
+  document.body.appendChild(scrim);
+  document.body.appendChild(el);
+  FIND.el = el;
+  FIND.scrim = scrim;
+  FIND.input = el.querySelector('input');
+  FIND.input.value = FIND.q;
+  el.querySelector('.nb-find-cancel').addEventListener('click', function() { findClose(true); });
+  FIND.input.addEventListener('input', function() { FIND.q = FIND.input.value; FIND.sel = 0; findDraw(); });
+  el.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); findClose(true); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); findSelect(FIND.sel + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); findSelect(FIND.sel - 1); }
+    else if (e.key === 'Enter' && e.target === FIND.input) { e.preventDefault(); findPick(FIND.items[FIND.sel]); }
+    else if (e.key === 'Tab') {
+      // keep the keyboard in the panel: the field, then Clear and Cancel
+      var f = Array.prototype.slice.call(el.querySelectorAll('input, button')).filter(function(x) { return x.getClientRects().length; });
+      var i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+    }
+  });
+  var res = el.querySelector('.nb-find-res');
+  res.addEventListener('mousemove', function(e) {
+    var it = e.target.closest('.nb-find-it');
+    if (it && +it.getAttribute('data-i') !== FIND.sel) findSelect(+it.getAttribute('data-i'));
+  });
+  res.addEventListener('click', function(e) {
+    var it = e.target.closest('.nb-find-it');
+    if (it) findPick(FIND.items[+it.getAttribute('data-i')]);
+  });
+  FIND.boxes.forEach(function(b) { b.setAttribute('aria-expanded', 'true'); });
+  findDraw();
+  FIND.input.focus();
+  findLoad(findDraw);
+}
+function findClose(back) {
+  if (!FIND.el) return;
+  FIND.loading++;
+  FIND.el.remove();
+  FIND.scrim.remove();
+  FIND.el = FIND.scrim = FIND.input = null;
+  FIND.boxes.forEach(function(b) { b.setAttribute('aria-expanded', 'false'); });
+  var to = FIND.back;
+  FIND.back = null;
+  if (back && to && to.isConnected && to.focus) to.focus();
+}
+function findKeys() {
+  if (FIND.keys) return;
+  FIND.keys = true;
+  document.addEventListener('keydown', function(e) {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K')) {
+      e.preventDefault();
+      if (FIND.el) findClose(true); else findOpen();
+      return;
+    }
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || FIND.el || kitTyping(e.target)) return;
+    if (me.modals && me.modals.length) return;
+    e.preventDefault();
+    var pf = pagefindHere();
+    if (pf) pf.focus(); else findOpen();
+  });
+}
+me.find = {
+  // the header's box (an icon under 1024 px), before `o.before` in `box`
+  mount: function(box, o) {
+    o = o || {};
+    if (!box) return null;
+    findKeys();
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'nb-find';
+    b.setAttribute('aria-haspopup', 'dialog');
+    b.setAttribute('aria-expanded', 'false');
+    b.setAttribute('aria-keyshortcuts', MAC ? 'Meta+K' : 'Control+K');
+    b.setAttribute('aria-label', 'Search Newbound');
+    b.title = 'Search Newbound (' + findKey() + ')';
+    b.innerHTML = kitIcon('search') + '<span class="nb-find-label">Search Newbound</span><kbd aria-hidden="true">' + findKey() + '</kbd>';
+    b.addEventListener('click', function() { findOpen(); });
+    if (o.before && o.before.parentNode === box) box.insertBefore(b, o.before); else box.appendChild(b);
+    FIND.boxes.push(b);
+    return b;
+  },
+  open: function(words) { findKeys(); findOpen(words); },
+  close: function() { findClose(true); },
+  provide: function(fn) { if (typeof fn == 'function') FIND.providers.push(fn); }
+};
+
+// --- The pages outside any app (§X.20) and No access (§X.19) ---
+// A slim header: ⌂ and a title, plus the bell (admins) and You when someone
+// is signed in; no search, ⚙ or ?. app:home isn't used here: its check sends
+// anyone who isn't an admin to the sign-in page, and these pages are for
+// everyone.
+function sysBar(title) {
+  var h = document.createElement('header');
+  h.className = 'nb-sysbar';
+  h.innerHTML = '<a class="nb-sysbar-home" href="../app/index.html" aria-label="All apps" title="All apps">&#8962;</a>'
+    + '<h1 class="nb-sysbar-title"></h1><div class="nb-sysbar-right"></div>';
+  h.querySelector('h1').textContent = title;
+  var right = h.querySelector('.nb-sysbar-right');
+  youWho(function(w) {
+    if (!w.person) return;
+    function you() { me.you.mount(right); }
+    if (w.admin && typeof installControl == 'function') {
+      // the bell is app.alerts': only admins get alerts
+      var a = document.createElement('span');
+      a.hidden = true;
+      h.appendChild(a);
+      var hooked = false;
+      var hook = function() {
+        if (hooked || !window.NBAlerts || !NBAlerts.mountBell) return;
+        hooked = true;
+        NBAlerts.mountBell(right);
+        you();
+      };
+      document.addEventListener('nb-alerts-ready', hook);
+      try { installControl(a, 'app', 'alerts', function() { hook(); }); } catch (x) {}
+      setTimeout(function() { if (!hooked) you(); }, 3000);
+      you();
+    }
+    else you();
+  });
+  return h;
+}
+// ui.system(el, {page, ref}): draws one of the system pages into el. page:
+// notfound (or an app that isn't here, or is off: it checks), error (with
+// ref, the reference the server also wrote to its log). The words never repeat
+// the address or anything from the request: an app's name shows only when this
+// device's app list (or a peer's) names it.
+me.system = function(el, o) {
+  o = o || {};
+  if (typeof el == 'string') el = document.querySelector(el);
+  var page = o.page === 'error' ? 'error' : 'notfound';
+  var bar = sysBar('Newbound');
+  var main = document.createElement('main');
+  main.className = 'nb-sys';
+  var col = document.createElement('div');
+  col.className = 'nb-syscol nb-ph';
+  main.appendChild(col);
+  el.replaceChildren(bar, main);
+  me.connbar.mount(bar);
+  function say(title, head, help, acts, extra) {
+    if (title) bar.querySelector('h1').textContent = title;
+    col.innerHTML = '<h2></h2><p></p><div class="nb-sys-acts"></div>';
+    col.querySelector('h2').textContent = head;
+    col.querySelector('p').textContent = help;
+    var a = col.querySelector('.nb-sys-acts');
+    (acts || []).forEach(function(b) { a.appendChild(b); });
+    if (extra) col.appendChild(extra);
+    document.title = head;
+  }
+  function allApps(kind) { return kitButton('All apps', kind || 'secondary', function() { location.href = '../app/index.html'; }); }
+  if (page === 'error') {
+    var ref = document.createElement('p');
+    ref.className = 'nb-sys-ref';
+    var code = /^[0-9a-f]{4,16}$/.test(String(o.ref || '')) ? String(o.ref) : '';
+    if (code) {
+      ref.appendChild(document.createTextNode('Reference for help: '));
+      var c = document.createElement('code');
+      c.textContent = 'Error ' + code;
+      ref.appendChild(c);
+      ref.appendChild(document.createTextNode(', ' + kitWhen(Date.now())));
+    }
+    say('Newbound', 'Something went wrong', 'Newbound on this device hit a problem showing this page. Try again; if it keeps happening, restart Newbound.',
+      [kitButton('Try again', 'secondary', function() { location.reload(); }), allApps('quiet')], code ? ref : null);
+    return;
+  }
+  var notFound = function() { say('Newbound', 'Page not found', 'The address may be mistyped, or the page was removed.', [allApps()]); };
+  // an app's address, but the app isn't here or is off: say so, by the name
+  // this device (or a peer) gives it
+  var seg = (location.pathname.split('/')[1] || '');
+  if (!seg || !/^[A-Za-z0-9_.-]{1,64}$/.test(seg)) { notFound(); return; }
+  var said = false;
+  var wait = setTimeout(function() { if (!said) notFound(); }, 1500);
+  youWho(function(w) {
+    json('../app/apps', '', function(r) {
+      said = true;
+      clearTimeout(wait);
+      var apps = r && r.status == 'ok' && Array.isArray(r.data) ? r.data : [];
+      var a = apps.filter(function(x) { return x && x.id === seg; })[0];
+      if (a && !a.active) {
+        var nm = a.name || a.id;
+        if (w.admin) {
+          var on = kitButton('Turn on', 'main', function() {
+            on.disabled = true;
+            sysTurnOn(a.id, function(err) {
+              if (!err) { location.reload(); return; }
+              on.disabled = false;
+              var spot = col.querySelector('.nb-sys-err');
+              if (!spot) { spot = document.createElement('div'); spot.className = 'nb-sys-err'; col.appendChild(spot); }
+              me.state(spot, { kind: 'error', text: 'Couldn’t turn ' + nm + ' on.', help: err });
+            });
+          });
+          say(nm, nm + ' is turned off', 'Its data is still here. Turn it on to use it.', [on, allApps('quiet')]);
+        }
+        else say(nm, nm + ' is turned off', 'Ask your Newbound admin to turn it on.', [allApps()]);
+        return;
+      }
+      notFound();
+      if (a || !w.admin) return;
+      // an admin may install it from a peer that offers it
+      json('../peer/peers', '', function(p) {
+        var peers = p && p.status == 'ok' && Array.isArray(p.data) ? p.data.filter(function(x) { return x.connected; }) : [];
+        var found = false;
+        peers.forEach(function(x) {
+          kitGet('../peer/remote/' + encodeURIComponent(x.id) + '/app/apps', function(ra) {
+            var pa = ra && ra.status == 'ok' && Array.isArray(ra.data) ? ra.data.filter(function(y) { return y && y.id === seg; })[0] : null;
+            if (!pa || found) return;
+            found = true;
+            var nm = pa.name || pa.id, by = x.name || x.displayname || 'A peer';
+            var inst = kitButton('Install ' + nm, 'main', function() { sysInstall(pa, x.id, col, nm); });
+            say(nm, nm + ' isn’t on this device', by + ' offers it. Installing takes about a minute.', [inst, allApps('quiet')]);
+          }, 4000);
+        });
+      });
+    });
+  });
+};
+function sysTurnOn(id, cb) {
+  json('../app/settings', 'settings={}', function(r) {
+    if (!r || r.status != 'ok') { cb((r && r.msg) || 'No answer.'); return; }
+    var list = String(r.data.apps || '').split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+    if (list.indexOf(id) < 0) list.push(id);
+    json('../app/settings', 'settings=' + encodeURIComponent(JSON.stringify({ apps: list.join(',') })), function(r2) {
+      cb(r2 && r2.status == 'ok' ? null : (r2 && r2.msg) || 'No answer.');
+    });
+  });
+}
+// The same steps as Applications' Install: each library this device lacks
+// from the peer, the ones it has only set up.
+function sysInstall(app, peer, col, nm) {
+  var acts = col.querySelector('.nb-sys-acts');
+  acts.querySelectorAll('button').forEach(function(b) { b.disabled = true; });
+  var spot = document.createElement('div');
+  col.appendChild(spot);
+  var w = me.loading(spot, 'Installing ' + nm + '…', { slow: 'Still installing ' + nm + '. The first build can take a few minutes.' });
+  function bad(r) { return !r || r.status != 'ok' ? (r && r.msg) || 'No answer.' : r.data && r.data.status == 'err' ? r.data.msg || 'It failed.' : null; }
+  function fail(msg) { w.done(); me.state(spot, { kind: 'error', text: 'Couldn’t install ' + nm + '.', help: msg }); acts.querySelectorAll('button').forEach(function(b) { b.disabled = false; }); }
+  json('../app/libs', '', function(r) {
+    if (bad(r)) { fail(bad(r)); return; }
+    var mine = (r.data || []).map(function(l) { return l.id; });
+    var libs = String(app.libraries || app.id).split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+    var restart = false;
+    (function next() {
+      if (!libs.length) {
+        w.done();
+        if (restart) me.state(spot, { kind: 'empty', text: nm + ' is installed.', help: 'Restart Newbound to load its new code, then turn it on.' });
+        else location.reload();
+        return;
+      }
+      var lib = libs.pop();
+      if (mine.indexOf(lib) > -1) json('../dev/materialize_apps', 'lib=' + encodeURIComponent(lib), function(x) { if (bad(x)) fail(bad(x)); else next(); });
+      else json('../dev/install_lib', 'lib=' + encodeURIComponent(lib) + '&uuid=' + encodeURIComponent(peer), function(x) {
+        if (bad(x)) fail(bad(x)); else { if (x.data === true) restart = true; next(); }
+      });
+    })();
+  });
+}
+// ui.noAccess(app): the whole page becomes the No access page (§X.19, APP-4)
+// for someone signed in who may not use this app: the slim header and the
+// state, in place of the app (which stays hidden under it). app:home calls it
+// on a page on the kit instead of sending a signed-in person to the sign-in
+// page.
+me.noAccess = function(app) {
+  if (document.querySelector('.nb-noaccess')) return;
+  app = app || (document.title || '').trim() || 'this app';
+  var page = document.createElement('div');
+  page.className = 'nb-noaccess';
+  var bar = sysBar(app);
+  var main = document.createElement('main');
+  main.className = 'nb-sys';
+  var col = document.createElement('div');
+  col.className = 'nb-noaccess-page';
+  main.appendChild(col);
+  page.appendChild(bar);
+  page.appendChild(main);
+  Array.prototype.slice.call(document.body.children).forEach(function(c) {
+    if (c.tagName !== 'SCRIPT' && !c.classList.contains('nb-live')) { c.setAttribute('data-nb-hidden', ''); c.style.display = 'none'; }
+  });
+  document.body.appendChild(page);
+  // Newbound search stays: it takes them to the apps they may use
+  var right = bar.querySelector('.nb-sysbar-right');
+  me.find.mount(right, { before: right.firstChild });
+  me.state(col, { kind: 'noaccess', app: app });
+  document.title = 'No access';
+};
+// Who may use this page (§X.19, APP-4): a page on the kit names the groups in
+// its body's data-control, as "needs": ["admin"]. app.ui checks it once, on
+// load: nobody signed in goes to the sign-in page (what api.js's
+// require_groups did); someone signed in without one of the groups gets the
+// No access page. It's how the page looks to people; the server still checks
+// every command. app.ui is the one part every page can read: app:home,
+// app:header and app:tokens are readable only by admins.
+(function() {
+  if (!document.documentElement.hasAttribute('data-theme')) return;
+  var c = document.body && document.body.getAttribute('data-control');
+  var needs = null;
+  try { needs = c && c.trim().charAt(0) === '{' ? JSON.parse(c).needs : null; } catch (x) {}
+  if (!Array.isArray(needs) || !needs.length) return;
+  youWho(function(w) {
+    if (!w.person) { location.href = '../app/login.html'; return; }
+    if (!needs.some(function(g) { return (w.groups || []).indexOf(g) > -1; })) me.noAccess();
+  });
+})();
+
+
 try { document.dispatchEvent(new CustomEvent('nb-ui-ready')); } catch (x) {}
 
 // data-* attributes are strings; JSON-looking values parse (what jQuery's
