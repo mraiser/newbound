@@ -898,8 +898,7 @@
    },
    "code": [
     "app.app command app.apps()",
-    "app.app link ../app/login.html",
-    "app.home link ../app/login.html"
+    "app.app link ../app/login.html"
    ],
    "parity": []
   },
@@ -1070,7 +1069,9 @@
     "note": ""
    },
    "code": [
-    "app.home command app.newlib(lib,readers,writers)"
+    "app.home command app.newlib(lib,readers,writers)",
+    "app.home command app.read(lib,id)",
+    "app.home storage runtime record tasklists"
    ],
    "parity": []
   },
@@ -1562,9 +1563,6 @@
   "app.home command app.newlib(lib,readers,writers)": [
    "APPS-42"
   ],
-  "app.home link ../app/login.html": [
-   "APPS-36"
-  ],
   "app.home link ../app/index.html": [
    "APPS-37"
   ],
@@ -1890,7 +1888,13 @@
    "APPS-44"
   ],
   "app.app handler nb-refresh (document)": "kit: the connection bar's \"Back online.\" (ui.connbar, §X.19): the page loads again for what it missed",
-  "app.app kit_api ui.fit": "kit: the title bar goes compact when the full title bar doesn't fit (ui.fit, §X.2 v1.14): Newbound search becomes its icon"
+  "app.app kit_api ui.fit": "kit: the title bar goes compact when the full title bar doesn't fit (ui.fit, §X.2 v1.14): Newbound search becomes its icon",
+  "app.home command app.read(lib,id)": [
+   "APPS-42"
+  ],
+  "app.home storage runtime record tasklists": [
+   "APPS-42"
+  ]
  },
  "contracts": [
   {
