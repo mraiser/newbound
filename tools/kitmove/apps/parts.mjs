@@ -920,4 +920,33 @@ export const partsTasks = [
       await t.eval(`new Promise((ok) => document.body.ui.theme.set('graphite', ok))`);
     },
   },
+  {
+    id: 'kit-room-first-frame', group: 'parts', features: [], timeout: 120,
+    title: 'Room color before the first paint: on a second Applications page in Half-Light, the first frame drawn in Half-Light already has its room (no flash of the default); in Graphite nothing is set',
+    run: async (t) => {
+      // every frame of every page this tab opens, from the very start: the
+      // theme on <html>, --room there, and whether app.ui has run yet
+      await t.beforeLoad(`window.__kmFrames = []; (function f() { const d = document.documentElement;
+        if (d) window.__kmFrames.push({ theme: d.getAttribute('data-theme'), room: getComputedStyle(d).getPropertyValue('--room').trim().toLowerCase(),
+          inline: d.style.getPropertyValue('--room'), ui: !!(document.body && document.body.ui) });
+        if (window.__kmFrames.length < 400) requestAnimationFrame(f); })();`);
+      const first = `(() => { const f = window.__kmFrames || []; const i = f.findIndex((x) => x.theme === 'half-light'); return i < 0 ? null : Object.assign({ at: i }, f[i]); })()`;
+      // a page that carries the head theme line (Applications; KM Parts'
+      // published page doesn't, so app.ui sets its theme): the first page in
+      // Half-Light learns Applications' room, its icon's ink
+      await t.open('/app/index.html');
+      await t.eval(`new Promise((ok) => document.body.ui.theme.set('half-light', ok))`);
+      await t.until(async () => (await t.eval(`document.body.ui.room.current()`)) === '#56a3d9', 'Applications\' room on the first page', 8000);
+      // the second page: its first Half-Light frame already has it, before app.ui runs
+      await t.open('/app/index.html?second=1');
+      const h = await t.eval(first);
+      t.expect(h && !h.ui, 'the page was in Half-Light only once app.ui ran (no head theme line?): ' + JSON.stringify(h));
+      t.expect(h && h.room === '#56a3d9', 'the second page\'s first Half-Light frame has room “' + (h && h.room) + '”, not Applications\' #56a3d9: ' + JSON.stringify(h));
+      // Graphite: nothing set on any frame
+      await t.eval(`new Promise((ok) => document.body.ui.theme.set('graphite', ok))`);
+      await t.open('/app/index.html?second=2');
+      const g = await t.eval(`(window.__kmFrames || []).filter((x) => x.inline).length`);
+      t.expect(g === 0, 'in Graphite --room was set on ' + g + ' frames');
+    },
+  },
 ];
