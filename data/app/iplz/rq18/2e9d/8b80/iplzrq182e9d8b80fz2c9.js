@@ -16,13 +16,19 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 // the app uses. The app checks this once, first thing in its uiReady, before
 // it touches anything new, and says so in its own words instead of breaking:
 //   me.uiReady = function(ui) {
-//     if (!(ui.version >= 1)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
+//     if (!(ui.version >= 4)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
 //     ...
 // 1: ui.theme, ui.route, ui.go, ui.you (DESIGN.md v1.13, the plumbing PR).
 // 2: the parts: ui.state, ui.loading, ui.toast, ui.banner, ui.table,
 // ui.pagefind, ui.confirmDelete, ui.connbar, ui.find, ui.system, ui.noAccess
-// (the parts PR). An app that uses them checks ui.version >= 2.
-me.version = 2;
+// (the parts PR).
+// 3: the page frame's regions (.nb-frame, ui.regions), the room color
+// (--room, ui.room) and the keyboard and touch pass (the kit-finish PR).
+// 4: fields, checkbox rows, switches, side lists, popovers, drawers and
+// sheets, counts: ui.field, ui.check, ui.sw, ui.side, ui.pop, ui.drawer,
+// ui.rowMenu (the kit-parts-2 PR). An app on the kit (kit v1, frozen) checks
+// ui.version >= 4.
+me.version = 4;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
 // Show details is one setting for all of Newbound, saved per browser in
@@ -410,7 +416,20 @@ document.addEventListener('pointerdown', function(e) {
 }, true);
 document.addEventListener('keydown', function(e) {
   // Escape: the ⓘ popover closes first (its own handler), then the menu
-  if (YOU.menu && e.key === 'Escape' && !INFO) { e.preventDefault(); youClose(true); }
+  if (YOU.menu && e.key === 'Escape' && !INFO) { e.preventDefault(); youClose(true); return; }
+  // Tab past either end closes it, as the ⓘ's popover and the bell's panel
+  // do: Shift+Tab before the first control goes back to You, Tab after the
+  // last goes on from You as if the menu weren't there (it isn't next to You
+  // in the page, so the browser's own Tab would jump to the page's end)
+  if (!YOU.menu || e.key !== 'Tab' || !YOU.menu.contains(document.activeElement)) return;
+  var f = focusables(YOU.menu), i = f.indexOf(document.activeElement);
+  if (e.shiftKey ? i > 0 : (i < 0 || i < f.length - 1)) return;
+  e.preventDefault();
+  var btn = YOU.btn;
+  youClose(true);
+  if (e.shiftKey || !btn) return;
+  var all = focusables(document.body), j = all.indexOf(btn);
+  if (j > -1 && all[j + 1]) all[j + 1].focus();
 });
 document.addEventListener('nb-header-alerts', function(e) { if (e.detail && e.detail.open) youClose(false); });
 document.addEventListener('nb-theme', function() { youDrawRows(); });
@@ -834,14 +853,16 @@ function pagefindHere() { return PAGEFIND && PAGEFIND.input.isConnected && PAGEF
 var TOAST = null;
 me.toast = function(text, o) {
   o = o || {};
-  if (TOAST) TOAST.close(true);
+  if (TOAST) TOAST.close();
   var el = document.createElement('div');
   el.className = 'nb-toast';
   var msg = document.createElement('span');
   msg.className = 'nb-toast-msg';
   msg.textContent = text;
   el.appendChild(msg);
-  var t = { el: el, timer: null, left: o.action ? 6000 : 4000, started: 0, held: 0 };
+  // from: where the keyboard was before it came into the toast; focus goes
+  // back there when the toast closes with focus in it (Undo, ✕, Escape, time)
+  var t = { el: el, timer: null, left: o.action ? 6000 : 4000, started: 0, held: 0, from: null };
   if (o.action) {
     el.appendChild(kitButton(o.action, 'quiet', function(e) {
       close();
@@ -858,22 +879,35 @@ me.toast = function(text, o) {
   function run() { t.started = Date.now(); t.timer = setTimeout(close, Math.max(t.left, 1500)); }
   function hold() { if (t.held++ === 0 && t.timer) { clearTimeout(t.timer); t.timer = null; t.left -= Date.now() - t.started; } }
   function release() { if (t.held > 0 && --t.held === 0 && el.isConnected) run(); }
-  function close(quiet) {
+  function close() {
     if (t.timer) clearTimeout(t.timer);
     t.timer = null;
     var back = el.contains(document.activeElement);
     el.remove();
     if (TOAST === api) TOAST = null;
-    if (back && !quiet) try { document.body.focus(); } catch (e) {}
+    if (back) {
+      var to = t.from;
+      if (to && to.isConnected && shown(to) && !(to.closest && to.closest('[inert]'))) to.focus();
+      else try { document.body.focus(); } catch (e) {}
+    }
   }
   el.addEventListener('mouseenter', hold);
   el.addEventListener('mouseleave', release);
-  el.addEventListener('focusin', hold);
+  el.addEventListener('focusin', function(e) {
+    if (e.relatedTarget && !el.contains(e.relatedTarget)) t.from = e.relatedTarget;
+    hold();
+  });
   el.addEventListener('focusout', function(e) { if (!el.contains(e.relatedTarget)) release(); });
+  el.addEventListener('keydown', function(e) {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopPropagation();
+    close();
+  });
   document.body.appendChild(el);
   me.announce(text);
   run();
-  var api = { close: function(quiet) { close(quiet); } };
+  var api = { close: function() { close(); } };
   TOAST = api;
   return api;
 };
@@ -1102,7 +1136,9 @@ me.confirmDelete = function(btn, o) {
 //   sort     {id, dir: 'asc' | 'desc'}: the first order; a person's choice is
 //            kept per browser (under `name`)
 //   select   {actions: [{label, danger, onClick(rows)}]}: a checkbox column
-//            and, while rows are checked, a bar above: "3 selected" + actions
+//            and, while rows are checked, a bar above: "3 selected" + actions.
+//            A checkbox's target is its whole cell (on phones, its column of
+//            the row), so a near miss checks it instead of opening the row
 //   actions  [{label, danger, onClick(row)}] or function(row) → that list: the
 //            row's ⋯ menu, shown when pointing or focused (always on touch)
 //   open     function(row): a row is a thing; a click or Enter opens it
@@ -1206,7 +1242,7 @@ me.table = function(el, o) {
     var head = '<thead><tr>';
     if (o.select) {
       var all = rows.length && pickedRows().length === rows.length, some = pickedRows().length > 0;
-      head += '<th class="nb-table-ck"><input type="checkbox" class="nb-check" aria-label="Select all"' + (all ? ' checked' : '') + ' data-nb-focus="all"></th>';
+      head += '<th class="nb-table-ck"><label class="nb-table-ckl"><input type="checkbox" class="nb-check" aria-label="Select all"' + (all ? ' checked' : '') + ' data-nb-focus="all"></label></th>';
       t.dataset.mixed = some && !all ? '1' : '';
     }
     vc.forEach(function(c) {
@@ -1228,7 +1264,7 @@ me.table = function(el, o) {
       if (picked[id]) tr.className = 'nb-table-sel';
       if (o.open) { tr.tabIndex = 0; tr.dataset.nbFocus = 'row-' + id; }
       var h = '';
-      if (o.select) h += '<td class="nb-table-ck"><input type="checkbox" class="nb-check" aria-label="Select ' + escHTML(textOf(cols[0], r)) + '"' + (picked[id] ? ' checked' : '') + ' data-nb-focus="ck-' + escHTML(id) + '"></td>';
+      if (o.select) h += '<td class="nb-table-ck"><label class="nb-table-ckl"><input type="checkbox" class="nb-check" aria-label="Select ' + escHTML(textOf(cols[0], r)) + '"' + (picked[id] ? ' checked' : '') + ' data-nb-focus="ck-' + escHTML(id) + '"></label></td>';
       vc.forEach(function(c) { h += '<td class="' + (c.num ? 'nb-num' : '') + (c.mono || c.details ? ' nb-mono' : '') + '">' + cellHTML(c, r) + '</td>'; });
       if (o.actions) h += '<td class="nb-table-act"><button type="button" class="nb-ib" aria-label="More for ' + escHTML(textOf(cols[0], r)) + '" aria-haspopup="menu" data-nb-focus="more-' + escHTML(id) + '">' + kitIcon('more') + '</button></td>';
       tr.innerHTML = h;
@@ -1269,7 +1305,7 @@ me.table = function(el, o) {
       var vc = visibleCols();
       var rest = vc.slice(1).map(function(c) { return textOf(c, r); }).filter(function(x) { return x && x !== '—'; }).join(' · ');
       var h = '';
-      if (o.select) h += '<input type="checkbox" class="nb-check" aria-label="Select ' + escHTML(textOf(cols[0], r)) + '"' + (picked[id] ? ' checked' : '') + ' data-nb-focus="ck-' + escHTML(id) + '">';
+      if (o.select) h += '<label class="nb-table-ckl"><input type="checkbox" class="nb-check" aria-label="Select ' + escHTML(textOf(cols[0], r)) + '"' + (picked[id] ? ' checked' : '') + ' data-nb-focus="ck-' + escHTML(id) + '"></label>';
       h += '<div class="nb-table-w"' + (o.open ? ' tabindex="0" role="button" data-nb-focus="row-' + escHTML(id) + '"' : '') + '><div class="nb-table-t1"></div><div class="nb-table-t2"></div></div>';
       if (o.actions) h += '<button type="button" class="nb-ib" aria-label="More for ' + escHTML(textOf(cols[0], r)) + '" aria-haspopup="menu" data-nb-focus="more-' + escHTML(id) + '">' + kitIcon('more') + '</button>';
       li.innerHTML = h;
@@ -1300,7 +1336,8 @@ me.table = function(el, o) {
       tableMenu(more, itemsFor(row).map(function(a) { return { label: a.label, danger: a.danger, onClick: function() { a.onClick(row); } }; }));
       return;
     }
-    if (e.target.closest('button, a, input, .nb-table-bar')) return;
+    // a tap on a checkbox's cell (its label) checks it; it never opens the row
+    if (e.target.closest('button, a, input, label, .nb-table-bar')) return;
     var rr = rowOf(e.target);
     if (rr && o.open) o.open(rr);
   });
@@ -1786,9 +1823,8 @@ me.find = {
 
 // --- The pages outside any app (§X.20) and No access (§X.19) ---
 // A slim header: ⌂ and a title, plus the bell (admins) and You when someone
-// is signed in; no search, ⚙ or ?. app:home isn't used here: its check sends
-// anyone who isn't an admin to the sign-in page, and these pages are for
-// everyone.
+// is signed in; no search, ⚙ or ?. app:home isn't used here: this bar draws
+// its own ⌂.
 // It is a header to app.alerts too (.nb-hdr in a box of its own), so the
 // first-visit alerts ask is a banner under it, not the floating card.
 function sysBar(title) {
@@ -1962,9 +1998,8 @@ function sysInstall(app, peer, col, nm) {
 }
 // ui.noAccess(app): the whole page becomes the No access page (§X.19, APP-4)
 // for someone signed in who may not use this app: the slim header and the
-// state, in place of the app (which stays hidden under it). app:home calls it
-// on a page on the kit instead of sending a signed-in person to the sign-in
-// page.
+// state, in place of the app (which stays hidden under it). The "needs" check
+// below calls it instead of sending a signed-in person to the sign-in page.
 me.noAccess = function(app) {
   if (document.querySelector('.nb-noaccess')) return;
   app = app || (document.title || '').trim() || 'this app';
@@ -1993,9 +2028,10 @@ me.noAccess = function(app) {
 // load: nobody signed in goes to the sign-in page (what api.js's
 // require_groups did); someone signed in without one of the groups gets the
 // No access page. It's how the page looks to people; the server still checks
-// every command. app.ui is the one part every page can read: app:home,
-// app:header and app:tokens are readable only by admins. Until the check is
-// done the app's uiReady waits, so a page someone can't use never starts.
+// every command. app.ui, app:home, app:header and app:tokens are readable by
+// everyone, so each page draws its full header for whoever it lets in. Until
+// the check is done the app's uiReady waits, so a page someone can't use never
+// starts.
 var ACCESS = { done: true, ok: true, waiting: [] };
 function whenAllowed(fn) {
   if (!ACCESS.done) ACCESS.waiting.push(fn);
@@ -2019,6 +2055,515 @@ function whenAllowed(fn) {
   });
 })();
 
+// --- The room (kit v1; a theme's hook) ---
+// Every app is a room with its own color, --room, for a theme to use
+// (Half-Light lights each app's room with it). Graphite doesn't use it: in
+// Graphite nothing is set and nothing is asked. In any other theme app.ui
+// sets --room on the page from the app's kit metadata (`kit.room` in its
+// library's meta.json, passed on by app.apps), or else from the color of the
+// app's own icon (the one ink of its glyph, icons.md), or else leaves the
+// token's default, the neutral icon ink. A color is used only when it is
+// #rrggbb. This browser keeps a copy per app (localStorage 'nb-rooms'), so the
+// next page has it at once. ui.room: current() → this page's --room,
+// of(app, cb) → cb(color or null) for an app (its id, or its app.apps
+// record); the document gets 'nb-room' {color} when it changes.
+var ROOM_KEY = 'nb-rooms', ROOM_HEX = /^#[0-9a-f]{6}$/i;
+// the tile's own colors (outline, plate, paper) are not the glyph's ink
+var ROOM_NOT_INK = ['#1f242a', '#3b4550', '#f6f4ee', '#d9d2c4'];
+function roomCache(app, color) {
+  var all = {};
+  try { all = JSON.parse(localStorage.getItem(ROOM_KEY) || '{}') || {}; } catch (x) {}
+  if (color === undefined) return ROOM_HEX.test(all[app] || '') ? all[app] : null;
+  if (color) all[app] = color; else delete all[app];
+  try { localStorage.setItem(ROOM_KEY, JSON.stringify(all)); } catch (x) {}
+}
+// the glyph's ink: the color its strokes and fills use most, outline and
+// plate aside
+function roomInk(svg) {
+  var n = {}, best = null;
+  String(svg || '').replace(/(?:fill|stroke|stop-color|color)\s*[:=]\s*["']?\s*(#[0-9a-f]{6}|#[0-9a-f]{3})\b/gi, function(m, c) {
+    c = c.toLowerCase();
+    if (c.length === 4) c = '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
+    if (ROOM_NOT_INK.indexOf(c) < 0) { n[c] = (n[c] || 0) + 1; if (!best || n[c] > n[best]) best = c; }
+    return m;
+  });
+  return best;
+}
+function roomOfRecord(a, cb) {
+  if (!a) return cb(null);
+  var k = a.kit && typeof a.kit == 'object' ? a.kit : null;
+  if (k && ROOM_HEX.test(String(k.room || ''))) return cb(String(k.room).toLowerCase());
+  // only this device's own icons: a path on this server, an svg
+  var img = String(a.img || '');
+  if (!/^\/[A-Za-z0-9_\/.-]+\.svg$/.test(img) || img.indexOf('..') > -1) return cb(null);
+  try {
+    fetch(img, { credentials: 'same-origin' }).then(function(r) { return r.ok ? r.text() : ''; })
+      .then(function(t) { cb(roomInk(t)); }, function() { cb(null); });
+  } catch (x) { cb(null); }
+}
+var ROOM_APP = (location.pathname.split('/')[1] || '').toLowerCase();
+function roomApply(color) {
+  var s = document.documentElement.style, was = s.getPropertyValue('--room');
+  if (color) s.setProperty('--room', color); else s.removeProperty('--room');
+  if (was !== (color || '')) document.dispatchEvent(new CustomEvent('nb-room', { detail: { color: me.room.current() } }));
+}
+function roomFor(app, cb) {
+  json('../app/apps', '', function(r) {
+    var list = r && r.status == 'ok' && Array.isArray(r.data) ? r.data : [];
+    roomOfRecord(list.filter(function(x) { return x && x.id === app; })[0], function(c) {
+      if (app) roomCache(app, c);
+      cb(c);
+    });
+  });
+}
+function roomSync() {
+  // Graphite: nothing set, nothing asked (the page is as it always was)
+  if (themeNow() === THEME_DEFAULT || !ROOM_APP) { roomApply(null); return; }
+  roomApply(roomCache(ROOM_APP));
+  roomFor(ROOM_APP, function(c) { if (themeNow() !== THEME_DEFAULT) roomApply(c); });
+}
+me.room = {
+  current: function() { return getComputedStyle(document.documentElement).getPropertyValue('--room').trim().toLowerCase(); },
+  of: function(app, cb) {
+    cb = cb || function() {};
+    if (app && typeof app == 'object') return roomOfRecord(app, cb);
+    roomFor(String(app || ''), cb);
+  }
+};
+document.addEventListener('nb-theme', roomSync);
+roomSync();
+
+// --- The page frame's regions (kit v1; three parts, later) ---
+// A page on the kit puts its content in a frame with three named regions, so
+// a later "three parts" feature (a left side, the page, a right side) arrives
+// without moving any app again:
+//   <div class="nb-frame"><main data-region="center">…the page…</main></div>
+// app.ui adds the two sides, <aside data-region="left" hidden> before the
+// center and <aside data-region="right" hidden> after it. Today they stay
+// empty and hidden and take no space, and the frame draws no box of its own
+// (display: contents), so the center is the page exactly as it was. Apps put
+// nothing in the sides: they are the kit's. ui.regions() → {left, center,
+// right} (the page's first frame), or null on a page without one.
+function regionsOf(f) {
+  if (!f) return null;
+  var kids = Array.prototype.slice.call(f.children);
+  var center = kids.filter(function(c) { return c.getAttribute('data-region') === 'center'; })[0]
+    || kids.filter(function(c) { return !c.hasAttribute('data-region') && c.tagName !== 'SCRIPT'; })[0] || null;
+  function side(name, before) {
+    var s = kids.filter(function(c) { return c.getAttribute('data-region') === name; })[0];
+    if (!s) {
+      s = document.createElement('aside');
+      s.className = 'nb-region';
+      s.setAttribute('data-region', name);
+      s.hidden = true;
+      if (before) f.insertBefore(s, center || f.firstChild); else f.appendChild(s);
+    }
+    return s;
+  }
+  if (center && !center.hasAttribute('data-region')) center.setAttribute('data-region', 'center');
+  return { left: side('left', true), center: center, right: side('right', false) };
+}
+me.regions = function() { return regionsOf(document.querySelector('.nb-frame')); };
+document.querySelectorAll('.nb-frame').forEach(regionsOf);
+
+// --- Fields, checkbox rows, switches, side lists, popovers, drawers (kit v1) ---
+// The parts the kit still needed before wave 1 (kit-parts-2). The look is
+// DESIGN.md §X.4, §X.11, §X.12 and §X.14 and the Design System page's Field,
+// Checkbox, Switch, SideList, Popover, Drawer and Badge cards; the class names
+// are final (docs/kit.md). Apps pass words and data; the kit draws.
+
+// A field: the label above, the control, the rule under it (§X.11).
+//   var f = ui.field({ label, type, value, placeholder, help, info, options,
+//                      rows, name, autocomplete, required, disabled })
+// type is 'text' (the default), 'password', 'number', 'email', 'select' or
+// 'textarea'; options ([{value, label}] or strings) for a select. help is the
+// rule the value must follow or what a change does, always shown and linked
+// with aria-describedby; info is what its ⓘ says (ui.info's {text, more,
+// details}), shown with Show details. Returns the .nb-field; f.input is the
+// control. Errors: ui.fieldError(f.input, msg), ui.clearFieldError(f.input).
+me.field = function(o) {
+  o = o || {};
+  var id = uid('field'), f = document.createElement('div');
+  f.className = 'nb-field';
+  var lab = document.createElement('label');
+  lab.className = 'nb-label';
+  lab.htmlFor = id;
+  lab.textContent = o.label || '';
+  if (o.info) {
+    var row = document.createElement('div');
+    row.className = 'nb-lrow';
+    row.appendChild(lab);
+    row.appendChild(me.infoButton(Object.assign({ name: o.label }, o.info)));
+    f.appendChild(row);
+  } else f.appendChild(lab);
+  var type = o.type || 'text', input;
+  if (type === 'select') {
+    input = document.createElement('select');
+    (o.options || []).forEach(function(x) {
+      var op = document.createElement('option');
+      op.value = typeof x === 'object' ? x.value : x;
+      op.textContent = typeof x === 'object' ? (x.label != null ? x.label : x.value) : x;
+      input.appendChild(op);
+    });
+  } else if (type === 'textarea') {
+    input = document.createElement('textarea');
+    input.rows = o.rows || 3;
+  } else {
+    input = document.createElement('input');
+    input.type = type;
+  }
+  input.id = id;
+  input.className = 'nb-input';
+  if (o.name) input.name = o.name;
+  if (o.placeholder) input.placeholder = o.placeholder;
+  if (o.autocomplete) input.autocomplete = o.autocomplete;
+  if (o.required) input.required = true;
+  if (o.disabled) input.disabled = true;
+  if (o.value != null) input.value = o.value;
+  f.appendChild(input);
+  if (o.help) {
+    var h = document.createElement('p');
+    h.className = 'nb-help';
+    h.id = id + '-help';
+    h.textContent = o.help;
+    f.appendChild(h);
+    describedBy(input, h.id, true);
+  }
+  f.input = input;
+  return f;
+};
+
+// A checkbox with its words (§X.11): one <label> around the native box, so a
+// click on the words checks it too.
+//   var c = ui.check({ label, checked, help, name, value, disabled })
+// Returns the label (.nb-check-l), or the label and its help line in a
+// fragment-like holder when help is given; c.input is the checkbox.
+// A group: <fieldset class="nb-checks"><legend>…</legend> + rows.
+me.check = function(o) {
+  o = o || {};
+  var l = document.createElement('label');
+  l.className = 'nb-check-l';
+  var c = document.createElement('input');
+  c.type = 'checkbox';
+  c.className = 'nb-check';
+  if (o.name) c.name = o.name;
+  if (o.value != null) c.value = o.value;
+  if (o.checked) c.checked = true;
+  if (o.disabled) c.disabled = true;
+  var t = document.createElement('span');
+  t.textContent = o.label || '';
+  l.appendChild(c);
+  l.appendChild(t);
+  l.input = c;
+  if (!o.help) return l;
+  var box = document.createElement('div');
+  box.className = 'nb-check-w';
+  var h = document.createElement('p');
+  h.className = 'nb-help';
+  h.id = uid('check') + '-help';
+  h.textContent = o.help;
+  box.appendChild(l);
+  box.appendChild(h);
+  describedBy(c, h.id, true);
+  box.input = c;
+  return box;
+};
+
+// A switch (§X.11): it acts at once, no Save. Its words say what it turns on
+// and never change; the knob shows the state.
+//   var s = ui.sw({ label, on, row, name, disabled, reason, onChange })
+// On its own: the switch, then its words (label). row: true draws a settings
+// row instead (.nb-setrow: the words start the row, the switch ends it). With
+// no words (a table cell), name is its aria-label. disabled shows the reason
+// (always say why) under it. onChange(on, fail) runs on each flip; call
+// fail(message) if saving failed: it flips back and says why under it.
+// Returns the button, or the row (with a reason: both in a .nb-sw-w); s.sw
+// is the button, s.swSet(on) sets it without onChange, s.swOn() reads it.
+me.sw = function(o) {
+  o = o || {};
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'nb-sw';
+  b.setAttribute('role', 'switch');
+  b.innerHTML = '<i aria-hidden="true"></i>';
+  var out = b;
+  if (o.row) {
+    out = document.createElement('div');
+    out.className = 'nb-setrow';
+    var t = document.createElement('span');
+    t.className = 'nb-setrow-t';
+    t.id = uid('sw');
+    t.textContent = o.label || '';
+    out.appendChild(t);
+    out.appendChild(b);
+    b.setAttribute('aria-labelledby', t.id);
+  } else if (o.label) {
+    var w = document.createElement('span');
+    w.textContent = o.label;
+    b.appendChild(w);
+  } else if (o.name) b.setAttribute('aria-label', o.name);
+  var err = null;
+  function line(cls, text, role) {
+    var p = document.createElement('p');
+    p.className = cls;
+    p.id = uid('sw') + '-line';
+    if (role) p.setAttribute('role', role);
+    p.textContent = text;
+    out.insertAdjacentElement('afterend', p);
+    describedBy(b, p.id, true);
+    return p;
+  }
+  function set(on) { b.setAttribute('aria-checked', on ? 'true' : 'false'); }
+  set(!!o.on);
+  if (o.disabled) b.setAttribute('aria-disabled', 'true');
+  b.addEventListener('click', function() {
+    if (b.getAttribute('aria-disabled') === 'true') return;
+    var on = b.getAttribute('aria-checked') !== 'true';
+    set(on);
+    if (err) { describedBy(b, err.id, false); err.remove(); err = null; }
+    if (o.onChange) o.onChange(on, function(msg) {
+      set(!on);
+      if (msg) err = line('nb-sw-err', msg, 'alert');
+    });
+  });
+  var ret = out;
+  if (o.disabled && o.reason) {
+    // the reason, right under it (§X.11: a disabled switch says why)
+    ret = document.createElement('div');
+    ret.className = 'nb-sw-w';
+    ret.appendChild(out);
+    line('nb-help', o.reason);
+  }
+  ret.sw = b;
+  ret.swSet = set;
+  ret.swOn = function() { return b.getAttribute('aria-checked') === 'true'; };
+  return ret;
+};
+
+// A side list (§X.4): rows you pick, under small labels, with the app's own
+// search on top when the list can grow long.
+//   var s = ui.side(el, { label, find, sections, selected, onSelect, actions })
+// label names the list for screen readers; find, if given, is ui.pagefind's
+// options for its search (s.find is it). sections: [{label, rows: [{id,
+// title, time, meta, dot}]}] (a section's label may be left out). dot is one
+// of the five (ok, run, bad, off, wait). selected is a row's id. onSelect(row)
+// runs on a click, Enter or Space; actions(row) returns the ⋯ menu's items
+// ([{label, danger, onClick}]); with them each row gets a ⋯ that replaces its
+// time when you point at the row or the keyboard is in it, and always on a
+// touch screen. s.set(sections), s.select(id), s.list (the rows' box).
+// On phones (under 760 px) the list takes the whole width: it's the app's
+// first page.
+me.side = function(el, o) {
+  o = o || {};
+  var nav = document.createElement('nav');
+  nav.className = 'nb-side';
+  if (o.label) nav.setAttribute('aria-label', o.label);
+  var api = { el: nav, find: null, selected: o.selected == null ? null : String(o.selected) };
+  if (o.find) {
+    var fw = document.createElement('div');
+    fw.className = 'nb-side-find';
+    nav.appendChild(fw);
+    api.find = me.pagefind(fw, o.find);
+  }
+  var list = document.createElement('div');
+  list.className = 'nb-side-list';
+  nav.appendChild(list);
+  api.list = list;
+  var rows = {};
+  function draw(sections) {
+    rows = {};
+    list.replaceChildren();
+    (sections || []).forEach(function(s) {
+      if (s.label) {
+        var h = document.createElement('h3');
+        h.className = 'nb-mlabel';
+        h.textContent = s.label;
+        list.appendChild(h);
+      }
+      var ul = document.createElement('ul');
+      ul.className = 'nb-side-rows';
+      (s.rows || []).forEach(function(r) {
+        var li = document.createElement('li');
+        li.className = 'nb-row' + (o.actions ? ' nb-row-acts' : '') + (String(r.id) === api.selected ? ' on' : '');
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'nb-row-b';
+        if (String(r.id) === api.selected) b.setAttribute('aria-current', 'true');
+        b.innerHTML = (r.dot ? '<span class="nb-dot ' + escHTML(r.dot) + '" aria-hidden="true"></span>' : '')
+          + '<span class="nb-row-t">' + escHTML(r.title) + '</span>'
+          + (r.meta ? '<span class="nb-row-m">' + escHTML(r.meta) + '</span>' : '')
+          + (r.time ? '<span class="nb-row-tm">' + escHTML(r.time) + '</span>' : '');
+        b.addEventListener('click', function() { api.select(r.id); if (o.onSelect) o.onSelect(r); });
+        li.appendChild(b);
+        if (o.actions) {
+          var m = document.createElement('button');
+          m.type = 'button';
+          m.className = 'nb-ib nb-row-more';
+          m.setAttribute('aria-label', 'More for ' + r.title);
+          m.setAttribute('aria-haspopup', 'menu');
+          m.setAttribute('aria-expanded', 'false');
+          m.innerHTML = kitIcon('more');
+          m.addEventListener('click', function() { tableMenu(m, o.actions(r) || []); });
+          li.appendChild(m);
+        }
+        rows[String(r.id)] = li;
+        ul.appendChild(li);
+      });
+      list.appendChild(ul);
+    });
+  }
+  api.set = function(sections) { draw(sections); };
+  api.select = function(id) {
+    api.selected = id == null ? null : String(id);
+    Object.keys(rows).forEach(function(k) {
+      var on = k === api.selected;
+      rows[k].classList.toggle('on', on);
+      var b = rows[k].querySelector('.nb-row-b');
+      if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    });
+  };
+  draw(o.sections);
+  el.appendChild(nav);
+  return api;
+};
+
+// A row's ⋯ menu for an app's own rows and cards (the table's and the side
+// list's): ui.rowMenu(button, [{label, danger, onClick}]). It opens at the
+// button's end (a sheet on phones), arrow keys move, Escape closes and goes
+// back to the button; a click on the button again closes it.
+me.rowMenu = function(btn, items) {
+  if (!btn.hasAttribute('aria-haspopup')) btn.setAttribute('aria-haspopup', 'menu');
+  tableMenu(btn, items || []);
+};
+
+// Popovers and drawers (§X.12). Up to ~4 fields or one choice: a popover
+// under the button you clicked. A longer form or a whole record: a drawer on
+// the right, full height below the header, the page beside it still usable.
+// On phones both open as a sheet from the bottom (.nb-sheet), with the scrim
+// behind. Only one is open at a time; Escape or ✕ closes it and focus goes
+// back to what opened it.
+//   var p = ui.pop(button, { title, body, foot, onClose })
+//   var d = ui.drawer({ title, body, foot, from, onClose })
+// title is sentence case. body is an element (or text, one paragraph). foot
+// is the footer's buttons, right-aligned in the order given (Cancel, then the
+// main one): [{label, kind: 'main' | 'secondary' | 'quiet' | 'danger',
+// onClick(close)}]; one with no onClick just closes. Settings that apply at
+// once have no foot. A popover with no foot also closes on a click outside
+// it; the same button again closes it. Returns { el, body, close() }.
+// Tab: from the last control on goes on from the button as if the popover
+// were next to it (a popover closes, a drawer stays open); Shift+Tab from the
+// first goes back to the button.
+var POP = null;
+var POP_ICONS = '../app/asset/app/icons/ui/dark/';
+function popClose(back) {
+  if (!POP) return;
+  var p = POP;
+  POP = null;
+  p.el.remove();
+  if (p.scrim) p.scrim.remove();
+  if (p.btn && p.btn.getAttribute('aria-haspopup')) p.btn.setAttribute('aria-expanded', 'false');
+  if (back && p.from && p.from.isConnected) p.from.focus();
+  if (p.o.onClose) p.o.onClose();
+}
+function popPlace() {
+  if (!POP) return;
+  var el = POP.el, s = el.style, sheet = me.phone.matches;
+  el.classList.toggle('nb-sheet', sheet);
+  if (POP.scrim) POP.scrim.hidden = !sheet;
+  if (sheet) { s.top = s.left = ''; return; }
+  if (POP.kind === 'drawer') {
+    var bar = document.querySelector('.nb-hdr, .nb-sysbar, .titlebar');
+    s.top = Math.round(bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0) + 'px';
+    return;
+  }
+  // under the button, its left edge on the button's; above it when there's
+  // no room under, and never off the screen
+  var a = POP.btn.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+  var vw = document.documentElement.clientWidth, vh = window.innerHeight;
+  var top = a.bottom + 4;
+  if (top + h > vh - 8 && a.top - h - 4 >= 8) top = a.top - h - 4;
+  var left = Math.min(Math.max(8, a.left), vw - w - 8);
+  s.top = Math.round(Math.max(8, top)) + 'px';
+  s.left = Math.round(Math.max(8, left)) + 'px';
+}
+function popOpen(kind, btn, o) {
+  o = o || {};
+  var again = POP && POP.kind === kind && btn && POP.btn === btn;
+  popClose(false);
+  if (again) return null;
+  youClose(false);
+  closeInfo(false);
+  tableMenuClose(false);
+  var el = document.createElement('div');
+  el.className = kind === 'drawer' ? 'nb-drawer' : 'nb-pop';
+  el.setAttribute('role', 'dialog');
+  var hid = uid('pop');
+  el.setAttribute('aria-labelledby', hid);
+  var pre = kind === 'drawer' ? 'nb-drawer' : 'nb-pop';
+  el.innerHTML = '<div class="' + pre + '-h"><h2 id="' + hid + '"></h2>'
+    + '<button type="button" class="nb-ib" aria-label="Close"><img src="' + POP_ICONS + 'close.svg" alt=""></button></div>'
+    + '<div class="' + pre + '-b"></div>';
+  el.querySelector('h2').textContent = o.title || '';
+  var body = el.querySelector('.' + pre + '-b');
+  if (o.body instanceof Node) body.appendChild(o.body);
+  else if (o.body != null) { var p = document.createElement('p'); p.textContent = o.body; body.appendChild(p); }
+  var handle = { el: el, body: body, close: function() { if (POP && POP.el === el) popClose(true); } };
+  if (o.foot && o.foot.length) {
+    var ft = document.createElement('div');
+    ft.className = 'nb-foot';
+    o.foot.forEach(function(x) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'nb-btn ' + (x.kind || 'secondary');
+      b.textContent = x.label;
+      b.addEventListener('click', function() { if (x.onClick) x.onClick(handle.close); else handle.close(); });
+      ft.appendChild(b);
+    });
+    el.appendChild(ft);
+  }
+  var scrim = document.createElement('div');
+  scrim.className = 'nb-pop-scrim';
+  scrim.hidden = true;
+  scrim.addEventListener('mousedown', function(e) { e.preventDefault(); });
+  scrim.addEventListener('click', function() { popClose(true); });
+  document.body.appendChild(scrim);
+  document.body.appendChild(el);
+  var from = btn || o.from || (document.activeElement !== document.body ? document.activeElement : null);
+  POP = { kind: kind, el: el, btn: btn, from: from, scrim: scrim, o: o, foot: !!(o.foot && o.foot.length) };
+  if (btn) { btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'true'); }
+  el.querySelector('.' + pre + '-h .nb-ib').addEventListener('click', handle.close);
+  popPlace();
+  var f = focusables(body);
+  (f[0] || el.querySelector('.' + pre + '-h .nb-ib')).focus();
+  return handle;
+}
+me.pop = function(btn, o) { return popOpen('pop', btn, o); };
+me.drawer = function(o) { return popOpen('drawer', null, o); };
+me.closePop = function() { popClose(true); };
+document.addEventListener('keydown', function(e) {
+  if (!POP) return;
+  if (e.key === 'Escape' && !INFO && !TMENU) { e.preventDefault(); popClose(true); return; }
+  if (e.key !== 'Tab' || !POP.el.contains(document.activeElement)) return;
+  var f = focusables(POP.el), i = f.indexOf(document.activeElement);
+  if (e.shiftKey ? i > 0 : (i < 0 || i < f.length - 1)) return;
+  e.preventDefault();
+  var from = POP.from, keep = POP.kind === 'drawer';
+  if (!keep) popClose(false);
+  if (!from || !from.isConnected) return;
+  if (e.shiftKey) { from.focus(); return; }
+  var all = focusables(document.body).filter(function(x) { return !(POP && POP.el.contains(x)); });
+  var j = all.indexOf(from);
+  if (j > -1 && all[j + 1]) all[j + 1].focus(); else from.focus();
+});
+document.addEventListener('pointerdown', function(e) {
+  if (!POP || POP.kind !== 'pop' || POP.foot || POP.el.contains(e.target) || (POP.btn && POP.btn.contains(e.target))) return;
+  if (INFO && INFO.pop.contains(e.target)) return;
+  if (TMENU && TMENU.el.contains(e.target)) return;
+  popClose(false);
+}, true);
+window.addEventListener('resize', popPlace);
+me.phone.addEventListener('change', popPlace);
+document.addEventListener('nb-header-alerts', function(e) { if (e.detail && e.detail.open) popClose(false); });
 
 try { document.dispatchEvent(new CustomEvent('nb-ui-ready')); } catch (x) {}
 
@@ -2214,6 +2759,7 @@ me.fieldError = function(input, msg, opts) {
     err.className = 'nb-field-err' + (opts.className ? ' ' + opts.className : '');
     err.setAttribute('role', 'alert');
     if (opts.into) resolveEl(opts.into).appendChild(err);
+    else if (!opts.after && input.closest && input.closest('.nb-field')) input.closest('.nb-field').appendChild(err);   // under its rule
     else (opts.after ? resolveEl(opts.after) : input).insertAdjacentElement('afterend', err);
   }
   err.innerHTML = ERR_ICON;

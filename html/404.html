@@ -11,7 +11,7 @@
   <link rel='icon' href='/favicon.svg' type='image/svg+xml'>
   <link rel='apple-touch-icon' href='/apple-touch-icon.png'>
   <link rel='manifest' href='/manifest.json'>
-  <script>/* nb-theme (DESIGN.md §X.17): this browser's copy of the person's theme, set before the body draws; app.ui checks it against their record */ (function(){try{var t=localStorage.getItem('nb-theme')||'graphite',c=t!=='graphite'&&localStorage.getItem('nb-theme-css');document.documentElement.setAttribute('data-theme',t);if(c){var s=document.createElement('style');s.id='nb-theme-css';s.textContent=c;document.head.appendChild(s);}}catch(e){}})();</script>
+  <script>/* nb-theme (DESIGN.md §X.17): this browser's copy of the person's theme, and of this app's room color (kit v1), set before the body draws; app.ui checks both */ (function(){try{var d=document.documentElement,t=localStorage.getItem('nb-theme')||'graphite',c=t!=='graphite'&&localStorage.getItem('nb-theme-css');d.setAttribute('data-theme',t);if(c){var s=document.createElement('style');s.id='nb-theme-css';s.textContent=c;document.head.appendChild(s);}if(t!=='graphite'){var r=(JSON.parse(localStorage.getItem('nb-rooms')||'{}')||{})[(location.pathname.split('/')[1]||'').toLowerCase()];if(/^#[0-9a-f]{6}$/i.test(r||''))d.style.setProperty('--room',r);}}catch(e){}})();</script>
   <script src='/app/asset/app/jquery-3.6.1.min.js'></script>
   <script src='/app/asset/app/api.js'></script>
   <script>$(document).ready(function() { activateControls(document); });</script>

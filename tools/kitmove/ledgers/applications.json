@@ -24,7 +24,7 @@
    },
    "code": [
     "app.app command app.apps()",
-    "app.app message alert(dynamic text)",
+    "app.app kit_api ui.state",
     "app.appcard handler load (el)"
    ],
    "parity": [
@@ -55,7 +55,7 @@
   },
   {
    "id": "APPS-03",
-   "text": "**Inactive** adds the installed apps that are turned off, shown in gray. The color comes back when you hold the mouse over one.",
+   "text": "**Show inactive** adds the installed apps that are turned off, shown in gray. The color comes back when you hold the mouse over one.",
    "sources": [
     "docs",
     "parity"
@@ -68,8 +68,7 @@
     "note": "*none*"
    },
    "code": [
-    "app.app element input#appfilter-inactive “Inactive”",
-    "app.app handler change .switch-input"
+    "app.app kit_api ui.sw"
    ],
    "parity": [
     "Show inactive, Show available"
@@ -77,7 +76,7 @@
   },
   {
    "id": "APPS-04",
-   "text": "**Available** adds the apps that a connected peer has and this device doesn't, with a dashed ring and a download badge.",
+   "text": "**Show available** adds the apps that a connected peer has and this device doesn't, with a dashed ring and a download badge.",
    "sources": [
     "docs",
     "parity"
@@ -85,14 +84,15 @@
    "test": {
     "status": "tested",
     "refs": [
-     "browser: apps/applications.mjs › install-from-peer"
+     "browser: apps/applications.mjs › install-from-peer",
+     "browser: apps/applications.mjs › old-peer-new-peer",
+     "browser: apps/applications.mjs › kit-app-on-old-peer"
     ],
     "note": "*none*"
    },
    "code": [
     "app.app command peer.peers()",
-    "app.app element input#appfilter-available “Available”",
-    "app.app handler change .switch-input"
+    "app.app kit_api ui.sw"
    ],
    "parity": [
     "Show inactive, Show available"
@@ -100,7 +100,7 @@
   },
   {
    "id": "APPS-05",
-   "text": "The **Inactive** and **Available** switches are remembered for this device, in every browser.",
+   "text": "The **Show inactive** and **Show available** switches are remembered for this device, in every browser.",
    "sources": [
     "docs",
     "parity"
@@ -115,7 +115,7 @@
    "code": [
     "app.app command app.read(lib,id)",
     "app.app command app.write(lib,id,readers,writers,data)",
-    "app.app handler change .switch-input",
+    "app.app kit_api ui.sw",
     "app.app storage runtime record metabot_applist_filters"
    ],
    "parity": [
@@ -124,7 +124,7 @@
   },
   {
    "id": "APPS-06",
-   "text": "Clicking ⋮ on a tile opens its details. Clicking an inactive or available tile opens its details too.",
+   "text": "Clicking ⋯ on a tile opens its details. Clicking an inactive or available tile opens its details too.",
    "sources": [
     "docs",
     "parity"
@@ -138,12 +138,10 @@
     "note": "*none*"
    },
    "code": [
-    "app.app element button.popupcard-close “Close”",
-    "app.app handler click .close-app-settings",
     "app.appcard element button.maximize-app-icon",
     "app.appcard handler click .appcard",
-    "app.appcard handler click .close-app-settings (closed by ui.popup)",
     "app.appcard handler click .maximize-app-icon",
+    "app.appcard kit_api ui.drawer",
     "app.appcard link ../app/asset/app/icons/ui/dark/more.svg"
    ],
    "parity": [
@@ -152,7 +150,7 @@
   },
   {
    "id": "APPS-07",
-   "text": "The details show the app's icon, ID, version, libraries, author, description, and a table of its commands with their permissions and parameters.",
+   "text": "The details show the app's icon, version, author and description. With **Show details** on, the ⓘ by its name holds its ID and libraries, and a list of its commands shows with their permissions and parameters.",
    "sources": [
     "docs",
     "parity"
@@ -165,7 +163,8 @@
     "note": "*none*"
    },
    "code": [
-    "app.appinfo command app.libs()"
+    "app.appinfo command app.libs()",
+    "app.appinfo kit_api ui.infoButton"
    ],
    "parity": [
     "Details: what it is, version, libraries, app ID, author, from which peer; Open, Edit in Development, Turn on / off, Install",
@@ -174,7 +173,7 @@
   },
   {
    "id": "APPS-08",
-   "text": "An active app has **Run**, **Edit** and **deactivate**.",
+   "text": "An active app has **Open**, **Edit in Development** and **Turn off**.",
    "sources": [
     "docs",
     "parity"
@@ -188,10 +187,9 @@
     "note": "*none*"
    },
    "code": [
-    "app.appinfo element button.app-activate-button “activate”",
-    "app.appinfo element button.app-deactivate-button “deactivate”",
-    "app.appinfo element button.app-edit-button “Edit”",
-    "app.appinfo element button.app-run-button “Run”",
+    "app.appinfo element button.app-deactivate-button “Turn off”",
+    "app.appinfo element button.app-edit-button “Edit in Development”",
+    "app.appinfo element button.app-run-button “Open”",
     "app.appinfo handler click .app-run-button",
     "app.appinfo link ../ + (dynamic)"
    ],
@@ -201,7 +199,7 @@
   },
   {
    "id": "APPS-09",
-   "text": "An inactive app has **Edit**, **activate** and **Uninstall…**.",
+   "text": "An inactive app has **Edit in Development**, **Turn on** and **Uninstall…**.",
    "sources": [
     "docs",
     "parity"
@@ -214,9 +212,8 @@
     "note": "*none*"
    },
    "code": [
-    "app.appinfo element button.app-activate-button “activate”",
-    "app.appinfo element button.app-deactivate-button “deactivate”",
-    "app.appinfo element button.app-edit-button “Edit”"
+    "app.appinfo element button.app-activate-button “Turn on”",
+    "app.appinfo element button.app-edit-button “Edit in Development”"
    ],
    "parity": [
     "Details: what it is, version, libraries, app ID, author, from which peer; Open, Edit in Development, Turn on / off, Install"
@@ -227,7 +224,7 @@
   },
   {
    "id": "APPS-10",
-   "text": "**Edit** opens the app's control in Development.",
+   "text": "**Edit in Development** opens the app's control in Development.",
    "sources": [
     "docs",
     "parity"
@@ -240,7 +237,7 @@
     "note": "*none*"
    },
    "code": [
-    "app.appinfo element button.app-edit-button “Edit”",
+    "app.appinfo element button.app-edit-button “Edit in Development”",
     "app.appinfo handler click .app-edit-button"
    ],
    "parity": [
@@ -249,7 +246,7 @@
   },
   {
    "id": "APPS-11",
-   "text": "**activate** and **deactivate** apply at once and reload the page.",
+   "text": "**Turn on** and **Turn off** apply at once and reload the page.",
    "sources": [
     "docs",
     "parity"
@@ -263,11 +260,10 @@
    },
    "code": [
     "app.appinfo command app.settings(settings)",
-    "app.appinfo element button.app-activate-button “activate”",
-    "app.appinfo element button.app-deactivate-button “deactivate”",
+    "app.appinfo element button.app-activate-button “Turn on”",
+    "app.appinfo element button.app-deactivate-button “Turn off”",
     "app.appinfo handler click .app-activate-button",
-    "app.appinfo handler click .app-deactivate-button",
-    "app.appinfo message alert(dynamic text)"
+    "app.appinfo handler click .app-deactivate-button"
    ],
    "parity": [
     "Open; ⋯ and right-click: Open, Details, move, room color, Turn off / on, Install, Uninstall…",
@@ -305,7 +301,9 @@
    "test": {
     "status": "tested",
     "refs": [
-     "browser: apps/applications.mjs › install-from-peer"
+     "browser: apps/applications.mjs › install-from-peer",
+     "browser: apps/applications.mjs › old-peer-new-peer",
+     "browser: apps/applications.mjs › kit-app-on-old-peer"
     ],
     "note": "*none*"
    },
@@ -358,8 +356,7 @@
     "note": "*none*"
    },
    "code": [
-    "app.appinfo command dev.install_lib(lib,uuid)",
-    "app.appinfo message alert(dynamic text)"
+    "app.appinfo command dev.install_lib(lib,uuid)"
    ],
    "parity": [
     "Install: names each library, progress, arrives turned off; fails with a reason"
@@ -367,7 +364,7 @@
   },
   {
    "id": "APPS-16",
-   "text": "The gear opens **Settings**. The gear, ✕ or Escape closes it without saving.",
+   "text": "⚙ opens **Device settings**. ⚙, ✕, **Cancel** or Escape closes it without saving.",
    "sources": [
     "docs",
     "parity"
@@ -381,12 +378,12 @@
    },
    "code": [
     "app.app command app.settings()",
-    "app.app element button.popupcard-close “Close”",
-    "app.app element button.regularbutton “Cancel”",
-    "app.app element button.roundbutton-small-white “Settings”",
-    "app.app handler click .close-system-settings (closed by ui.popup)",
-    "app.app handler click .open-system-settings",
-    "app.app handler keydown (document)",
+    "app.app element button.nb-btn “Cancel”",
+    "app.app handler click .ss-cancel",
+    "app.app handler keydown (d.el)",
+    "app.app handler nb-header-settings (ME)",
+    "app.app kit_api ui.drawer",
+    "app.app kit_api ui.route",
     "app.app shortcut Escape"
    ],
    "parity": [
@@ -395,7 +392,7 @@
   },
   {
    "id": "APPS-17",
-   "text": "**Show help** adds a short explanation under each setting. Each browser remembers it.",
+   "text": "**Show details** shows an ⓘ by each setting, with a short explanation and the setting's key. Each browser remembers it.",
    "sources": [
     "docs"
    ],
@@ -407,8 +404,11 @@
     "note": "*none*"
    },
    "code": [
-    "app.app element input.ss-showhelp-input “Show help”",
-    "app.app handler change .ss-showhelp-input",
+    "app.app element button.nb-info “About Device name”",
+    "app.app element button.nb-info “About Engine versions”",
+    "app.app element button.nb-info “About Port”",
+    "app.app element button.nb-info “About Start page”",
+    "app.app element button.nb-info “About Who can open this device”",
     "app.app storage localStorage app-settings-showhelp"
    ],
    "parity": []
@@ -427,9 +427,12 @@
     "note": "*none*"
    },
    "code": [
-    "app.app element button.coloredbutton “Save”",
+    "app.app element button.nb-btn “Save”",
+    "app.app element button.nb-info “About Device name”",
     "app.app element input#devicename “Device name”",
-    "app.app handler input #devicename"
+    "app.app handler input #devicename",
+    "app.app kit_api ui.clearFieldError",
+    "app.app kit_api ui.fieldError"
    ],
    "parity": []
   },
@@ -452,6 +455,7 @@
    "code": [
     "app.app command app.settings()",
     "app.app command app.settings(dynamic)",
+    "app.app element button.nb-info “About Start page”",
     "app.app element select#defaultbot “Start page”",
     "app.app handler change #defaultbot"
    ],
@@ -475,10 +479,13 @@
    },
    "code": [
     "app.app command app.settings(dynamic)",
+    "app.app element button.nb-info “About Who can open this device”",
     "app.app element input",
     "app.app element input#ipaddr “Specific IP address”",
     "app.app handler change input[name=ss-bind]",
-    "app.app handler input (?)"
+    "app.app handler input (?)",
+    "app.app kit_api ui.clearFieldError",
+    "app.app kit_api ui.fieldError"
    ],
    "parity": [
     "Device settings: name, start page, who can open it (three choices, own address checked), port, both addresses"
@@ -500,9 +507,12 @@
    },
    "code": [
     "app.app command app.settings(dynamic)",
+    "app.app element button.nb-info “About Port”",
     "app.app element input#portnum “Port”",
     "app.app handler change #portnum",
-    "app.app handler input (?)"
+    "app.app handler input (?)",
+    "app.app kit_api ui.clearFieldError",
+    "app.app kit_api ui.fieldError"
    ],
    "parity": [
     "Device settings: name, start page, who can open it (three choices, own address checked), port, both addresses",
@@ -511,7 +521,7 @@
   },
   {
    "id": "APPS-22",
-   "text": "Settings shows the address to use on this computer and from other devices, and updates it as you type.",
+   "text": "Device settings shows the address to use on this computer and from other devices, and updates it as you type.",
    "sources": [
     "docs",
     "parity"
@@ -527,7 +537,6 @@
    "code": [
     "app.app command peer.info()",
     "app.app handler change input[name=ss-bind]",
-    "app.app handler click .open-system-settings",
     "app.app handler input (?)"
    ],
    "parity": [
@@ -574,13 +583,13 @@
    },
    "code": [
     "app.app command app.settings(dynamic)",
-    "app.app element button.clearbutton “Save only”",
-    "app.app element button.coloredbutton “Save”",
+    "app.app element button.nb-btn “Save only”",
+    "app.app element button.nb-btn “Save”",
     "app.app handler change #defaultbot",
     "app.app handler change #portnum",
     "app.app handler click .ss-save",
     "app.app handler click .ss-save-only",
-    "app.app kit_api ui.snackbarMsg"
+    "app.app kit_api ui.toast"
    ],
    "parity": [
     "Changes counted; Save / Save and restart / Save only; restart kept for later; restarting"
@@ -605,6 +614,7 @@
     "app.app command dev.restart_instance()",
     "app.app handler click .ss-save",
     "app.app handler error (.onerror)",
+    "app.app handler keydown (d.el)",
     "app.app handler load (.onload)",
     "app.app handler timeout (.ontimeout)",
     "app.app timer setTimeout 2000 in tick",
@@ -652,16 +662,7 @@
     "note": "*none*"
    },
    "code": [
-    "app.alerts handler change [data-k=\"p:close\"]",
-    "app.alerts handler click (document)",
-    "app.alerts handler click [data-k=\"p:close\"]",
-    "app.alerts handler focusin [data-k=\"p:close\"]",
-    "app.alerts handler focusout [data-k=\"p:close\"]",
-    "app.alerts handler input [data-k=\"p:close\"]",
-    "app.alerts handler keydown (document)",
-    "app.alerts handler keydown [data-k=\"p:close\"]",
-    "app.alerts handler pointerdown (document)",
-    "app.app element button.regularbutton “Open alert settings”",
+    "app.app element button.nb-btn “Open alert settings”",
     "app.app handler click .ss-al-open",
     "app.app server_event window.NBAlerts"
    ],
@@ -684,14 +685,7 @@
     "note": "*none*",
     "why": "partly: the steps are checked in Chrome only"
    },
-   "code": [
-    "app.alerts handler change [data-k=\"p:close\"]",
-    "app.alerts handler click [data-k=\"p:close\"]",
-    "app.alerts handler focusin [data-k=\"p:close\"]",
-    "app.alerts handler focusout [data-k=\"p:close\"]",
-    "app.alerts handler input [data-k=\"p:close\"]",
-    "app.alerts handler keydown [data-k=\"p:close\"]"
-   ],
+   "code": [],
    "parity": [
     "Alert settings, Test, blocked by the browser"
    ]
@@ -712,17 +706,7 @@
     "note": "AL `kinds_come_from_installed_libraries`, `the_switch_is_kept_for_this_device`",
     "why": "needs an app that declares alert kinds; the core declares none. The kinds list itself is covered by tests/alerts.rs"
    },
-   "code": [
-    "app.alerts command app.exec()",
-    "app.alerts command app.exec(lib,id,args)",
-    "app.alerts command app.read(lib,id)",
-    "app.alerts handler change [data-k=\"p:close\"]",
-    "app.alerts handler click [data-k=\"p:close\"]",
-    "app.alerts handler focusin [data-k=\"p:close\"]",
-    "app.alerts handler focusout [data-k=\"p:close\"]",
-    "app.alerts handler input [data-k=\"p:close\"]",
-    "app.alerts handler keydown [data-k=\"p:close\"]"
-   ],
+   "code": [],
    "parity": [
     "Alert settings, Test, blocked by the browser"
    ]
@@ -740,18 +724,7 @@
     ],
     "note": "*none*"
    },
-   "code": [
-    "app.alerts handler change [data-k=\"p:close\"]",
-    "app.alerts handler click (document)",
-    "app.alerts handler click [data-k=\"p:close\"]",
-    "app.alerts handler focusin [data-k=\"p:close\"]",
-    "app.alerts handler focusout [data-k=\"p:close\"]",
-    "app.alerts handler input [data-k=\"p:close\"]",
-    "app.alerts handler keydown (document)",
-    "app.alerts handler keydown [data-k=\"p:close\"]",
-    "app.alerts handler pointerdown (document)",
-    "app.alerts storage localStorage nb.alerts."
-   ],
+   "code": [],
    "parity": []
   },
   {
@@ -791,6 +764,7 @@
    },
    "code": [
     "app.app command dev.crate_versions()",
+    "app.app element button.nb-info “About Engine versions”",
     "app.app element input#flowlangver “flowlang”",
     "app.app element input#ndataver “ndata”"
    ],
@@ -815,10 +789,10 @@
    "code": [
     "app.app command dev.update_crates()",
     "app.app command dev.update_crates_status()",
-    "app.app element button.clearbutton “Not now”",
-    "app.app element button.coloredbutton “Start rebuild”",
-    "app.app element button.regularbutton “Update and rebuild”",
-    "app.app element button.ss-loglink “Show build log”",
+    "app.app element button.nb-btn “Not now”",
+    "app.app element button.nb-btn “Show build log”",
+    "app.app element button.nb-btn “Start rebuild”",
+    "app.app element button.nb-btn “Update and rebuild”",
     "app.app element input#flowlangver “flowlang”",
     "app.app element input#ndataver “ndata”",
     "app.app handler click (b)",
@@ -848,10 +822,10 @@
    },
    "code": [
     "app.app command dev.hard_reset()",
-    "app.app element button.clearbutton “Cancel”",
-    "app.app element button.regularbutton “Reinstall now”",
-    "app.app element button.regularbutton “Reinstall…”",
-    "app.app element input.textinput “Type the device name to confirm”",
+    "app.app element button.nb-btn “Cancel”",
+    "app.app element button.nb-btn “Reinstall now”",
+    "app.app element button.nb-btn “Reinstall…”",
+    "app.app element input.nb-input “Type the device name to confirm”",
     "app.app handler click .ss-hr",
     "app.app handler click .ss-hr-cancel",
     "app.app handler click .ss-hr-go",
@@ -898,14 +872,13 @@
    },
    "code": [
     "app.app command app.apps()",
-    "app.app link ../app/login.html",
-    "app.home link ../app/login.html"
+    "app.app link ../app/login.html"
    ],
    "parity": []
   },
   {
    "id": "APPS-37",
-   "text": "⌂ in an app's title bar goes back to Applications.",
+   "text": "⌂ in an app's header goes back to Applications.",
    "sources": [
     "docs",
     "code"
@@ -917,10 +890,7 @@
     ],
     "note": ""
    },
-   "code": [
-    "app.home element a.nb-home “All apps”",
-    "app.home link ../app/index.html"
-   ],
+   "code": [],
    "parity": []
   },
   {
@@ -941,8 +911,8 @@
    "code": [
     "app.app dynamic_call invokeCommand('app', 'https', cmd)",
     "app.app handler change input[name=ss-bind]",
-    "app.app handler click .open-system-settings",
     "app.app handler click .ss-secure",
+    "app.app kit_api ui.info",
     "app.app timer setTimeout 1000 in watch",
     "app.app timer setTimeout 1400 in renderSecure",
     "app.app timer setTimeout 400 in renderSecure"
@@ -964,15 +934,7 @@
     "note": "",
     "why": "needs a real certificate and Newbound's name server; the lookup command is held by tests/contracts.rs"
    },
-   "code": [
-    "app.https command app.secure_url(host)",
-    "app.https handler click (document)",
-    "app.https route #hash",
-    "app.https server_event window.NBSecure",
-    "app.https storage localStorage nbs.",
-    "app.https timer setTimeout 1400 in go",
-    "app.https timer setTimeout 5000 in reachable"
-   ],
+   "code": [],
    "parity": []
   },
   {
@@ -990,48 +952,7 @@
     ],
     "note": ""
    },
-   "code": [
-    "app.alerts command app.exec()",
-    "app.alerts command app.exec(lib,id,args)",
-    "app.alerts command app.read(lib,id)",
-    "app.alerts handler change (PHONE)",
-    "app.alerts handler click (btn)",
-    "app.alerts handler message (navigator.serviceWorker)",
-    "app.alerts handler mousedown (SCRIM)",
-    "app.alerts handler nb-socket (document)",
-    "app.alerts handler nb-ui-ready (document)",
-    "app.alerts handler pagehide (window)",
-    "app.alerts handler resize (window)",
-    "app.alerts handler scroll .nba-chips",
-    "app.alerts handler statechange (w)",
-    "app.alerts handler storage (window)",
-    "app.alerts handler visibilitychange (document)",
-    "app.alerts link ../app/asset/app/alerts-sw.js",
-    "app.alerts link ../app/asset/app/icons/",
-    "app.alerts server_event window.NBAlerts",
-    "app.alerts shortcut  ",
-    "app.alerts shortcut ArrowDown",
-    "app.alerts shortcut ArrowUp",
-    "app.alerts shortcut Backspace",
-    "app.alerts shortcut Delete",
-    "app.alerts shortcut End",
-    "app.alerts shortcut Enter",
-    "app.alerts shortcut Home",
-    "app.alerts shortcut Tab",
-    "app.alerts shortcut shift+Escape",
-    "app.alerts shortcut shift+Tab",
-    "app.alerts storage localStorage nb.alerts.",
-    "app.alerts storage_event storage event nb.alerts.opened",
-    "app.alerts timer setInterval 30000 in openPanel",
-    "app.alerts timer setInterval POLL_MS in start",
-    "app.alerts timer setInterval PRESENCE_MS in start",
-    "app.alerts timer setTimeout 150 in list",
-    "app.alerts timer setTimeout 2000 in fade",
-    "app.alerts timer setTimeout 400 in closePanel",
-    "app.alerts timer setTimeout 6000 in removeRows",
-    "app.alerts timer setTimeout FADE_MS in test",
-    "app.alerts timer setTimeout FADE_MS in toast"
-   ],
+   "code": [],
    "parity": [
     "Alert banner: Not now, Turn on"
    ]
@@ -1069,14 +990,12 @@
     ],
     "note": ""
    },
-   "code": [
-    "app.home command app.newlib(lib,readers,writers)"
-   ],
+   "code": [],
    "parity": []
   },
   {
    "id": "APPS-43",
-   "text": "Pressing the gear while Settings is open closes it.",
+   "text": "Pressing ⚙ while Device settings is open closes it.",
    "sources": [
     "docs",
     "code"
@@ -1089,7 +1008,7 @@
     "note": ""
    },
    "code": [
-    "app.app handler click .open-system-settings"
+    "app.app handler nb-header-settings (ME)"
    ],
    "parity": []
   },
@@ -1110,10 +1029,10 @@
    },
    "code": [
     "app.appinfo command app.uninstall(app)",
-    "app.appinfo element button.ai-btn “Cancel”",
-    "app.appinfo element button.ai-btn “Uninstall”",
     "app.appinfo element button.app-uninstall-button “Uninstall…”",
-    "app.appinfo element input.textinput",
+    "app.appinfo element button.nb-btn “Cancel”",
+    "app.appinfo element button.nb-btn “Uninstall”",
+    "app.appinfo element input.nb-input",
     "app.appinfo handler click .ai-un-cancel",
     "app.appinfo handler click .ai-un-go",
     "app.appinfo handler click .app-uninstall-button",
@@ -1890,7 +1809,144 @@
    "APPS-44"
   ],
   "app.app handler nb-refresh (document)": "kit: the connection bar's \"Back online.\" (ui.connbar, §X.19): the page loads again for what it missed",
-  "app.app kit_api ui.fit": "kit: the title bar goes compact when the full title bar doesn't fit (ui.fit, §X.2 v1.14): Newbound search becomes its icon"
+  "app.app kit_api ui.fit": "kit: the title bar goes compact when the full title bar doesn't fit (ui.fit, §X.2 v1.14): Newbound search becomes its icon",
+  "app.app handler change (ui.phone)": "kit: the page heading's line says Tap on a phone, Click elsewhere (ui.phone, the one 760 px breakpoint)",
+  "app.app handler nb-header-settings (ME)": [
+   "APPS-16",
+   "APPS-43"
+  ],
+  "app.app handler keydown (d.el)": [
+   "APPS-16",
+   "APPS-25"
+  ],
+  "app.app handler click .ss-cancel": [
+   "APPS-16"
+  ],
+  "app.app kit_api ui.route": [
+   "APPS-16"
+  ],
+  "app.app kit_api ui.sw": [
+   "APPS-03",
+   "APPS-04",
+   "APPS-05"
+  ],
+  "app.app kit_api ui.loading": "kit: the gallery's loading state (ui.loading, §X.19)",
+  "app.app kit_api ui.state": [
+   "APPS-01"
+  ],
+  "app.app kit_api ui.when": "kit: the time in the failed state's technical details (ui.when)",
+  "app.app kit_api ui.drawer": [
+   "APPS-16"
+  ],
+  "app.app kit_api ui.clearFieldError": [
+   "APPS-18",
+   "APPS-20",
+   "APPS-21"
+  ],
+  "app.app kit_api ui.fieldError": [
+   "APPS-18",
+   "APPS-20",
+   "APPS-21"
+  ],
+  "app.app kit_api ui.toast": [
+   "APPS-24"
+  ],
+  "app.app kit_api ui.info": [
+   "APPS-38"
+  ],
+  "app.app element button.nb-info “About Device name”": [
+   "APPS-17",
+   "APPS-18"
+  ],
+  "app.app element button.nb-info “About Start page”": [
+   "APPS-17",
+   "APPS-19"
+  ],
+  "app.app element button.nb-btn “Open alert settings”": [
+   "APPS-27"
+  ],
+  "app.app element button.nb-info “About Who can open this device”": [
+   "APPS-17",
+   "APPS-20"
+  ],
+  "app.app element button.nb-info “About Port”": [
+   "APPS-17",
+   "APPS-21"
+  ],
+  "app.app element button.nb-info “About Engine versions”": [
+   "APPS-17",
+   "APPS-32"
+  ],
+  "app.app element button.nb-btn “Update and rebuild”": [
+   "APPS-33"
+  ],
+  "app.app element button.nb-btn “Not now”": [
+   "APPS-33"
+  ],
+  "app.app element button.nb-btn “Start rebuild”": [
+   "APPS-33"
+  ],
+  "app.app element button.nb-btn “Show build log”": [
+   "APPS-33"
+  ],
+  "app.app element button.nb-btn “Reinstall…”": [
+   "APPS-34"
+  ],
+  "app.app element input.nb-input “Type the device name to confirm”": [
+   "APPS-34"
+  ],
+  "app.app element button.nb-btn “Cancel”": [
+   "APPS-16",
+   "APPS-34"
+  ],
+  "app.app element button.nb-btn “Reinstall now”": [
+   "APPS-34"
+  ],
+  "app.app element button.nb-btn “Save only”": [
+   "APPS-24"
+  ],
+  "app.app element button.nb-btn “Save”": [
+   "APPS-18",
+   "APPS-24"
+  ],
+  "app.appcard kit_api ui.drawer": [
+   "APPS-06"
+  ],
+  "app.appinfo kit_api ui.infoButton": [
+   "APPS-07"
+  ],
+  "app.appinfo element button.app-deactivate-button “Turn off”": [
+   "APPS-08",
+   "APPS-11"
+  ],
+  "app.appinfo element button.app-edit-button “Edit in Development”": [
+   "APPS-08",
+   "APPS-09",
+   "APPS-10"
+  ],
+  "app.appinfo element button.app-activate-button “Turn on”": [
+   "APPS-09",
+   "APPS-11"
+  ],
+  "app.appinfo element button.app-run-button “Open”": [
+   "APPS-08"
+  ],
+  "app.appinfo element input.nb-input": [
+   "APPS-44"
+  ],
+  "app.appinfo element button.nb-btn “Cancel”": [
+   "APPS-44"
+  ],
+  "app.appinfo element button.nb-btn “Uninstall”": [
+   "APPS-44"
+  ],
+  "app.home command app.read(lib,id)": [
+   "APPS-42"
+  ],
+  "app.home storage runtime record tasklists": [
+   "APPS-42"
+  ],
+  "app.app handler click (ME)": "internal: ? in the header opens Applications' help on the right, a work-in-progress line until each app's guide ships with its library (Alex, Dec 29); task help-panel"
  },
  "contracts": [
   {

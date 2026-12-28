@@ -2966,10 +2966,9 @@
   }
  ],
  "code_review": {
-  "app.home command app.newlib(lib,readers,writers)": "kit: shared core control app.home (⌂ All apps, sign-in redirect, first-visit runtime library); held by Applications' ledger (APPS-36, APPS-37, APPS-42)",
-  "app.home link ../app/login.html": "kit: shared core control app.home (⌂ All apps, sign-in redirect, first-visit runtime library); held by Applications' ledger (APPS-36, APPS-37, APPS-42)",
-  "app.home link ../app/index.html": "kit: shared core control app.home (⌂ All apps, sign-in redirect, first-visit runtime library); held by Applications' ledger (APPS-36, APPS-37, APPS-42)",
-  "app.home element a.nb-home “All apps”": "kit: shared core control app.home (⌂ All apps, sign-in redirect, first-visit runtime library); held by Applications' ledger (APPS-36, APPS-37, APPS-42)",
+  "app.home command app.newlib(lib,readers,writers)": "kit: shared core control app.home (⌂ All apps, first-visit runtime library); held by Applications' ledger (APPS-37, APPS-42)",
+  "app.home link ../app/index.html": "kit: shared core control app.home (⌂ All apps, first-visit runtime library); held by Applications' ledger (APPS-37, APPS-42)",
+  "app.home element a.nb-home “All apps”": "kit: shared core control app.home (⌂ All apps, first-visit runtime library); held by Applications' ledger (APPS-37, APPS-42)",
   "app.alerts command app.exec(lib,id,args)": "kit: shared core control app.alerts (the alerts bell, banner and panel in the header); held by Applications' ledger (APPS-27..APPS-31, APPS-40)",
   "app.alerts command app.read(lib,id)": "kit: shared core control app.alerts (the alerts bell, banner and panel in the header); held by Applications' ledger (APPS-27..APPS-31, APPS-40)",
   "app.alerts link ../app/asset/app/alerts-sw.js": "kit: shared core control app.alerts (the alerts bell, banner and panel in the header); held by Applications' ledger (APPS-27..APPS-31, APPS-40)",
@@ -5079,7 +5078,9 @@
   ],
   "dev.git command dev.import(url)": [
    "DEV-46"
-  ]
+  ],
+  "app.home command app.read(lib,id)": "kit: shared core control app.home (⌂ All apps, first-visit runtime library); held by Applications' ledger (APPS-37, APPS-42)",
+  "app.home storage runtime record tasklists": "kit: shared core control app.home (⌂ All apps, first-visit runtime library); held by Applications' ledger (APPS-37, APPS-42)"
  },
  "contracts": [
   {

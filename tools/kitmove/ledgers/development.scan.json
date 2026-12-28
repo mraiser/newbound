@@ -9747,11 +9747,40 @@
    "via": "json",
    "shared": true
   },
+  "app.home command app.read(lib,id)": {
+   "kind": "command",
+   "key": "app.read",
+   "where": "app.home",
+   "line": 23,
+   "file": "js",
+   "near": "(top level)",
+   "lib": "app",
+   "cmd": "read",
+   "via": "json",
+   "sent_params": [
+    "lib",
+    "id"
+   ],
+   "shared": true,
+   "resolved": true,
+   "ctl": "app",
+   "ambiguous": [
+    "app",
+    "alerts"
+   ],
+   "declared_params": [
+    "lib",
+    "id",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "returntype": "FLAT"
+  },
   "app.home command app.newlib(lib,readers,writers)": {
    "kind": "command",
    "key": "app.newlib",
    "where": "app.home",
-   "line": 18,
+   "line": 25,
    "file": "js",
    "near": "(top level)",
    "lib": "app",
@@ -9773,21 +9802,21 @@
    "groups": "",
    "returntype": "String"
   },
-  "app.home link ../app/login.html": {
-   "kind": "link",
-   "key": "../app/login.html",
-   "where": "app.home",
-   "line": 20,
-   "file": "js",
-   "near": "(top level)",
-   "shared": true
-  },
   "app.home link ../app/index.html": {
    "kind": "link",
    "key": "../app/index.html",
    "where": "app.home",
    "line": 1,
    "file": "html",
+   "shared": true
+  },
+  "app.home storage runtime record tasklists": {
+   "kind": "storage",
+   "key": "runtime record tasklists",
+   "where": "app.home",
+   "line": 23,
+   "file": "js",
+   "near": "(top level)",
    "shared": true
   },
   "app.home element a.nb-home “All apps”": {

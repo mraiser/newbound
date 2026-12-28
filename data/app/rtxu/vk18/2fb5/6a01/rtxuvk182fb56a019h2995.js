@@ -8,26 +8,36 @@ me.ready = function() {
   var url = getComputedStyle(document.querySelector(".appcard-id-" + data.id)).backgroundImage;
   url = url.substring(5, url.length - 2);
   ME.querySelector('.appinfo-image').src = url;
-  ME.querySelector('.appinfo-id').textContent = data.id;
-  ME.querySelector('.appinfo-version').textContent = data.version;
-  ME.querySelector('.appinfo-libraries').textContent = data.libraries;
-  ME.querySelector('.appinfo-author-name').textContent = data.authorname;
-  ME.querySelector('.appinfo-author-id').textContent = data.author;
+  ME.querySelector('.appinfo-version').textContent = data.version == null ? '' : String(data.version);
+  // an empty author is left out, never "()"
+  var who = String(data.authorname || '').trim();
+  ME.querySelector('.appinfo-author-name').textContent = who;
+  ME.querySelector('.ai-author').hidden = !who;
+  // The app's ID, its libraries and its author's ID are technical details:
+  // an ⓘ next to the app's name, the drawer's title (§X.13).
+  var ui = document.body.ui, head = ME.closest('.nb-drawer') && ME.closest('.nb-drawer').querySelector('.nb-drawer-h h2');
+  if (ui && ui.infoButton && head) {
+    var det = [{ title: 'App ID', value: String(data.id) }, { title: 'Libraries', value: String(data.libraries || '') }];
+    if (data.author) det.push({ title: 'Author ID', value: String(data.author) });
+    head.insertAdjacentElement('afterend', ui.infoButton({ name: data.name,
+      text: 'This app’s ID, the libraries it’s made of and who made it.', details: det }));
+  }
   // X-1: an Available app's record comes from a peer - its desc is text, never markup.
   ME.querySelector('.appinfo-desc').textContent = data.desc == null ? '' : String(data.desc);
 
+  var show = function(sel) { ME.querySelector(sel).style.display = 'inline-flex'; };
   if (data.active) {
-    ME.querySelector('.app-edit-button').style.display = "inline-block";
-    ME.querySelector('.app-run-button').style.display = "inline-block";
-    ME.querySelector('.app-deactivate-button').style.display = "inline-block";
+    show('.app-deactivate-button');
+    show('.app-edit-button');
+    show('.app-run-button');
   }
   else if (data.remote) {
-    ME.querySelector('.app-install-button').style.display = "inline-block";
+    show('.app-install-button');
   }
   else {
-    ME.querySelector('.app-edit-button').style.display = "inline-block";
-    ME.querySelector('.app-activate-button').style.display = "inline-block";
-    ME.querySelector('.app-uninstall-button').style.display = "inline-block";
+    show('.app-edit-button');
+    show('.app-activate-button');
+    show('.app-uninstall-button');
   }
 
   installControl(ME.querySelector('.appinfo-api'), 'app', 'api', function(api) {}, ME.DATA);
@@ -51,14 +61,13 @@ ME.querySelector('.app-edit-button').addEventListener('click', function() {
 ME.querySelector('.app-install-button').addEventListener('click', function() {
   var progress = ME.querySelector('.installprogress');
   var info = ME.querySelector('.prog-info-text');
-  function say(text) {
-    var i = document.createElement('i');
-    i.textContent = text;
-    info.replaceChildren(i);
+  function say(text, bad) {
+    info.textContent = text;
+    info.classList.toggle('ai-bad', !!bad);
   }
   function fail(msg) {
     progress.setProgress(0);
-    say('Could not install ' + ME.DATA.name + ': ' + (msg || 'unknown error'));
+    say('Could not install ' + ME.DATA.name + ': ' + (msg || 'unknown error'), true);
     ME.querySelector('.appactions').style.display = '';
   }
   // A command that panics still answers status 'ok', with its error in
@@ -114,13 +123,20 @@ ME.querySelector('.app-install-button').addEventListener('click', function() {
           return;
         }
         progress.setProgress(100);
-        if (restart) say(ME.DATA.name + ' is installed. Restart Newbound to load its new code, then activate it.');
+        if (restart) say(ME.DATA.name + ' is installed. Restart Newbound to load its new code, then turn it on.');
         else window.location.href = window.location.href;
       });
     }
     popNext();
   });
 });
+
+// Turn on and Turn off say what went wrong on a line under the buttons.
+function aiErr(msg) {
+  var e = ME.querySelector('.ai-err');
+  e.textContent = msg ? 'Couldn’t change ' + ME.DATA.name + ': ' + msg : '';
+  e.hidden = !msg;
+}
 
 // Uninstall deletes the app from this device, so it asks first: an inline
 // box where you type the app's ID (the same pattern as Reinstall in
@@ -182,17 +198,17 @@ unName.addEventListener('input', function() { unError(''); unUpdate(); });
 unCancel.addEventListener('click', unClose);
 unGo.addEventListener('click', unRun);
 // Enter in the field uninstalls only when the ID matches. Escape inside the
-// box closes the box, not the Details dialog (app.ui skips a handled key);
-// a second Escape then closes Details as before.
+// box closes the box, not the Details drawer (the key stops here); a second
+// Escape then closes Details as before.
 unBox.addEventListener('keydown', function(e) {
   if (e.isComposing) return;
-  if (e.key == 'Escape') { e.preventDefault(); unClose(); }
+  if (e.key == 'Escape') { e.preventDefault(); e.stopPropagation(); unClose(); }
   else if (e.key == 'Enter' && e.target === unName) { e.preventDefault(); unRun(); }
 });
 
 ME.querySelector('.app-activate-button').addEventListener('click', function() {
   json('../app/settings', 'settings={}', function(result) {
-    if (result.status != 'ok') alert(result.msg);
+    if (result.status != 'ok') aiErr(result.msg);
     else {
       let applist = result.data.apps;
       if (applist != '') applist += ',';
@@ -201,7 +217,7 @@ ME.querySelector('.app-activate-button').addEventListener('click', function() {
         apps: applist
       };
       json('../app/settings', 'settings=' + encodeURIComponent(JSON.stringify(d)), function(result) {
-        if (result.status != 'ok') alert(result.msg);
+        if (result.status != 'ok') aiErr(result.msg);
         else {
           var loc = window.location.href;
           window.location.href = loc;
@@ -213,7 +229,7 @@ ME.querySelector('.app-activate-button').addEventListener('click', function() {
 
 ME.querySelector('.app-deactivate-button').addEventListener('click', function() {
   json('../app/settings', 'settings={}', function(result) {
-    if (result.status != 'ok') alert(result.msg);
+    if (result.status != 'ok') aiErr(result.msg);
     else {
       var applist = result.data.apps;
       var a = applist.split(",");
@@ -229,7 +245,7 @@ ME.querySelector('.app-deactivate-button').addEventListener('click', function() 
           apps: applist
         };
         json('../app/settings', 'settings=' + encodeURIComponent(JSON.stringify(d)), function(result) {
-          if (result.status != 'ok') alert(result.msg);
+          if (result.status != 'ok') aiErr(result.msg);
           else {
             var loc = window.location.href;
             window.location.href = loc;

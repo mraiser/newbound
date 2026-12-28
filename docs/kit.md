@@ -25,6 +25,7 @@ How an app page gets Newbound's look: two stylesheets and one header. The rules 
 | State | `--good` `--danger` `--danger-text` `--danger-tint` |
 | Glass | `--glass` `--glass-edge` |
 | Backdrop | `--scrim`, behind a phone sheet (§X.12) |
+| Room | `--room`, the app's own color, for a theme (below) |
 | People | `--avatar-1` … `--avatar-8`, each with `-text` |
 | Peers scene | `--canvas-3d` `--grid-3d` `--this-device` `--moon-alerts` (the bell's coral) `--moon-alerts-gold` `--moon-chats` `--moon-camera` `--moon-fillmore` `--moon-files` |
 | Shape | `--radius-control` (8) `--radius-card` (10) `--radius-tile` (25%) `--radius-round` (999) |
@@ -96,14 +97,14 @@ All on `document.body.ui` (`app.ui`).
 
 - **`ui.you`**, the You button and menu (§X.17). `ui.you.mount(box, cb)` adds the line and the button at the end of `box` and calls `cb(button)`, or `cb(null)` when nobody is signed in; a second call moves them back to the end (after a bell drawn later). `ui.you.open()` and `ui.you.close()`. The menu: your name with ADMIN or USER, the theme list (a radio group, arrow keys move and pick), "Applies at once, only for you, on every device you sign in on.", the Show details switch on phones, and **Sign out**. It's a popover under the button, 344 px, or a sheet from the bottom on phones; Escape or a click outside closes it, and opening it closes the bell's panel. A page that isn't on `app:header` mounts it into its own title bar: Applications does, after ⚙.
 - **Sign out** calls `app.app.logout`: this session becomes an anonymous one under a new id, the old id stops working at once, and the page clears this browser's "keep me signed in" cookie and goes to the sign-in page. The person stays signed in on their other devices.
-- **`ui.theme`**: `current()` gives the theme's id, `list()` gives `[{id, name, builtIn}]` (Graphite and Half-Light, plus the current one when it isn't built in), and `set(id, cb)` applies it at once, saves it in the person's own record (`app.app.set_theme`, the runtime record `theme_<username>`) and tells other tabs. `document` gets `nb-theme` `{id}` when it changes. A page on the kit carries one theme line in `<head>` and one `<noscript>` line (Applications' `index.html` has both); copy them when an app moves onto the kit.
+- **`ui.theme`**: `current()` gives the theme's id, `list()` gives `[{id, name, builtIn}]` (Graphite and Half-Light, plus the current one when it isn't built in), and `set(id, cb)` applies it at once, saves it in the person's own record (`app.app.set_theme`, the runtime record `theme_<username>`) and tells other tabs. `document` gets `nb-theme` `{id}` when it changes. A page on the kit carries one theme line in `<head>` and one `<noscript>` line (Applications' `index.html` has both); copy them when an app moves onto the kit. The theme line also sets the app's room color (below) before the page draws, in any theme but Graphite.
 - **What a theme may change**, and what the built-in Half-Light changes, is in [themes.md](themes.md). `tests/tokens.rs` holds every built-in theme to those rules.
 - **Addresses after `#`** (§X.15): `ui.route(handler)` calls `handler` with the address as an object, now and whenever it changes (`#tab=runs&q=backup` gives `{tab: 'runs', q: 'backup'}`, `#settings` gives `{settings: true}`), and returns a function that stops it. Write the address with `location.hash` as the person moves around, so back and forward work. `ui.go('peerchat#chat=marc')` or `ui.go('automations', {q: 'daily backup'})` opens another app at an address; `ui.go('#tab=vault')` stays in this one.
-- **`ui.version`** is `2`: `1` brought the pieces above, `2` the parts (next section). An app on the kit can be published to a device whose Newbound is older, whose `app.ui` lacks these. The app checks once, first thing in its `uiReady`, and says so instead of breaking:
+- **`ui.version`** is `4`: `1` brought the pieces above, `2` the parts (next section), `3` the page frame's regions, the room color and the keyboard and touch pass (below), `4` fields, checkbox rows, switches, side lists, popovers and drawers, counts (below). An app on the kit can be published to a device whose Newbound is older, whose `app.ui` lacks these. The app checks once, first thing in its `uiReady`, and says so instead of breaking:
 
 ```js
 me.uiReady = function(ui) {
-  if (!(ui.version >= 2)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
+  if (!(ui.version >= 4)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
   // …the app
 };
 ```
@@ -129,15 +130,16 @@ All on `document.body.ui` (`app.ui`), from the parts PR (`ui.version` 2). Apps w
 | `ui.noAccess(app)` | The whole page becomes No access, with its own slim header | §X.19 |
 | `ui.when(time)` | A time as words: "Dec 27, 10:02" | §X.22 |
 
-Markup classes the parts use, and an app may write too: `nb-btn` + `main`, `secondary`, `quiet`, `danger`; `nb-ib`; `nb-dot` + `ok`, `run`, `bad`, `off`, `wait`; `nb-pill`; `nb-check` (a native checkbox); `nb-ph` (a page heading: `<div class="nb-ph"><h2>…</h2><p>…</p></div>`); `nb-pagetop` (the heading with the page's search at its right). A state brings 24 px above itself; leave the §X.5 20 px after a page heading for other content.
+Markup classes the parts use, and an app may write too: `nb-btn` + `main`, `secondary`, `quiet`, `danger`; `nb-ib`; `nb-dot` + `ok`, `run`, `bad`, `off`, `wait`; `nb-pill`; `nb-count` (+ `red`); `nb-check` (a native checkbox); `nb-mlabel` (a small UPPERCASE mono label); `nb-ph` (a page heading: `<div class="nb-ph"><h2>…</h2><p>…</p></div>`); `nb-pagetop` (the heading with the page's search at its right). A state brings 24 px above itself; leave the §X.5 20 px after a page heading for other content.
 
-**No access** (APP-4): a page on the kit names who may use it in its body's data-control, `"needs": ["admin"]` (Applications' `index.html` does; it replaces `require_groups`, which sent everyone to the sign-in page). `app.ui` checks it once on load: nobody signed in goes to the sign-in page; someone signed in without one of the groups gets the No access page, with its own slim header. It's how the page looks to people: the server still checks every command. `app.ui` is the one part every page can read: `app:home`, `app:header` and `app:tokens` are readable only by admins today, so a page that needs them can't draw them for anyone else.
+**No access** (APP-4): a page on the kit names who may use it in its body's data-control, `"needs": ["admin"]` (Applications' `index.html` does; it replaces `require_groups`, which sent everyone to the sign-in page). `app.ui` checks it once on load: nobody signed in goes to the sign-in page; someone signed in without one of the groups gets the No access page, with its own slim header. It's how the page looks to people: the server still checks every command. `app.ui`, `app:home`, `app:header` and `app:tokens` are readable by everyone, so each page draws its full header for whoever it lets in. A part that's structural to a page is readable by anyone the page lets in, and so are the theme controls.
 
 **Newbound search** reads `app.apps` (every app, whether it's on, its commands and their groups) and, for admins, `peer.peers` and what each connected peer offers. Each app's library can ship a `kit` key in its `meta.json`, which `app.apps` passes on:
 
 ```json
 "kit": {
   "v": 1,
+  "room": "#d96ba0",
   "pages": [{"id": "runs", "label": "Runs"}],
   "settings": true,
   "pagefind": "Search automations",
@@ -145,9 +147,73 @@ Markup classes the parts use, and an app may write too: `nb-btn` + `main`, `seco
 }
 ```
 
-`pages` become Jump to rows (`#tab=<id>`), `settings` an "<App> settings" row (`#settings`), `pagefind` a "Search <App> for …" row (`#q=…`), and each action a Things to do row, shown only to people who may run its command. Search never runs a command: it opens the address.
+`room` is the app's room color, only when it isn't its icon's (above). `pages` become Jump to rows (`#tab=<id>`), `settings` an "<App> settings" row (`#settings`), `pagefind` a "Search <App> for …" row (`#q=…`), and each action a Things to do row, shown only to people who may run its command. Search never runs a command: it opens the address.
 
 **System pages** (§X.20): `html/404.html` and `html/500.html` mount `app.system` on their body; it draws a slim header and the state's shape in the 860 px column. The 404 page also covers an app's address when the app is turned off (Turn on for admins) or is offered by a peer (Install for admins). These pages never repeat the address or anything from the request: an app's name shows only when this device's app list, or a peer's, gives it. The server's error page shows a short reference; what went wrong goes to its log under the same reference.
+
+## Fields, switches, side lists, popovers and drawers
+
+From `ui.version` 4 (kit-parts-2). The look is §X.4, §X.11, §X.12 and §X.14, and the Design System page's Field, Checkbox, Switch, SideList, Popover, Drawer and Badge cards.
+
+| Call | What it draws | Guide |
+|---|---|---|
+| `ui.field({label, type, value, placeholder, help, info, options, rows, name, autocomplete, required, disabled})` | A field: its label above in 13 px `--text-dim`, 4 px, the 32 px field, 4 px, its rule (`help`, always shown, linked with `aria-describedby`). `type`: `text` (the default), `password`, `number`, `email`, `select` (with `options`, `[{value, label}]` or strings) or `textarea`. `info` is what its ⓘ says (`ui.info`'s `{text, more, details}`), after the label, shown with Show details. Returns the `.nb-field`; `.input` is the control. An error: `ui.fieldError(f.input, msg)` (red edge, the message under the rule, linked), `ui.clearFieldError(f.input)`. `disabled`: the label and the field at 45%, like buttons, checkboxes and switches; the rule under it, the reason it can't change, stays readable. A one-line text area is a field's 32 px: its 1 px edges, 5 + 20 + 5 | §X.11 |
+| `ui.check({label, checked, help, name, value, disabled})` | A checkbox with its words: one `<label>` around the native box, 32 px, the box on the first line, 8 px, the words, which wrap under their own first word. `help` goes under it, 24 px in, linked. Returns the label (with `help`: both in a `.nb-check-w`); `.input` is the box. A group: `<fieldset class="nb-checks"><legend>…</legend>` and the rows. A box you must check to go on: `aria-invalid="true"` on it and `nb-err` on its help line | §X.11 |
+| `ui.sw({label, on, row, name, disabled, reason, onChange})` | A switch: it acts at once, no Save. On its own: the switch, 8 px, its words (`label`), which never change; the track sits on the content's edge, under the heading, a field and its own reason line (the button's 6 px side and its hover fill reach past it, as a quiet button's do). On: `--accent-dim` track, the dark `--on-accent` knob (4.6:1), the same as the header's Show details and the You menu's switch (§X.11: one look for every switch). `row: true`: a 40 px settings row, the words first and the switch's track ending on the row's right edge. No words (a table cell): `name` is its `aria-label`. `disabled` with `reason`: the reason under it, linked. `onChange(on, fail)` runs on each flip; `fail(message)` flips it back and says why under it in red. Returns the button or the row; `.sw` is the button, `.swSet(on)` sets it without `onChange`, `.swOn()` reads it | §X.11 |
+| `ui.side(el, {label, find, sections, selected, onSelect, actions})` | A side list: 280 px, `--panel`, a line on its right; the app's own search on top (`find`: `ui.pagefind`'s options; `.find` is it); `sections: [{label, rows: [{id, title, meta, time, dot}]}]` under small UPPERCASE labels; 40 px rows, one 16 px left line, the picked row `--panel-2` with a 2 px amber bar. `onSelect(row)` on a click, Enter or Space. `actions(row)` gives each row a ⋯ menu (`[{label, danger, onClick}]`); the ⋯ takes the time's place when you point at the row or the keyboard is in it; on a touch screen, where nothing brings the time back, both show, the time and then ⋯. On phones the list takes the whole width (it's the app's first page). Returns `{el, find, list, set(sections), select(id)}` | §X.4 |
+| `ui.pop(button, {title, body, foot, onClose})` | A popover under the button (above it when there's no room), 344 px like the ⓘ popover and the You menu: the title and ✕, the body (an element, or text), the footer (`foot: [{label, kind, onClick(close)}]`, right-aligned in the order given: Cancel, then the main one; one with no `onClick` just closes). Settings that apply at once have no footer; then a click outside closes it too. The same button again closes it. Returns `{el, body, close()}` | §X.12 |
+| `ui.drawer({title, body, foot, from, onClose})` | A 420 px drawer on the right, full height below the header, non-modal (the page beside it still works). Same parts as a popover. `from` is where focus goes back to (what had it when it opened, if not given) | §X.12 |
+| `ui.rowMenu(button, items)` | A row's or card's ⋯ menu (the table's and the side list's): `[{label, danger, onClick}]` at the button's end, `--panel-2` with `--panel-3` under the pointer (the Design System page's Menu card), a sheet on phones; arrow keys move, Escape closes and goes back | §X.12 |
+| `ui.closePop()` | Closes the open popover or drawer | |
+
+Only one popover, drawer, menu, ⓘ or You menu is open at a time. On phones (under 760 px) a popover or a drawer is a full-width sheet from the bottom, the title and ✕ on top, 80 % high at most, with `--scrim` behind it.
+
+**The class names** (final; a theme styles these, and an app may write the markup itself):
+
+| Part | Classes |
+|---|---|
+| Field | `nb-field`, `nb-label`, `nb-lrow` (the label and its ⓘ), `nb-input` (an `input`, `select` or `textarea`), `nb-help` (+ `nb-err` for a red help line), `nb-field-err` (the error `ui.fieldError` adds) |
+| Checkbox row | `nb-check-l` (the label), `nb-check` (the box), `nb-check-w` (a row and its help line), `fieldset.nb-checks` with its `legend` |
+| Switch | `nb-sw` (`<button role="switch" aria-checked>` with an `<i>` track; `aria-disabled` when off-limits), `nb-sw-w` (a switch and its reason), `nb-sw-err`, `nb-setrow` and `nb-setrow-t` (a settings row and its words) |
+| Side list | `nb-side`, `nb-side-find`, `nb-side-list`, `nb-side-rows`, `nb-mlabel`, `nb-row` (+ `on` when picked, `nb-row-acts` when it has a ⋯), `nb-row-b` (the row's button), `nb-row-t` (title), `nb-row-m` (meta), `nb-row-tm` (time), `nb-row-more` (⋯) |
+| Popover, drawer, sheet | `nb-pop`, `nb-pop-h`, `nb-pop-b`; `nb-drawer`, `nb-drawer-h`, `nb-drawer-b`; `nb-foot`; `nb-sheet` (added on phones); `nb-pop-scrim` |
+| Row menu | `nb-tmenu`, `nb-tmenu-i`, `nb-tmenu-danger`, `nb-tmenu-scrim` |
+| Count | `nb-count` (+ `red`) |
+
+The older `.switch`, `.plaincheckbox` and `.textinput` stay until the last app has moved; the header's switch (`nb-hdr-sw`) and the You menu's (`nb-you-sw2`) are drawn by the header and the menu.
+
+**Not in the kit yet:** app tiles (`nb-tile`). The guide gives a tile's outline, corners and see-through plate, but not its size, where its name goes, how it looks when pointed at or turned off, or how an app offered by a peer looks. They are still to be decided, before Applications moves.
+
+## The page frame and the room
+
+Two hooks for later, from `ui.version` 3. Neither changes how a page looks today.
+
+**The page frame.** A page on the kit puts its content in a frame with three named regions, so a later "three parts" feature (a side on the left, the page, a side on the right) can arrive without moving any app again:
+
+```html
+<div class="nb-frame"><main data-region="center">…the page, as it is…</main></div>
+```
+
+`app.ui` adds the two sides, `<aside data-region="left" hidden>` before the center and `<aside data-region="right" hidden>` after it. Today they stay empty and hidden and take no space, and the frame draws no box of its own (`display: contents`), so the center is the page exactly as it was: the same layout, the same `body > …` flex rules. The sides are the kit's: apps put nothing in them. `ui.regions()` gives `{left, center, right}` (the page's first frame), or `null` on a page without one. Each app wraps its page this way in its move.
+
+**The room.** Every app is a room with its own color, `--room`, for a theme to use (Half-Light lights each app's room with it). Graphite doesn't use it: in Graphite nothing is set on the page and nothing is asked for it. In any other theme `app.ui` sets `--room` on `<html>` from, in order:
+
+1. the app's kit metadata, `"room": "#d96ba0"` in the `kit` key (below);
+2. else the color of the app's own icon: the one ink its glyph uses (`icons.md`), the tile's outline and plate aside. Only this device's own `.svg` icons are read;
+3. else the token's default, `#d8dee6`, the neutral icon ink of an app with no color of its own.
+
+A color is used only when it is `#rrggbb`. This browser keeps a copy per app (`localStorage` `nb-rooms`), and the head theme line sets `--room` from it before the page draws, so from the second page on the first frame already has the app's color (the kit-move task `kit-room-first-frame` checks it). `app.ui` then checks it against `app.apps`. `ui.room.current()` gives this page's color, `ui.room.of(app, cb)` an app's (its id, or its `app.apps` record, for Applications' tiles); `document` gets `nb-room` `{color}` when it changes. Set it in one place only: `kit.room` when the icon's ink isn't the room's color (Half-Light gives Automations rose, not its coral icon), nothing otherwise.
+
+## Keyboard and touch
+
+Every part is checked by the kit-move suite (`kit-keyboard`, `kit-you-keys`, `kit-toast-keys`, `kit-touch`; for the parts above `kit-fields`, `kit-switch`, `kit-side`, `kit-pop`, `kit-count`, `kit-parts2-touch`; both looks: `kit-looks`), and an app's own controls follow the same rules:
+
+- **Tab** reaches every control in the order it's drawn: the header left to right (⌂, the tabs, the page action, Newbound search, Show details, ⚙, `?`, the bell, You), then the page. **Enter** or **Space** works it (a link takes Enter only, as links do). Each shows the 2 px amber ring on `:focus-visible` (§X.10); a mouse click shows none. A text field rings on click too; the page's own search rings its box.
+- **Escape** closes what opened and puts focus back on what opened it: the You menu, Newbound search, the bell's panel, an ⓘ's popover, a row's ⋯ menu, the delete confirm (the button comes back), a dialog. Escape in the page's own search empties it, then leaves it.
+- **Popovers** (the You menu, an ⓘ, the bell's panel, `ui.pop`) sit at the page's end but belong after what opened them: Tab after the last control closes them and goes on from what opened them, as if they weren't in the page; Shift+Tab before the first goes back to what opened them (the You menu and an ⓘ close then; the bell's panel stays open). A drawer does the same but stays open, since the page beside it still works. Opening one puts the keyboard on its first field (or its ✕). Newbound search and dialogs keep Tab inside until they close.
+- **A toast** is in the page's Tab order after the page. Moving into it pauses its clock; Undo, ✕ and Escape close it and put focus back where it was before it came in.
+- **Nothing only on hover.** What shows on pointing also shows on keyboard focus (`:focus-within`) and always on touch screens, `@media (hover: none), (any-pointer: coarse)`, a touch laptop with a mouse included: a table row's ⋯ and a side list row's ⋯ do (a side list row keeps its time too). A theme that shows more on pointing (Half-Light) does the same. A cut-off table cell's full text is its tooltip; on touch, opening the row shows it.
+- **Targets** are 24 × 24 px or more (§X.16, WCAG 2.2 AA): buttons and fields 32 px, an ⓘ 24 px, a header tab the header's height, a switch 40 × 32 even with no words, a checkbox row its words and the 32 px row. A table's checkbox takes its whole cell (on phones, its column of the row), so a near miss checks it and never opens the row; the 16 px box stays where it was.
 
 ## Snackbar, prompt and confirm
 

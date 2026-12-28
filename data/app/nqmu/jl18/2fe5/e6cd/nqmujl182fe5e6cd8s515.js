@@ -5,15 +5,13 @@ me.ready = function(){
   me.build(ME.querySelector(".api-outer"), ME.DATA);
 };
 
+// The app's commands, for developers (Details shows them with Show details):
+// one row each, the command and what it takes in mono, then who may use it
+// and what it does in --text-dim.
 me.build = function(el, app){
   var num = 0;
-  var tab = document.createElement('table');
-  tab.className = 'apitable';
-  tab.setAttribute('border', '1');
-  tab.setAttribute('cellspacing', '0');
-  tab.setAttribute('cellpadding', '3');
-  tab.innerHTML = '<tr><th class="apitableth">Command</th><th class="apitableth">Permissions</th><th class="apitableth">Parameters</th><th class="apitableth">Description</th></tr>';
-  console.log(app);
+  var ul = document.createElement('ul');
+  ul.className = 'api-list';
 
   if (app.commands) {
 
@@ -33,42 +31,55 @@ me.build = function(el, app){
     for (var i in list) {
       var x = list[i];
       var comm = app.commands[x];
-      var row = document.createElement('tr');
+      var row = document.createElement('li');
 
       // X-1: command names and descs may come from a peer - text, never markup.
-      var name = document.createElement('td');
+      var sig = document.createElement('div');
+      sig.className = 'api-sig';
+      var name = document.createElement('code');
+      name.className = 'api-name';
       name.textContent = x;
-      row.appendChild(name);
-
-      var perms = document.createElement('td');
-      row.appendChild(perms);
-      if (comm.include && comm.include.length>0) { commaList(perms, comm.include, 'include'); perms.insertAdjacentHTML('beforeend', '<br>'); }
-      if (comm.exclude && comm.exclude.length>0) commaList(perms, comm.exclude, 'exclude');
-
-      var parms = document.createElement('td');
-      row.appendChild(parms);
+      sig.appendChild(name);
       var n = comm.parameters.length;
       while (n-->0) if (comm.parameters[n].startsWith('nn_')) comm.parameters.pop(n);
-      commaList(parms, comm.parameters, null);
+      if (comm.parameters.length) {
+        var parms = document.createElement('code');
+        parms.className = 'api-params';
+        commaList(parms, comm.parameters, null);
+        sig.appendChild(parms);
+      }
+      row.appendChild(sig);
 
-      var desc = document.createElement('td');
-      row.appendChild(desc);
-      if (comm.desc) desc.textContent = String(comm.desc);
+      var meta = document.createElement('div');
+      meta.className = 'api-meta';
+      if (comm.include && comm.include.length>0) commaList(meta, comm.include, 'include');
+      if (comm.exclude && comm.exclude.length>0) commaList(meta, comm.exclude, 'exclude');
+      if (comm.desc) {
+        var d = document.createElement('span');
+        d.className = 'api-desc';
+        d.textContent = String(comm.desc);
+        meta.appendChild(d);
+      }
+      if (meta.childNodes.length) row.appendChild(meta);
 
-      (tab.querySelector('tbody') || tab).appendChild(row);
+      ul.appendChild(row);
       num++;
     }
 
   }
 
-  if (num == 0) el.insertAdjacentHTML('beforeend', '<i>There are no commands for this app</i>');
-  else el.appendChild(tab);
+  if (num == 0) {
+    var none = document.createElement('p');
+    none.className = 'api-none';
+    none.textContent = 'There are no commands for this app.';
+    el.appendChild(none);
+  }
+  else el.appendChild(ul);
 };
 
 function commaList(el, list, type){
-  if (type) el.insertAdjacentHTML('beforeend', '<b>'+type+': </b>');
-  for (var x in list) {
-    el.insertAdjacentText('beforeend', list[x]);
-    if(list.length-1 > x) el.insertAdjacentText('beforeend', ", ");
-  }
+  var s = document.createElement('span');
+  if (type) s.className = 'api-who';
+  s.textContent = (type ? type + ': ' : '') + list.join(', ');
+  el.appendChild(s);
 }

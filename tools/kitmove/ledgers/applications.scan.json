@@ -23,10 +23,10 @@
   },
   {
    "lib": "app",
-   "ctl": "home",
-   "id": "lqjgsq1a03ef45425nf",
-   "kit": false,
-   "shared": true,
+   "ctl": "header",
+   "id": null,
+   "kit": true,
+   "shared": false,
    "found": true,
    "loaded_by": [
     "app.app"
@@ -45,28 +45,6 @@
   },
   {
    "lib": "app",
-   "ctl": "alerts",
-   "id": "nzylxi1a27a0b46f2j0",
-   "kit": false,
-   "shared": true,
-   "found": true,
-   "loaded_by": [
-    "app.home"
-   ]
-  },
-  {
-   "lib": "app",
-   "ctl": "https",
-   "id": "ukgtwr1a28012d618k0",
-   "kit": false,
-   "shared": true,
-   "found": true,
-   "loaded_by": [
-    "app.home"
-   ]
-  },
-  {
-   "lib": "app",
    "ctl": "appinfo",
    "id": "rtxuvk182fb56a019h2995",
    "kit": false,
@@ -74,18 +52,6 @@
    "found": true,
    "loaded_by": [
     "app.appcard"
-   ]
-  },
-  {
-   "lib": "app",
-   "ctl": "tokens",
-   "id": null,
-   "kit": true,
-   "shared": false,
-   "found": true,
-   "loaded_by": [
-    "app.alerts",
-    "app.https"
    ]
   },
   {
@@ -105,9 +71,9 @@
    "kind": "command",
    "key": "app.apps",
    "where": "app.app",
-   "line": 35,
+   "line": 88,
    "file": "js",
-   "near": "uiReady",
+   "near": "loadApps",
    "lib": "app",
    "cmd": "apps",
    "via": "send_",
@@ -121,15 +87,15 @@
    "returntype": "JSONArray",
    "count": 2,
    "lines": [
-    35,
-    62
+    88,
+    122
    ]
   },
   "app.app command app.settings(dynamic)": {
    "kind": "command",
    "key": "app.settings",
    "where": "app.app",
-   "line": 392,
+   "line": 428,
    "file": "js",
    "near": "ssSave",
    "lib": "app",
@@ -150,7 +116,7 @@
    "kind": "command",
    "key": "app.settings",
    "where": "app.app",
-   "line": 518,
+   "line": 554,
    "file": "js",
    "near": "tick",
    "lib": "app",
@@ -171,7 +137,7 @@
    "kind": "command",
    "key": "app.read",
    "where": "app.app",
-   "line": 30,
+   "line": 42,
    "file": "js",
    "near": "uiReady",
    "lib": "app",
@@ -200,9 +166,9 @@
    "kind": "command",
    "key": "peer.peers",
    "where": "app.app",
-   "line": 50,
+   "line": 112,
    "file": "js",
-   "near": "uiReady",
+   "near": "loadApps",
    "lib": "peer",
    "cmd": "peers",
    "via": "json",
@@ -218,7 +184,7 @@
    "kind": "command",
    "key": "app.write",
    "where": "app.app",
-   "line": 96,
+   "line": 157,
    "file": "js",
    "near": "updateFilters",
    "lib": "app",
@@ -249,7 +215,7 @@
    "kind": "command",
    "key": "dev.restart_instance",
    "where": "app.app",
-   "line": 421,
+   "line": 457,
    "file": "js",
    "near": "restartNow",
    "lib": "dev",
@@ -267,7 +233,7 @@
    "kind": "command",
    "key": "peer.info",
    "where": "app.app",
-   "line": 530,
+   "line": 566,
    "file": "js",
    "near": "tick",
    "lib": "peer",
@@ -292,7 +258,7 @@
    "kind": "command",
    "key": "dev.update_crates_status",
    "where": "app.app",
-   "line": 684,
+   "line": 721,
    "file": "js",
    "near": "pollRun",
    "lib": "dev",
@@ -307,15 +273,15 @@
    "returntype": "FLAT",
    "count": 2,
    "lines": [
-    684,
-    788
+    721,
+    825
    ]
   },
   "app.app command dev.crate_versions()": {
    "kind": "command",
    "key": "dev.crate_versions",
    "where": "app.app",
-   "line": 714,
+   "line": 751,
    "file": "js",
    "near": "loadEngine",
    "lib": "dev",
@@ -333,7 +299,7 @@
    "kind": "dynamic_call",
    "key": "json(url, ...)",
    "where": "app.app",
-   "line": 700,
+   "line": 737,
    "file": "js",
    "near": "startRun",
    "via": "json",
@@ -343,7 +309,7 @@
    "kind": "dynamic_call",
    "key": "invokeCommand('app', 'https', cmd)",
    "where": "app.app",
-   "line": 980,
+   "line": 1016,
    "file": "js",
    "near": "call",
    "via": "invokeCommand",
@@ -353,16 +319,16 @@
    "kind": "link",
    "key": "../app/login.html",
    "where": "app.app",
-   "line": 37,
+   "line": 91,
    "file": "js",
-   "near": "uiReady",
+   "near": "loadApps",
    "shared": false
   },
   "app.app command app.deviceid()": {
    "kind": "command",
    "key": "app.deviceid",
    "where": "app.app",
-   "line": 478,
+   "line": 514,
    "file": "js",
    "near": "tick",
    "lib": "app",
@@ -380,7 +346,7 @@
    "kind": "command",
    "key": "dev.update_crates",
    "where": "app.app",
-   "line": 748,
+   "line": 785,
    "file": "js",
    "near": "loadEngine",
    "lib": "dev",
@@ -404,7 +370,7 @@
    "kind": "command",
    "key": "dev.hard_reset",
    "where": "app.app",
-   "line": 768,
+   "line": 805,
    "file": "js",
    "near": "hrReset",
    "lib": "dev",
@@ -427,91 +393,82 @@
    "kind": "server_event",
    "key": "window.NBAlerts",
    "where": "app.app",
-   "line": 803,
+   "line": 839,
    "file": "js",
    "near": "N",
    "shared": false
   },
-  "app.app handler click .close-system-settings (closed by ui.popup)": {
+  "app.app handler change (ui.phone)": {
    "kind": "handler",
-   "key": "click .close-system-settings (closed by ui.popup)",
+   "key": "change (ui.phone)",
    "where": "app.app",
-   "line": 125,
+   "line": 17,
    "file": "js",
-   "near": "updateFilters",
-   "event": "click",
-   "target": ".close-system-settings",
-   "by_kit": true,
+   "near": "uiReady",
+   "event": "change",
+   "target": "(ui.phone)",
    "shared": false
   },
   "app.app handler nb-refresh (document)": {
    "kind": "handler",
    "key": "nb-refresh (document)",
    "where": "app.app",
-   "line": 26,
+   "line": 23,
    "file": "js",
    "near": "uiReady",
    "event": "nb-refresh",
    "target": "(document)",
    "shared": false
   },
-  "app.app handler change .switch-input": {
+  "app.app handler nb-header-settings (ME)": {
    "kind": "handler",
-   "key": "change .switch-input",
+   "key": "nb-header-settings (ME)",
    "where": "app.app",
-   "line": 102,
+   "line": 25,
    "file": "js",
-   "near": "updateFilters",
-   "event": "change",
-   "target": ".switch-input",
+   "near": "uiReady",
+   "event": "nb-header-settings",
+   "target": "(ME)",
    "shared": false
   },
-  "app.app handler click .close-app-settings": {
+  "app.app handler click (ME)": {
    "kind": "handler",
-   "key": "click .close-app-settings",
+   "key": "click (ME)",
    "where": "app.app",
-   "line": 106,
+   "line": 28,
    "file": "js",
-   "near": "updateFilters",
+   "near": "uiReady",
    "event": "click",
-   "target": ".close-app-settings",
+   "target": "(ME)",
    "shared": false
   },
-  "app.app handler click .open-system-settings": {
+  "app.app handler keydown (d.el)": {
    "kind": "handler",
-   "key": "click .open-system-settings",
+   "key": "keydown (d.el)",
    "where": "app.app",
-   "line": 117,
+   "line": 204,
    "file": "js",
-   "near": "updateFilters",
-   "event": "click",
-   "target": ".open-system-settings",
-   "shared": false,
-   "count": 5,
-   "lines": [
-    117,
-    511,
-    771,
-    812,
-    1072
-   ]
+   "near": "openSettings",
+   "event": "keydown",
+   "target": "(d.el)",
+   "shared": false
   },
-  "app.app handler change .ss-showhelp-input": {
+  "app.app handler click .ss-cancel": {
    "kind": "handler",
-   "key": "change .ss-showhelp-input",
+   "key": "click .ss-cancel",
    "where": "app.app",
-   "line": 162,
+   "line": 214,
    "file": "js",
-   "near": "writeShowHelp",
-   "event": "change",
-   "target": ".ss-showhelp-input",
+   "near": "ssIsOpen",
+   "event": "click",
+   "target": ".ss-cancel",
    "shared": false
   },
   "app.app handler change input[name=ss-bind]": {
    "kind": "handler",
    "key": "change input[name=ss-bind]",
    "where": "app.app",
-   "line": 230,
+   "line": 278,
    "file": "js",
    "near": "refreshSettings",
    "event": "change",
@@ -519,15 +476,15 @@
    "shared": false,
    "count": 2,
    "lines": [
-    230,
-    1071
+    278,
+    1113
    ]
   },
   "app.app handler input (?)": {
    "kind": "handler",
    "key": "input (?)",
    "where": "app.app",
-   "line": 235,
+   "line": 283,
    "file": "js",
    "near": "refreshSettings",
    "event": "input",
@@ -535,26 +492,15 @@
    "shared": false,
    "count": 2,
    "lines": [
-    235,
-    733
+    283,
+    770
    ]
-  },
-  "app.app handler keydown (document)": {
-   "kind": "handler",
-   "key": "keydown (document)",
-   "where": "app.app",
-   "line": 375,
-   "file": "js",
-   "near": "ssIsOpen",
-   "event": "keydown",
-   "target": "(document)",
-   "shared": false
   },
   "app.app handler click .ss-save": {
    "kind": "handler",
    "key": "click .ss-save",
    "where": "app.app",
-   "line": 432,
+   "line": 468,
    "file": "js",
    "near": "restartNow",
    "event": "click",
@@ -565,7 +511,7 @@
    "kind": "handler",
    "key": "click .ss-save-only",
    "where": "app.app",
-   "line": 437,
+   "line": 473,
    "file": "js",
    "near": "restartNow",
    "event": "click",
@@ -576,7 +522,7 @@
    "kind": "handler",
    "key": "input #devicename",
    "where": "app.app",
-   "line": 438,
+   "line": 474,
    "file": "js",
    "near": "restartNow",
    "event": "input",
@@ -587,7 +533,7 @@
    "kind": "handler",
    "key": "change #defaultbot",
    "where": "app.app",
-   "line": 439,
+   "line": 475,
    "file": "js",
    "near": "restartNow",
    "event": "change",
@@ -598,7 +544,7 @@
    "kind": "handler",
    "key": "change #portnum",
    "where": "app.app",
-   "line": 440,
+   "line": 476,
    "file": "js",
    "near": "restartNow",
    "event": "change",
@@ -609,7 +555,7 @@
    "kind": "handler",
    "key": "click .ss-loglink",
    "where": "app.app",
-   "line": 583,
+   "line": 619,
    "file": "js",
    "near": "setLog",
    "event": "click",
@@ -620,7 +566,7 @@
    "kind": "handler",
    "key": "click (b)",
    "where": "app.app",
-   "line": 654,
+   "line": 691,
    "file": "js",
    "near": "renderRun",
    "event": "click",
@@ -631,7 +577,7 @@
    "kind": "handler",
    "key": "click .ss-upd",
    "where": "app.app",
-   "line": 739,
+   "line": 776,
    "file": "js",
    "near": "loadEngine",
    "event": "click",
@@ -642,7 +588,7 @@
    "kind": "handler",
    "key": "click .ss-upd-cancel",
    "where": "app.app",
-   "line": 744,
+   "line": 781,
    "file": "js",
    "near": "loadEngine",
    "event": "click",
@@ -653,7 +599,7 @@
    "kind": "handler",
    "key": "click .ss-upd-go",
    "where": "app.app",
-   "line": 745,
+   "line": 782,
    "file": "js",
    "near": "loadEngine",
    "event": "click",
@@ -664,7 +610,7 @@
    "kind": "handler",
    "key": "click .ss-hr",
    "where": "app.app",
-   "line": 755,
+   "line": 792,
    "file": "js",
    "near": "hrReset",
    "event": "click",
@@ -675,7 +621,7 @@
    "kind": "handler",
    "key": "input .ss-hr-name",
    "where": "app.app",
-   "line": 763,
+   "line": 800,
    "file": "js",
    "near": "hrReset",
    "event": "input",
@@ -686,7 +632,7 @@
    "kind": "handler",
    "key": "click .ss-hr-cancel",
    "where": "app.app",
-   "line": 764,
+   "line": 801,
    "file": "js",
    "near": "hrReset",
    "event": "click",
@@ -697,7 +643,7 @@
    "kind": "handler",
    "key": "click .ss-hr-go",
    "where": "app.app",
-   "line": 765,
+   "line": 802,
    "file": "js",
    "near": "hrReset",
    "event": "click",
@@ -708,7 +654,7 @@
    "kind": "handler",
    "key": "click .ss-al-open",
    "where": "app.app",
-   "line": 811,
+   "line": 847,
    "file": "js",
    "near": "openAlertSettings",
    "event": "click",
@@ -719,7 +665,7 @@
    "kind": "handler",
    "key": "hashchange (window)",
    "where": "app.app",
-   "line": 824,
+   "line": 860,
    "file": "js",
    "near": "fromHash",
    "event": "hashchange",
@@ -730,7 +676,7 @@
    "kind": "handler",
    "key": "click .ss-secure",
    "where": "app.app",
-   "line": 1054,
+   "line": 1096,
    "file": "js",
    "near": "renderSecure",
    "event": "click",
@@ -741,7 +687,7 @@
    "kind": "handler",
    "key": "load (.onload)",
    "where": "app.app",
-   "line": 480,
+   "line": 516,
    "file": "js",
    "near": "tick",
    "event": "load",
@@ -752,7 +698,7 @@
    "kind": "handler",
    "key": "error (.onerror)",
    "where": "app.app",
-   "line": 484,
+   "line": 520,
    "file": "js",
    "near": "tick",
    "event": "error",
@@ -763,7 +709,7 @@
    "kind": "handler",
    "key": "timeout (.ontimeout)",
    "where": "app.app",
-   "line": 484,
+   "line": 520,
    "file": "js",
    "near": "tick",
    "event": "timeout",
@@ -774,9 +720,9 @@
    "kind": "shortcut",
    "key": "Escape",
    "where": "app.app",
-   "line": 376,
+   "line": 205,
    "file": "js",
-   "near": "ssIsOpen",
+   "near": "openSettings",
    "keyname": "Escape",
    "shared": false
   },
@@ -784,7 +730,7 @@
    "kind": "timer",
    "key": "setTimeout 4000 in restartFlow",
    "where": "app.app",
-   "line": 476,
+   "line": 512,
    "file": "js",
    "near": "restartFlow",
    "delay": "4000",
@@ -794,24 +740,24 @@
    "kind": "timer",
    "key": "setTimeout 2000 in tick",
    "where": "app.app",
-   "line": 482,
+   "line": 518,
    "file": "js",
    "near": "tick",
    "delay": "2000",
    "shared": false,
    "count": 4,
    "lines": [
-    482,
-    484,
-    502,
-    505
+    518,
+    520,
+    538,
+    541
    ]
   },
   "app.app timer setTimeout 4000 in tick": {
    "kind": "timer",
    "key": "setTimeout 4000 in tick",
    "where": "app.app",
-   "line": 495,
+   "line": 531,
    "file": "js",
    "near": "tick",
    "delay": "4000",
@@ -821,7 +767,7 @@
    "kind": "timer",
    "key": "setInterval 3000 in pollRun",
    "where": "app.app",
-   "line": 683,
+   "line": 720,
    "file": "js",
    "near": "pollRun",
    "delay": "3000",
@@ -831,7 +777,7 @@
    "kind": "timer",
    "key": "setTimeout 200 in fromHash",
    "where": "app.app",
-   "line": 819,
+   "line": 855,
    "file": "js",
    "near": "fromHash",
    "delay": "200",
@@ -841,7 +787,7 @@
    "kind": "timer",
    "key": "setTimeout 300 in fromHash",
    "where": "app.app",
-   "line": 825,
+   "line": 861,
    "file": "js",
    "near": "fromHash",
    "delay": "300",
@@ -851,7 +797,7 @@
    "kind": "timer",
    "key": "setTimeout 1000 in watch",
    "where": "app.app",
-   "line": 985,
+   "line": 1021,
    "file": "js",
    "near": "watch",
    "delay": "1000",
@@ -861,7 +807,7 @@
    "kind": "timer",
    "key": "setTimeout 1400 in renderSecure",
    "where": "app.app",
-   "line": 1058,
+   "line": 1100,
    "file": "js",
    "near": "renderSecure",
    "delay": "1400",
@@ -871,7 +817,7 @@
    "kind": "timer",
    "key": "setTimeout 400 in renderSecure",
    "where": "app.app",
-   "line": 1068,
+   "line": 1110,
    "file": "js",
    "near": "renderSecure",
    "delay": "400",
@@ -881,218 +827,169 @@
    "kind": "storage",
    "key": "localStorage app-settings-showhelp",
    "where": "app.app",
-   "line": 152,
+   "line": 20,
    "file": "js",
-   "near": "readShowHelp",
-   "op": "getItem",
-   "shared": false,
-   "count": 2,
-   "lines": [
-    152,
-    155
-   ]
+   "near": "uiReady",
+   "op": "removeItem",
+   "shared": false
   },
   "app.app storage runtime record metabot_applist_filters": {
    "kind": "storage",
    "key": "runtime record metabot_applist_filters",
    "where": "app.app",
-   "line": 30,
+   "line": 42,
    "file": "js",
    "near": "uiReady",
    "shared": false,
    "count": 2,
    "lines": [
-    30,
-    96
+    42,
+    157
    ]
   },
   "app.app route #hash": {
    "kind": "route",
    "key": "#hash",
    "where": "app.app",
-   "line": 814,
+   "line": 60,
    "file": "js",
-   "near": "fromHash",
+   "near": "openHelp",
    "shared": false,
-   "count": 2,
+   "count": 6,
    "lines": [
-    814,
-    824
+    60,
+    64,
+    181,
+    181,
+    850,
+    860
    ]
   },
-  "app.app kit_api ui.initPopups": {
+  "app.app kit_api ui.route": {
    "kind": "kit_api",
-   "key": "ui.initPopups",
+   "key": "ui.route",
    "where": "app.app",
-   "line": 8,
+   "line": 34,
    "file": "js",
    "near": "uiReady",
    "shared": false
   },
-  "app.app kit_api ui.fit": {
+  "app.app kit_api ui.drawer": {
    "kind": "kit_api",
-   "key": "ui.fit",
+   "key": "ui.drawer",
    "where": "app.app",
-   "line": 20,
+   "line": 58,
    "file": "js",
-   "near": "uiReady",
-   "shared": false
-  },
-  "app.app kit_api ui.closePopup": {
-   "kind": "kit_api",
-   "key": "ui.closePopup",
-   "where": "app.app",
-   "line": 107,
-   "file": "js",
-   "near": "updateFilters",
+   "near": "openHelp",
    "shared": false,
    "count": 2,
    "lines": [
-    107,
-    121
+    58,
+    186
    ]
   },
-  "app.app kit_api ui.popup": {
+  "app.app kit_api ui.sw": {
    "kind": "kit_api",
-   "key": "ui.popup",
+   "key": "ui.sw",
    "where": "app.app",
-   "line": 144,
+   "line": 74,
    "file": "js",
-   "near": "updateFilters",
+   "near": "drawFilters",
    "shared": false
   },
-  "app.app kit_api ui.snackbarMsg": {
+  "app.app kit_api ui.loading": {
    "kind": "kit_api",
-   "key": "ui.snackbarMsg",
+   "key": "ui.loading",
    "where": "app.app",
-   "line": 365,
+   "line": 87,
+   "file": "js",
+   "near": "loadApps",
+   "shared": false
+  },
+  "app.app kit_api ui.state": {
+   "kind": "kit_api",
+   "key": "ui.state",
+   "where": "app.app",
+   "line": 95,
+   "file": "js",
+   "near": "loadApps",
+   "shared": false
+  },
+  "app.app kit_api ui.when": {
+   "kind": "kit_api",
+   "key": "ui.when",
+   "where": "app.app",
+   "line": 98,
+   "file": "js",
+   "near": "loadApps",
+   "shared": false
+  },
+  "app.app kit_api ui.clearFieldError": {
+   "kind": "kit_api",
+   "key": "ui.clearFieldError",
+   "where": "app.app",
+   "line": 404,
+   "file": "js",
+   "near": "ssBad",
+   "shared": false
+  },
+  "app.app kit_api ui.fieldError": {
+   "kind": "kit_api",
+   "key": "ui.fieldError",
+   "where": "app.app",
+   "line": 407,
+   "file": "js",
+   "near": "ssBad",
+   "shared": false
+  },
+  "app.app kit_api ui.toast": {
+   "kind": "kit_api",
+   "key": "ui.toast",
+   "where": "app.app",
+   "line": 417,
    "file": "js",
    "near": "ssToast",
    "shared": false
   },
-  "app.app message alert(dynamic text)": {
-   "kind": "message",
-   "key": "alert(dynamic text)",
+  "app.app kit_api ui.info": {
+   "kind": "kit_api",
+   "key": "ui.info",
    "where": "app.app",
-   "line": 38,
+   "line": 1059,
    "file": "js",
-   "near": "uiReady",
-   "via": "alert",
+   "near": "renderSecure",
    "shared": false,
    "count": 2,
    "lines": [
-    38,
-    97
+    1059,
+    1089
    ]
   },
-  "app.app element button.roundbutton-small-white “Settings”": {
+  "app.app element button.nb-info “About Device name”": {
    "kind": "element",
-   "key": "button.roundbutton-small-white “Settings”",
+   "key": "button.nb-info “About Device name”",
    "where": "app.app",
    "file": "html",
-   "line": 7,
+   "line": 25,
    "tag": "button",
    "elid": "",
-   "class": "roundbutton-small-white open-system-settings",
+   "class": "nb-info",
    "role": "",
-   "name": "Settings",
+   "name": "About Device name",
    "has_name": true,
-   "handlers": [
-    "click .open-system-settings",
-    "click .open-system-settings",
-    "click .open-system-settings",
-    "click .open-system-settings",
-    "click .open-system-settings"
-   ],
-   "status": "handled",
+   "handlers": [],
+   "status": "no handler found",
    "shared": false
-  },
-  "app.app element input#appfilter-inactive “Inactive”": {
-   "kind": "element",
-   "key": "input#appfilter-inactive “Inactive”",
-   "where": "app.app",
-   "file": "html",
-   "line": 18,
-   "tag": "input",
-   "elid": "appfilter-inactive",
-   "class": "switch-input",
-   "role": "switch",
-   "name": "Inactive",
-   "has_name": true,
-   "handlers": [
-    "change .switch-input"
-   ],
-   "status": "handled",
-   "shared": false
-  },
-  "app.app element input#appfilter-available “Available”": {
-   "kind": "element",
-   "key": "input#appfilter-available “Available”",
-   "where": "app.app",
-   "file": "html",
-   "line": 28,
-   "tag": "input",
-   "elid": "appfilter-available",
-   "class": "switch-input",
-   "role": "switch",
-   "name": "Available",
-   "has_name": true,
-   "handlers": [
-    "change .switch-input"
-   ],
-   "status": "handled",
-   "shared": false
-  },
-  "app.app element input.ss-showhelp-input “Show help”": {
-   "kind": "element",
-   "key": "input.ss-showhelp-input “Show help”",
-   "where": "app.app",
-   "file": "html",
-   "line": 49,
-   "tag": "input",
-   "elid": "",
-   "class": "ss-showhelp-input",
-   "role": "",
-   "name": "Show help",
-   "has_name": true,
-   "handlers": [
-    "change .ss-showhelp-input"
-   ],
-   "status": "handled",
-   "shared": false
-  },
-  "app.app element button.popupcard-close “Close”": {
-   "kind": "element",
-   "key": "button.popupcard-close “Close”",
-   "where": "app.app",
-   "file": "html",
-   "line": 51,
-   "tag": "button",
-   "elid": "",
-   "class": "popupcard-close close-system-settings",
-   "role": "",
-   "name": "Close",
-   "has_name": true,
-   "handlers": [
-    "click .close-system-settings (closed by ui.popup)"
-   ],
-   "status": "handled",
-   "shared": false,
-   "count": 2,
-   "lines": [
-    51,
-    247
-   ]
   },
   "app.app element input#devicename “Device name”": {
    "kind": "element",
    "key": "input#devicename “Device name”",
    "where": "app.app",
    "file": "html",
-   "line": 65,
+   "line": 27,
    "tag": "input",
    "elid": "devicename",
-   "class": "textinput",
+   "class": "nb-input",
    "role": "",
    "name": "Device name",
    "has_name": true,
@@ -1102,15 +999,31 @@
    "status": "handled",
    "shared": false
   },
+  "app.app element button.nb-info “About Start page”": {
+   "kind": "element",
+   "key": "button.nb-info “About Start page”",
+   "where": "app.app",
+   "file": "html",
+   "line": 32,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-info",
+   "role": "",
+   "name": "About Start page",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
   "app.app element select#defaultbot “Start page”": {
    "kind": "element",
    "key": "select#defaultbot “Start page”",
    "where": "app.app",
    "file": "html",
-   "line": 71,
+   "line": 34,
    "tag": "select",
    "elid": "defaultbot",
-   "class": "textinput",
+   "class": "nb-input",
    "role": "",
    "name": "Start page",
    "has_name": true,
@@ -1120,15 +1033,15 @@
    "status": "handled",
    "shared": false
   },
-  "app.app element button.regularbutton “Open alert settings”": {
+  "app.app element button.nb-btn “Open alert settings”": {
    "kind": "element",
-   "key": "button.regularbutton “Open alert settings”",
+   "key": "button.nb-btn “Open alert settings”",
    "where": "app.app",
    "file": "html",
-   "line": 82,
+   "line": 44,
    "tag": "button",
    "elid": "",
-   "class": "regularbutton ss-al-open",
+   "class": "nb-btn secondary ss-al-open",
    "role": "",
    "name": "Open alert settings",
    "has_name": true,
@@ -1138,12 +1051,28 @@
    "status": "handled",
    "shared": false
   },
+  "app.app element button.nb-info “About Who can open this device”": {
+   "kind": "element",
+   "key": "button.nb-info “About Who can open this device”",
+   "where": "app.app",
+   "file": "html",
+   "line": 56,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-info",
+   "role": "",
+   "name": "About Who can open this device",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
   "app.app element input": {
    "kind": "element",
    "key": "input",
    "where": "app.app",
    "file": "html",
-   "line": 95,
+   "line": 60,
    "tag": "input",
    "elid": "",
    "class": "",
@@ -1158,9 +1087,9 @@
    "shared": false,
    "count": 3,
    "lines": [
-    95,
-    103,
-    111
+    60,
+    68,
+    76
    ]
   },
   "app.app element input#ipaddr “Specific IP address”": {
@@ -1168,10 +1097,10 @@
    "key": "input#ipaddr “Specific IP address”",
    "where": "app.app",
    "file": "html",
-   "line": 120,
+   "line": 85,
    "tag": "input",
    "elid": "ipaddr",
-   "class": "textinput ss-mono",
+   "class": "nb-input ss-mono",
    "role": "",
    "name": "Specific IP address",
    "has_name": true,
@@ -1179,15 +1108,31 @@
    "status": "field",
    "shared": false
   },
+  "app.app element button.nb-info “About Port”": {
+   "kind": "element",
+   "key": "button.nb-info “About Port”",
+   "where": "app.app",
+   "file": "html",
+   "line": 92,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-info",
+   "role": "",
+   "name": "About Port",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
   "app.app element input#portnum “Port”": {
    "kind": "element",
    "key": "input#portnum “Port”",
    "where": "app.app",
    "file": "html",
-   "line": 126,
+   "line": 94,
    "tag": "input",
    "elid": "portnum",
-   "class": "textinput ss-mono",
+   "class": "nb-input ss-mono",
    "role": "",
    "name": "Port",
    "has_name": true,
@@ -1197,15 +1142,31 @@
    "status": "handled",
    "shared": false
   },
+  "app.app element button.nb-info “About Engine versions”": {
+   "kind": "element",
+   "key": "button.nb-info “About Engine versions”",
+   "where": "app.app",
+   "file": "html",
+   "line": 135,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-info",
+   "role": "",
+   "name": "About Engine versions",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
   "app.app element input#flowlangver “flowlang”": {
    "kind": "element",
    "key": "input#flowlangver “flowlang”",
    "where": "app.app",
    "file": "html",
-   "line": 174,
+   "line": 141,
    "tag": "input",
    "elid": "flowlangver",
-   "class": "textinput ss-mono",
+   "class": "nb-input ss-mono",
    "role": "",
    "name": "flowlang",
    "has_name": true,
@@ -1218,10 +1179,10 @@
    "key": "input#ndataver “ndata”",
    "where": "app.app",
    "file": "html",
-   "line": 178,
+   "line": 145,
    "tag": "input",
    "elid": "ndataver",
-   "class": "textinput ss-mono",
+   "class": "nb-input ss-mono",
    "role": "",
    "name": "ndata",
    "has_name": true,
@@ -1229,15 +1190,15 @@
    "status": "field",
    "shared": false
   },
-  "app.app element button.regularbutton “Update and rebuild”": {
+  "app.app element button.nb-btn “Update and rebuild”": {
    "kind": "element",
-   "key": "button.regularbutton “Update and rebuild”",
+   "key": "button.nb-btn “Update and rebuild”",
    "where": "app.app",
    "file": "html",
-   "line": 184,
+   "line": 151,
    "tag": "button",
    "elid": "",
-   "class": "regularbutton ss-upd",
+   "class": "nb-btn secondary ss-upd",
    "role": "",
    "name": "Update and rebuild",
    "has_name": true,
@@ -1247,33 +1208,15 @@
    "status": "handled",
    "shared": false
   },
-  "app.app element button.coloredbutton “Start rebuild”": {
+  "app.app element button.nb-btn “Not now”": {
    "kind": "element",
-   "key": "button.coloredbutton “Start rebuild”",
+   "key": "button.nb-btn “Not now”",
    "where": "app.app",
    "file": "html",
-   "line": 190,
+   "line": 157,
    "tag": "button",
    "elid": "",
-   "class": "coloredbutton ss-upd-go",
-   "role": "",
-   "name": "Start rebuild",
-   "has_name": true,
-   "handlers": [
-    "click .ss-upd-go"
-   ],
-   "status": "handled",
-   "shared": false
-  },
-  "app.app element button.clearbutton “Not now”": {
-   "kind": "element",
-   "key": "button.clearbutton “Not now”",
-   "where": "app.app",
-   "file": "html",
-   "line": 191,
-   "tag": "button",
-   "elid": "",
-   "class": "clearbutton ss-upd-cancel",
+   "class": "nb-btn quiet ss-upd-cancel",
    "role": "",
    "name": "Not now",
    "has_name": true,
@@ -1283,15 +1226,33 @@
    "status": "handled",
    "shared": false
   },
-  "app.app element button.ss-loglink “Show build log”": {
+  "app.app element button.nb-btn “Start rebuild”": {
    "kind": "element",
-   "key": "button.ss-loglink “Show build log”",
+   "key": "button.nb-btn “Start rebuild”",
    "where": "app.app",
    "file": "html",
-   "line": 197,
+   "line": 158,
    "tag": "button",
    "elid": "",
-   "class": "ss-loglink",
+   "class": "nb-btn secondary ss-upd-go",
+   "role": "",
+   "name": "Start rebuild",
+   "has_name": true,
+   "handlers": [
+    "click .ss-upd-go"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "app.app element button.nb-btn “Show build log”": {
+   "kind": "element",
+   "key": "button.nb-btn “Show build log”",
+   "where": "app.app",
+   "file": "html",
+   "line": 164,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-btn quiet ss-loglink",
    "role": "",
    "name": "Show build log",
    "has_name": true,
@@ -1302,19 +1263,19 @@
    "shared": false,
    "count": 2,
    "lines": [
-    197,
-    219
+    164,
+    186
    ]
   },
-  "app.app element button.regularbutton “Reinstall…”": {
+  "app.app element button.nb-btn “Reinstall…”": {
    "kind": "element",
-   "key": "button.regularbutton “Reinstall…”",
+   "key": "button.nb-btn “Reinstall…”",
    "where": "app.app",
    "file": "html",
-   "line": 205,
+   "line": 172,
    "tag": "button",
    "elid": "",
-   "class": "regularbutton ss-btn-danger ss-hr",
+   "class": "nb-btn danger ss-hr",
    "role": "",
    "name": "Reinstall…",
    "has_name": true,
@@ -1324,15 +1285,15 @@
    "status": "handled",
    "shared": false
   },
-  "app.app element input.textinput “Type the device name to confirm”": {
+  "app.app element input.nb-input “Type the device name to confirm”": {
    "kind": "element",
-   "key": "input.textinput “Type the device name to confirm”",
+   "key": "input.nb-input “Type the device name to confirm”",
    "where": "app.app",
    "file": "html",
-   "line": 210,
+   "line": 177,
    "tag": "input",
    "elid": "",
-   "class": "textinput ss-mono ss-hr-name",
+   "class": "nb-input ss-mono ss-hr-name",
    "role": "",
    "name": "Type the device name to confirm",
    "has_name": true,
@@ -1342,15 +1303,38 @@
    "status": "handled",
    "shared": false
   },
-  "app.app element button.regularbutton “Reinstall now”": {
+  "app.app element button.nb-btn “Cancel”": {
    "kind": "element",
-   "key": "button.regularbutton “Reinstall now”",
+   "key": "button.nb-btn “Cancel”",
    "where": "app.app",
    "file": "html",
-   "line": 212,
+   "line": 179,
    "tag": "button",
    "elid": "",
-   "class": "regularbutton ss-btn-danger-solid ss-hr-go",
+   "class": "nb-btn quiet ss-hr-cancel",
+   "role": "",
+   "name": "Cancel",
+   "has_name": true,
+   "handlers": [
+    "click .ss-hr-cancel"
+   ],
+   "status": "handled",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    179,
+    197
+   ]
+  },
+  "app.app element button.nb-btn “Reinstall now”": {
+   "kind": "element",
+   "key": "button.nb-btn “Reinstall now”",
+   "where": "app.app",
+   "file": "html",
+   "line": 180,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-btn danger ss-hr-go",
    "role": "",
    "name": "Reinstall now",
    "has_name": true,
@@ -1360,51 +1344,15 @@
    "status": "handled",
    "shared": false
   },
-  "app.app element button.clearbutton “Cancel”": {
+  "app.app element button.nb-btn “Save only”": {
    "kind": "element",
-   "key": "button.clearbutton “Cancel”",
+   "key": "button.nb-btn “Save only”",
    "where": "app.app",
    "file": "html",
-   "line": 213,
+   "line": 198,
    "tag": "button",
    "elid": "",
-   "class": "clearbutton ss-hr-cancel",
-   "role": "",
-   "name": "Cancel",
-   "has_name": true,
-   "handlers": [
-    "click .ss-hr-cancel"
-   ],
-   "status": "handled",
-   "shared": false
-  },
-  "app.app element button.regularbutton “Cancel”": {
-   "kind": "element",
-   "key": "button.regularbutton “Cancel”",
-   "where": "app.app",
-   "file": "html",
-   "line": 230,
-   "tag": "button",
-   "elid": "",
-   "class": "regularbutton close-system-settings ss-cancel",
-   "role": "",
-   "name": "Cancel",
-   "has_name": true,
-   "handlers": [
-    "click .close-system-settings (closed by ui.popup)"
-   ],
-   "status": "handled",
-   "shared": false
-  },
-  "app.app element button.clearbutton “Save only”": {
-   "kind": "element",
-   "key": "button.clearbutton “Save only”",
-   "where": "app.app",
-   "file": "html",
-   "line": 231,
-   "tag": "button",
-   "elid": "",
-   "class": "clearbutton ss-save-only",
+   "class": "nb-btn quiet ss-save-only",
    "role": "",
    "name": "Save only",
    "has_name": true,
@@ -1414,15 +1362,15 @@
    "status": "handled",
    "shared": false
   },
-  "app.app element button.coloredbutton “Save”": {
+  "app.app element button.nb-btn “Save”": {
    "kind": "element",
-   "key": "button.coloredbutton “Save”",
+   "key": "button.nb-btn “Save”",
    "where": "app.app",
    "file": "html",
-   "line": 232,
+   "line": 199,
    "tag": "button",
    "elid": "",
-   "class": "coloredbutton ss-save",
+   "class": "nb-btn main ss-save",
    "role": "",
    "name": "Save",
    "has_name": true,
@@ -1431,65 +1379,6 @@
    ],
    "status": "handled",
    "shared": false
-  },
-  "app.home command app.newlib(lib,readers,writers)": {
-   "kind": "command",
-   "key": "app.newlib",
-   "where": "app.home",
-   "line": 18,
-   "file": "js",
-   "near": "(top level)",
-   "lib": "app",
-   "cmd": "newlib",
-   "via": "json",
-   "sent_params": [
-    "lib",
-    "readers",
-    "writers"
-   ],
-   "shared": true,
-   "resolved": true,
-   "ctl": "app",
-   "declared_params": [
-    "lib",
-    "readers",
-    "writers"
-   ],
-   "groups": "",
-   "returntype": "String"
-  },
-  "app.home link ../app/login.html": {
-   "kind": "link",
-   "key": "../app/login.html",
-   "where": "app.home",
-   "line": 20,
-   "file": "js",
-   "near": "(top level)",
-   "shared": true
-  },
-  "app.home link ../app/index.html": {
-   "kind": "link",
-   "key": "../app/index.html",
-   "where": "app.home",
-   "line": 1,
-   "file": "html",
-   "shared": true
-  },
-  "app.home element a.nb-home “All apps”": {
-   "kind": "element",
-   "key": "a.nb-home “All apps”",
-   "where": "app.home",
-   "file": "html",
-   "line": 1,
-   "tag": "a",
-   "elid": "",
-   "class": "nb-home",
-   "role": "",
-   "name": "All apps",
-   "has_name": true,
-   "handlers": [],
-   "status": "link",
-   "shared": true
   },
   "app.appcard link ../app/asset/app/icons/ui/dark/more.svg": {
    "kind": "link",
@@ -1510,20 +1399,8 @@
    "count": 2,
    "lines": [
     14,
-    77
+    53
    ]
-  },
-  "app.appcard handler click .close-app-settings (closed by ui.popup)": {
-   "kind": "handler",
-   "key": "click .close-app-settings (closed by ui.popup)",
-   "where": "app.appcard",
-   "line": 89,
-   "file": "js",
-   "near": "updateFilters",
-   "event": "click",
-   "target": ".close-app-settings",
-   "by_kit": true,
-   "shared": false
   },
   "app.appcard handler load (el)": {
    "kind": "handler",
@@ -1540,7 +1417,7 @@
    "kind": "handler",
    "key": "click .appcard",
    "where": "app.appcard",
-   "line": 71,
+   "line": 48,
    "file": "js",
    "near": "updateFilters",
    "event": "click",
@@ -1551,18 +1428,18 @@
    "kind": "handler",
    "key": "click .maximize-app-icon",
    "where": "app.appcard",
-   "line": 81,
+   "line": 59,
    "file": "js",
    "near": "updateFilters",
    "event": "click",
    "target": ".maximize-app-icon",
    "shared": false
   },
-  "app.appcard kit_api ui.popup": {
+  "app.appcard kit_api ui.drawer": {
    "kind": "kit_api",
-   "key": "ui.popup",
+   "key": "ui.drawer",
    "where": "app.appcard",
-   "line": 93,
+   "line": 64,
    "file": "js",
    "near": "updateFilters",
    "shared": false
@@ -1575,7 +1452,7 @@
    "line": 3,
    "tag": "button",
    "elid": "",
-   "class": "maximize-app-icon roundbutton-small",
+   "class": "maximize-app-icon nb-ib",
    "role": "",
    "name": "",
    "has_name": false,
@@ -1585,699 +1462,11 @@
    "status": "handled",
    "shared": false
   },
-  "app.alerts command app.exec(lib,id,args)": {
-   "kind": "command",
-   "key": "app.exec",
-   "where": "app.alerts",
-   "line": 79,
-   "file": "js",
-   "near": "cmd",
-   "lib": "app",
-   "cmd": "exec",
-   "via": "json",
-   "sent_params": [
-    "lib",
-    "id",
-    "args"
-   ],
-   "shared": true,
-   "resolved": true,
-   "ctl": "app",
-   "declared_params": [
-    "lib",
-    "id",
-    "args",
-    "nn_sessionid"
-   ],
-   "groups": "anonymous",
-   "returntype": "FLAT"
-  },
-  "app.alerts command app.read(lib,id)": {
-   "kind": "command",
-   "key": "app.read",
-   "where": "app.alerts",
-   "line": 83,
-   "file": "js",
-   "near": "cmd",
-   "lib": "app",
-   "cmd": "read",
-   "via": "json",
-   "sent_params": [
-    "lib",
-    "id"
-   ],
-   "shared": true,
-   "resolved": true,
-   "ctl": "app",
-   "ambiguous": [
-    "app",
-    "alerts"
-   ],
-   "declared_params": [
-    "lib",
-    "id",
-    "nn_sessionid"
-   ],
-   "groups": "anonymous",
-   "returntype": "FLAT"
-  },
-  "app.alerts link ../app/asset/app/alerts-sw.js": {
-   "kind": "link",
-   "key": "../app/asset/app/alerts-sw.js",
-   "where": "app.alerts",
-   "line": 169,
-   "file": "js",
-   "near": "worker",
-   "shared": true
-  },
-  "app.alerts link ../app/asset/app/icons/": {
-   "kind": "link",
-   "key": "../app/asset/app/icons/",
-   "where": "app.alerts",
-   "line": 568,
-   "file": "js",
-   "near": "mount",
-   "shared": true
-  },
-  "app.alerts command app.exec()": {
-   "kind": "command",
-   "key": "app.exec",
-   "where": "app.alerts",
-   "line": 600,
-   "file": "js",
-   "near": "send",
-   "lib": "app",
-   "cmd": "exec",
-   "via": "url",
-   "sent_params": [],
-   "shared": true,
-   "resolved": true,
-   "ctl": "app",
-   "declared_params": [
-    "lib",
-    "id",
-    "args",
-    "nn_sessionid"
-   ],
-   "groups": "anonymous",
-   "returntype": "FLAT",
-   "warnings": [
-    "declared but not sent: lib, id, args"
-   ]
-  },
-  "app.alerts server_event window.NBAlerts": {
-   "kind": "server_event",
-   "key": "window.NBAlerts",
-   "where": "app.alerts",
-   "line": 1054,
-   "file": "js",
-   "near": "hookPhone",
-   "shared": true
-  },
-  "app.alerts handler statechange (w)": {
-   "kind": "handler",
-   "key": "statechange (w)",
-   "where": "app.alerts",
-   "line": 174,
-   "file": "js",
-   "near": "worker",
-   "event": "statechange",
-   "target": "(w)",
-   "shared": true
-  },
-  "app.alerts handler message (navigator.serviceWorker)": {
-   "kind": "handler",
-   "key": "message (navigator.serviceWorker)",
-   "where": "app.alerts",
-   "line": 188,
-   "file": "js",
-   "near": "systemNote",
-   "event": "message",
-   "target": "(navigator.serviceWorker)",
-   "shared": true
-  },
-  "app.alerts handler pointerdown (document)": {
-   "kind": "handler",
-   "key": "pointerdown (document)",
-   "where": "app.alerts",
-   "line": 360,
-   "file": "js",
-   "near": "test",
-   "event": "pointerdown",
-   "target": "(document)",
-   "shared": true,
-   "count": 3,
-   "lines": [
-    360,
-    943,
-    1045
-   ]
-  },
-  "app.alerts handler keydown (document)": {
-   "kind": "handler",
-   "key": "keydown (document)",
-   "where": "app.alerts",
-   "line": 361,
-   "file": "js",
-   "near": "test",
-   "event": "keydown",
-   "target": "(document)",
-   "shared": true,
-   "count": 3,
-   "lines": [
-    361,
-    942,
-    1037
-   ]
-  },
-  "app.alerts handler click (document)": {
-   "kind": "handler",
-   "key": "click (document)",
-   "where": "app.alerts",
-   "line": 362,
-   "file": "js",
-   "near": "test",
-   "event": "click",
-   "target": "(document)",
-   "shared": true
-  },
-  "app.alerts handler storage (window)": {
-   "kind": "handler",
-   "key": "storage (window)",
-   "where": "app.alerts",
-   "line": 423,
-   "file": "js",
-   "near": "start",
-   "event": "storage",
-   "target": "(window)",
-   "shared": true
-  },
-  "app.alerts handler nb-socket (document)": {
-   "kind": "handler",
-   "key": "nb-socket (document)",
-   "where": "app.alerts",
-   "line": 424,
-   "file": "js",
-   "near": "start",
-   "event": "nb-socket",
-   "target": "(document)",
-   "shared": true
-  },
-  "app.alerts handler visibilitychange (document)": {
-   "kind": "handler",
-   "key": "visibilitychange (document)",
-   "where": "app.alerts",
-   "line": 431,
-   "file": "js",
-   "near": "start",
-   "event": "visibilitychange",
-   "target": "(document)",
-   "shared": true,
-   "count": 2,
-   "lines": [
-    431,
-    1082
-   ]
-  },
-  "app.alerts handler click (btn)": {
-   "kind": "handler",
-   "key": "click (btn)",
-   "where": "app.alerts",
-   "line": 523,
-   "file": "js",
-   "near": "attach",
-   "event": "click",
-   "target": "(btn)",
-   "shared": true
-  },
-  "app.alerts handler scroll .nba-chips": {
-   "kind": "handler",
-   "key": "scroll .nba-chips",
-   "where": "app.alerts",
-   "line": 775,
-   "file": "js",
-   "near": "over",
-   "event": "scroll",
-   "target": ".nba-chips",
-   "shared": true
-  },
-  "app.alerts handler pagehide (window)": {
-   "kind": "handler",
-   "key": "pagehide (window)",
-   "where": "app.alerts",
-   "line": 847,
-   "file": "js",
-   "near": "undo",
-   "event": "pagehide",
-   "target": "(window)",
-   "shared": true
-  },
-  "app.alerts handler click [data-k=\"p:close\"]": {
-   "kind": "handler",
-   "key": "click [data-k=\"p:close\"]",
-   "where": "app.alerts",
-   "line": 964,
-   "file": "js",
-   "near": "openPanel",
-   "event": "click",
-   "target": "[data-k=\"p:close\"]",
-   "shared": true
-  },
-  "app.alerts handler keydown [data-k=\"p:close\"]": {
-   "kind": "handler",
-   "key": "keydown [data-k=\"p:close\"]",
-   "where": "app.alerts",
-   "line": 965,
-   "file": "js",
-   "near": "openPanel",
-   "event": "keydown",
-   "target": "[data-k=\"p:close\"]",
-   "shared": true
-  },
-  "app.alerts handler input [data-k=\"p:close\"]": {
-   "kind": "handler",
-   "key": "input [data-k=\"p:close\"]",
-   "where": "app.alerts",
-   "line": 966,
-   "file": "js",
-   "near": "openPanel",
-   "event": "input",
-   "target": "[data-k=\"p:close\"]",
-   "shared": true
-  },
-  "app.alerts handler change [data-k=\"p:close\"]": {
-   "kind": "handler",
-   "key": "change [data-k=\"p:close\"]",
-   "where": "app.alerts",
-   "line": 967,
-   "file": "js",
-   "near": "openPanel",
-   "event": "change",
-   "target": "[data-k=\"p:close\"]",
-   "shared": true
-  },
-  "app.alerts handler focusin [data-k=\"p:close\"]": {
-   "kind": "handler",
-   "key": "focusin [data-k=\"p:close\"]",
-   "where": "app.alerts",
-   "line": 969,
-   "file": "js",
-   "near": "openPanel",
-   "event": "focusin",
-   "target": "[data-k=\"p:close\"]",
-   "shared": true
-  },
-  "app.alerts handler focusout [data-k=\"p:close\"]": {
-   "kind": "handler",
-   "key": "focusout [data-k=\"p:close\"]",
-   "where": "app.alerts",
-   "line": 970,
-   "file": "js",
-   "near": "openPanel",
-   "event": "focusout",
-   "target": "[data-k=\"p:close\"]",
-   "shared": true
-  },
-  "app.alerts handler mousedown (SCRIM)": {
-   "kind": "handler",
-   "key": "mousedown (SCRIM)",
-   "where": "app.alerts",
-   "line": 974,
-   "file": "js",
-   "near": "openPanel",
-   "event": "mousedown",
-   "target": "(SCRIM)",
-   "shared": true
-  },
-  "app.alerts handler resize (window)": {
-   "kind": "handler",
-   "key": "resize (window)",
-   "where": "app.alerts",
-   "line": 1027,
-   "file": "js",
-   "near": "place",
-   "event": "resize",
-   "target": "(window)",
-   "shared": true
-  },
-  "app.alerts handler change (PHONE)": {
-   "kind": "handler",
-   "key": "change (PHONE)",
-   "where": "app.alerts",
-   "line": 1032,
-   "file": "js",
-   "near": "hookPhone",
-   "event": "change",
-   "target": "(PHONE)",
-   "shared": true
-  },
-  "app.alerts handler nb-ui-ready (document)": {
-   "kind": "handler",
-   "key": "nb-ui-ready (document)",
-   "where": "app.alerts",
-   "line": 1036,
-   "file": "js",
-   "near": "hookPhone",
-   "event": "nb-ui-ready",
-   "target": "(document)",
-   "shared": true
-  },
-  "app.alerts storage_event storage event nb.alerts.opened": {
-   "kind": "storage_event",
-   "key": "storage event nb.alerts.opened",
-   "where": "app.alerts",
-   "line": 423,
-   "file": "js",
-   "near": "start",
-   "shared": true
-  },
-  "app.alerts shortcut Tab": {
-   "kind": "shortcut",
-   "key": "Tab",
-   "where": "app.alerts",
-   "line": 930,
-   "file": "js",
-   "near": "onKey",
-   "keyname": "Tab",
-   "shared": true
-  },
-  "app.alerts shortcut Enter": {
-   "kind": "shortcut",
-   "key": "Enter",
-   "where": "app.alerts",
-   "line": 934,
-   "file": "js",
-   "near": "onKey",
-   "keyname": "Enter",
-   "shared": true
-  },
-  "app.alerts shortcut  ": {
-   "kind": "shortcut",
-   "key": " ",
-   "where": "app.alerts",
-   "line": 934,
-   "file": "js",
-   "near": "onKey",
-   "keyname": " ",
-   "shared": true
-  },
-  "app.alerts shortcut Delete": {
-   "kind": "shortcut",
-   "key": "Delete",
-   "where": "app.alerts",
-   "line": 935,
-   "file": "js",
-   "near": "onKey",
-   "keyname": "Delete",
-   "shared": true
-  },
-  "app.alerts shortcut Backspace": {
-   "kind": "shortcut",
-   "key": "Backspace",
-   "where": "app.alerts",
-   "line": 935,
-   "file": "js",
-   "near": "onKey",
-   "keyname": "Backspace",
-   "shared": true
-  },
-  "app.alerts shortcut ArrowDown": {
-   "kind": "shortcut",
-   "key": "ArrowDown",
-   "where": "app.alerts",
-   "line": 936,
-   "file": "js",
-   "near": "onKey",
-   "keyname": "ArrowDown",
-   "shared": true,
-   "count": 2,
-   "lines": [
-    936,
-    938
-   ]
-  },
-  "app.alerts shortcut ArrowUp": {
-   "kind": "shortcut",
-   "key": "ArrowUp",
-   "where": "app.alerts",
-   "line": 936,
-   "file": "js",
-   "near": "onKey",
-   "keyname": "ArrowUp",
-   "shared": true
-  },
-  "app.alerts shortcut Home": {
-   "kind": "shortcut",
-   "key": "Home",
-   "where": "app.alerts",
-   "line": 936,
-   "file": "js",
-   "near": "onKey",
-   "keyname": "Home",
-   "shared": true,
-   "count": 2,
-   "lines": [
-    936,
-    938
-   ]
-  },
-  "app.alerts shortcut End": {
-   "kind": "shortcut",
-   "key": "End",
-   "where": "app.alerts",
-   "line": 936,
-   "file": "js",
-   "near": "onKey",
-   "keyname": "End",
-   "shared": true,
-   "count": 2,
-   "lines": [
-    936,
-    938
-   ]
-  },
-  "app.alerts shortcut shift+Escape": {
-   "kind": "shortcut",
-   "key": "shift+Escape",
-   "where": "app.alerts",
-   "line": 1038,
-   "file": "js",
-   "near": "hookPhone",
-   "keyname": "Escape",
-   "shared": true
-  },
-  "app.alerts shortcut shift+Tab": {
-   "kind": "shortcut",
-   "key": "shift+Tab",
-   "where": "app.alerts",
-   "line": 1040,
-   "file": "js",
-   "near": "hookPhone",
-   "keyname": "Tab",
-   "shared": true
-  },
-  "app.alerts timer setTimeout FADE_MS in toast": {
-   "kind": "timer",
-   "key": "setTimeout FADE_MS in toast",
-   "where": "app.alerts",
-   "line": 223,
-   "file": "js",
-   "near": "toast",
-   "delay": "FADE_MS",
-   "shared": true
-  },
-  "app.alerts timer setTimeout 2000 in fade": {
-   "kind": "timer",
-   "key": "setTimeout 2000 in fade",
-   "where": "app.alerts",
-   "line": 228,
-   "file": "js",
-   "near": "fade",
-   "delay": "2000",
-   "shared": true
-  },
-  "app.alerts timer setTimeout FADE_MS in test": {
-   "kind": "timer",
-   "key": "setTimeout FADE_MS in test",
-   "where": "app.alerts",
-   "line": 355,
-   "file": "js",
-   "near": "test",
-   "delay": "FADE_MS",
-   "shared": true
-  },
-  "app.alerts timer setInterval POLL_MS in start": {
-   "kind": "timer",
-   "key": "setInterval POLL_MS in start",
-   "where": "app.alerts",
-   "line": 425,
-   "file": "js",
-   "near": "start",
-   "delay": "POLL_MS",
-   "shared": true
-  },
-  "app.alerts timer setInterval PRESENCE_MS in start": {
-   "kind": "timer",
-   "key": "setInterval PRESENCE_MS in start",
-   "where": "app.alerts",
-   "line": 430,
-   "file": "js",
-   "near": "start",
-   "delay": "PRESENCE_MS",
-   "shared": true
-  },
-  "app.alerts timer setTimeout 150 in list": {
-   "kind": "timer",
-   "key": "setTimeout 150 in list",
-   "where": "app.alerts",
-   "line": 468,
-   "file": "js",
-   "near": "list",
-   "delay": "150",
-   "shared": true
-  },
-  "app.alerts timer setTimeout 6000 in removeRows": {
-   "kind": "timer",
-   "key": "setTimeout 6000 in removeRows",
-   "where": "app.alerts",
-   "line": 821,
-   "file": "js",
-   "near": "removeRows",
-   "delay": "6000",
-   "shared": true
-  },
-  "app.alerts timer setInterval 30000 in openPanel": {
-   "kind": "timer",
-   "key": "setInterval 30000 in openPanel",
-   "where": "app.alerts",
-   "line": 982,
-   "file": "js",
-   "near": "openPanel",
-   "delay": "30000",
-   "shared": true
-  },
-  "app.alerts timer setTimeout 400 in closePanel": {
-   "kind": "timer",
-   "key": "setTimeout 400 in closePanel",
-   "where": "app.alerts",
-   "line": 1004,
-   "file": "js",
-   "near": "closePanel",
-   "delay": "400",
-   "shared": true
-  },
-  "app.alerts storage localStorage nb.alerts.": {
-   "kind": "storage",
-   "key": "localStorage nb.alerts.",
-   "where": "app.alerts",
-   "line": 68,
-   "file": "js",
-   "near": "store",
-   "op": "getItem",
-   "shared": true,
-   "count": 3,
-   "lines": [
-    68,
-    69,
-    69
-   ]
-  },
-  "app.https command app.secure_url(host)": {
-   "kind": "command",
-   "key": "app.secure_url",
-   "where": "app.https",
-   "line": 45,
-   "file": "js",
-   "near": "lookup",
-   "lib": "app",
-   "ctl": "https",
-   "cmd": "secure_url",
-   "via": "invokeCommand",
-   "sent_params": [
-    "host"
-   ],
-   "shared": true,
-   "resolved": true,
-   "declared_params": [
-    "host"
-   ],
-   "groups": "anonymous",
-   "returntype": "JSONObject"
-  },
-  "app.https server_event window.NBSecure": {
-   "kind": "server_event",
-   "key": "window.NBSecure",
-   "where": "app.https",
-   "line": 19,
-   "file": "js",
-   "near": "(top level)",
-   "shared": true,
-   "count": 2,
-   "lines": [
-    19,
-    121
-   ]
-  },
-  "app.https handler click (document)": {
-   "kind": "handler",
-   "key": "click (document)",
-   "where": "app.https",
-   "line": 106,
-   "file": "js",
-   "near": "go",
-   "event": "click",
-   "target": "(document)",
-   "shared": true
-  },
-  "app.https timer setTimeout 5000 in reachable": {
-   "kind": "timer",
-   "key": "setTimeout 5000 in reachable",
-   "where": "app.https",
-   "line": 93,
-   "file": "js",
-   "near": "reachable",
-   "delay": "5000",
-   "shared": true
-  },
-  "app.https timer setTimeout 1400 in go": {
-   "kind": "timer",
-   "key": "setTimeout 1400 in go",
-   "where": "app.https",
-   "line": 115,
-   "file": "js",
-   "near": "go",
-   "delay": "1400",
-   "shared": true
-  },
-  "app.https storage localStorage nbs.": {
-   "kind": "storage",
-   "key": "localStorage nbs.",
-   "where": "app.https",
-   "line": 41,
-   "file": "js",
-   "near": "store",
-   "op": "getItem",
-   "shared": true,
-   "count": 2,
-   "lines": [
-    41,
-    41
-   ]
-  },
-  "app.https route #hash": {
-   "kind": "route",
-   "key": "#hash",
-   "where": "app.https",
-   "line": 47,
-   "file": "js",
-   "near": "target",
-   "shared": true
-  },
   "app.appinfo command app.libs()": {
    "kind": "command",
    "key": "app.libs",
    "where": "app.appinfo",
-   "line": 75,
+   "line": 84,
    "file": "js",
    "near": "problem",
    "lib": "app",
@@ -2295,7 +1484,7 @@
    "kind": "command",
    "key": "dev.materialize_apps",
    "where": "app.appinfo",
-   "line": 89,
+   "line": 98,
    "file": "js",
    "near": "popNext",
    "lib": "dev",
@@ -2317,7 +1506,7 @@
    "kind": "command",
    "key": "dev.install_lib",
    "where": "app.appinfo",
-   "line": 97,
+   "line": 106,
    "file": "js",
    "near": "popNext",
    "lib": "dev",
@@ -2341,7 +1530,7 @@
    "kind": "command",
    "key": "app.apps",
    "where": "app.appinfo",
-   "line": 110,
+   "line": 119,
    "file": "js",
    "near": "finish",
    "lib": "app",
@@ -2359,7 +1548,7 @@
    "kind": "command",
    "key": "app.uninstall",
    "where": "app.appinfo",
-   "line": 169,
+   "line": 185,
    "file": "js",
    "near": "unRun",
    "lib": "app",
@@ -2381,7 +1570,7 @@
    "kind": "command",
    "key": "app.settings",
    "where": "app.appinfo",
-   "line": 194,
+   "line": 210,
    "file": "js",
    "near": "unRun",
    "lib": "app",
@@ -2400,17 +1589,17 @@
    "returntype": "JSONObject",
    "count": 4,
    "lines": [
-    194,
-    203,
-    215,
-    231
+    210,
+    219,
+    231,
+    247
    ]
   },
   "app.appinfo link ../ + (dynamic)": {
    "kind": "link",
    "key": "../ + (dynamic)",
    "where": "app.appinfo",
-   "line": 37,
+   "line": 47,
    "file": "js",
    "near": "ready",
    "shared": false
@@ -2419,7 +1608,7 @@
    "kind": "handler",
    "key": "click .app-run-button",
    "where": "app.appinfo",
-   "line": 36,
+   "line": 46,
    "file": "js",
    "near": "ready",
    "event": "click",
@@ -2430,7 +1619,7 @@
    "kind": "handler",
    "key": "click .app-edit-button",
    "where": "app.appinfo",
-   "line": 40,
+   "line": 50,
    "file": "js",
    "near": "ready",
    "event": "click",
@@ -2441,7 +1630,7 @@
    "kind": "handler",
    "key": "click .app-install-button",
    "where": "app.appinfo",
-   "line": 51,
+   "line": 61,
    "file": "js",
    "near": "ready",
    "event": "click",
@@ -2452,7 +1641,7 @@
    "kind": "handler",
    "key": "click .app-uninstall-button",
    "where": "app.appinfo",
-   "line": 180,
+   "line": 196,
    "file": "js",
    "near": "unRun",
    "event": "click",
@@ -2463,7 +1652,7 @@
    "kind": "handler",
    "key": "input .ai-un-name",
    "where": "app.appinfo",
-   "line": 181,
+   "line": 197,
    "file": "js",
    "near": "unRun",
    "event": "input",
@@ -2474,7 +1663,7 @@
    "kind": "handler",
    "key": "click .ai-un-cancel",
    "where": "app.appinfo",
-   "line": 182,
+   "line": 198,
    "file": "js",
    "near": "unRun",
    "event": "click",
@@ -2485,7 +1674,7 @@
    "kind": "handler",
    "key": "click .ai-un-go",
    "where": "app.appinfo",
-   "line": 183,
+   "line": 199,
    "file": "js",
    "near": "unRun",
    "event": "click",
@@ -2496,7 +1685,7 @@
    "kind": "handler",
    "key": "keydown .ai-un-confirm",
    "where": "app.appinfo",
-   "line": 187,
+   "line": 203,
    "file": "js",
    "near": "unRun",
    "event": "keydown",
@@ -2507,7 +1696,7 @@
    "kind": "handler",
    "key": "click .app-activate-button",
    "where": "app.appinfo",
-   "line": 193,
+   "line": 209,
    "file": "js",
    "near": "unRun",
    "event": "click",
@@ -2518,7 +1707,7 @@
    "kind": "handler",
    "key": "click .app-deactivate-button",
    "where": "app.appinfo",
-   "line": 214,
+   "line": 230,
    "file": "js",
    "near": "unRun",
    "event": "click",
@@ -2529,7 +1718,7 @@
    "kind": "shortcut",
    "key": "Escape",
    "where": "app.appinfo",
-   "line": 189,
+   "line": 205,
    "file": "js",
    "near": "unRun",
    "keyname": "Escape",
@@ -2539,7 +1728,7 @@
    "kind": "shortcut",
    "key": "Enter",
    "where": "app.appinfo",
-   "line": 190,
+   "line": 206,
    "file": "js",
    "near": "unRun",
    "keyname": "Enter",
@@ -2554,37 +1743,13 @@
    "near": "ready",
    "shared": false
   },
-  "app.appinfo message alert(dynamic text)": {
-   "kind": "message",
-   "key": "alert(dynamic text)",
+  "app.appinfo kit_api ui.infoButton": {
+   "kind": "kit_api",
+   "key": "ui.infoButton",
    "where": "app.appinfo",
-   "line": 195,
+   "line": 22,
    "file": "js",
-   "near": "unRun",
-   "via": "alert",
-   "shared": false,
-   "count": 4,
-   "lines": [
-    195,
-    204,
-    216,
-    232
-   ]
-  },
-  "app.appinfo element button.app-update-button “Update”": {
-   "kind": "element",
-   "key": "button.app-update-button “Update”",
-   "where": "app.appinfo",
-   "file": "html",
-   "line": 14,
-   "tag": "button",
-   "elid": "",
-   "class": "app-update-button appbutton coloredbutton",
-   "role": "",
-   "name": "Update",
-   "has_name": true,
-   "handlers": [],
-   "status": "no handler found",
+   "near": "ready",
    "shared": false
   },
   "app.appinfo element button.app-install-button “Install”": {
@@ -2592,10 +1757,10 @@
    "key": "button.app-install-button “Install”",
    "where": "app.appinfo",
    "file": "html",
-   "line": 15,
+   "line": 10,
    "tag": "button",
    "elid": "",
-   "class": "app-install-button appbutton coloredbutton",
+   "class": "app-install-button appbutton nb-btn main",
    "role": "",
    "name": "Install",
    "has_name": true,
@@ -2605,35 +1770,35 @@
    "status": "handled",
    "shared": false
   },
-  "app.appinfo element button.app-run-button “Run”": {
+  "app.appinfo element button.app-deactivate-button “Turn off”": {
    "kind": "element",
-   "key": "button.app-run-button “Run”",
+   "key": "button.app-deactivate-button “Turn off”",
    "where": "app.appinfo",
    "file": "html",
-   "line": 16,
+   "line": 11,
    "tag": "button",
    "elid": "",
-   "class": "app-run-button appbutton coloredbutton",
+   "class": "app-deactivate-button appbutton nb-btn secondary",
    "role": "",
-   "name": "Run",
+   "name": "Turn off",
    "has_name": true,
    "handlers": [
-    "click .app-run-button"
+    "click .app-deactivate-button"
    ],
    "status": "handled",
    "shared": false
   },
-  "app.appinfo element button.app-edit-button “Edit”": {
+  "app.appinfo element button.app-edit-button “Edit in Development”": {
    "kind": "element",
-   "key": "button.app-edit-button “Edit”",
+   "key": "button.app-edit-button “Edit in Development”",
    "where": "app.appinfo",
    "file": "html",
-   "line": 17,
+   "line": 12,
    "tag": "button",
    "elid": "",
-   "class": "app-edit-button appbutton accentbutton",
+   "class": "app-edit-button appbutton nb-btn secondary",
    "role": "",
-   "name": "Edit",
+   "name": "Edit in Development",
    "has_name": true,
    "handlers": [
     "click .app-edit-button"
@@ -2641,17 +1806,17 @@
    "status": "handled",
    "shared": false
   },
-  "app.appinfo element button.app-activate-button “activate”": {
+  "app.appinfo element button.app-activate-button “Turn on”": {
    "kind": "element",
-   "key": "button.app-activate-button “activate”",
+   "key": "button.app-activate-button “Turn on”",
    "where": "app.appinfo",
    "file": "html",
-   "line": 18,
+   "line": 13,
    "tag": "button",
    "elid": "",
-   "class": "app-activate-button appbutton accentbutton",
+   "class": "app-activate-button appbutton nb-btn main",
    "role": "",
-   "name": "activate",
+   "name": "Turn on",
    "has_name": true,
    "handlers": [
     "click .app-activate-button"
@@ -2659,20 +1824,20 @@
    "status": "handled",
    "shared": false
   },
-  "app.appinfo element button.app-deactivate-button “deactivate”": {
+  "app.appinfo element button.app-run-button “Open”": {
    "kind": "element",
-   "key": "button.app-deactivate-button “deactivate”",
+   "key": "button.app-run-button “Open”",
    "where": "app.appinfo",
    "file": "html",
-   "line": 19,
+   "line": 14,
    "tag": "button",
    "elid": "",
-   "class": "app-deactivate-button appbutton accentbutton",
+   "class": "app-run-button appbutton nb-btn main",
    "role": "",
-   "name": "deactivate",
+   "name": "Open",
    "has_name": true,
    "handlers": [
-    "click .app-deactivate-button"
+    "click .app-run-button"
    ],
    "status": "handled",
    "shared": false
@@ -2682,10 +1847,10 @@
    "key": "button.app-uninstall-button “Uninstall…”",
    "where": "app.appinfo",
    "file": "html",
-   "line": 20,
+   "line": 22,
    "tag": "button",
    "elid": "",
-   "class": "app-uninstall-button appbutton ai-btn ai-btn-danger",
+   "class": "app-uninstall-button appbutton nb-btn danger",
    "role": "",
    "name": "Uninstall…",
    "has_name": true,
@@ -2695,15 +1860,15 @@
    "status": "handled",
    "shared": false
   },
-  "app.appinfo element input.textinput": {
+  "app.appinfo element input.nb-input": {
    "kind": "element",
-   "key": "input.textinput",
+   "key": "input.nb-input",
    "where": "app.appinfo",
    "file": "html",
-   "line": 25,
+   "line": 26,
    "tag": "input",
    "elid": "",
-   "class": "textinput ai-un-name",
+   "class": "nb-input ai-un-name",
    "role": "",
    "name": "",
    "has_name": false,
@@ -2713,15 +1878,15 @@
    "status": "handled",
    "shared": false
   },
-  "app.appinfo element button.ai-btn “Cancel”": {
+  "app.appinfo element button.nb-btn “Cancel”": {
    "kind": "element",
-   "key": "button.ai-btn “Cancel”",
+   "key": "button.nb-btn “Cancel”",
    "where": "app.appinfo",
    "file": "html",
-   "line": 28,
+   "line": 29,
    "tag": "button",
    "elid": "",
-   "class": "ai-btn ai-btn-secondary ai-un-cancel",
+   "class": "nb-btn secondary ai-un-cancel",
    "role": "",
    "name": "Cancel",
    "has_name": true,
@@ -2731,15 +1896,15 @@
    "status": "handled",
    "shared": false
   },
-  "app.appinfo element button.ai-btn “Uninstall”": {
+  "app.appinfo element button.nb-btn “Uninstall”": {
    "kind": "element",
-   "key": "button.ai-btn “Uninstall”",
+   "key": "button.nb-btn “Uninstall”",
    "where": "app.appinfo",
    "file": "html",
-   "line": 29,
+   "line": 30,
    "tag": "button",
    "elid": "",
-   "class": "ai-btn ai-btn-danger ai-un-go",
+   "class": "nb-btn danger ai-un-go",
    "role": "",
    "name": "Uninstall",
    "has_name": true,
