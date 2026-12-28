@@ -48,7 +48,7 @@ Click a row. In the dialog:
 - **Display name** is the name shown in lists.
 - **New password** sets a new password. Leave it empty to keep the current one. The current password is never shown in the browser. With **Show details** on, the ⓘ next to **New password** names the file it's kept in, with Copy. (Devices have no password field.)
 - **Groups** lists the built-in groups first, each with a short explanation, then every other group in use.
-- **New group** creates a group and checks its box when you press its plus button or Enter. The group is kept when you press **Save**.
+- **New group** creates a group and checks its box when you press its plus button or Enter. The group is kept when you press **Save**. Close the dialog without saving and the group is gone.
 
 Press **Save** to apply, or press ✕ or the Escape key to close without saving.
 
@@ -116,7 +116,7 @@ Adding and editing
 - `SEC-09` A new user gets a random password, and the **Edit user** dialog opens for it.
 - `SEC-10` **New password** left empty keeps the current password. The current password is never sent to the browser.
 - `SEC-11` **Groups** always lists `admin`, `update`, `status` and `anonymous` first, with an explanation of each.
-- `SEC-12` **New group** accepts lowercase letters, digits and `_`, refuses an existing group, and checks the new group's box.
+- `SEC-12` **New group** accepts lowercase letters, digits and `_`, refuses an existing group, and checks the new group's box. Closing the dialog without saving drops the group.
 - `SEC-13` A device opens as **Edit device**, without a password field, and with a note that its connection settings are in Peers.
 - `SEC-14` **Save** applies the name, password and groups, and the list updates.
 - `SEC-23` With **Show details** on, the ⓘ next to **New password** says that the current password is never shown, and names the user's password file with a **Copy** button.
@@ -125,7 +125,7 @@ Adding and editing
 
 Errors
 
-- `SEC-24` If Security can't read the settings, the groups or the users, or can't change the switch, a browser alert shows the reason. A failed delete shows a browser alert or a red message.
+- `SEC-24` If Security can't read the settings, the groups or the users, can't change the switch, or can't save or add a user, a browser alert shows the reason. After a failed **Save** the list still shows what's stored; after a failed **Add user** the name stays in the box. A failed delete shows a browser alert or a red message.
 - `SEC-27` An error under **Add user** or **New group** is read aloud by screen readers, and it disappears when you type again.
 
 Deleting
@@ -152,7 +152,7 @@ Signing in
 - Passwords aren't hashed. They're plain text in `users/<id>.properties`.
 - Nothing stops you from deleting or demoting the last admin. The page warns; a direct `deleteuser` or `setuser` call doesn't (the warning is in `deleteuser`'s description).
 - A person is the last admin when no other person is in the `admin` group. Devices in the `admin` group don't count.
-- If **Save** fails, the dialog closes without an error message. A failed **Add user** shows no message either.
+- **Save** closes the dialog before the device answers. If the save fails, a browser alert gives the reason and the list still shows what's stored, but what you typed is gone: open the user again and redo the change.
 - A group exists only while at least one user has it. Remove it from every user and it's gone (except the built-in ones).
 - There's no way to sign out every session of one user from here, short of deleting the user.
 
