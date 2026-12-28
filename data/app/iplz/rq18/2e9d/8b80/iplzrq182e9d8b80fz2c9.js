@@ -6,7 +6,8 @@ var ME = document.getElementById(me.UUID);
 // (a MediaQueryList) or .PHONE (760) instead of writing their own number, and
 // wait for 'nb-ui-ready' if app.ui hasn't loaded yet. A media query can't read a
 // CSS variable, so stylesheets write @media (max-width: 759px); the design
-// check allows only 760 and 1024 there.
+// check allows only 760 there. A header goes compact when it doesn't fit,
+// not at a width (ui.fit).
 me.PHONE = 760;
 me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 
@@ -1386,10 +1387,76 @@ document.addEventListener('pointerdown', function(e) {
 }, true);
 window.addEventListener('resize', function() { if (!me.phone.matches) tableMenuClose(false); });
 
+// --- The header's fit (§X.2 v1.14) ---
+// A header shows everything in full while that fits. When the full header
+// doesn't fit, so the title would shorten, it goes compact: Newbound search
+// becomes its icon, Show details keeps only its switch and the page action
+// only its icon, so the title keeps its room (their names stay, as a tooltip
+// and for screen readers). Each header decides from its own title, tabs and
+// action, not from a width: a short header stays full in a narrow window. On
+// phones (§X.15) a header is always compact. It goes back to full as soon as
+// the full header fits again: the width the full header needs is remembered,
+// and it isn't tried again below that, so it can't flip back and forth at the
+// edge.
+//   var f = ui.fit(el, { row, watch, measure })
+// `el` takes the class nb-compact and gets 'nb-fit' {compact} when it
+// changes; `row` is the header's flex row (el itself if not given); `watch`
+// (elements, or a function returning them) are what must not be cut (the
+// row's h1 if not given). `measure`, if given, returns how many px the full
+// header is short instead (a header whose right side isn't in its row).
+// It checks again when the row's width changes, when what's in the row
+// changes and once the fonts are in; f.check(true) checks again from the
+// start (a new title, other tabs).
+me.fit = function(el, o) {
+  o = o || {};
+  if (!el) return null;
+  if (el.nbFit) return el.nbFit;
+  var row = o.row || el;
+  var need = 0;
+  function cut() {
+    if (o.measure) return Math.max(0, o.measure());
+    var w = typeof o.watch == 'function' ? o.watch() : (o.watch || [row.querySelector('h1')]);
+    var short = Math.max(0, row.scrollWidth - row.clientWidth);
+    w.forEach(function(e) { if (e && e.clientWidth) short += Math.max(0, e.scrollWidth - e.clientWidth); });
+    return short;
+  }
+  var compact = false;
+  function set(on) {
+    el.classList.toggle('nb-compact', on);
+    if (compact === on) return;
+    compact = on;
+    el.dispatchEvent(new CustomEvent('nb-fit', { detail: { compact: on } }));
+  }
+  function check(fresh) {
+    if (fresh) need = 0;
+    if (me.phone.matches) { set(true); return; }
+    var w = row.clientWidth;
+    if (!w) return;
+    if (compact && need && w < need) return;
+    // measure the full header (nothing is painted in between)
+    el.classList.remove('nb-compact');
+    var short = cut();
+    need = short > 0 ? w + short : 0;
+    set(short > 0);
+  }
+  // the size observer runs before paint; the check doesn't change the row's
+  // own size, so it can't loop
+  if (window.ResizeObserver) new ResizeObserver(function() { check(false); }).observe(row);
+  else window.addEventListener('resize', function() { check(false); });
+  new MutationObserver(function() { check(true); })
+    .observe(row, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+  me.phone.addEventListener('change', function() { check(true); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function() { check(true); });
+  el.nbFit = { check: check, compact: function() { return compact; } };
+  check(true);
+  return el.nbFit;
+};
+
 // --- Newbound search (§X.18) ---
 // A launcher: it takes you to an app, a device or a page, or to the place
 // where you do something. It never shows what's inside an app. The header
-// draws its box ("Search Newbound", Ctrl K / ⌘K; an icon under 1024 px) with
+// draws its box ("Search Newbound", Ctrl K / ⌘K; its icon when the header is
+// compact, ui.fit) with
 // ui.find.mount(box, {before}); Ctrl K / ⌘K opens it from anywhere, also
 // while typing; "/" goes to the page's own search (ui.pagefind), or opens this
 // on a page without one. Everything is answered in the page from what this
@@ -1692,7 +1759,8 @@ function findKeys() {
   });
 }
 me.find = {
-  // the header's box (an icon under 1024 px), before `o.before` in `box`
+  // the header's box (its icon when the header is compact), before
+  // `o.before` in `box`
   mount: function(box, o) {
     o = o || {};
     if (!box) return null;
@@ -1756,6 +1824,7 @@ function sysBar(title) {
     else you();
   });
   me.connbar.mount(h);
+  me.fit(h);
   return box;
 }
 // ui.system(el, {page, ref}): draws one of the system pages into el. page:

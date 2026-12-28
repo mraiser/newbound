@@ -9,7 +9,7 @@ var ME = document.getElementById(me.UUID);
 // nb-header-alerts {open} (they bubble). ME.api: setTitle, setActive, setPath,
 // setDetails, focusSearch, openAlerts(page).
 // Newbound search (§X.18) isn't passed either: app.ui (ui.find) draws its box
-// before Show details, an icon under 1024 px, with Ctrl K / ⌘K. An app's own
+// before Show details, with Ctrl K / ⌘K. An app's own
 // search is on its page (ui.pagefind), not here; the old "search" key is
 // ignored. focusSearch() opens Newbound search.
 // The connection bar (§X.19) is app.ui's too (ui.connbar): drawn under the
@@ -38,7 +38,10 @@ var bell = null;    // app.alerts draws it (with its line and badge) at the end 
 // Phone or not is app.ui's call (its one 760 px breakpoint, DESIGN.md §X.15);
 // until app.ui has loaded on this page, lay out as a wide window.
 var phone = { matches: false };
-var narrow = window.matchMedia('(max-width: 1023px)');
+// Compact or not is app.ui's call too (ui.fit, §X.2 v1.14): this header goes
+// compact when its full layout doesn't fit, so the title would shorten, and
+// back as soon as it fits. Until app.ui has loaded, it is full.
+function compact() { return ME.classList.contains('nb-compact'); }
 var tabs = Array.isArray(D.tabs) ? D.tabs : [];
 var active = D.active || (tabs[0] && tabs[0].id);
 var path = Array.isArray(D.path) ? D.path : [];
@@ -132,11 +135,11 @@ function layout() {
   var inRow = own && !actionEl.hidden;
   if (inRow && actionEl.parentNode !== tabrow) tabrow.appendChild(actionEl);
   if (!inRow && actionEl.parentNode !== right) right.insertBefore(actionEl, right.firstChild);
-  // under 1024 px Show details keeps only its switch and the action only its
-  // icon (v1.14): their names stay, as a tooltip and for screen readers
-  if (narrow.matches) { sw.title = sw.classList.contains('nb-hdr-sw-dim') ? why.textContent : 'Show details'; }
+  // compact, Show details keeps only its switch and the action only its icon
+  // (v1.14): their names stay, as a tooltip and for screen readers
+  if (compact()) { sw.title = sw.classList.contains('nb-hdr-sw-dim') ? why.textContent : 'Show details'; }
   else if (!sw.classList.contains('nb-hdr-sw-dim')) sw.removeAttribute('title');
-  if (actionEl.classList.contains('nb-hdr-has-ic') && (narrow.matches || inRow)) actionEl.title = D.action.label;
+  if (actionEl.classList.contains('nb-hdr-has-ic') && (compact() || inRow)) actionEl.title = D.action.label;
   else actionEl.removeAttribute('title');
 }
 
@@ -191,7 +194,7 @@ function dim(count) {
   var none = !count;
   sw.classList.toggle('nb-hdr-sw-dim', none);
   if (none) { sw.setAttribute('aria-describedby', why.id); sw.title = why.textContent; }
-  else { sw.removeAttribute('aria-describedby'); if (narrow.matches) sw.title = 'Show details'; else sw.removeAttribute('title'); }
+  else { sw.removeAttribute('aria-describedby'); if (compact()) sw.title = 'Show details'; else sw.removeAttribute('title'); }
 }
 
 renderTitle();
@@ -268,6 +271,11 @@ function hookKit() {
   kitHooked = true;
   ui.find.mount(right, { before: sw });
   ui.connbar.mount(tabrow);
+  // the title, an opened item's last step and the tabs must not be cut
+  if (ui.fit) {
+    ME.addEventListener('nb-fit', layout);
+    ui.fit(ME, { row: hdr, watch: function() { return [titleEl, stepsEl.lastElementChild]; } });
+  }
 }
 hookKit();
 document.addEventListener('nb-ui-ready', hookKit);
@@ -283,4 +291,3 @@ function hookPhone() {
 }
 if (document.body.ui && document.body.ui.phone) hookPhone();
 else document.addEventListener('nb-ui-ready', hookPhone);
-narrow.addEventListener('change', layout);

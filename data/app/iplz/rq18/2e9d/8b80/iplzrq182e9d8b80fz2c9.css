@@ -1591,7 +1591,8 @@ body.nb-details .nb-info { display: inline-grid; }
 .nb-pagefind:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .nb-pagefind:focus-within kbd { display: none; }
 
-/* Newbound search (§X.18): the header's box, an icon under 1024 px */
+/* Newbound search (§X.18): the header's box; its icon when the header is
+   compact (ui.fit: the full header doesn't fit, or a phone) */
 .nb-find {
   display: flex;
   align-items: center;
@@ -1615,12 +1616,10 @@ body.nb-details .nb-info { display: inline-grid; }
 .nb-find:hover img { opacity: 1; }
 .nb-find:focus:not(:focus-visible) { outline: none; }
 .nb-find:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-@media (max-width: 1023px) {
-  .nb-find { width: 32px; padding: 0; justify-content: center; border-color: transparent; background: transparent; }
-  .nb-find:hover { background: var(--panel-2); border-color: transparent; }
-  .nb-find img { width: 18px; height: 18px; }
-  .nb-find .nb-find-label, .nb-find kbd { display: none; }
-}
+.nb-compact .nb-find { width: 32px; padding: 0; justify-content: center; border-color: transparent; background: transparent; }
+.nb-compact .nb-find:hover { background: var(--panel-2); border-color: transparent; }
+.nb-compact .nb-find img { width: 18px; height: 18px; }
+.nb-compact .nb-find .nb-find-label, .nb-compact .nb-find kbd { display: none; }
 /* the panel: 640 px, 64 px from the top, centered, over --scrim; full screen on phones */
 .nb-find-scrim { position: fixed; inset: 0; z-index: 9990; background: var(--scrim); }
 .nb-find-panel {

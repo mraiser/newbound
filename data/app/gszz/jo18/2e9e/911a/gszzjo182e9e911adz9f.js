@@ -13,6 +13,14 @@ me.uiReady = function(ui) {
   // the title bar: both app.ui's. After the bar's "Back online." the page
   // loads again, for whatever it missed.
   if (ui.find) ui.find.mount(ME.querySelector('.titlebar .upper-right'), { before: ME.querySelector('.open-system-settings') });
+  // compact when the full title bar doesn't fit (§X.2 v1.14): its right side
+  // isn't in the row, so it is short by however much it would cover the title
+  if (ui.fit) {
+    var tbTitle = ME.querySelector('.titlebar .nb-title'), tbRight = ME.querySelector('.titlebar .upper-right');
+    ui.fit(ME.querySelector('.titlebar'), { measure: function() {
+      return tbTitle.getBoundingClientRect().right + 12 - tbRight.getBoundingClientRect().left;
+    } });
+  }
   if (ui.connbar) {
     ui.connbar.mount(ME.querySelector('.titlebar'));
     document.addEventListener('nb-refresh', function() { location.reload(); });

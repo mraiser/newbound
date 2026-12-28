@@ -222,26 +222,26 @@
 .nb-hdr-action:focus-visible { background: var(--accent); color: var(--on-accent); }
 .nb-hdr-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
-/* narrower windows (§X.2, v1.14): under 1024 px Newbound search is an icon
-   (app.ui), Show details keeps only its switch and the page action only its
-   icon, so the title keeps its room; both keep their names as a tooltip and
-   for screen readers. Under 760 px the tabs get their own row, with the page
-   action at its right end. ⌂, ?, ⚙, the bell, You and the 16 px edges never
-   move. */
-@media (max-width: 1023px) {
-  .nb-hdr-action.nb-hdr-has-ic { width: var(--control-height); padding: 0; justify-content: center; }
-  .nb-hdr-sw { padding: 0 6px; } /* design-ok: §X.11, the switch's 6 px sides: a 40 × 32 px target with no words */
-  .nb-hdr-sw-label, .nb-hdr-action.nb-hdr-has-ic .nb-hdr-action-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px; /* design-ok: visually hidden words, as app.ui's .nb-sr-only: the name stays for screen readers */
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
+/* compact (§X.2, v1.14): when the full header doesn't fit, so the title
+   would shorten, app.ui's ui.fit gives this control nb-compact (and always on
+   phones): Newbound search is its icon (app.ui), Show details keeps only its
+   switch and the page action only its icon, so the title keeps its room;
+   both keep their names as a tooltip and for screen readers. It goes by this
+   header's own title, tabs and action, not by a width. Under 760 px the tabs
+   get their own row, with the page action at its right end. ⌂, ?, ⚙, the
+   bell, You and the 16 px edges never move. */
+.nb-compact .nb-hdr-action.nb-hdr-has-ic { width: var(--control-height); padding: 0; justify-content: center; }
+.nb-compact .nb-hdr-sw { padding: 0 6px; } /* design-ok: §X.11, the switch's 6 px sides: a 40 × 32 px target with no words */
+.nb-compact .nb-hdr-sw-label, .nb-compact .nb-hdr-action.nb-hdr-has-ic .nb-hdr-action-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px; /* design-ok: visually hidden words, as app.ui's .nb-sr-only: the name stays for screen readers */
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 @media (max-width: 759px) {
   /* with You, Show details is in its menu instead (§X.2, §X.17) */

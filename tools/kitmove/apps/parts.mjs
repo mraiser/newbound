@@ -8,7 +8,8 @@
 //
 // They check what each part does (words, roles, keys, timing) and how it sits
 // (the content's left edge, the header's center line, the 16 and 24 px edges),
-// and take a picture of each state at 1440, 1024 and 390 px.
+// and take a picture of each state at 1440, 1024 and 390 px (the header at
+// 1440, 1100, 1024, 1023 and 390).
 // Before the parts PR the page says it needs a newer Newbound: every task
 // here fails there, as a new feature should.
 
@@ -68,7 +69,17 @@ const HEADER = `(() => {
     swWords: lbl.getClientRects().length && r(lbl).width > 1, swName: sw.textContent.trim(), swW: Math.round(r(sw).width),
     actWords: r(act.querySelector('.nb-hdr-action-label')).width > 1, actName: act.getAttribute('aria-label') || act.textContent.trim(),
     actInRow: !!act.closest('.nb-hdr-tabrow'), findW: Math.round(r(document.querySelector('.nb-find')).width),
-    titleCut: title.scrollWidth > title.clientWidth, swShown: sw.getClientRects().length > 0 };
+    titleCut: title.scrollWidth > title.clientWidth, swShown: sw.getClientRects().length > 0,
+    compact: !!document.querySelector('.nb-compact .nb-hdr'), fullFits: fullFits() };
+  // whether the full header would fit here: lay it out in full for a moment
+  // (nothing is painted in between) and look at the title and the row
+  function fullFits() {
+    const c = document.querySelector('.nb-compact'); if (c) c.classList.remove('nb-compact');
+    const t = document.querySelector('.nb-hdr-title'), h = document.querySelector('.nb-hdr');
+    const fits = t.scrollWidth <= t.clientWidth && h.scrollWidth <= h.clientWidth;
+    if (c) c.classList.add('nb-compact');
+    return fits;
+  }
 })()`;
 
 const near = (a, b, tol = 1) => a != null && b != null && Math.abs(a - b) <= tol;
@@ -296,24 +307,63 @@ export const partsTasks = [
 
   // ---------------------------------------------------------------- the header (§X.2, v1.14)
   {
-    id: 'kit-header', group: 'parts', features: [], timeout: 180,
-    title: 'Header: one center line; Newbound search a box, an icon under 1024 px; Show details only its switch and the action only its icon under 1024 px (v1.14), names kept; on a phone the action ends the tab row',
+    id: 'kit-header', group: 'parts', features: [], timeout: 300,
+    title: 'Header: one center line; full while it fits, compact when the full header doesn\'t fit (v1.14: Newbound search its icon, Show details only its switch, the action only its icon, names kept), never by a width; the title is never cut; back to full as soon as it fits; on a phone the action ends the tab row',
     run: async (t) => {
       const at = async (w, h, mobile) => { await t.viewport(w, h, mobile); await open(t, 'part=state&kind=empty'); return t.eval(HEADER); };
+      const full = (x) => x.swWords && x.actWords && x.findW === 220 && !x.compact;
+      const compact = (x) => !x.swWords && x.swName === 'Show details' && x.swW === 40 && !x.actWords && x.actName === 'New automation' && x.findW === 32 && x.compact;
+      // KM Parts has the widest header an app has: a title, three tabs and an action
       const wide = await at(1440, 900, false);
       t.expect(wide.worst <= 0.5 && wide.edge === 16, '1440: ' + JSON.stringify(wide));
-      t.expect(wide.swWords && wide.actWords && wide.findW === 220 && !wide.titleCut, '1440 words: ' + JSON.stringify(wide));
+      t.expect(full(wide) && !wide.titleCut, '1440 is full, the title whole: ' + JSON.stringify(wide));
       await t.shot('header-1440');
+      const mid = await at(1100, 800, false);
+      t.expect(!mid.titleCut && mid.worst <= 0.5 && (full(mid) || compact(mid)) && mid.compact === !mid.fullFits, '1100: ' + JSON.stringify(mid));
+      await t.shot('header-1100');
       const ten = await at(1024, 768, false);
-      t.expect(ten.swWords && ten.actWords && ten.findW === 220 && ten.worst <= 0.5, '1024: ' + JSON.stringify(ten));
-      t.ctx.note = '1024: title shortened: ' + ten.titleCut;
+      t.expect(compact(ten) && !ten.titleCut && !ten.fullFits && ten.worst <= 0.5, '1024 is compact, "Automations" whole: ' + JSON.stringify(ten));
       await t.shot('header-1024');
       const nar = await at(1023, 768, false);
-      t.expect(!nar.swWords && nar.swName === 'Show details' && nar.swW === 40, '1023 switch: ' + JSON.stringify(nar));
-      t.expect(!nar.actWords && nar.actName === 'New automation' && nar.findW === 32 && nar.worst <= 0.5 && !nar.titleCut, '1023: ' + JSON.stringify(nar));
+      t.expect(compact(nar) && !nar.titleCut && nar.worst <= 0.5 && nar.edge === 16, '1023 is compact, "Automations" whole: ' + JSON.stringify(nar));
       await t.shot('header-1023');
+      // a short header (a title, no tabs, no action) stays full in the same
+      // window: it goes by its own contents, not by the width. The page's
+      // header is swapped for one.
+      await t.eval(`(() => {
+        const box = document.createElement('div');
+        box.innerHTML = '<div class="data-control" data-control=\\'app:header:{"title":"Automations","help":"#help","settings":true}\\'></div>';
+        document.querySelector('.nb-hdr').parentElement.replaceWith(box);
+        activateControls(box);
+      })()`);
+      await t.until(() => t.eval("!!document.querySelector('.nb-hdr .nb-find')"), 'the short header', 15000);
+      await t.sleep(300);
+      const short = await t.eval(HEADER);
+      const bare = await t.eval("({ tabs: document.querySelectorAll('.nb-hdr-tab').length, action: !!document.querySelector('.nb-hdr-action:not([hidden])') })");
+      t.expect(!bare.tabs && !bare.action, 'the short header has tabs or an action: ' + JSON.stringify(bare));
+      t.expect(short.swWords && short.findW === 220 && !short.compact && !short.titleCut && short.worst <= 0.5, '1023, a short header is full: ' + JSON.stringify(short));
+      await t.shot('header-1023-short');
+      // Applications' title bar is short too: full at 1023
+      await t.open('/app/index.html');
+      await t.until(() => t.eval("!!document.querySelector('.titlebar .nb-find')"), 'Applications\' Newbound search', 15000);
+      await t.sleep(300);
+      const apps = await t.eval(`({ w: Math.round(document.querySelector('.titlebar .nb-find').getBoundingClientRect().width), compact: document.querySelector('.titlebar').classList.contains('nb-compact') })`);
+      t.expect(apps.w === 220 && !apps.compact, '1023, Applications is full: ' + JSON.stringify(apps));
+      // resizing, without a reload: compact only when the full header doesn't
+      // fit, back to full as soon as it does, the title never cut
+      await at(1440, 900, false);
+      const seen = [];
+      for (const w of [1300, 1200, 1150, 1120, 1100, 1080, 1050, 1024, 1023, 900, 800, 760, 800, 1023, 1100, 1150, 1200, 1440]) {
+        await t.viewport(w, 900, false);
+        await t.sleep(250);
+        const x = await t.eval(HEADER);
+        seen.push(w + (x.compact ? ' compact' : ' full'));
+        t.expect(!x.titleCut && x.worst <= 0.5, w + ': the title is cut: ' + JSON.stringify(x));
+        t.expect(x.compact === !x.fullFits && (x.compact ? compact(x) : full(x)), w + ': compact should be ' + !x.fullFits + ': ' + JSON.stringify(x));
+      }
+      t.ctx.note = seen.join(', ');
       const ph = await at(390, 844, true);
-      t.expect(ph.actInRow && !ph.swShown && ph.edge === 16 && ph.findW === 32, '390: ' + JSON.stringify(ph));
+      t.expect(ph.actInRow && !ph.swShown && ph.edge === 16 && ph.findW === 32 && ph.compact, '390: ' + JSON.stringify(ph));
       await t.find('button', 'You: Test Admin');
       await t.shot('header-390');
       await t.viewport(1440, 900, false);
