@@ -37,26 +37,26 @@ Each row shows the name, the ID and the groups. Click a row to change it, or rea
 
 1. Type a username under **Add user**. Use lowercase letters, digits and `_` only.
 2. Press the plus button or Enter.
-3. The **Edit user** dialog opens. Type a password in **New password**, choose the groups, and press **Save**.
+3. **Edit user** opens on the right. Type a password in **New password**, choose the groups, and press **Save**.
 
 A new user gets a random password until you set one.
 
 ### Change a user or a device
 
-Click a row. In the dialog:
+Click a row. It opens on the right, beside the list:
 
 - **Display name** is the name shown in lists.
 - **New password** sets a new password. Leave it empty to keep the current one. The current password is never shown in the browser. With **Show details** on, the ⓘ next to **New password** names the file it's kept in, with Copy. (Devices have no password field.)
 - **Groups** lists the built-in groups first, each with a short explanation, then every other group in use.
-- **New group** creates a group and checks its box when you press its plus button or Enter. The group is kept when you press **Save**. Close the dialog without saving and the group is gone.
+- **New group** creates a group and checks its box when you press its plus button or Enter. The group is kept when you press **Save**. Close it without saving and the group is gone.
 
-Press **Save** to apply, or press ✕ or the Escape key to close without saving.
+Press **Save** to apply, or press **Cancel**, ✕ or the Escape key to close without saving. If a save fails, the reason shows above **Delete** and what you typed stays, so you can fix it and press **Save** again.
 
 ### Delete a user or a device
 
-Open it and press **Delete**, then confirm. A deleted person can no longer sign in, and is signed out everywhere at once. A deleted device loses the access its groups gave it, and its connections are closed. This can't be undone.
+Open it and press **Delete**. What it removes shows above a box: type the user's ID (for a device, its name) and press **Delete** again, or press **Cancel**. A deleted person can no longer sign in, and is signed out everywhere at once. A deleted device loses the access its groups gave it, and its connections are closed. This can't be undone.
 
-Nothing is refused, but the confirmation warns you in two cases:
+Nothing is refused, but the words above that box warn you in two cases:
 
 - **Your own account.** It says you're deleting the account you're signed in with. After it's deleted you're signed out and land on the sign-in page.
 - **The last admin.** It says nobody will be able to sign in to manage this device, and that getting an admin back needs access to this machine's files.
@@ -81,6 +81,10 @@ To get an admin back you need the Newbound folder on that computer:
 3. Start Newbound. If you deleted the file, the new password is in the new `users/admin.properties`.
 
 To change how a device connects (its address, port or key), use the **Peers** app.
+
+### Help
+
+`?` in the title bar opens **Security help** on the right. For now it says the documentation is a work in progress: each app's guide will show there once it ships with the app and opens offline.
 
 ## The groups
 
@@ -113,27 +117,31 @@ The list
 Adding and editing
 
 - `SEC-08` **Add user** accepts lowercase letters, digits and `_` only, and refuses a name that already exists.
-- `SEC-09` A new user gets a random password, and the **Edit user** dialog opens for it.
+- `SEC-09` A new user gets a random password, and **Edit user** opens for it.
 - `SEC-10` **New password** left empty keeps the current password. The current password is never sent to the browser.
 - `SEC-11` **Groups** always lists `admin`, `update`, `status` and `anonymous` first, with an explanation of each.
-- `SEC-12` **New group** accepts lowercase letters, digits and `_`, refuses an existing group, and checks the new group's box. Closing the dialog without saving drops the group.
+- `SEC-12` **New group** accepts lowercase letters, digits and `_`, refuses an existing group, and checks the new group's box. Closing **Edit user** without saving drops the group.
 - `SEC-13` A device opens as **Edit device**, without a password field, and with a note that its connection settings are in Peers.
 - `SEC-14` **Save** applies the name, password and groups, and the list updates.
 - `SEC-23` With **Show details** on, the ⓘ next to **New password** says that the current password is never shown, and names the user's password file with a **Copy** button.
-- `SEC-25` ✕ or the Escape key closes the dialog without saving.
+- `SEC-25` **Cancel**, ✕ or the Escape key closes **Edit user** without saving.
 - `SEC-26` Clicking a row opens **Edit user** (or **Edit device**) with the display name, the ID and the user's groups checked.
 
 Errors
 
-- `SEC-24` If Security can't read the settings, the groups or the users, can't change the switch, or can't save or add a user, a browser alert shows the reason. After a failed **Save** the list still shows what's stored; after a failed **Add user** the name stays in the box. A failed delete shows a browser alert or a red message.
+- `SEC-24` If Security can't read the settings, the groups or the users, it says so in their place, with **Try again**. A switch that can't change flips back and says why under it. A failed **Save** says why in **Edit user**, which stays open, and the list still shows what's stored; a failed **Add user** says why under the field, and the name stays in the box. A failed delete says why under its box.
 - `SEC-27` An error under **Add user** or **New group** is read aloud by screen readers, and it disappears when you type again.
 
 Deleting
 
-- `SEC-15` **Delete** asks you to confirm and says it can't be undone.
-- `SEC-16` Nothing is refused, `admin` included. The confirmation says so when you delete the account you're signed in with, and when you delete the last person in the `admin` group.
+- `SEC-15` **Delete** asks you to type the user's ID (a device's name) to confirm, and says it can't be undone.
+- `SEC-16` Nothing is refused, `admin` included. The words above the confirm say so when you delete the account you're signed in with, and when you delete the last person in the `admin` group.
 - `SEC-20` **Save** asks you to confirm when it takes `admin` away from your own account or from the last admin.
 - `SEC-21` A deleted user is signed out everywhere at once. If you delete your own account, you land on the sign-in page.
+
+Help
+
+- `SEC-28` `?` opens **Security help** on the right; `?` again, ✕ or Escape closes it. The address `#help` opens it.
 
 Signing in
 
@@ -152,7 +160,6 @@ Signing in
 - Passwords aren't hashed. They're plain text in `users/<id>.properties`.
 - Nothing stops you from deleting or demoting the last admin. The page warns; a direct `deleteuser` or `setuser` call doesn't (the warning is in `deleteuser`'s description).
 - A person is the last admin when no other person is in the `admin` group. Devices in the `admin` group don't count.
-- **Save** closes the dialog before the device answers. If the save fails, a browser alert gives the reason and the list still shows what's stored, but what you typed is gone: open the user again and redo the change.
 - A group exists only while at least one user has it. Remove it from every user and it's gone (except the built-in ones).
 - There's no way to sign out every session of one user from here, short of deleting the user.
 
@@ -166,5 +173,5 @@ Signing in
 | A device can't do something on yours | Open it under **Connected devices** and give it the group it needs. |
 | "User names use lowercase letters, digits and _ only." | Remove capitals, spaces and other characters from the name. |
 | The user list is gone | Security is off. Turn the switch on. |
-| A browser alert with a message | Security couldn't read or change something. The message gives the reason. Reload the page and try again. |
+| "The list didn't load" or a red message | Security couldn't read or change something. The message gives the reason. Press **Try again**, or reload the page. |
 | A change to a user wasn't saved | Open the user again to check. If it's unchanged, sign in again and retry: your session may have ended. |

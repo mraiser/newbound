@@ -23,7 +23,8 @@
    },
    "code": [
     "security.security command app.settings()",
-    "security.security element input#security-power-switch “Security”"
+    "security.security handler click .sec-power-text",
+    "security.security kit_api ui.sw"
    ],
    "parity": [
     "SEC-01 switch, \"Security is on / off\", the sentence under it"
@@ -44,7 +45,7 @@
    },
    "code": [
     "security.security command app.settings(settings)",
-    "security.security handler change #security-power-switch"
+    "security.security kit_api ui.sw"
    ],
    "parity": [
     "SEC-02/03 off: the users are hidden; applies at once"
@@ -65,8 +66,8 @@
    },
    "code": [
     "security.security command app.settings(settings)",
-    "security.security element input#security-power-switch “Security”",
-    "security.security handler change #security-power-switch"
+    "security.security handler click .sec-power-text",
+    "security.security kit_api ui.sw"
    ],
    "parity": [
     "SEC-02/03 off: the users are hidden; applies at once"
@@ -87,7 +88,8 @@
     "note": "*none*"
    },
    "code": [
-    "security.security command security.users()"
+    "security.security command security.users()",
+    "security.security kit_api ui.table"
    ],
    "parity": [
     "SEC-04 People and Connected devices, each with a count and a line"
@@ -108,7 +110,8 @@
     "note": "*none*"
    },
    "code": [
-    "security.security command security.users()"
+    "security.security command security.users()",
+    "security.security kit_api ui.table"
    ],
    "parity": [
     "SEC-05 rows: icon, name, ID, groups or \"no groups\", A to Z"
@@ -129,8 +132,8 @@
    },
    "code": [
     "security.security command security.groups()",
-    "security.security element select#userfilterselect",
-    "security.security handler change #userfilterselect"
+    "security.security handler change (me.filterF.input)",
+    "security.security kit_api ui.field"
    ],
    "parity": [
     "Users heading, Filter by group, Add user with +",
@@ -152,7 +155,9 @@
     "note": "*none*"
    },
    "code": [
-    "security.security handler change #userfilterselect"
+    "security.security handler change (me.filterF.input)",
+    "security.security kit_api ui.state",
+    "security.security kit_api ui.table"
    ],
    "parity": [
     "SEC-07 empty parts"
@@ -174,9 +179,8 @@
    },
    "code": [
     "security.security command security.setuser(dynamic)",
-    "security.security element button.sec-addbtn “Add user”",
-    "security.security element input#sec-newusername “Add user”",
-    "security.security handler click .adduserbutton",
+    "security.security handler click (b)",
+    "security.security kit_api ui.field",
     "security.security link ../app/asset/app/icons/ui/dark/add.svg"
    ],
    "parity": [
@@ -201,8 +205,7 @@
    },
    "code": [
     "security.security command security.setuser(dynamic)",
-    "security.security element button.sec-addbtn “Add user”",
-    "security.security handler click .adduserbutton"
+    "security.security kit_api ui.toast"
    ],
    "parity": [
     "SEC-09 a new user's dialog opens; random password"
@@ -224,7 +227,7 @@
    },
    "code": [
     "security.security command security.users()",
-    "security.security element input#sec-password “New password”"
+    "security.security kit_api ui.field"
    ],
    "parity": [
     "Edit user: display name, new password (empty keeps it), its ⓘ with the password file",
@@ -245,7 +248,8 @@
     "note": "*none*"
    },
    "code": [
-    "security.security command security.groups()"
+    "security.security command security.groups()",
+    "security.security kit_api ui.check"
    ],
    "parity": [
     "SEC-11 built-in groups first, each explained, then the others"
@@ -266,9 +270,9 @@
     "note": "*none*"
    },
    "code": [
-    "security.security element button.sec-addbtn “Add group”",
-    "security.security element input#sec-newgroupname “New group”",
-    "security.security handler click .addgroupbutton",
+    "security.security handler click (b)",
+    "security.security kit_api ui.check",
+    "security.security kit_api ui.field",
     "security.security link ../app/asset/app/icons/ui/dark/add.svg"
    ],
    "parity": [
@@ -289,8 +293,7 @@
     "note": "*none*"
    },
    "code": [
-    "security.security element input#sec-password “New password”",
-    "security.security handler click .userlist .userrow"
+    "security.security kit_api ui.drawer"
    ],
    "parity": [
     "SEC-13 Edit device: no password, note about Peers"
@@ -312,10 +315,9 @@
    },
    "code": [
     "security.security command security.setuser(dynamic)",
-    "security.security element button.coloredbutton “Save”",
-    "security.security element input.textinput",
-    "security.security handler click .usercard-cancel (closed by ui.popup)",
-    "security.security handler click .usercard-save"
+    "security.security kit_api ui.field",
+    "security.security kit_api ui.toast",
+    "security.security message Saved."
    ],
    "parity": [
     "SEC-14 Save"
@@ -323,7 +325,7 @@
   },
   {
    "id": "SEC-15",
-   "text": "**Delete** asks you to confirm and says it can't be undone.",
+   "text": "**Delete** asks you to confirm, by typing the user's ID (a device's name), and says it can't be undone.",
    "sources": [
     "docs"
    ],
@@ -337,8 +339,10 @@
    },
    "code": [
     "security.security command security.deleteuser(dynamic)",
-    "security.security element button.clearbutton “Delete”",
-    "security.security handler click .usercard-delete"
+    "security.security element button.nb-btn “Delete”",
+    "security.security handler click .sec-delete",
+    "security.security kit_api ui.confirmDelete",
+    "security.security kit_api ui.toast"
    ],
    "parity": [
     "SEC-15/16 Delete, never admin"
@@ -361,7 +365,8 @@
    "code": [
     "security.security command security.current_user()",
     "security.security command security.deleteuser(dynamic)",
-    "security.security handler click .usercard-delete"
+    "security.security handler click .sec-delete",
+    "security.security kit_api ui.confirmDelete"
    ],
    "parity": [
     "SEC-15/16 Delete, never admin"
@@ -383,7 +388,6 @@
    "code": [
     "security.security command security.current_user()",
     "security.security command security.setuser(dynamic)",
-    "security.security handler click .usercard-save",
     "security.security link ../app/login.html"
    ],
    "parity": []
@@ -407,6 +411,7 @@
    "code": [
     "security.security command security.current_user()",
     "security.security command security.deleteuser(dynamic)",
+    "security.security kit_api ui.confirmDelete",
     "security.security link ../app/login.html"
    ],
    "parity": []
@@ -482,9 +487,9 @@
     "note": ""
    },
    "code": [
-    "security.security handler keydown .newusername",
-    "security.security handler keydown .usercard-newgroupname",
-    "security.security handler keydown .userlist .userrow",
+    "security.security handler keydown (me.addF.input)",
+    "security.security handler keydown (me.groupF.input)",
+    "security.security handler keydown .sec-table[data-list=\"",
     "security.security shortcut  ",
     "security.security shortcut Enter"
    ],
@@ -505,7 +510,9 @@
     ],
     "note": ""
    },
-   "code": [],
+   "code": [
+    "security.security kit_api ui.check"
+   ],
    "parity": [
     "SEC-11 built-in groups first, each explained, then the others"
    ]
@@ -524,7 +531,7 @@
     "note": ""
    },
    "code": [
-    "security.security element button.nb-info “About New password”"
+    "security.security kit_api ui.field"
    ],
    "parity": [
     "Edit user: display name, new password (empty keeps it), its ⓘ with the password file"
@@ -532,7 +539,7 @@
   },
   {
    "id": "SEC-L04",
-   "text": "When the settings, the groups, the users or a save can't be read or done, a browser alert shows the message; a delete that answers ERROR shows it in a red snackbar.",
+   "text": "When the settings, the groups or the users can't be read, the page says so in place, with Try again; a failed switch flips back and says why under it; a failed Save says why in the drawer, which stays open; a failed Add user says why under the field; a failed delete says why under its confirm.",
    "sources": [
     "code"
    ],
@@ -545,13 +552,13 @@
     "note": ""
    },
    "code": [
-    "security.security message alert(dynamic text)"
+    "security.security kit_api ui.state"
    ],
    "parity": []
   },
   {
    "id": "SEC-L05",
-   "text": "The dialog's ✕ closes it without saving.",
+   "text": "The drawer's ✕ and Cancel close it without saving.",
    "sources": [
     "code"
    ],
@@ -564,9 +571,7 @@
     "note": ""
    },
    "code": [
-    "security.security element button.roundbutton-small “Close”",
-    "security.security handler click .usercard-cancel (closed by ui.popup)",
-    "security.security link ../app/asset/app/icons/ui/dark/close.svg"
+    "security.security kit_api ui.drawer"
    ],
    "parity": []
   },
@@ -584,7 +589,8 @@
     "note": ""
    },
    "code": [
-    "security.security handler click .userlist .userrow"
+    "security.security kit_api ui.drawer",
+    "security.security kit_api ui.table"
    ],
    "parity": [
     "Edit user: display name, new password (empty keeps it), its ⓘ with the password file"
@@ -605,7 +611,27 @@
     "note": ""
    },
    "code": [
-    "security.security handler input (?)"
+    "security.security handler input (me.addF.input)",
+    "security.security handler input (me.groupF.input)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "SEC-L08",
+   "text": "`?` opens **Security help** on the right (the guide's SEC-28); `?` again, ✕ or Escape close it; `#help` opens it.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "security.security handler click (ME)",
+    "security.security kit_api ui.drawer",
+    "security.security kit_api ui.route",
+    "security.security route #hash"
    ],
    "parity": []
   }
@@ -851,6 +877,100 @@
   ],
   "security.security element button.coloredbutton “Save”": [
    "SEC-14"
+  ],
+  "security.security handler nb-refresh (document)": "kit: after the connection bar says \"Back online.\" (app:header, §X.19) the page loads again",
+  "security.security handler click (ME)": [
+   "SEC-L08"
+  ],
+  "security.security handler click (b)": [
+   "SEC-08",
+   "SEC-12"
+  ],
+  "security.security handler click .sec-power-text": [
+   "SEC-01",
+   "SEC-03"
+  ],
+  "security.security handler change (me.filterF.input)": [
+   "SEC-06",
+   "SEC-07"
+  ],
+  "security.security handler keydown (me.addF.input)": [
+   "SEC-L01"
+  ],
+  "security.security handler input (me.addF.input)": [
+   "SEC-L07"
+  ],
+  "security.security handler keydown .sec-table[data-list=\"": [
+   "SEC-L01"
+  ],
+  "security.security handler keydown (me.groupF.input)": [
+   "SEC-L01"
+  ],
+  "security.security handler input (me.groupF.input)": [
+   "SEC-L07"
+  ],
+  "security.security handler click .sec-delete": [
+   "SEC-15",
+   "SEC-16"
+  ],
+  "security.security route #hash": [
+   "SEC-L08"
+  ],
+  "security.security kit_api ui.route": [
+   "SEC-L08"
+  ],
+  "security.security kit_api ui.drawer": [
+   "SEC-L06",
+   "SEC-13",
+   "SEC-L05",
+   "SEC-L08"
+  ],
+  "security.security kit_api ui.sw": [
+   "SEC-01",
+   "SEC-02",
+   "SEC-03"
+  ],
+  "security.security kit_api ui.infoButton": "kit: the ⓘ by Users (what a group is) and by Connected devices (their IDs), shown with Show details (§X.13)",
+  "security.security kit_api ui.field": [
+   "SEC-06",
+   "SEC-08",
+   "SEC-10",
+   "SEC-12",
+   "SEC-14",
+   "SEC-L03"
+  ],
+  "security.security kit_api ui.table": [
+   "SEC-04",
+   "SEC-05",
+   "SEC-07",
+   "SEC-L06"
+  ],
+  "security.security kit_api ui.loading": "kit: the settings' and the list's loading state (ui.loading, §X.19)",
+  "security.security kit_api ui.state": [
+   "SEC-07",
+   "SEC-L04"
+  ],
+  "security.security kit_api ui.when": "kit: the time in the failed state's technical details (ui.when)",
+  "security.security kit_api ui.check": [
+   "SEC-11",
+   "SEC-L02",
+   "SEC-12"
+  ],
+  "security.security kit_api ui.toast": [
+   "SEC-09",
+   "SEC-14",
+   "SEC-15"
+  ],
+  "security.security kit_api ui.confirmDelete": [
+   "SEC-15",
+   "SEC-16",
+   "SEC-21"
+  ],
+  "security.security message Saved.": [
+   "SEC-14"
+  ],
+  "security.security element button.nb-btn “Delete”": [
+   "SEC-15"
   ]
  },
  "parity_answers": {
