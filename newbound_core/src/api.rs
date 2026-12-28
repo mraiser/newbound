@@ -625,6 +625,13 @@ pub mod dev {
             ::flowlang::rustcmd::RustCmd::call("tkonqu1a2a33acef7v1", d).get_object("a")
         }
 
+        pub fn dirty_libs(libs: String, refresh: bool) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("libs", &libs);
+            d.put_boolean("refresh", refresh);
+            ::flowlang::rustcmd::RustCmd::call("vxmxql1a2bddcbb4ay1", d).get_object("a")
+        }
+
     }
     pub mod editcommand {
         use ::ndata::dataobject::DataObject;
@@ -1908,6 +1915,46 @@ pub mod dev {
             ::flowlang::rustcmd::RustCmd::call("himory1a2b8314262u6a8", d).get_object("a")
         }
 
+        pub fn list_libs() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("nipjrs1a2ba2e2ee0w25", d).get_object("a")
+        }
+
+        pub fn duplicate_target(name: String, new_name: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("name", &name);
+            d.put_string("new_name", &new_name);
+            ::flowlang::rustcmd::RustCmd::call("trivsh1a2ba2e4e39m29", d).get_object("a")
+        }
+
+        pub fn list_history(target: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("target", &target);
+            ::flowlang::rustcmd::RustCmd::call("giilnu1a2ba3c4aa0j1d", d).get_object("a")
+        }
+
+        pub fn restore_history(target: String, id: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("target", &target);
+            d.put_string("id", &id);
+            ::flowlang::rustcmd::RustCmd::call("nkrvgj1a2ba3c711ft20", d).get_object("a")
+        }
+
+        pub fn diff_file(target: String, into: String, path: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("target", &target);
+            d.put_string("into", &into);
+            d.put_string("path", &path);
+            ::flowlang::rustcmd::RustCmd::call("vzrvsx1a2ba3c9775i24", d).get_object("a")
+        }
+
+        pub fn rename_target(name: String, new_name: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("name", &name);
+            d.put_string("new_name", &new_name);
+            ::flowlang::rustcmd::RustCmd::call("rjmsgh1a2ba3cbd5cy27", d).get_object("a")
+        }
+
     }
     pub mod signature {
         use ::ndata::dataobject::DataObject;
@@ -2217,6 +2264,11 @@ pub mod security {
         pub fn test_login_delay() -> DataObject {
             let d = DataObject::new();
             ::flowlang::rustcmd::RustCmd::call("kwjyut1a2b8d00e44l9", d).get_object("a")
+        }
+
+        pub fn test_delete_user() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("ysgsks1a2b91b5668v4", d).get_object("a")
         }
 
     }

@@ -143,6 +143,8 @@ let dst = if to.is_empty() {
   if !rel_ok(&to) { return err_obj("to must be a relative path without '..' (or empty to copy a folder's contents into the root)"); }
   dir.join(&to)
 };
+// Keep what this import replaces or merges into (a re-import can overwrite edits).
+if dst.exists() { let _ = crate::dev::deploy::list_files::backup_path(&target, &into, &to, "import"); }
 if let Some(parent) = dst.parent() {
   if let Err(e) = fs::create_dir_all(parent) { return err_obj(&format!("cannot create {}: {}", parent.display(), e)); }
 }

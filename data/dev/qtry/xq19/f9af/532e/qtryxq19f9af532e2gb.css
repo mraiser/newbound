@@ -213,6 +213,22 @@
   mask: url(../app/asset/app/icons/ui/light/lock.svg) center / contain no-repeat;
 }
 .nb-shelf .sh-libcard .s-gate:empty { display: none; }
+/* changed since last package: solid = edited at the packaged version,
+   ring = the store's version differs from this device's package */
+.nb-shelf .sh-libcard .s-dirty {
+  flex: none;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.nb-shelf .sh-libcard .s-dirty.s-dirty-moved {
+  background: transparent;
+  border: 1.5px solid var(--accent);
+}
+.nb-shelf .sh-dirty-only[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+.nb-shelf .fh-dirty { margin-left: 10px; font: 11.5px var(--mono); color: var(--accent); }
 .nb-shelf .sh-empty { padding: 30px 0; color: var(--text-dim); }
 
 /* ── panels (plugins, meta, groups, assets, settings, rebuild, archive) ── */

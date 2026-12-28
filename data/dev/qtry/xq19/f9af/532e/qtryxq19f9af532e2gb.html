@@ -67,6 +67,8 @@
     <select class="sh-root" aria-label="Filter by root">
       <option value="">All roots</option>
     </select>
+    <button type="button" class="sh-btn sh-outline sh-dirty-only" aria-pressed="false" hidden
+      title="Show only libraries that differ from their last package on this device"></button>
   </div>
 
   <div class="sh-grid"></div>
@@ -85,7 +87,7 @@
         </div>
       </div>
       <p class="fh-desc"></p>
-      <p class="fh-secline"><span class="fh-sec" role="status"></span></p>
+      <p class="fh-secline"><span class="fh-sec" role="status"></span><span class="fh-dirty" hidden></span></p>
 
       <nav class="fh-tools" aria-label="Library actions">
         <button type="button" data-open="meta" aria-expanded="false" hidden>meta</button>
