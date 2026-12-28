@@ -8,6 +8,8 @@ let md = match fs::symlink_metadata(&p) {
   Err(_) => return err_obj(&format!("no {} in the target's {}", path, into)),
 };
 let what = if md.is_dir() { "folder" } else { "file" };
+// Keep what is about to go, so the delete can be undone.
+let _ = backup_path(&target, &into, &path, "delete");
 let res = if md.is_dir() { fs::remove_dir_all(&p) } else { fs::remove_file(&p) };
 if let Err(e) = res { return err_obj(&format!("cannot remove {}: {}", p.display(), e)); }
 // Folders this emptied go too (the file list shows files only), up to but

@@ -93,6 +93,7 @@ async function init(host, props) {
     check: null, checkT: null, checkSeq: 0, jsonErr: "", loadErr: "", saving: false,
     area: "files", list: null, listErr: "", open: null, fdrift: null, form: "",
     libs: null, libsErr: "", coreLibs: ["app", "dev", "peer", "security"],
+    dragIdx: null,
   };
   const viewing = () => (S.jobData && S.jobData.job === S.job) ? S.jobData : null;
   function targetJobActive() {
@@ -633,7 +634,7 @@ async function init(host, props) {
     if (!E.rec) return;
     const seq = ++E.checkSeq;
     let res;
-    if (E.rec.name !== E.name) res = { ok: false, msg: "renaming a target is not supported yet (the name must stay " + E.name + ")" };
+    if (E.rec.name !== E.name) res = { ok: false, msg: "the name is changed with Rename on the Basics tab (here it must stay " + E.name + ")" };
     else {
       const r = await call("check_target", { target: E.rec });
       res = r.ok ? { ok: true, d: r.d } : { ok: false, msg: r.msg || "the record does not plan" };
@@ -717,7 +718,7 @@ async function init(host, props) {
     const box = h("div", "ed-box");
     const nm = textIn(E.rec.name, () => {});
     nm.disabled = true;
-    nm.title = "a target cannot be renamed; duplicate it under the new name instead";
+    nm.title = "use Rename below";
     box.appendChild(field("Name", nm));
     box.appendChild(field("Description", textIn(E.rec.desc, (v) => { E.rec.desc = v; touched(); })));
     box.appendChild(field("Features", textIn(E.rec.features,
@@ -757,6 +758,25 @@ async function init(host, props) {
     }));
     ab.appendChild(dupRow);
     ab.appendChild(h("div", "ed-note", "The copy gets the saved record, build files and overlay, not the run history or the build folder."));
+    const renRow = h("div", "ed-fileform");
+    const renName = textIn("", () => {}, "new name for this target");
+    renRow.appendChild(renName);
+    const renBtn = btn("Rename", "rename this target in place", async () => {
+      const nn = renName.value.trim();
+      if (!NAME_RE.test(nn)) { toast.show("A target name is letters, digits, - and _"); return; }
+      if (dirty() || fileDirty()) { toast.show("Save or discard your changes first"); return; }
+      const r = await call("rename_target", { name: E.name, new_name: nn });
+      if (!r.ok) { toast.show(r.msg || "could not rename the target"); return; }
+      await refresh();
+      await select(nn);
+      E.tab = "basics";
+      await loadEdit(nn);
+      toast.show("Renamed to " + nn + (r.d.note ? " — " + r.d.note : ""));
+    });
+    renBtn.disabled = busy;
+    renRow.appendChild(renBtn);
+    ab.appendChild(renRow);
+    ab.appendChild(h("div", "ed-note", "Its run history and build folder move with it."));
     const optJobs = checkIn(false, "also delete its run history (logs)", () => {});
     const optBuild = checkIn(false, "also delete its build folder", () => {});
     optJobs.classList.add("flush"); optBuild.classList.add("flush");
@@ -914,6 +934,31 @@ async function init(host, props) {
     steps.forEach((s, i) => {
       if (s.manual && !gate) { gate = true; el.appendChild(h("div", "ed-gate", "publish — manual steps")); }
       const row = h("div", "ed-steprow" + (i === E.stepIdx ? " on" : ""));
+      // drag a row onto another to move it there (the arrows do the same by keyboard)
+      row.draggable = true;
+      row.ondragstart = (ev) => {
+        E.dragIdx = i;
+        row.classList.add("dragging");
+        if (ev.dataTransfer) { ev.dataTransfer.effectAllowed = "move"; try { ev.dataTransfer.setData("text/plain", String(i)); } catch (e2) {} }
+      };
+      row.ondragend = () => {
+        E.dragIdx = null;
+        for (const r2 of el.querySelectorAll(".ed-steprow")) r2.classList.remove("dragging", "drop-above", "drop-below");
+      };
+      row.ondragover = (ev) => {
+        if (E.dragIdx == null || E.dragIdx === i) return;
+        ev.preventDefault();
+        row.classList.toggle("drop-above", E.dragIdx > i);
+        row.classList.toggle("drop-below", E.dragIdx < i);
+      };
+      row.ondragleave = () => row.classList.remove("drop-above", "drop-below");
+      row.ondrop = (ev) => {
+        ev.preventDefault();
+        const from = E.dragIdx;
+        E.dragIdx = null;
+        if (from != null && from !== i) moveStepTo(from, i);
+      };
+      row.appendChild(h("span", "grip", "⋮⋮"));
       const main = h("button", "ed-stepmain");
       main.type = "button";
       main.appendChild(h("span", "n", String(i + 1)));
@@ -927,6 +972,16 @@ async function init(host, props) {
       el.appendChild(row);
     });
     el.appendChild(btn("+ add step", "a new shell step at the end", addStep));
+  }
+  // take the step at `from` out and put it where the step at `to` is
+  function moveStepTo(from, to) {
+    const steps = stepsOf();
+    if (from === to || from < 0 || to < 0 || from >= steps.length || to >= steps.length) return;
+    const sel = steps[E.stepIdx];
+    const [x] = steps.splice(from, 1);
+    steps.splice(to, 0, x);
+    E.stepIdx = Math.max(0, steps.indexOf(sel));
+    drawStepList(); drawStepForm(); touched();
   }
   function moveStep(i, d) {
     const steps = stepsOf(), j = i + d;
@@ -1159,6 +1214,7 @@ async function init(host, props) {
     bar.appendChild(area("overlay", "Overlay"));
     bar.appendChild(btn("+ new file", "", () => { E.form = E.form === "new" ? "" : "new"; drawFileForm(); }));
     bar.appendChild(btn("import from path…", "copy a file or folder from this machine into the target", () => { E.form = E.form === "import" ? "" : "import"; drawFileForm(); }));
+    bar.appendChild(btn("history", "previous versions of this target's files and record", () => { E.form = E.form === "history" ? "" : "history"; drawFileForm(); }));
     body.appendChild(bar);
     body.appendChild(h("div", "ed-note", (E.area === "files"
       ? "Mirrored into the build folder before every run."
@@ -1254,12 +1310,85 @@ async function init(host, props) {
       revert = btn("Revert", "back to what is stored", () => { o.text = o.orig; drawViewer(); });
       acts.appendChild(save); acts.appendChild(revert);
     }
+    if (sourceOf(o.path)) acts.appendChild(btn("Compare with source", "what re-importing this file would change", () => showDiff(o.path)));
     const del = armBtn("Delete", "Click again to delete this file", deleteFile);
     del.disabled = busy;
     acts.appendChild(del);
     if (busy) acts.appendChild(h("span", "ed-note warn", "This target is building; files cannot change until the run ends."));
     el.appendChild(acts);
+    E.diffEl = h("div");
+    el.appendChild(E.diffEl);
     sync();
+  }
+  // is this file covered by a recorded import (so it has a source to compare with)?
+  function sourceOf(path) {
+    const ents = (E.fdrift && Array.isArray(E.fdrift.entries)) ? E.fdrift.entries : [];
+    return ents.some((e) => e.into === E.area && (e.kind === "file" ? e.to === path : (!e.to || path.startsWith(e.to + "/"))));
+  }
+  async function showDiff(path) {
+    const el = E.diffEl;
+    if (!live(el)) return;
+    el.replaceChildren(h("div", "ed-note", "comparing…"));
+    const r = await call("diff_file", { target: E.name, into: E.area, path });
+    if (!live(el) || !E.open || E.open.path !== path) return;
+    el.replaceChildren();
+    if (!r.ok) { el.appendChild(h("div", "ed-note bad", r.msg || "could not compare")); return; }
+    const d = r.d;
+    if (!d.tracked) { el.appendChild(h("div", "ed-note", "This file was not imported from anywhere.")); return; }
+    if (d.source_missing) { el.appendChild(h("div", "ed-note bad", "Its source is gone: " + d.from)); return; }
+    const unsaved = fileDirty() ? " Unsaved edits in the box above are not counted." : "";
+    if (d.same) { el.appendChild(h("div", "ed-note", "Identical to its source, " + d.from + "." + unsaved)); return; }
+    el.appendChild(h("div", "ed-note", "What re-importing from " + d.from + " would change (− this target, + the source)." + unsaved));
+    const pre = h("div", "ed-diff");
+    for (const line of String(d.diff || "").replace(/\n$/, "").split("\n")) {
+      const cls = line.startsWith("@@") ? "h"
+        : (line.startsWith("+") && !line.startsWith("+++")) ? "a"
+        : (line.startsWith("-") && !line.startsWith("---")) ? "r" : "";
+      pre.appendChild(h("div", cls, line));
+    }
+    el.appendChild(pre);
+    if (d.truncated) el.appendChild(h("div", "ed-note", "(the diff is longer than 256 KB; the rest is not shown)"));
+  }
+  // the kept previous versions: files, folders and the record
+  async function drawHistory(el, busy) {
+    el.replaceChildren(h("div", "ed-note", "loading…"));
+    const name = E.name;
+    const r = await call("list_history", { target: name });
+    if (!live(el) || E.name !== name || E.form !== "history") return;
+    el.replaceChildren();
+    if (!r.ok) { el.appendChild(h("div", "ed-note bad", r.msg || "could not read the history")); return; }
+    const ents = Array.isArray(r.d.entries) ? r.d.entries : [];
+    if (!ents.length) {
+      el.appendChild(h("div", "ed-note", "Nothing yet. The previous version is kept whenever a file is edited, deleted or imported over, and whenever the record is saved (the newest " + (r.d.keep || 40) + ")."));
+      return;
+    }
+    const OPS = { edit: "before an edit", delete: "deleted", import: "before an import", save: "before a save", restore: "before a restore" };
+    for (const e of ents) {
+      const line = h("div", "ed-driftline hist");
+      const what = e.into === "record" ? "the target record"
+        : e.into + "/" + (e.path || "") + (e.kind === "dir" ? " (" + e.files + (e.files === 1 ? " file)" : " files)") : "");
+      line.appendChild(h("span", "", ago(e.time) + " · " + what + " · " + (OPS[e.op] || e.op)));
+      const b = armBtn("restore", "Click again to put this version back", async () => {
+        if (fileDirty() || (e.into === "record" && dirty())) { toast.show("Save or discard your changes first"); return; }
+        const rr = await call("restore_history", { target: E.name, id: e.id });
+        if (!rr.ok) { toast.show(rr.msg || "could not restore"); return; }
+        E.open = null;
+        if (e.into === "record") {
+          await refresh();
+          $(".dp-params").dataset.target = "";
+          renderHead(); renderPipe();
+          await loadEdit(E.name);
+          return;
+        }
+        drawViewer();
+        await loadFiles();
+        drawHistory(el, targetJobActive());
+        scheduleCheck(0);
+      });
+      b.disabled = busy;
+      line.appendChild(b);
+      el.appendChild(line);
+    }
   }
   async function saveFile() {
     const o = E.open;
@@ -1287,6 +1416,7 @@ async function init(host, props) {
     if (!live(el)) return;
     el.replaceChildren();
     const busy = targetJobActive();
+    if (E.form === "history") { drawHistory(el, busy); return; }
     if (E.form === "new") {
       const f = h("div", "ed-fileform");
       const p = textIn("", () => {}, "path inside " + E.area + "/, e.g. notes/readme.txt");

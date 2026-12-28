@@ -5,6 +5,10 @@ let p = match target_path(&target, &into, &path) {
 };
 if p.is_dir() { return err_obj(&format!("{} is a folder in the target's {}", path, into)); }
 let created = !p.exists();
+// Keep the version this write replaces, when it differs.
+if !created && fs::read_to_string(&p).map(|old| old != content).unwrap_or(true) {
+  let _ = backup_path(&target, &into, &path, "edit");
+}
 if let Some(parent) = p.parent() {
   if let Err(e) = fs::create_dir_all(parent) { return err_obj(&format!("cannot create {}: {}", parent.display(), e)); }
 }

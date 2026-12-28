@@ -16,6 +16,8 @@ match res {
 }
 // Not its run history: the newest-job marker stays with the original.
 let _ = fs::remove_file(dst.join("last"));
+// Nor its edit history: that belongs to the original.
+let _ = fs::remove_dir_all(dst.join("history"));
 let mut t = match read_json(&dst.join("target.json")) {
   Ok(t) => t,
   Err(e) => { let _ = fs::remove_dir_all(&dst); return err_obj(&e); }

@@ -380,6 +380,27 @@
 .nb-deploy .ed-filelist { flex: 0 0 250px; box-sizing: border-box; }
 .nb-deploy .ed-stepform, .nb-deploy .ed-viewer { flex: 1 1 340px; }
 .nb-deploy .ed-x.mv:hover:not(:disabled) { color: var(--text, #d7dae0); }
+/* drag to reorder, diff, history */
+.nb-deploy .ed-steprow { cursor: grab; }
+.nb-deploy .ed-steprow .grip { color: var(--text-faint, #6b7280); padding: 0 0 0 6px; font-size: 10px; user-select: none; }
+.nb-deploy .ed-steprow.dragging { opacity: 0.45; }
+.nb-deploy .ed-steprow.drop-above { box-shadow: 0 -2px 0 var(--accent, #f0a63c); }
+.nb-deploy .ed-steprow.drop-below { box-shadow: 0 2px 0 var(--accent, #f0a63c); }
+.nb-deploy .ed-diff {
+  margin: 6px 0 0;
+  padding: 9px 11px;
+  background: var(--ground, #121419);
+  border: 1px solid var(--line, #2a2e35);
+  border-radius: 6px;
+  font: 11px/16px var(--mono, ui-monospace, monospace);
+  max-height: 320px;
+  overflow: auto;
+}
+.nb-deploy .ed-diff div { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 16px; color: var(--text-dim, #9aa0aa); }
+.nb-deploy .ed-diff .a { color: var(--good, #5fb87a); }
+.nb-deploy .ed-diff .r { color: var(--danger, #e05d5d); }
+.nb-deploy .ed-diff .h { color: var(--accent, #f0a63c); }
+.nb-deploy .ed-driftline.hist { color: var(--text-dim, #9aa0aa); }
 /* basics + libraries */
 .nb-deploy .ed-field { grid-template-columns: 92px minmax(0, 1fr); }
 .nb-deploy .ed-check { margin-left: 100px; }
