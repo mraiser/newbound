@@ -25,6 +25,7 @@ export const groups = {
   deleteself: { A: { apps: CORE } },
   adminloss: { A: { apps: CORE } },
   power: { A: { apps: CORE } },
+  savefail: { A: { apps: CORE } },
   // A and B paired: B is a connected device on A
   devices: { A: P, B: P, pair: [['A', 'B']] },
   // the theme rules (themes.mjs); the own-UI app is Applications' task
@@ -258,6 +259,68 @@ export const tasks = [
       await t.click('button', 'Save', { settle: 1500 });
       await t.gone('dialog', /Edit user/);
       t.expect(pwLine(file(t, 'A', 'users/tester.properties')) !== pw0, 'a new password was not stored');
+    },
+  },
+  {
+    id: 'new-group-dropped', group: 'main', features: ['SEC-12', 'SEC-L05'],
+    title: 'A group made with New group and not saved goes when the dialog closes (Escape or ✕): the next dialog doesn\'t list it, and New group takes the name again',
+    run: async (t) => {
+      await home(t);
+      for (const close of ['Escape', 'Close']) {
+        await openUser(t, 'Test User', 'tester');
+        await t.fill('textbox', 'New group', 'kmtemp');
+        await t.press('Enter');
+        await t.see('New. Kept when you save.');
+        if (close === 'Escape') await t.press('Escape');
+        else await t.click('button', 'Close', { settle: 600 });
+        await t.gone('dialog', /Edit user/);
+        await openUser(t, 'Test Admin', 'admin');
+        const boxes = await t.eval(`__km.all('checkbox').filter(b=>b.closest('[role=dialog]')).map(b=>__km.name(b)+(b.checked?' ✓':''))`);
+        t.expect(!boxes.some((b) => /^kmtemp\b/.test(b)), 'after ' + close + ' the unsaved group is still listed: ' + JSON.stringify(boxes));
+        await t.fill('textbox', 'New group', 'kmtemp');
+        await t.click('button', 'Add group');
+        t.expect((await t.eval(`__km.byText('That group already exists.').length`)) === 0, 'after ' + close + ' New group says the unsaved group exists');
+        t.expect((await t.state('checkbox', /^kmtemp/)).checked, 'the group made again is not ticked');
+        await t.press('Escape');
+        await t.gone('dialog', /Edit user/);
+      }
+      const g = await t.http('A', '/security/groups');
+      t.expect(!(g.data || []).includes('kmtemp'), 'an unsaved group reached the device: ' + JSON.stringify(g.data));
+    },
+  },
+  {
+    id: 'save-fails', group: 'savefail', features: ['SEC-L04', 'SEC-14', 'SEC-09'],
+    title: 'A refused Save shows the reason in a browser alert and the page keeps what is stored; a failed Add user says so too, keeps the name and opens nothing',
+    run: async (t) => {
+      await home(t);
+      await openUser(t, 'Test User', 'tester');
+      // A real refusal: setuser takes no display name with a control character.
+      await t.eval(`(()=>{const el=__km.one('textbox',/^Display name$/); el.value='Tess\\tTab'; el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+      await t.click('button', 'Save', { settle: 1500 });
+      await t.sleep(500);
+      const d1 = t.dialogs().map((d) => d.text);
+      t.expect(d1.some((x) => /Display name not accepted/.test(x || '')), 'a refused Save shows no message: ' + JSON.stringify(d1));
+      const u = await t.http('A', '/security/users');
+      t.expect(u.data.tester.displayname === 'Test User', 'the refused name was stored: ' + JSON.stringify(u.data.tester.displayname));
+      await t.find('button', row('Test User', 'tester'));
+      await openUser(t, 'Test User', 'tester');
+      const v = await t.eval(`__km.one('textbox',/^Display name$/).value`);
+      t.expect(v === 'Test User', 'the dialog shows the refused name, not the stored one: ' + JSON.stringify(v));
+      await t.press('Escape');
+      await t.gone('dialog', /Edit user/);
+      t.ctx.note = 'dialogs: ' + JSON.stringify(d1);
+      // Add user: no name the page accepts is refused, so the failure is faked.
+      await t.intercept([{ cmd: 'security.setuser', action: 'fail', msg: 'Simulated failure' }]);
+      await home(t);
+      await t.fill('textbox', 'Add user', 'dave');
+      await t.click('button', 'Add user', { settle: 1500 });
+      await t.sleep(500);
+      const d2 = t.dialogs().map((d) => d.text);
+      t.expect(d2.some((x) => /Simulated failure/.test(x || '')), 'a failed Add user shows no message: ' + JSON.stringify(d2));
+      t.expect(!(await t.has('dialog', /Edit user/)), 'Edit user opened for a user that was not added');
+      t.expect((await t.eval(`__km.one('textbox','Add user').value`)) === 'dave', 'the typed name is gone after a failed Add user');
+      await t.intercept([]);
+      t.expect(!(await t.http('A', '/security/users')).data.dave, 'dave was added although the call failed');
     },
   },
   {

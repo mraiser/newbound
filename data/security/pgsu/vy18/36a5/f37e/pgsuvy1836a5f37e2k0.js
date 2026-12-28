@@ -259,13 +259,14 @@ ME.querySelector('.usercard-save').addEventListener('click', function() {
   var self = losing && id == me.myid;
   var last = losing && isLastAdmin(id);
   var save = function() {
-    user.groups = groups;
-    user.displayname = displayname;
     // keepalive, address, port: null leaves a peer's stored values unchanged.
-    send_setuser(id, user.displayname, password, user.groups, null, null, null, function(result) {
+    // The page's copy of the user isn't touched here: a save that works reads
+    // the list again, and one that fails leaves what is stored on screen.
+    send_setuser(id, displayname, password, groups, null, null, null, function(result) {
+      if (result.status != 'ok') alert(result.msg);
       // Group changes apply to live sessions at once: without admin this
       // session can't read the user list any more.
-      if (self) window.location.href = '../app/login.html';
+      else if (self) window.location.href = '../app/login.html';
       else me.loadGroups(function() { me.buildUsers(); });
     });
   };
@@ -335,6 +336,8 @@ function addUser() {
       // An empty password makes setuser give the new account a random one; the
       // dialog that opens next is where a real one is set.
       send_setuser(name, name, '', [], null, null, null, function(result) {
+        // A failure keeps the name in the box, so it can be tried again.
+        if (result.status != 'ok') { alert(result.msg); return; }
         input.value = '';
         ME.querySelector('#userfilterselect').value = '';
         me.buildUsers(function() {
@@ -362,13 +365,14 @@ function addGroup() {
   var where = { after: input.parentElement };
   if (!b) ui.fieldError(input, 'Group names use lowercase letters, digits and _ only.', where);
   else {
-    if (me.groups.indexOf(name) != -1) {
+    if (me.groups.indexOf(name) != -1 || me.newgroups.indexOf(name) != -1) {
       ui.fieldError(input, 'That group already exists.', where);
     }
     else {
       ui.clearFieldError(input);
       var checked = checkedGroups();
-      me.groups.push(name);
+      // Only in this dialog until Save writes it to a user: opening a dialog
+      // empties me.newgroups, so closing without saving drops it.
       me.newgroups.push(name);
       checked.push(name);
       buildGroupList(checked);
