@@ -43,6 +43,31 @@ pub fn fetch(uuid: String, lib: String, generate: bool) -> DataObject {
             Err(_) => (false, String::new()),
         }
     }
+    // The peer as this device sees it now: known, with a live connection.
+    fn peer_reachable(uuid: &str) -> bool {
+        get_user(uuid).map(|u| get_best(u).is_some()).unwrap_or(false)
+    }
+    // A call that got no answer from the peer at all: exec reports these
+    // itself (no route, link closed, timeout), or the peer has no live
+    // connection any more. A reply that came FROM the peer is never one.
+    fn peer_gone(uuid: &str, o: &DataObject) -> bool {
+        if o.try_get_string("status").unwrap_or_default() == "ok" { return false; }
+        let msg = o.try_get_string("msg").unwrap_or_default();
+        let transport = ["No such peer", "No route to peer", "No live route to peer", "P2P connection closed",
+            "SERVICE EXEC TIMEOUT", "P2P request could not be sent"].iter().any(|p| msg.starts_with(p));
+        transport || !peer_reachable(uuid)
+    }
+    // What the install says when the peer went away before this library
+    // was installed: nothing of it was written.
+    fn peer_lost(uuid: &str, lib: &str) -> String {
+        match get_user(uuid) {
+            Some(u) => {
+                let name = u.try_get_string("displayname").ok().filter(|s| !s.trim().is_empty()).unwrap_or_else(|| uuid.to_string());
+                format!("Lost the connection to {} during the install, so library {} was not installed. Try again when {} is back online.", name, lib, name)
+            }
+            None => format!("{} is not a peer this device knows, so library {} was not installed.", uuid, lib),
+        }
+    }
     fn walk_files(base: &std::path::Path, dir: &std::path::Path, out: &mut Vec<String>) {
         if let Ok(rd) = fs::read_dir(dir) {
             for e in rd.flatten() {
@@ -94,6 +119,9 @@ pub fn fetch(uuid: String, lib: String, generate: bool) -> DataObject {
     let mut d = DataObject::new();
     d.put_string("lib", &lib);
     let o = exec(uuid.to_owned(), "dev".to_string(), "lib_info".to_string(), d.clone());
+    // No answer from the peer is a lost connection, not "not published":
+    // only the peer's own answer can say it has no package.
+    if peer_gone(&uuid, &o) { panic!("{}", peer_lost(&uuid, &lib)); }
     // A peer can list an app without having published its libraries: only
     // Publish (dev.editcontrol.publishapp) writes the runtime/dev/libraries
     // <lib>.json (version, hash) and the zip downloaded below. Without them
@@ -109,10 +137,13 @@ pub fn fetch(uuid: String, lib: String, generate: bool) -> DataObject {
     let o = exec(uuid.to_owned(), "dev".to_string(), "lib_archive".to_string(), d);
     let stream_id = match o.try_get_int("stream_id") {
         Ok(id) => id,
-        Err(_) => panic!("the peer offering library {} could not send its package: {}", lib, o.try_get_string("msg").unwrap_or_else(|_| "no download stream".to_string())),
+        Err(_) => {
+            if peer_gone(&uuid, &o) { panic!("{}", peer_lost(&uuid, &lib)); }
+            panic!("the peer offering library {} could not send its package: {}", lib, o.try_get_string("msg").unwrap_or_else(|_| "no download stream".to_string()))
+        }
     };
-    let user = get_user(&uuid).unwrap();
-    let mut con = get_best(user.clone()).unwrap();
+    let user = match get_user(&uuid) { Some(u) => u, None => panic!("{}", peer_lost(&uuid, &lib)) };
+    let mut con = match get_best(user.clone()) { Some(c) => c, None => panic!("{}", peer_lost(&uuid, &lib)) };
     let buf = con.join_stream(stream_id);
 
     let dir = temp_dir();
@@ -129,7 +160,10 @@ pub fn fetch(uuid: String, lib: String, generate: bool) -> DataObject {
         if bytes.len() > 0 { let _x = f.write(&bytes).unwrap(); }
         else {
           timeout += 1;
-          if timeout > 300 { panic!("No library stream data in 30 seconds... abort."); }
+          if timeout > 300 {
+            if !peer_reachable(&uuid) { panic!("{}", peer_lost(&uuid, &lib)); }
+            panic!("No library stream data in 30 seconds... abort.");
+          }
           thread::sleep(beat);
         }
       }
@@ -173,6 +207,8 @@ pub fn fetch(uuid: String, lib: String, generate: bool) -> DataObject {
             // Unzip successful
         }
         false => {
+            // a download cut short by the peer going away doesn't unzip
+            if !peer_reachable(&uuid) { panic!("{}", peer_lost(&uuid, &lib)); }
             panic!(
                 "system_call result for unzip did not contain a valid exit code at index 0. Output: {}",
                 result_array.to_string()
@@ -183,7 +219,10 @@ pub fn fetch(uuid: String, lib: String, generate: bool) -> DataObject {
     let h = hash(destdir.to_owned().into_os_string().into_string().unwrap());
 
     let store = DataStore::new();
-    if h != meta.get_string("hash") { panic!("Hashes do not match... abort."); }
+    if h != meta.get_string("hash") {
+        if !peer_reachable(&uuid) { panic!("{}", peer_lost(&uuid, &lib)); }
+        panic!("Hashes do not match... abort.");
+    }
 
     let datadir = store.root.join(&lib);
     // what the old bundle shipped, so files the new one dropped leave runtime/ too

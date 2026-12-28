@@ -42,6 +42,30 @@ with before, after and the difference so a person can confirm it's only the look
 | Theme rules | `apps/themes.mjs` (in every app's task list) | The theme follows the person, not the browser: the same person in a fresh browser profile gets it, someone else doesn't, and from the second page on it's set before the body draws. Only someone who picks a theme gets a record; peers get none; the user records in security don't change. An app with its own UI that skips the kit (but loads `api.js`) looks exactly the same with a theme on. |
 | Guards | `guards.py` (`kitmove.py guards <app>`, also part of `check`) | `api.js` is byte-for-byte unchanged (every copy): theme code never goes in it, because apps with their own UI load it too. The app's published page carries the theme lines in `<head>`, copied from Applications' page (publishing itself doesn't change for themes): until that page has any, this says "waiting". |
 
+## Apps from other repos
+
+This repo never names a library outside the core. An app from another repo
+keeps its ledger and tasks in a folder of its own repo, and `KITMOVE_APP_DIRS` points at it (several folders: separated like
+`PATH`). The folder holds `kitmove.json` (the app's config: root control,
+docs, its libraries and Rust crates, test-only environment), `<app>.mjs` (the
+tasks; they import core's `themes.mjs` from `process.env.KITMOVE_CORE_APPS`)
+and `ledgers/`. Every command above works the same:
+
+```
+KITMOVE_APP_DIRS=<its repo>/kitmove python3 tools/kitmove/ledger.py refresh <app>
+KITMOVE_APP_DIRS=<its repo>/kitmove python3 tools/kitmove/kitmove.py check <app> --before origin/master [--app-before origin/main] [--app-after DIR]
+```
+
+The app's libraries (and their built dylibs) are loaded into every sandbox.
+`--app-before`/`--app-after` pick the app repo's side (default: its
+`origin/main` before, its checkout after). See `appcfg.py`.
+
+## Rollback
+
+`ROLLBACK.md`: how to keep the last published version before a move's
+publish, and publish it again if the move goes wrong. `rollback.py drill`
+proves it on two sandboxes.
+
 ## Sandboxes
 
 `sandbox.py` builds each instance like `tests/common`: a temp folder with

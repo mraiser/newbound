@@ -28,8 +28,12 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 sys.path.insert(0, str(HERE))
 from scan import scan_app  # noqa: E402
+import appcfg  # noqa: E402
 
-LEDGERS = HERE / "ledgers"
+
+def ldir(app):
+    """The folder with the app's ledger files (core's, or the app repo's)."""
+    return appcfg.get(app)["ledgers"]
 KINDS_REVIEWED = ("command", "element", "handler", "timer", "shortcut", "storage", "storage_event",
                   "route", "server_event", "message", "kit_api", "link", "dynamic_call", "dynamic_control")
 
@@ -42,12 +46,19 @@ def item_key(it):
     return f'{it["where"]} {it["kind"]} {it["key"]}{extra}'
 
 
+def is_automated(ref):
+    """A test ref that runs by itself: a Rust test (file.rs::name) or a test
+    command in the store. Browser refs are added by `mark`."""
+    return ".rs::" in ref or ref.startswith("store test:")
+
+
 def load(app):
-    return json.loads((LEDGERS / f"{app}.json").read_text())
+    return json.loads((ldir(app) / f"{app}.json").read_text())
 
 
 def save(app, led):
-    (LEDGERS / f"{app}.json").write_text(json.dumps(led, indent=1, ensure_ascii=False) + "\n")
+    ldir(app).mkdir(parents=True, exist_ok=True)
+    (ldir(app) / f"{app}.json").write_text(json.dumps(led, indent=1, ensure_ascii=False) + "\n")
 
 
 # ------------------------------------------------------------ sources
@@ -71,7 +82,11 @@ def parse_parity(path):
     rows, notes, section = [], [], None
     if not path or not Path(path).is_file():
         return rows, notes
-    for line in Path(path).read_text().splitlines():
+    lines = Path(path).read_text().splitlines()
+    for n, line in enumerate(lines):
+        # a table's header row is the one right above its |---| line
+        if n + 1 < len(lines) and re.match(r"\|\s*-{3,}", lines[n + 1]):
+            continue
         if line.startswith("## "):
             section = line[3:].strip()
             continue
@@ -79,7 +94,7 @@ def parse_parity(path):
         b = re.match(r"- (.+): ([^:]+)$", line)
         if m and not m.group(1).startswith("Feature") and not m.group(1).startswith("---"):
             rows.append({"feature": m.group(1), "where": m.group(2)})
-        elif b and section and not re.match(r"(Different|Missing|Not )", section):
+        elif b and section and not re.match(r"(Different|Missing|Not |Extra)", section):
             # the bullet form: "- what it does: where in the mockup"
             rows.append({"feature": b.group(1), "where": b.group(2), "section": section})
         elif line.startswith("- ") and section:
@@ -87,11 +102,49 @@ def parse_parity(path):
     return rows, notes
 
 
-def doc_tests(cell):
+def doc_tests_by_code(cell, repo, tests_dir):
+    """An app repo whose test names start with a code (r01_..., a01–a05),
+    as its how-it-works cell lists them: each code becomes file::name.
+    Backticked names are found by name; `lib.cmd` is a test command in the
+    store. N-codes and other unknown codes are kept as they are (by hand)."""
+    files = sorted((Path(repo) / tests_dir).glob("*.rs"))
+    src = {f: f.read_text(errors="replace") for f in files}
+    out = []
+
+    def find(name, prefix):
+        # only #[test] functions; a code may also stand later in a name (p01_p02_p03_...)
+        pat = re.compile(r"#\[test\]\s*(?:#\[[^\]]*\]\s*)*(?:async\s+)?fn\s+(" + ((r"(?:\w+_)?" + re.escape(name) + r"\w*") if prefix else re.escape(name)) + r")\s*\(")
+        hits = [(f, m.group(1)) for f, t in src.items() for m in pat.finditer(t)]
+        return [f"{f.relative_to(repo).as_posix()}::{n}" for f, n in hits]
+
+    for tok in re.split(r",\s*", cell.strip()):
+        tok = tok.strip()
+        if not tok or "none" in tok:
+            continue
+        m = re.fullmatch(r"`([\w.]+)`", tok)
+        if m and "." in m.group(1):
+            out.append("store test: " + m.group(1))
+            continue
+        if m:
+            out += find(m.group(1), False) or [tok]
+            continue
+        r = re.fullmatch(r"([a-z]+)(\d+)[–-]([a-z]+)?(\d+)", tok)
+        codes = [f"{r.group(1)}{i:0{len(r.group(2))}d}" for i in range(int(r.group(2)), int(r.group(4)) + 1)] if r else [tok]
+        for c in codes:
+            hits = find(c + "_", True) if re.fullmatch(r"[a-z]+\d*", c) else []
+            out += hits or [f"{c} (by hand)"]
+    return list(dict.fromkeys(out))
+
+
+def doc_tests(cell, cfg=None):
     """Test names from the how-it-works 'tests' cell, e.g. S `name` (note)."""
+    if cfg and cfg.get("tests_dir"):
+        return doc_tests_by_code(cell or "", cfg["repo"], cfg["tests_dir"])
     if not cell or "none" in cell:
         return []
-    files = {"S": "smoke", "AL": "alerts"}
+    # the legends of the how-it-works pages: S smoke, AL alerts, W writes,
+    # X session_expiry, B basic_auth, WS websocket
+    files = {"S": "smoke", "AL": "alerts", "W": "writes", "X": "session_expiry", "B": "basic_auth", "WS": "websocket"}
     out = []
     for pre, names in re.findall(r"\b([A-Z]{1,3})\s+((?:`\w+`(?:,\s*)?)+)", cell):
         for n in re.findall(r"`(\w+)`", names):
@@ -102,16 +155,17 @@ def doc_tests(cell):
 # ------------------------------------------------------------ commands
 
 def init(app, cfg):
-    docs = parse_docs(REPO / cfg["guide"], REPO / cfg.get("how", ""))
+    docs = parse_docs(cfg["repo"] / cfg["guide"], cfg["repo"] / cfg.get("how", ""))
     # The design team's parity lists live outside the repo: point
     # KITMOVE_PARITY_DIR at their folder. Without it the ledger has no parity rows.
     pdir = os.environ.get("KITMOVE_PARITY_DIR")
     parity, pnotes = parse_parity(Path(pdir) / cfg["parity"] if pdir and cfg.get("parity") else None)
     features = []
     for fid, f in docs.items():
-        dt = doc_tests(f.get("docs_check", {}).get("tests"))
+        dt = doc_tests(f.get("docs_check", {}).get("tests"), cfg)
+        auto = [x for x in dt if is_automated(x)]
         features.append({"id": fid, "text": f["text"], "sources": ["docs"],
-                         "test": {"status": "tested" if dt else "needs", "refs": dt,
+                         "test": {"status": "tested" if auto else "needs", "refs": dt,
                                   "note": f.get("docs_check", {}).get("tests", "")},
                          "code": [], "parity": []})
     led = {"app": app, "root": cfg["root"], "follow": cfg.get("follow", []), "sources": {"guide": cfg["guide"], "how": cfg.get("how"),
@@ -124,7 +178,7 @@ def init(app, cfg):
 def refresh(app, quiet=False):
     led = load(app)
     lib, ctl = led["root"].split(".")
-    scan = scan_app(REPO, lib, ctl, led.get("follow"))
+    scan = scan_app(appcfg.get(app)["store_roots"], lib, ctl, led.get("follow"))
     items = {}
     for it in scan["items"]:
         if it["kind"] not in KINDS_REVIEWED:
@@ -135,7 +189,7 @@ def refresh(app, quiet=False):
             items[k].setdefault("lines", [items[k].get("line")]).append(it.get("line"))
             continue
         items[k] = it
-    prev_path = LEDGERS / f"{app}.scan.json"
+    prev_path = ldir(app) / f"{app}.scan.json"
     prev = json.loads(prev_path.read_text()) if prev_path.is_file() else None
     out = {"root": scan["root"], "controls": scan["controls"], "items": items}
     review = led.setdefault("code_review", {})
@@ -165,7 +219,7 @@ def refresh(app, quiet=False):
 
 def render(app):
     led = load(app)
-    sp = LEDGERS / f"{app}.scan.json"
+    sp = ldir(app) / f"{app}.scan.json"
     scan = json.loads(sp.read_text()) if sp.is_file() else {"items": {}, "controls": []}
     review = led.get("code_review", {})
     st = {"tested": "✅ tested", "needs": "⬜ needs a test", "manual": "✋ can't automate", "expected-fail": "❌ expected to fail"}
@@ -203,26 +257,20 @@ def render(app):
         L += ["", "## Notes from the Half-Light parity list", ""]
         for n in led["parity_notes"]:
             L.append(f"- *{n['section']}*: {n['text']}" + (f" → {n['answer']}" if n.get("answer") else ""))
-    (LEDGERS / f"{app}.md").write_text("\n".join(L) + "\n")
+    if led.get("parity_answers"):
+        L += ["", "## Where the Half-Light parity list and today's page differ", ""]
+        for row, why in led["parity_answers"].items():
+            L.append(f"- *{row}*: {why}")
+    (ldir(app) / f"{app}.md").write_text("\n".join(L) + "\n")
 
 
-APPS = {
-    "applications": {"root": "app.app", "guide": "docs/apps/applications/guide.md",
-                     "how": "docs/apps/applications/how-it-works.md",
-                     "parity": "applications.md"},
-    "development": {"root": "dev.dev", "guide": "docs/apps/development/guide.md",
-                    "follow": ["dev.shelf", "dev.card", "dev.jump", "dev.workbench", "dev.preview", "dev.flowedit3d",
-                               "dev.sceneeditor", "dev.session", "dev.git", "dev.github", "dev.libsettings"],
-                    "how": "docs/apps/development/how-it-works.md",
-                    "parity": "dev.md"},
-}
 
 if __name__ == "__main__":
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     verb, app = sys.argv[1], sys.argv[2]
     if verb == "init":
-        init(app, APPS[app])
+        init(app, appcfg.get(app))
     elif verb == "refresh":
         r = refresh(app)
         sys.exit(1 if r["unreviewed"] or r["bad_links"] else 0)
@@ -243,7 +291,7 @@ SAFE_ARGS = {
     "app.app.read": {"lib": "runtime", "id": "metabot_applist_filters"},
     "app.app.settings": {"settings": "{}"},
     "dev.dev.crate_versions": {}, "dev.dev.update_crates_status": {},
-    "security.security.current_user": {},
+    "security.security.current_user": {}, "security.security.users": {}, "security.security.groups": {},
     "app.https.secure_url": {"host": "127.0.0.1"},
     "app.alerts.kinds": {}, "app.alerts.list": {},
     "dev.plugins.list_plugins": {},
@@ -260,13 +308,14 @@ def contracts(app):
     import sandbox as sb
     from store import Store
     led = load(app)
-    scan = json.loads((LEDGERS / f"{app}.scan.json").read_text())
-    st = Store(REPO)
+    cfg = appcfg.get(app)
+    scan = json.loads((ldir(app) / f"{app}.scan.json").read_text())
+    st = Store(cfg["store_roots"])
     names = {}
     for it in scan["items"].values():
         if it["kind"] == "command" and it.get("resolved"):
             names[f'{it["lib"]}.{it["ctl"]}.{it["cmd"]}'] = sorted(set(names.get(f'{it["lib"]}.{it["ctl"]}.{it["cmd"]}', []) + (it["sent_params"] if isinstance(it.get("sent_params"), list) else [])))
-    bp = LEDGERS / f"{app}.baseline.json"
+    bp = ldir(app) / f"{app}.baseline.json"
     if bp.is_file():
         for sigs in json.loads(bp.read_text())["calls"].values():
             for sig in sigs:
@@ -274,12 +323,16 @@ def contracts(app):
                 if lc.count(".") != 1 or ":" in lc:
                     continue
                 lib, cmd = lc.split(".")
-                hits = st.find_command(lib, cmd)
-                if hits:
-                    names.setdefault(f"{lib}.{hits[0][0]}.{cmd}", [])
+                # The recording keeps lib.cmd, not the control: when several
+                # controls have a command of that name (lib.items.list and
+                # lib.runs.list), hold every one of them.
+                for ctl0, _ in st.find_command(lib, cmd):
+                    names.setdefault(f"{lib}.{ctl0}.{cmd}", [])
     out = []
     with sb.Group() as g:
-        inst = g.add(sb.Instance("contracts", sb.Source(str(REPO)), apps=["app", "dev", "security"])).start()
+        inst = g.add(sb.Instance("contracts", sb.Source(str(REPO)), apps=["app", "dev", "security"],
+                                 extra_libs=cfg["libs"], dylibs=cfg["dylibs"], env=cfg.get("env"))).start()
+        safe = dict(SAFE_ARGS, **cfg.get("safe_args", {}))
         for full in sorted(names):
             lib, ctl, cmd = full.split(".")
             meta = next((m for m in st.commands(lib, ctl) if m["name"] == cmd), None)
@@ -291,11 +344,11 @@ def contracts(app):
             elif lib == "peer":
                 c["invoke"] = None
                 c["why"] = "needs the peer library, which the contract test leaves out (LAN discovery); the browser suite covers it inside a private network"
-            elif full in SAFE_ARGS:
-                c["invoke"] = {"args": SAFE_ARGS[full]}
+            elif full in safe:
+                c["invoke"] = {"args": safe[full]}
                 for who in ("admin", "tester", None):
                     try:
-                        r = inst.call(lib, ctl, cmd, SAFE_ARGS[full], user=who)
+                        r = inst.call(lib, ctl, cmd, safe[full], user=who)
                         c["invoke"][who or "anonymous"] = (r or {}).get("status", "?")
                     except Exception as e:  # an HTTP error is an answer too
                         c["invoke"][who or "anonymous"] = "http-error"
@@ -316,6 +369,9 @@ MANUAL = {
         "APPS-35": "needs a real rebuild running in the background; the suite never runs one (it rebuilds the machine's Newbound)",
         "APPS-39": "needs a real certificate and Newbound's name server; the lookup command is held by tests/contracts.rs",
     },
+    "security": {
+        "SEC-19": "the sandboxes write their own admin user, so no task sees a first start; check by hand: start a fresh instance with no users/ folder and look for users/admin.properties with a random password",
+    },
 }
 PARTLY = {
     "applications": {
@@ -329,6 +385,9 @@ def mark(app, run_dir):
     """Set each feature's test status from a run's results (browser tasks)
     plus the Rust tests already named in the docs."""
     led = load(app)
+    cfg = appcfg.get(app)
+    manual = dict(MANUAL.get(app, {}), **cfg.get("manual", {}))
+    partly = dict(PARTLY.get(app, {}), **cfg.get("partly", {}))
     results = json.loads((Path(run_dir) / "results.json").read_text())
     by = {}
     for r in results:
@@ -336,18 +395,19 @@ def mark(app, run_dir):
             by.setdefault(f, []).append(r)
     for f in led["features"]:
         t = f["test"]
-        rust = [x for x in t.get("refs", []) if x.startswith("tests/")]
+        rust = [x for x in t.get("refs", []) if is_automated(x)]
+        by_hand = [x for x in t.get("refs", []) if x.endswith("(by hand)")]
         passing = [r for r in by.get(f["id"], []) if r["status"] == "pass"]
         failing = [r for r in by.get(f["id"], []) if r["status"] in ("fail", "expected-fail")]
-        refs = rust + [f"browser: apps/{app}.mjs › {r['id']}" for r in passing]
+        refs = rust + by_hand + [f"browser: {app}.mjs › {r['id']}" if cfg["external"] else f"browser: apps/{app}.mjs › {r['id']}" for r in passing]
         t["refs"] = refs
         t.pop("why", None)
-        if f["id"] in MANUAL.get(app, {}):
-            t["status"], t["why"] = "manual", MANUAL[app][f["id"]]
+        if f["id"] in manual:
+            t["status"], t["why"] = "manual", manual[f["id"]]
         elif passing or rust:
             t["status"] = "tested"
-            if f["id"] in PARTLY.get(app, {}):
-                t["why"] = "partly: " + PARTLY[app][f["id"]]
+            if f["id"] in partly:
+                t["why"] = "partly: " + partly[f["id"]]
         elif failing:
             t["status"] = "expected-fail" if all(r["status"] == "expected-fail" for r in failing) else "needs"
             t["why"] = "; ".join((r.get("error") or "").splitlines()[0][:200] for r in failing)

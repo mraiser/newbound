@@ -27,6 +27,8 @@ on every `kitmove.py check`; "manual" means a person does it, with the steps her
 | App | Ledger | Baseline | Suite | Notes |
 |---|---|---|---|---|
 | Applications | reviewed, every code item linked | yes | green except the known Peers blocker | pilot |
+| Security | reviewed, every code item linked (44; 7 features the guide lacks, SEC-L01..L07) | yes (21 screens) | green except the 2 theme rules | contracts include `security.users`/`groups` answers per role |
+| Automations | reviewed in its own repo (139; 7 features the guide lacks, AUTO-L01..L07) | yes, from its `origin/main` (23 screens) | green except the 2 theme rules | runs through `KITMOVE_APP_DIRS`; 10 features still need a browser task |
 | Development | first draft: features from the docs and parity list, code items scanned but not reviewed | yes (tour of every screen) | tour only | taken before the Shelf/Workbench/Root rename |
 | Calls, Peerchat | — | — | — | next: every Newbound app moves onto the kit, side apps included (Marc, 2026-12-27). Their scenarios go in their own repos (core never names them), run through `KITMOVE_EXTRA_LIBS` |
-| Peers, Security, Agent, Camera, Files, Automations, Atlas, Nebula | — | — | — | the multi-peer scenarios already cover Peers' update flow |
+| Peers, Agent, Camera, Files, Atlas, Nebula | — | — | — | the multi-peer scenarios already cover Peers' update flow |
