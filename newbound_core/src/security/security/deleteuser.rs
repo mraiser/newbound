@@ -1,5 +1,5 @@
 use ndata::dataobject::DataObject;
-use crate::security::security::init::delete_user;
+use crate::security::security::init::remove_user;
 
 pub fn execute(o: DataObject) -> DataObject {
     ::flowlang::rustcmd::guard(&o, &["id"], || {
@@ -9,6 +9,13 @@ pub fn execute(o: DataObject) -> DataObject {
 }
 
 pub fn deleteuser(id: String) -> String {
-delete_user(&id);
-"OK".to_string()
+// No refusal here by decision (2026-12-26): the Security page warns before
+// deleting the signed-in account or the last admin; this command's desc is
+// the warning for callers that have no dialog.
+let (found, file_gone, _ended) = remove_user(&id);
+if !found { "Not found".to_string() }
+else if !file_gone {
+  format!("ERROR: {} is removed and signed out, but users/{}.properties could not be deleted. The user comes back at the next start unless that file is removed.", id, id)
+}
+else { "OK".to_string() }
 }

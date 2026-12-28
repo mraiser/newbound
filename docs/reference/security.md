@@ -4,7 +4,7 @@
 
 Users, groups, and sessions — the security framework woven into every record read and write via readers/writers.
 
-Version 46 · Root: `newbound_core` · App `/security/`, boot control `security`
+Version 52 · Root: `newbound_core` · App `/security/`, boot control `security`
 
 [← Index](README.md)
 
@@ -12,7 +12,7 @@ Version 46 · Root: `newbound_core` · App `/security/`, boot control `security`
 
 | Control | Commands |
 |---|---|
-| `security` | [current_user](#securitysecuritycurrent_user), [deleteuser](#securitysecuritydeleteuser), [groups](#securitysecuritygroups), [init](#securitysecurityinit), [setuser](#securitysecuritysetuser), [users](#securitysecurityusers) |
+| `security` | [current_user](#securitysecuritycurrent_user), [deleteuser](#securitysecuritydeleteuser), [groups](#securitysecuritygroups), [init](#securitysecurityinit), [setuser](#securitysecuritysetuser), [test_delete_user](#securitysecuritytest_delete_user), [test_login_delay](#securitysecuritytest_login_delay), [users](#securitysecurityusers) |
 
 ## Control `security`
 
@@ -22,9 +22,7 @@ The security app and COMMAND HOST: users, groups, current_user, setuser, deleteu
 
 **Language:** rust · **Returns:** `JSONObject` · **Groups:** `anonymous` · **Readers:** `["anonymous"]`
 
-Retrieve the system metadata for the currently logged in user
-
-*(inferred)* Looks up the caller's session in the live session table and returns a copy of that session's user object with `sessionid` added.
+The signed-in user's record for the calling session, as a copy without the password, plus sessionid. An anonymous or expired session answers a bare user with no groups.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -45,17 +43,17 @@ cmd {"pid":"1","bot":"security","cmd":"current_user","params":{}}
 
 **MCP tool:** `security-security-current_user`
 
-**See also:** [deleteuser](#securitysecuritydeleteuser), [groups](#securitysecuritygroups), [init](#securitysecurityinit), [setuser](#securitysecuritysetuser), [users](#securitysecurityusers)
+**See also:** [groups](#securitysecuritygroups), [test_delete_user](#securitysecuritytest_delete_user)
 
 ### security.security.deleteuser
 
 **Language:** rust · **Returns:** `String` · **Groups:** (not set) · **Readers:** `[]`
 
-Deletes a user from the system using their unique identifier, returning "OK" on successful removal.
+Deletes a user or device account by id: removes it from memory, deletes users/&lt;id>.properties, and ENDS ITS SESSIONS - every entry in system.sessions with that username is removed (app SESSION_EXPIRE is fired for each, which closes a deleted device's peer connections) and so is its HTTP Basic session entry. A session that never expires (the local ones made for newbound mcp and the desktop window) is kept. Returns the String "OK"; "Not found" when no such user is on record (also when security is off); or a text starting "ERROR:" when the user was removed and signed out but the file could not be deleted (the user then comes back at the next start). WARNING - NOTHING IS REFUSED, and a direct call has no confirm dialog (the Security page asks first): (1) Deleting the account you are signed in with ends your own session; your next request is anonymous. (2) Deleting the last user in the admin group leaves nobody who can sign in as an admin. Getting one back needs access to this machine's files: when users/admin.properties is missing, the next start creates it again with a new random password, readable in that file; when the file exists but its groups line lacks admin, edit groups=admin into it and restart. (3) The user named admin is not special here: it can be deleted, and comes back at the next start as in (2). (4) Called through `newbound mcp` (a separate process) only the file is deleted: the running server keeps the user and its sessions in memory until it is restarted - to delete a user at once, call the server (GET /security/deleteuser?id=...). Regression: security.security.test_delete_user and tests/writes.rs. Admin-only.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `id` | String | yes | The ID of the user to delete |
+| `id` | String | yes | The ID of the user or device to delete. Nothing is refused: not the caller's own account, not the user named admin, not the last user in the admin group. |
 
 **HTTP:** `GET /security/deleteuser`
 
@@ -73,7 +71,7 @@ cmd {"pid":"1","bot":"security","cmd":"deleteuser","params":{"id":"<id>"}}
 
 **MCP tool:** `security-security-deleteuser`
 
-**See also:** [current_user](#securitysecuritycurrent_user), [groups](#securitysecuritygroups), [init](#securitysecurityinit), [setuser](#securitysecuritysetuser), [users](#securitysecurityusers)
+**See also:** [groups](#securitysecuritygroups), [test_delete_user](#securitysecuritytest_delete_user), [users](#securitysecurityusers)
 
 ### security.security.groups
 
@@ -98,7 +96,7 @@ cmd {"pid":"1","bot":"security","cmd":"groups","params":{}}
 
 **MCP tool:** `security-security-groups`
 
-**See also:** [current_user](#securitysecuritycurrent_user), [deleteuser](#securitysecuritydeleteuser), [init](#securitysecurityinit), [setuser](#securitysecuritysetuser), [users](#securitysecurityusers)
+**See also:** [current_user](#securitysecuritycurrent_user), [deleteuser](#securitysecuritydeleteuser), [setuser](#securitysecuritysetuser), [users](#securitysecurityusers)
 
 ### security.security.init
 
@@ -123,13 +121,11 @@ cmd {"pid":"1","bot":"security","cmd":"init","params":{}}
 
 **MCP tool:** `security-security-init`
 
-**See also:** [current_user](#securitysecuritycurrent_user), [deleteuser](#securitysecuritydeleteuser), [groups](#securitysecuritygroups), [setuser](#securitysecuritysetuser), [users](#securitysecurityusers)
-
 ### security.security.setuser
 
 **Language:** rust · **Returns:** `JSONObject` · **Groups:** (not set) · **Readers:** `[]`
 
-Creates a new user or updates an existing one, returning the complete user record as a JSONObject. Takes the String `id` (the account's primary key), the String `displayname`, the String `password`, and a JSONArray `groups` of group names; plus `keepalive`, `address` and `port` (Any), each stored only when its string form is not "null", so a null leaves that property unset.
+Creates a new user or updates an existing one, returning the user record as a JSONObject WITHOUT its password. Takes the String `id` (the account's primary key), the String `displayname`, the String `password`, and a JSONArray `groups` of group names; plus `keepalive`, `address` and `port` (Any), each stored only when its string form is not "null", so a null leaves that property unset. An EMPTY password keeps the one on record (no command returns passwords, so a caller cannot send the old one back); a new account created with an empty password gets a random one, readable only in &lt;instance root>/users/&lt;id>.properties.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -160,13 +156,63 @@ cmd {"pid":"1","bot":"security","cmd":"setuser","params":{"id":"<id>","displayna
 
 **MCP tool:** `security-security-setuser`
 
-**See also:** [current_user](#securitysecuritycurrent_user), [deleteuser](#securitysecuritydeleteuser), [groups](#securitysecuritygroups), [init](#securitysecurityinit), [users](#securitysecurityusers)
+**See also:** [groups](#securitysecuritygroups), [users](#securitysecurityusers)
+
+### security.security.test_delete_user
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+No-network regression for the rule that deleting a user ends that user's sessions (security.security.init end_sessions, used by remove_user / delete_user / deleteuser). Runs on throwaway session tables - the live system.sessions is never touched, no user is read or deleted, no event is fired. Checks: every session whose username is the deleted user is removed and returned; other users' sessions are kept; entries that are not objects or have no username are left alone; the user's entry in the Basic session map is dropped and others kept; a second call ends nothing; a never-expiring local session (expire i64::MAX, made by admin_session for newbound mcp and the desktop window) is kept while a login session of the same name is removed; an unknown or empty name ends nothing. Takes no input. Returns FLAT {status, all_ok, count, checks:[{check, ok, detail}]}. Admin-only. Not covered here: remove_user itself (the file, system.users, the SESSION_EXPIRE event), which tests/writes.rs exercises on a real instance.
+
+No parameters.
+
+**HTTP:** `GET /security/test_delete_user`
+
+```bash
+curl -b nb.cookies \
+  "http://localhost:8080/security/test_delete_user"
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"security","cmd":"test_delete_user","params":{}}
+```
+
+**MCP tool:** `security-security-test_delete_user`
+
+**See also:** [current_user](#securitysecuritycurrent_user), [deleteuser](#securitysecuritydeleteuser), [test_login_delay](#securitysecuritytest_login_delay), [users](#securitysecurityusers)
+
+### security.security.test_login_delay
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+No-network regression for the slowing down of repeated wrong logins (security.security.init: login_try, login_delay_ms, login_addr, login_key, login_prune, same_text). Runs on throwaway counter tables with made-up times - the live table is never touched, no user is read, nothing sleeps. Checks: the delay ladder (three wrong tries answer at once, then 1 s, 2 s, 4 s ... capped at 30 s); a try while an answer is held is refused without the password being checked, the right password included; a right password after the hold clears the count; 15 minutes without a wrong try clear it; counters are per user name and address together (another port on the same address is the same counter, another address or another name is not held up); what part of an address is counted (port dropped, IPv6 by its /64, IPv4-mapped IPv6 as IPv4, labels such as peer:&lt;uuid> kept, over-long text cut); the table stays at its cap of 4096 entries (quiet entries dropped first, then the oldest); 100 tries sent at the same time check 4 passwords and refuse 96; the password comparison. Takes no input. Returns FLAT {status, all_ok, count, checks:[{check, ok, detail}]}. Admin-only. Not covered: check_password itself (the real user lookup and the sleep), app.app.login, HTTP Basic and peer.peer.local, which need a running server.
+
+No parameters.
+
+**HTTP:** `GET /security/test_login_delay`
+
+```bash
+curl -b nb.cookies \
+  "http://localhost:8080/security/test_login_delay"
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"security","cmd":"test_login_delay","params":{}}
+```
+
+**MCP tool:** `security-security-test_login_delay`
+
+**See also:** [test_delete_user](#securitysecuritytest_delete_user)
 
 ### security.security.users
 
 **Language:** rust · **Returns:** `JSONObject` · **Groups:** (not set) · **Readers:** `[]`
 
-Retrieves the 'users' object from the global system data store. This command provides structured user account information as a `JSONObject` and requires no parameters.
+Every user account as a JSONObject {id: record}, each record a copy WITHOUT its password (displayname, groups, id, keepalive, address, port, connections, publickey ...). Passwords are never returned by any command; they live only in memory and in &lt;instance root>/users/&lt;id>.properties. Takes no parameters. Rust callers inside the process that need the live records (to edit them in place) use crate::security::security::users::live_users(), which must never be returned from a command.
 
 No parameters.
 
@@ -185,4 +231,4 @@ cmd {"pid":"1","bot":"security","cmd":"users","params":{}}
 
 **MCP tool:** `security-security-users`
 
-**See also:** [current_user](#securitysecuritycurrent_user), [deleteuser](#securitysecuritydeleteuser), [groups](#securitysecuritygroups), [init](#securitysecurityinit), [setuser](#securitysecuritysetuser)
+**See also:** [deleteuser](#securitysecuritydeleteuser), [groups](#securitysecuritygroups), [setuser](#securitysecuritysetuser), [test_delete_user](#securitysecuritytest_delete_user)

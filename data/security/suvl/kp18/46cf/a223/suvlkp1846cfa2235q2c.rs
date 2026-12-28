@@ -344,19 +344,70 @@ pub fn get_user(username:&str) -> Option<DataObject> {
   None
 }
 
+// Deletes a user: true when the user was on record and is gone, file included.
 pub fn delete_user(username:&str) -> bool{
+  let (found, file_gone, _ended) = remove_user(username);
+  found && file_gone
+}
+
+// Deletes a user and ends their sessions. Returns (found, file_gone, ended):
+// found = the user was on record (and is now out of system.users);
+// file_gone = users/<id>.properties no longer exists (when false the user
+// comes back at the next start); ended = how many sessions were ended.
+// Nothing here refuses: the user's own account and the last admin are
+// deleted like any other (the Security page warns; see deleteuser's desc).
+pub fn remove_user(username:&str) -> (bool, bool, usize) {
   let system = DataStore::globals().get_object("system");
-  if system.get_object("config").get_boolean("security") { 
-    let mut users = system.get_object("users");
-    if users.has(&username) {
-      users.remove_property(&username);
-      let root = DataStore::new().root.parent().unwrap().join("users");
-      let propfile = root.join(&(username.to_owned()+".properties"));
-      let x = fs::remove_file(propfile);
-      if x.is_ok() { return true; }
+  if !system.get_object("config").get_boolean("security") { return (false, false, 0); }
+  if !system.has("users") { return (false, false, 0); }
+  let mut users = system.get_object("users");
+  if !users.has(username) { return (false, false, 0); }
+  users.remove_property(username);
+  let root = DataStore::new().root.parent().unwrap().join("users");
+  let propfile = root.join(&(username.to_owned()+".properties"));
+  let file_gone = fs::remove_file(&propfile).is_ok() || !propfile.exists();
+
+  // A session keeps its own handle to the user record, so without this a
+  // deleted admin would keep admin access for as long as the session lives.
+  let mut ended = 0;
+  if system.has("sessions") {
+    let mut sessions = system.get_object("sessions");
+    let mut basic = if system.has("basic_sessions") { system.get_object("basic_sessions") } else { DataObject::new() };
+    for s in end_sessions(&mut sessions, &mut basic, username) {
+      ended += 1;
+      println!("Session ended, user deleted {}", username);
+      // As the sweeper does for an expired session: peer.service.session_expire
+      // closes a deleted device's connections on this event.
+      fire_event("app", "SESSION_EXPIRE", s);
     }
   }
-  false
+  (true, file_gone, ended)
+}
+
+// Removes every session of `username` from `sessions` and the user's entry
+// from `basic` (system.basic_sessions: user -> session id). Returns the
+// removed sessions. Kept: a session that never expires (expire i64::MAX) -
+// those are made only by admin_session for a caller that is local by
+// construction (newbound mcp, the desktop window), not by a login. Pure: no
+// globals, no events (regression: security.security.test_delete_user).
+pub fn end_sessions(sessions:&mut DataObject, basic:&mut DataObject, username:&str) -> Vec<DataObject> {
+  let mut keys = Vec::new();
+  for (k, v) in sessions.objects() {
+    if !v.is_object() { continue; }
+    let s = v.object();
+    if !s.has("username") || Data::as_string(s.get_property("username")) != username { continue; }
+    if s.has("expire") && s.get_property("expire").is_number() && s.get_int("expire") == i64::MAX { continue; }
+    keys.push(k);
+  }
+  let mut ended = Vec::new();
+  for k in keys {
+    if !sessions.has(&k) { continue; }
+    let s = sessions.get_object(&k);
+    sessions.remove_property(&k);
+    ended.push(s);
+  }
+  if basic.has(username) { basic.remove_property(username); }
+  ended
 }
 
 pub fn set_user(username:&str, user:DataObject) {
