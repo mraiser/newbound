@@ -225,14 +225,15 @@ function youWho(cb) {
   if (YOU.waiting) { YOU.waiting.push(cb); return; }
   YOU.waiting = [cb];
   json('../security/current_user', '', function(r) {
-    var w = { person: false };
+    // known: Security answered (it doesn't when it is turned off)
+    var w = { person: false, known: !!(r && r.status == 'ok') };
     var u = r && r.status == 'ok' && r.data && typeof r.data == 'object' ? r.data : r;
     // a signed-in person's record names them in "id"; the anonymous one in "username"
     var id = u && (u.id || u.username) ? String(u.id || u.username) : '';
     if (id && id !== 'anonymous' && id.length !== 36) {
       var name = u.displayname && u.displayname !== 'Anonymous' ? String(u.displayname) : id;
       var groups = Array.isArray(u.groups) ? u.groups : [];
-      w = { person: true, user: id, name: name, admin: groups.indexOf('admin') > -1, groups: groups };
+      w = { person: true, known: true, user: id, name: name, admin: groups.indexOf('admin') > -1, groups: groups };
     }
     YOU.who = w;
     var q = YOU.waiting; YOU.waiting = null;
@@ -1720,9 +1721,14 @@ me.find = {
 // is signed in; no search, ⚙ or ?. app:home isn't used here: its check sends
 // anyone who isn't an admin to the sign-in page, and these pages are for
 // everyone.
+// It is a header to app.alerts too (.nb-hdr in a box of its own), so the
+// first-visit alerts ask is a banner under it, not the floating card.
 function sysBar(title) {
+  var box = document.createElement('div');
+  box.className = 'nb-sysbar-box';
   var h = document.createElement('header');
-  h.className = 'nb-sysbar';
+  h.className = 'nb-sysbar nb-hdr';
+  box.appendChild(h);
   h.innerHTML = '<a class="nb-sysbar-home" href="../app/index.html" aria-label="All apps" title="All apps">&#8962;</a>'
     + '<h1 class="nb-sysbar-title"></h1><div class="nb-sysbar-right"></div>';
   h.querySelector('h1').textContent = title;
@@ -1749,7 +1755,8 @@ function sysBar(title) {
     }
     else you();
   });
-  return h;
+  me.connbar.mount(h);
+  return box;
 }
 // ui.system(el, {page, ref}): draws one of the system pages into el. page:
 // notfound (or an app that isn't here, or is off: it checks), error (with
@@ -1767,7 +1774,6 @@ me.system = function(el, o) {
   col.className = 'nb-syscol nb-ph';
   main.appendChild(col);
   el.replaceChildren(bar, main);
-  me.connbar.mount(bar);
   function say(title, head, help, acts, extra) {
     if (title) bar.querySelector('h1').textContent = title;
     col.innerHTML = '<h2></h2><p></p><div class="nb-sys-acts"></div>';
@@ -1927,6 +1933,8 @@ me.noAccess = function(app) {
   try { needs = c && c.trim().charAt(0) === '{' ? JSON.parse(c).needs : null; } catch (x) {}
   if (!Array.isArray(needs) || !needs.length) return;
   youWho(function(w) {
+    // with Security turned off nobody can be checked: the page stays, as it did
+    if (!w.known) return;
     if (!w.person) { location.href = '../app/login.html'; return; }
     if (!needs.some(function(g) { return (w.groups || []).indexOf(g) > -1; })) me.noAccess();
   });

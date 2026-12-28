@@ -520,6 +520,8 @@ export const partsTasks = [
       await t.find('heading', 'KM Parts is turned off');
       await t.see('Its data is still here. Turn it on to use it.');
       await t.shot('off-admin');
+      // the first-visit alerts ask (a banner under the bar) has a Turn on of its own
+      if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
       await t.click('button', 'Turn on');
       await t.until(() => t.eval('!!window.kmParts'), 'KM Parts after Turn on', 20000);
     },
