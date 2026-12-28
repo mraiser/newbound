@@ -58,7 +58,8 @@ ME.querySelector('.promptbutton').addEventListener('click', function(){
         value: "HAL 9000",
         ok: "Submit",
         cb: function(value){
-            me.ui.snackbarMsg("Hello, " + value);
+            // The snackbar takes HTML: escape what the user typed.
+            me.ui.snackbarMsg("Hello, " + me.ui.escHTML(value));
         }
     });
 });

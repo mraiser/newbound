@@ -63,6 +63,61 @@ fn admin_creates_and_deletes_a_user() {
     assert!(!users.has("newbie"));
 }
 
+// Deleting a user ends that user's sessions at once: a session keeps its own
+// handle to the user record, so before this a deleted admin stayed an admin
+// until the session timed out.
+#[test]
+fn deleting_a_user_ends_their_sessions() {
+    let inst = Instance::start();
+    let mut admin = inst.login_admin();
+    assert_ok(
+        &admin.post_json(
+            "/security/setuser",
+            r#"{"id":"second","displayname":"Second","password":"pw-second","groups":["admin"]}"#,
+        ),
+        "setuser",
+    );
+    let mut one = inst.login("second", "pw-second");
+    let mut two = inst.login("second", "pw-second");
+    let mut plain = inst.login_user();
+    assert_ok(&one.get("/security/groups"), "groups as second, first session");
+    assert_ok(&two.get("/security/groups"), "groups as second, second session");
+
+    let j = assert_ok(&admin.get("/security/deleteuser?id=second"), "deleteuser");
+    assert_eq!(j.get_string("msg"), "OK");
+
+    assert_denied(&one.get("/security/groups"), "groups on a deleted admin's first session");
+    assert_denied(&two.get("/security/groups"), "groups on a deleted admin's second session");
+    // Nobody else is signed out.
+    assert_ok(&admin.get("/security/groups"), "groups as admin afterwards");
+    let who = assert_ok(&plain.get("/security/current_user"), "current_user as the fixture user").get_object("data");
+    assert_eq!(who.get_string("id"), USER, "another user's session was ended");
+
+    // An unknown id is reported, not answered with OK.
+    let j = assert_ok(&admin.get("/security/deleteuser?id=second"), "deleteuser again");
+    assert_eq!(j.get_string("msg"), "Not found");
+}
+
+// Nothing is refused (decided 2026-12-26: warn, don't prevent): the signed-in
+// account, the user named admin and the last admin are deleted like any
+// other, and the caller's own session ends with the account. The next start
+// creates users/admin.properties again.
+#[test]
+fn the_last_admin_can_delete_their_own_account() {
+    let inst = Instance::start();
+    let mut admin = inst.login_admin();
+    let file = inst.dir.join("users").join("admin.properties");
+    assert!(file.is_file());
+
+    let j = assert_ok(&admin.get("/security/deleteuser?id=admin"), "deleteuser admin");
+    assert_eq!(j.get_string("msg"), "OK");
+    assert!(!file.exists(), "deleteuser left {}", file.display());
+
+    assert_denied(&admin.get("/security/groups"), "groups on the deleted account's own session");
+    assert_eq!(try_login(&inst, "admin", &inst.admin_password), "err", "the deleted admin can still log in");
+    assert_eq!(try_login(&inst, USER, &inst.user_password), "ok");
+}
+
 #[test]
 fn only_admin_manages_users() {
     let inst = Instance::start();

@@ -284,8 +284,10 @@ for (uuid, user) in users.objects(){
           for a in v.objects(){
             addrs.push_unique(a);
           }
-          user.put_string("displayname", &o.get_string("name"));
-          user.put_string("session_id", &o.get_string("session_id"));
+          // Text chosen by the peer: nobody is there to see an error, so
+          // control characters (line breaks) are replaced with a space.
+          user.put_string("displayname", &crate::security::security::init::clean_text(&o.get_string("name")));
+          user.put_string("session_id", &crate::security::security::init::clean_text(&o.get_string("session_id")));
           user.put_int("http_port", o.get_int("http_port"));
           user.put_int("p2p_port", o.get_int("p2p_port"));
           

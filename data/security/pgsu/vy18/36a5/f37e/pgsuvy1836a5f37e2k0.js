@@ -50,6 +50,11 @@ me.uiReady = function(ui) {
     }
   });
 
+  // Who is signed in, so the dialogs can say when a change is to your own account.
+  json('../security/current_user', null, function(result) {
+    if (result.status == 'ok' && result.data) me.myid = result.data.id;
+  });
+
   ME.querySelector('#userfilterselect').addEventListener('change', applyFilter);
   me.loadGroups();
 };
@@ -216,45 +221,99 @@ function validateName(s) {
   return true;
 }
 
+// Nothing here is refused, only warned about (decided 2026-12-26): your own
+// account, the user named admin and the last admin can all be deleted or lose
+// the admin group. The same warning is in deleteuser's description, for
+// callers that have no dialog.
+
+// The people in the admin group. Devices don't count: nobody signs in as one.
+function adminPeople() {
+  return Object.keys(me.users || {}).filter(function(id) {
+    return !isDevice(id) && me.users[id].groups.indexOf('admin') != -1;
+  });
+}
+function isLastAdmin(id) {
+  var a = adminPeople();
+  return a.length == 1 && a[0] == id;
+}
+var LASTADMIN = "After this, nobody can sign in to manage this device. Getting an admin back needs access to this machine's files.";
+
+// After a change to the signed-in account: go to the sign-in page when this
+// session is no longer that user, otherwise carry on.
+function leaveIfSignedOut(cb) {
+  json('../security/current_user', null, function(result) {
+    if (result.status != 'ok' || !result.data || result.data.id != me.myid) window.location.href = '../app/login.html';
+    else if (cb) cb();
+  });
+}
+
 ME.querySelector('.usercard-save').addEventListener('click', function() {
   var id = me.selecteduser;
   var user = me.users[id];
-  user.groups = checkedGroups();
-  user.displayname = ME.querySelector('.usercard-displayname').value;
+  var groups = checkedGroups();
+  var displayname = ME.querySelector('.usercard-displayname').value;
   // Empty = keep the current password (setuser's rule).
   var password = ME.querySelector('.usercard-password').value;
   ME.querySelector('.usercard-password').value = '';
-  // keepalive, address, port: null leaves a peer's stored values unchanged.
-  send_setuser(id, user.displayname, password, user.groups, null, null, null, function(result) {
-    me.loadGroups(function() { me.buildUsers(); });
-  });
+  var losing = user.groups.indexOf('admin') != -1 && groups.indexOf('admin') == -1;
+  var self = losing && id == me.myid;
+  var last = losing && isLastAdmin(id);
+  var save = function() {
+    user.groups = groups;
+    user.displayname = displayname;
+    // keepalive, address, port: null leaves a peer's stored values unchanged.
+    send_setuser(id, user.displayname, password, user.groups, null, null, null, function(result) {
+      // Group changes apply to live sessions at once: without admin this
+      // session can't read the user list any more.
+      if (self) window.location.href = '../app/login.html';
+      else me.loadGroups(function() { me.buildUsers(); });
+    });
+  };
+  if (!self && !last) save();
+  else {
+    var text = self ? "You're taking admin away from the account you're signed in with. You won't be able to open Security with it again."
+                    : 'This takes admin away from ' + esc(id) + ', the last user in the admin group.';
+    if (last) text += (self ? ' It is the last user in the admin group. ' : ' ') + LASTADMIN;
+    document.body.api.ui.confirm({
+      title: 'Remove admin access?',
+      text: text,
+      ok: 'Remove',
+      cb: function(yes) { if (yes) save(); }
+    });
+  }
 });
 
 ME.querySelector('.usercard-delete').addEventListener('click', function() {
   var id = me.selecteduser;
-  if (id == 'admin') document.body.api.ui.snackbar({message:"You can't delete the admin user", kind:'error'});
-  else {
-    // Deleting can't be undone: ask first (WCAG 3.3.4). Names are untrusted.
-    var dev = ME.querySelector('.usercard').classList.contains('sec-device');
-    var user = me.users[id] || {};
-    var who = user.displayname && user.displayname != id ? esc(user.displayname) + ' (' + esc(id) + ')' : esc(id);
-    document.body.api.ui.confirm({
-      title: dev ? 'Delete device?' : 'Delete user?',
-      text: (dev ? 'This removes the device ' + who + ' and the access its groups gave it here.'
-                 : 'This removes ' + who + '. They can no longer sign in.') + " It can't be undone.",
-      ok: 'Delete',
-      cb: function(yes) { if (yes) deleteUser(id); }
-    });
-  }
+  // Deleting can't be undone: ask first (WCAG 3.3.4). Names are untrusted.
+  var dev = ME.querySelector('.usercard').classList.contains('sec-device');
+  var user = me.users[id] || {};
+  var who = user.displayname && user.displayname != id ? esc(user.displayname) + ' (' + esc(id) + ')' : esc(id);
+  var text = dev ? 'This removes the device ' + who + ' and the access its groups gave it here.'
+                 : 'This removes ' + who + '. They can no longer sign in, and they are signed out everywhere.';
+  if (id == me.myid) text += " This is the account you're signed in with: you'll be signed out too.";
+  if (isLastAdmin(id)) text += ' It is the last user in the admin group. ' + LASTADMIN;
+  document.body.api.ui.confirm({
+    title: dev ? 'Delete device?' : 'Delete user?',
+    text: text + " It can't be undone.",
+    ok: 'Delete',
+    cb: function(yes) { if (yes) deleteUser(id); }
+  });
 });
 
 function deleteUser(id) {
   send_deleteuser(id, function(result) {
     if (result.status != 'ok') alert(result.msg);
     else {
-      me.loadGroups(function() { me.buildUsers(); });
+      // "OK", "Not found" (already gone), or a text starting "ERROR:".
+      if (/^ERROR/.test(result.msg || '')) document.body.api.ui.snackbar({ message: result.msg, kind: 'error' });
       var closebtn = ME.querySelector('.usercard-closebutton');
       if (closebtn) closebtn.click();
+      var refresh = function() { me.loadGroups(function() { me.buildUsers(); }); };
+      // Deleting your own account ended this session: leave before the list
+      // is asked for again, or every call fails.
+      if (id == me.myid) leaveIfSignedOut(refresh);
+      else refresh();
     }
   });
 }

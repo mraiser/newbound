@@ -87,3 +87,22 @@ Under 1024 px the search box becomes an icon; under 760 px the tabs move to thei
   The name defaults to the `aria-label` without "About ". The button shows only with Show details on, 6 px after what it explains, and takes no line height, so nothing moves when it appears. One listener on the document opens its popover, so buttons drawn later work too.
 - **The popover:** under the ⓘ (above it when there's no room), 344 px; on phones a full-width sheet from the bottom with `--scrim` and ✕. Escape or a click outside closes it, and Escape puts focus back on the ⓘ. Escape closes only the popover, not a panel or dialog it sits in (the bell's panel, a card). Copy uses the clipboard, or the older copy command on plain http.
 - **What goes where:** rules, warnings, fix-it steps and what a change does stay on screen; help and technical details (setting keys, IDs, addresses, paths) go in an ⓘ. The Peers "This device" card is the one exception: no ⓘ, the switch adds its titles (§X.6).
+
+## Snackbar, prompt and confirm
+
+The three small pieces `app.ui` draws for a page, all on `document.body.ui`.
+
+| Call | Shows | Takes HTML | Plain text |
+|---|---|---|---|
+| `ui.snackbarMsg(msg)`, `ui.snackbar({message, kind, actionText, actionHandler, timeout, width})` | A short message at the bottom of the page | `msg`, `message` | `actionText` |
+| `ui.prompt({title, text, subtext, ok, value, validate, error, cb})` | A dialog with one text field; `cb(value)` | `title`, `text`, `subtext`, `ok` | `value`, `error` |
+| `ui.confirm({title, text, ok, cancel, cb})` | A dialog with two buttons; `cb(true)` or `cb(false)` | `title`, `text`, `ok`, `cancel` | |
+
+**They take HTML. Escape anything a user or a peer wrote.** The HTML is there so a caller can format its own words (`<b>`, a link). A name, a message or a file name that came from a person or another device is not the caller's own words: pass it through `ui.escHTML(text)` first.
+
+```js
+ui.snackbarMsg('Hello, ' + ui.escHTML(name));
+ui.confirm({ title: 'Remove device', text: 'Remove <b>' + ui.escHTML(peer.name) + '</b>?', cb: done });
+```
+
+The plain-text fields need no escaping: pass `value` and `error` as they are.
