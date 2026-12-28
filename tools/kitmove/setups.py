@@ -45,6 +45,52 @@ def own_ui_app(insts, on, lib, name):
     return republish(insts, on, lib, name)
 
 
+def ui_surface(inst):
+    """What a page can use from this instance's app.ui: the names it sets on
+    `me` (functions and values), and its `ui.version` if it has one."""
+    import re
+    from store import Store
+    st = Store(inst.dir)
+    js = st.attachment("app", st.controls("app")["ui"], "js") or ""
+    names = set(re.findall(r"^me\.(\w+)\s*=", js, re.M))
+    v = re.search(r"^me\.version\s*=\s*(\d+)", js, re.M)
+    return names, int(v.group(1)) if v else None
+
+
+def kit_app(insts, on, lib, name, old):
+    """A moved app, published on `on` (the newer device): a page on the kit
+    (app:ui, app:header) that uses everything `on`'s app.ui has and `old`'s
+    lacks, as a page written against the newer kit would. When the newer kit
+    has `ui.version`, the page checks it first, as KIT-v1's "Older peers"
+    proposes: too old, and it says so instead of breaking."""
+    import json as _json
+    mine, need = ui_surface(insts[on])
+    theirs, _ = ui_surface(insts[old])
+    new = sorted(mine - theirs)
+    i = insts[on]
+    publish_app(insts, on, lib, name, "A moved app made by the kit-move suite (old peer / new peer)")
+    html = ("<div class='data-control' data-control='app:ui:{}'></div>\n"
+            "<div class='data-control' data-control='app:header:{\"title\":\"" + name + "\"}'></div>\n"
+            "<main><p id='km-state' role='status'>Loading…</p></main>")
+    js = ("var me = this;\n"
+          "var NEW = " + _json.dumps(new) + ", NEED = " + _json.dumps(need) + ";\n"
+          "me.uiReady = function(ui) {\n"
+          "  var st = document.getElementById('km-state');\n"
+          "  if (NEED != null && !(ui.version >= NEED)) { st.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }\n"
+          "  NEW.forEach(function(n) { if (ui[n] === undefined) throw new TypeError('ui.' + n + ' is not a function'); });\n"
+          "  st.textContent = 'KM Kit ready';\n"
+          "};\n")
+    for facet, src in (("html", html), ("js", js)):
+        r = i.call("dev", "code", "patch_control_facet", {"lib": lib, "ctl": "main", "facet": facet, "old_snippet": "",
+                                                          "new_snippet": src, "base": "", "label": "kitmove kit app",
+                                                          "author": "", "nn_sessionid": ""})
+        if r.get("status") != "ok":
+            raise RuntimeError(f"kit app {facet} on {on}: {r}")
+    r = republish(insts, on, lib, name)
+    print(f"kit_app {lib} on {on}: uses {new or 'nothing new'} from app.ui; ui.version needed: {need}")
+    return r
+
+
 def republish(insts, on, lib, name=None, desc=None):
     """Publish `lib` again from `on`: its version goes up, and `on` becomes its author."""
     i = insts[on]
