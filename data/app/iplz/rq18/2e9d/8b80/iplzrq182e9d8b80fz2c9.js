@@ -16,13 +16,16 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 // the app uses. The app checks this once, first thing in its uiReady, before
 // it touches anything new, and says so in its own words instead of breaking:
 //   me.uiReady = function(ui) {
-//     if (!(ui.version >= 1)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
+//     if (!(ui.version >= 3)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
 //     ...
 // 1: ui.theme, ui.route, ui.go, ui.you (DESIGN.md v1.13, the plumbing PR).
 // 2: the parts: ui.state, ui.loading, ui.toast, ui.banner, ui.table,
 // ui.pagefind, ui.confirmDelete, ui.connbar, ui.find, ui.system, ui.noAccess
-// (the parts PR). An app that uses them checks ui.version >= 2.
-me.version = 2;
+// (the parts PR).
+// 3: the page frame's regions (.nb-frame, ui.regions), the room color
+// (--room, ui.room) and the keyboard and touch pass (the kit-finish PR). An
+// app on the kit (kit v1, frozen) checks ui.version >= 3.
+me.version = 3;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
 // Show details is one setting for all of Newbound, saved per browser in
@@ -410,7 +413,20 @@ document.addEventListener('pointerdown', function(e) {
 }, true);
 document.addEventListener('keydown', function(e) {
   // Escape: the ⓘ popover closes first (its own handler), then the menu
-  if (YOU.menu && e.key === 'Escape' && !INFO) { e.preventDefault(); youClose(true); }
+  if (YOU.menu && e.key === 'Escape' && !INFO) { e.preventDefault(); youClose(true); return; }
+  // Tab past either end closes it, as the ⓘ's popover and the bell's panel
+  // do: Shift+Tab before the first control goes back to You, Tab after the
+  // last goes on from You as if the menu weren't there (it isn't next to You
+  // in the page, so the browser's own Tab would jump to the page's end)
+  if (!YOU.menu || e.key !== 'Tab' || !YOU.menu.contains(document.activeElement)) return;
+  var f = focusables(YOU.menu), i = f.indexOf(document.activeElement);
+  if (e.shiftKey ? i > 0 : (i < 0 || i < f.length - 1)) return;
+  e.preventDefault();
+  var btn = YOU.btn;
+  youClose(true);
+  if (e.shiftKey || !btn) return;
+  var all = focusables(document.body), j = all.indexOf(btn);
+  if (j > -1 && all[j + 1]) all[j + 1].focus();
 });
 document.addEventListener('nb-header-alerts', function(e) { if (e.detail && e.detail.open) youClose(false); });
 document.addEventListener('nb-theme', function() { youDrawRows(); });
@@ -834,14 +850,16 @@ function pagefindHere() { return PAGEFIND && PAGEFIND.input.isConnected && PAGEF
 var TOAST = null;
 me.toast = function(text, o) {
   o = o || {};
-  if (TOAST) TOAST.close(true);
+  if (TOAST) TOAST.close();
   var el = document.createElement('div');
   el.className = 'nb-toast';
   var msg = document.createElement('span');
   msg.className = 'nb-toast-msg';
   msg.textContent = text;
   el.appendChild(msg);
-  var t = { el: el, timer: null, left: o.action ? 6000 : 4000, started: 0, held: 0 };
+  // from: where the keyboard was before it came into the toast; focus goes
+  // back there when the toast closes with focus in it (Undo, ✕, Escape, time)
+  var t = { el: el, timer: null, left: o.action ? 6000 : 4000, started: 0, held: 0, from: null };
   if (o.action) {
     el.appendChild(kitButton(o.action, 'quiet', function(e) {
       close();
@@ -858,22 +876,35 @@ me.toast = function(text, o) {
   function run() { t.started = Date.now(); t.timer = setTimeout(close, Math.max(t.left, 1500)); }
   function hold() { if (t.held++ === 0 && t.timer) { clearTimeout(t.timer); t.timer = null; t.left -= Date.now() - t.started; } }
   function release() { if (t.held > 0 && --t.held === 0 && el.isConnected) run(); }
-  function close(quiet) {
+  function close() {
     if (t.timer) clearTimeout(t.timer);
     t.timer = null;
     var back = el.contains(document.activeElement);
     el.remove();
     if (TOAST === api) TOAST = null;
-    if (back && !quiet) try { document.body.focus(); } catch (e) {}
+    if (back) {
+      var to = t.from;
+      if (to && to.isConnected && shown(to) && !(to.closest && to.closest('[inert]'))) to.focus();
+      else try { document.body.focus(); } catch (e) {}
+    }
   }
   el.addEventListener('mouseenter', hold);
   el.addEventListener('mouseleave', release);
-  el.addEventListener('focusin', hold);
+  el.addEventListener('focusin', function(e) {
+    if (e.relatedTarget && !el.contains(e.relatedTarget)) t.from = e.relatedTarget;
+    hold();
+  });
   el.addEventListener('focusout', function(e) { if (!el.contains(e.relatedTarget)) release(); });
+  el.addEventListener('keydown', function(e) {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopPropagation();
+    close();
+  });
   document.body.appendChild(el);
   me.announce(text);
   run();
-  var api = { close: function(quiet) { close(quiet); } };
+  var api = { close: function() { close(); } };
   TOAST = api;
   return api;
 };
@@ -1102,7 +1133,9 @@ me.confirmDelete = function(btn, o) {
 //   sort     {id, dir: 'asc' | 'desc'}: the first order; a person's choice is
 //            kept per browser (under `name`)
 //   select   {actions: [{label, danger, onClick(rows)}]}: a checkbox column
-//            and, while rows are checked, a bar above: "3 selected" + actions
+//            and, while rows are checked, a bar above: "3 selected" + actions.
+//            A checkbox's target is its whole cell (on phones, its column of
+//            the row), so a near miss checks it instead of opening the row
 //   actions  [{label, danger, onClick(row)}] or function(row) → that list: the
 //            row's ⋯ menu, shown when pointing or focused (always on touch)
 //   open     function(row): a row is a thing; a click or Enter opens it
@@ -1206,7 +1239,7 @@ me.table = function(el, o) {
     var head = '<thead><tr>';
     if (o.select) {
       var all = rows.length && pickedRows().length === rows.length, some = pickedRows().length > 0;
-      head += '<th class="nb-table-ck"><input type="checkbox" class="nb-check" aria-label="Select all"' + (all ? ' checked' : '') + ' data-nb-focus="all"></th>';
+      head += '<th class="nb-table-ck"><label class="nb-table-ckl"><input type="checkbox" class="nb-check" aria-label="Select all"' + (all ? ' checked' : '') + ' data-nb-focus="all"></label></th>';
       t.dataset.mixed = some && !all ? '1' : '';
     }
     vc.forEach(function(c) {
@@ -1228,7 +1261,7 @@ me.table = function(el, o) {
       if (picked[id]) tr.className = 'nb-table-sel';
       if (o.open) { tr.tabIndex = 0; tr.dataset.nbFocus = 'row-' + id; }
       var h = '';
-      if (o.select) h += '<td class="nb-table-ck"><input type="checkbox" class="nb-check" aria-label="Select ' + escHTML(textOf(cols[0], r)) + '"' + (picked[id] ? ' checked' : '') + ' data-nb-focus="ck-' + escHTML(id) + '"></td>';
+      if (o.select) h += '<td class="nb-table-ck"><label class="nb-table-ckl"><input type="checkbox" class="nb-check" aria-label="Select ' + escHTML(textOf(cols[0], r)) + '"' + (picked[id] ? ' checked' : '') + ' data-nb-focus="ck-' + escHTML(id) + '"></label></td>';
       vc.forEach(function(c) { h += '<td class="' + (c.num ? 'nb-num' : '') + (c.mono || c.details ? ' nb-mono' : '') + '">' + cellHTML(c, r) + '</td>'; });
       if (o.actions) h += '<td class="nb-table-act"><button type="button" class="nb-ib" aria-label="More for ' + escHTML(textOf(cols[0], r)) + '" aria-haspopup="menu" data-nb-focus="more-' + escHTML(id) + '">' + kitIcon('more') + '</button></td>';
       tr.innerHTML = h;
@@ -1269,7 +1302,7 @@ me.table = function(el, o) {
       var vc = visibleCols();
       var rest = vc.slice(1).map(function(c) { return textOf(c, r); }).filter(function(x) { return x && x !== '—'; }).join(' · ');
       var h = '';
-      if (o.select) h += '<input type="checkbox" class="nb-check" aria-label="Select ' + escHTML(textOf(cols[0], r)) + '"' + (picked[id] ? ' checked' : '') + ' data-nb-focus="ck-' + escHTML(id) + '">';
+      if (o.select) h += '<label class="nb-table-ckl"><input type="checkbox" class="nb-check" aria-label="Select ' + escHTML(textOf(cols[0], r)) + '"' + (picked[id] ? ' checked' : '') + ' data-nb-focus="ck-' + escHTML(id) + '"></label>';
       h += '<div class="nb-table-w"' + (o.open ? ' tabindex="0" role="button" data-nb-focus="row-' + escHTML(id) + '"' : '') + '><div class="nb-table-t1"></div><div class="nb-table-t2"></div></div>';
       if (o.actions) h += '<button type="button" class="nb-ib" aria-label="More for ' + escHTML(textOf(cols[0], r)) + '" aria-haspopup="menu" data-nb-focus="more-' + escHTML(id) + '">' + kitIcon('more') + '</button>';
       li.innerHTML = h;
@@ -1300,7 +1333,8 @@ me.table = function(el, o) {
       tableMenu(more, itemsFor(row).map(function(a) { return { label: a.label, danger: a.danger, onClick: function() { a.onClick(row); } }; }));
       return;
     }
-    if (e.target.closest('button, a, input, .nb-table-bar')) return;
+    // a tap on a checkbox's cell (its label) checks it; it never opens the row
+    if (e.target.closest('button, a, input, label, .nb-table-bar')) return;
     var rr = rowOf(e.target);
     if (rr && o.open) o.open(rr);
   });
@@ -2019,6 +2053,116 @@ function whenAllowed(fn) {
   });
 })();
 
+// --- The room (kit v1; a theme's hook) ---
+// Every app is a room with its own color, --room, for a theme to use
+// (Half-Light lights each app's room with it). Graphite doesn't use it: in
+// Graphite nothing is set and nothing is asked. In any other theme app.ui
+// sets --room on the page from the app's kit metadata (`kit.room` in its
+// library's meta.json, passed on by app.apps), or else from the color of the
+// app's own icon (the one ink of its glyph, icons.md), or else leaves the
+// token's default, the neutral icon ink. A color is used only when it is
+// #rrggbb. This browser keeps a copy per app (localStorage 'nb-rooms'), so the
+// next page has it at once. ui.room: current() → this page's --room,
+// of(app, cb) → cb(color or null) for an app (its id, or its app.apps
+// record); the document gets 'nb-room' {color} when it changes.
+var ROOM_KEY = 'nb-rooms', ROOM_HEX = /^#[0-9a-f]{6}$/i;
+// the tile's own colors (outline, plate, paper) are not the glyph's ink
+var ROOM_NOT_INK = ['#1f242a', '#3b4550', '#f6f4ee', '#d9d2c4'];
+function roomCache(app, color) {
+  var all = {};
+  try { all = JSON.parse(localStorage.getItem(ROOM_KEY) || '{}') || {}; } catch (x) {}
+  if (color === undefined) return ROOM_HEX.test(all[app] || '') ? all[app] : null;
+  if (color) all[app] = color; else delete all[app];
+  try { localStorage.setItem(ROOM_KEY, JSON.stringify(all)); } catch (x) {}
+}
+// the glyph's ink: the color its strokes and fills use most, outline and
+// plate aside
+function roomInk(svg) {
+  var n = {}, best = null;
+  String(svg || '').replace(/(?:fill|stroke|stop-color|color)\s*[:=]\s*["']?\s*(#[0-9a-f]{6}|#[0-9a-f]{3})\b/gi, function(m, c) {
+    c = c.toLowerCase();
+    if (c.length === 4) c = '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
+    if (ROOM_NOT_INK.indexOf(c) < 0) { n[c] = (n[c] || 0) + 1; if (!best || n[c] > n[best]) best = c; }
+    return m;
+  });
+  return best;
+}
+function roomOfRecord(a, cb) {
+  if (!a) return cb(null);
+  var k = a.kit && typeof a.kit == 'object' ? a.kit : null;
+  if (k && ROOM_HEX.test(String(k.room || ''))) return cb(String(k.room).toLowerCase());
+  // only this device's own icons: a path on this server, an svg
+  var img = String(a.img || '');
+  if (!/^\/[A-Za-z0-9_\/.-]+\.svg$/.test(img) || img.indexOf('..') > -1) return cb(null);
+  try {
+    fetch(img, { credentials: 'same-origin' }).then(function(r) { return r.ok ? r.text() : ''; })
+      .then(function(t) { cb(roomInk(t)); }, function() { cb(null); });
+  } catch (x) { cb(null); }
+}
+var ROOM_APP = (location.pathname.split('/')[1] || '').toLowerCase();
+function roomApply(color) {
+  var s = document.documentElement.style, was = s.getPropertyValue('--room');
+  if (color) s.setProperty('--room', color); else s.removeProperty('--room');
+  if (was !== (color || '')) document.dispatchEvent(new CustomEvent('nb-room', { detail: { color: me.room.current() } }));
+}
+function roomFor(app, cb) {
+  json('../app/apps', '', function(r) {
+    var list = r && r.status == 'ok' && Array.isArray(r.data) ? r.data : [];
+    roomOfRecord(list.filter(function(x) { return x && x.id === app; })[0], function(c) {
+      if (app) roomCache(app, c);
+      cb(c);
+    });
+  });
+}
+function roomSync() {
+  // Graphite: nothing set, nothing asked (the page is as it always was)
+  if (themeNow() === THEME_DEFAULT || !ROOM_APP) { roomApply(null); return; }
+  roomApply(roomCache(ROOM_APP));
+  roomFor(ROOM_APP, function(c) { if (themeNow() !== THEME_DEFAULT) roomApply(c); });
+}
+me.room = {
+  current: function() { return getComputedStyle(document.documentElement).getPropertyValue('--room').trim().toLowerCase(); },
+  of: function(app, cb) {
+    cb = cb || function() {};
+    if (app && typeof app == 'object') return roomOfRecord(app, cb);
+    roomFor(String(app || ''), cb);
+  }
+};
+document.addEventListener('nb-theme', roomSync);
+roomSync();
+
+// --- The page frame's regions (kit v1; three parts, later) ---
+// A page on the kit puts its content in a frame with three named regions, so
+// a later "three parts" feature (a left side, the page, a right side) arrives
+// without moving any app again:
+//   <div class="nb-frame"><main data-region="center">…the page…</main></div>
+// app.ui adds the two sides, <aside data-region="left" hidden> before the
+// center and <aside data-region="right" hidden> after it. Today they stay
+// empty and hidden and take no space, and the frame draws no box of its own
+// (display: contents), so the center is the page exactly as it was. Apps put
+// nothing in the sides: they are the kit's. ui.regions() → {left, center,
+// right} (the page's first frame), or null on a page without one.
+function regionsOf(f) {
+  if (!f) return null;
+  var kids = Array.prototype.slice.call(f.children);
+  var center = kids.filter(function(c) { return c.getAttribute('data-region') === 'center'; })[0]
+    || kids.filter(function(c) { return !c.hasAttribute('data-region') && c.tagName !== 'SCRIPT'; })[0] || null;
+  function side(name, before) {
+    var s = kids.filter(function(c) { return c.getAttribute('data-region') === name; })[0];
+    if (!s) {
+      s = document.createElement('aside');
+      s.className = 'nb-region';
+      s.setAttribute('data-region', name);
+      s.hidden = true;
+      if (before) f.insertBefore(s, center || f.firstChild); else f.appendChild(s);
+    }
+    return s;
+  }
+  if (center && !center.hasAttribute('data-region')) center.setAttribute('data-region', 'center');
+  return { left: side('left', true), center: center, right: side('right', false) };
+}
+me.regions = function() { return regionsOf(document.querySelector('.nb-frame')); };
+document.querySelectorAll('.nb-frame').forEach(regionsOf);
 
 try { document.dispatchEvent(new CustomEvent('nb-ui-ready')); } catch (x) {}
 
