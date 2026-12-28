@@ -63,7 +63,9 @@ async function openSettings(t) {
   await t.sleep(400);
 }
 
-const tileNames = (t) => t.eval(`__km.all('link').map(a=>__km.name(a)).filter(n=>n!=='All apps')`);
+// the tiles' links: every link but the header's ⌂ (All apps) and ? (Help)
+const NOT_TILES = `n=>n!=='All apps'&&n!=='Help'`;
+const tileNames = (t) => t.eval(`__km.all('link').map(a=>__km.name(a)).filter(${NOT_TILES})`);
 
 export const tasks = [
   // ---------------------------------------------------------------- the grid
@@ -77,7 +79,7 @@ export const tasks = [
       const names = await tileNames(t);
       t.expect(JSON.stringify(names) === JSON.stringify(['Applications', 'Development', 'Security']), 'tiles are ' + JSON.stringify(names));
       for (const n of names) await t.find('button', 'Details for ' + n);
-      const hrefs = await t.eval(`__km.all('link').filter(a=>__km.name(a)!=='All apps').map(a=>a.getAttribute('href'))`);
+      const hrefs = await t.eval(`__km.all('link').filter(a=>(${NOT_TILES})(__km.name(a))).map(a=>a.getAttribute('href'))`);
       t.expect(hrefs.every((h) => /^\.\.\/\w+\/index\.html$/.test(h)), 'tile links: ' + hrefs);
       // keyboard: Tab walks the header, the switches, then each tile
       const order = [];
@@ -594,7 +596,8 @@ export const tasks = [
       const rows = await t.eval(`__km.all('radio').map(r=>__km.name(r)+':'+r.getAttribute('aria-checked'))`);
       t.expect(JSON.stringify(rows) === JSON.stringify(['Graphite Default:true', 'Half-Light:false']), 'theme rows: ' + JSON.stringify(rows));
       await t.find('button', 'Sign out');
-      t.expect(!(await t.has('switch', 'Show details')), 'Show details is in the menu on a wide window');
+      // (the header has its own Show details on a wide window; the menu doesn't)
+      t.expect(!(await t.eval(`[...__km.one('dialog',/^Test Admin/).querySelectorAll('[role=switch]')].some(__km.visible)`)), 'Show details is in the menu on a wide window');
       await t.shot('open');
       await t.press('Escape');
       await t.gone('dialog', /^Test Admin/);
