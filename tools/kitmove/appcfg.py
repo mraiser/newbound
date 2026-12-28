@@ -35,7 +35,11 @@ CORE = {
                  "parity": "security.md"},
     "development": {"root": "dev.dev", "guide": "docs/apps/development/guide.md",
                     "follow": ["dev.shelf", "dev.card", "dev.jump", "dev.workbench", "dev.preview", "dev.flowedit3d",
-                               "dev.sceneeditor", "dev.session", "dev.git", "dev.github", "dev.libsettings"],
+                               "dev.sceneeditor", "dev.session", "dev.git", "dev.github", "dev.libsettings",
+                               # mounted by a computed name too (dev.frame's and dev.workbench's mount()):
+                               # the code editor, the command signature row, the toast, the 2D flow
+                               # viewer without WebGL, and the deploy screen
+                               "dev.editor", "dev.signature", "dev.toast", "dev.floweditor", "dev.deploy"],
                     "how": "docs/apps/development/how-it-works.md",
                     "parity": "dev.md"},
     # Peers has no ledger yet; its multi-peer tasks run inside Applications'.

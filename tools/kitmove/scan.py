@@ -160,10 +160,22 @@ def query_param_names(expr):
 
 
 def object_keys(expr):
+    """The top-level keys of an object literal: `{ data: {a, b}, lib }` is
+    data and lib (a nested object's keys are not params, and shorthand
+    `lib` sends lib). None when it isn't a literal or spreads another object."""
     m = re.match(r"\s*\{(.*)\}\s*$", expr or "", re.S)
     if not m:
         return None
-    return re.findall(r"(?:^|,)\s*['\"]?([A-Za-z_][\w]*)['\"]?\s*:", m.group(1))
+    keys = []
+    for part in split_top(m.group(1)):
+        if not part:
+            continue
+        if part.startswith("..."):
+            return None
+        k = re.match(r"['\"]?([A-Za-z_$][\w$]*)['\"]?\s*(?::|$)", part)
+        if k:
+            keys.append(k.group(1))
+    return keys
 
 
 # ------------------------------------------------------------ HTML
@@ -294,10 +306,12 @@ def scan_control(store, lib, ctl, shared=False):
         add("dynamic_call", "json(" + m.group(1).strip() + ", ...)", m.start(), via="json")
     # Wrappers. invokeP/invoke = (l, c, m, a) => ...invokeCommand(l, c, m, ...)
     # take the same three names; code = (m, a) => invokeP("dev", "code", m, a)
-    # binds the library and control. Both kinds are followed.
+    # binds the library and control. Both kinds are followed. The body is
+    # read with a lookahead: a wrapper declared on the next line (invoke right
+    # after invokeP) must still be found.
     aliases = {"invokeCommand"}
     for _ in range(3):
-        for m in re.finditer(r"(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\(\s*([\w$]+)\s*,\s*([\w$]+)\s*,\s*([\w$]+)[^)]*\)\s*=>([^\n]*(?:\n[^\n]*){0,8})", js):
+        for m in re.finditer(r"(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\(\s*([\w$]+)\s*,\s*([\w$]+)\s*,\s*([\w$]+)[^)]*\)\s*=>(?=([^\n]*(?:\n[^\n]*){0,8}))", js):
             body = m.group(5)
             for a in list(aliases):
                 if re.search(re.escape(a) + r"\s*\(\s*" + m.group(2) + r"\s*,\s*" + m.group(3) + r"\s*,\s*" + m.group(4) + r"\b", body):
