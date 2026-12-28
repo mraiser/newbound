@@ -42,7 +42,6 @@ How an app page gets Newbound's look: two stylesheets and one header. The rules 
   "tabs": [{"id": "all", "label": "All"}, {"id": "runs", "label": "Runs"}],
   "active": "all",
   "action": {"label": "New automation", "icon": "<svg …>"},
-  "search": {"placeholder": "Search"},
   "settings": true
 }'></div>
 ```
@@ -56,7 +55,6 @@ Pass only what the app has. Everything is optional except `title`.
 | `tabs`, `active` | ▸ and the tabs; a tab with `href` is a link |
 | `path` | An opened item in place of the tabs: `[{"label": "Daily backup"}]`; earlier steps may have `href` |
 | `action` | The one page action (main button). `icon` is SVG markup or an image URL |
-| `search` | The search box; `/` opens it |
 | `settings` | ⚙ |
 | `help` | `?`, opening the app's docs |
 
@@ -68,11 +66,13 @@ Pass only what the app has. Everything is optional except `title`.
 
 **The alerts banner** (§X.12) is drawn by `app.alerts` too: "Get alerts for calls and messages?" with **Not now** and **Turn on**, right under the header, the first time a browser can be asked. It pushes the page down and covers nothing. Apps draw no ask of their own: a page with `app:header` gets the banner. A page that isn't on `app:header` yet still gets the older floating card.
 
-The header sends these events on its element (they bubble): `nb-header-tab` `{id}`, `nb-header-step` `{index}`, `nb-header-title`, `nb-header-action`, `nb-header-search` `{value}`, `nb-header-settings`, `nb-header-details` `{on}` (whenever the setting changes, here or in another tab), `nb-header-alerts` `{open}` (the bell's panel opened or closed).
+The header sends these events on its element (they bubble): `nb-header-tab` `{id}`, `nb-header-step` `{index}`, `nb-header-title`, `nb-header-action`, `nb-header-settings`, `nb-header-details` `{on}` (whenever the setting changes, here or in another tab), `nb-header-alerts` `{open}` (the bell's panel opened or closed).
 
-Its element's `api` has `setTitle(text)`, `setActive(id)`, `setPath(steps)`, `setDetails(on)`, `focusSearch()` and `openAlerts(page)`. `page` is `"list"` or `"settings"`: Applications' "Alert settings are under the bell" line uses `openAlerts("settings")`.
+Its element's `api` has `setTitle(text)`, `setActive(id)`, `setPath(steps)`, `setDetails(on)`, `focusSearch()` (opens Newbound search) and `openAlerts(page)`. `page` is `"list"` or `"settings"`: Applications' "Alert settings are under the bell" line uses `openAlerts("settings")`.
 
-Under 1024 px the search box becomes an icon; under 760 px the tabs move to their own row, the action keeps only its icon, and Show details moves into the You menu (it stays in the header, as its switch, only when nobody is signed in). ⌂, `?`, ⚙, the bell and You never move. Keyboard focus is a 2 px amber ring; a mouse click shows none (§X.10).
+**Newbound search** (§X.18) is not a key either: the header draws its box before Show details, "Search Newbound" with Ctrl K (⌘K on a Mac). An app's own search is on its page (`ui.pagefind`, below), not in the header; the old `search` key is ignored. **The connection bar** (§X.19) is drawn under the header, and under its phone tab row: nothing to pass.
+
+Under 1024 px Newbound search becomes an icon, Show details keeps only its switch and the page action only its icon (v1.14); both keep their names as a tooltip and for screen readers. Under 760 px the tabs move to their own row, with the page action at that row's right end, and Show details moves into the You menu (it stays in the header, as its switch, only when nobody is signed in). ⌂, `?`, ⚙, the bell and You never move. Keyboard focus is a 2 px amber ring; a mouse click shows none (§X.10).
 
 **The phone breakpoint** is set once, in `app.ui` (§X.15). `document.body.ui.phone` is a `MediaQueryList` that matches under 760 px, and `document.body.ui.PHONE` is 760. Read them there instead of writing a number. Controls load in any order: if `app.ui` isn't there yet, wait for `nb-ui-ready` on `document`. Stylesheets write `@media (max-width: 759px)`, because a media query can't read a CSS variable.
 
@@ -98,16 +98,54 @@ All on `document.body.ui` (`app.ui`).
 - **Sign out** calls `app.app.logout`: this session becomes an anonymous one under a new id, the old id stops working at once, and the page clears this browser's "keep me signed in" cookie and goes to the sign-in page. The person stays signed in on their other devices.
 - **`ui.theme`**: `current()` gives the theme's id, `list()` gives `[{id, name, builtIn}]` (Graphite and Half-Light, plus the current one when it isn't built in), and `set(id, cb)` applies it at once, saves it in the person's own record (`app.app.set_theme`, the runtime record `theme_<username>`) and tells other tabs. `document` gets `nb-theme` `{id}` when it changes. A page on the kit carries one theme line in `<head>` and one `<noscript>` line (Applications' `index.html` has both); copy them when an app moves onto the kit.
 - **Addresses after `#`** (§X.15): `ui.route(handler)` calls `handler` with the address as an object, now and whenever it changes (`#tab=runs&q=backup` gives `{tab: 'runs', q: 'backup'}`, `#settings` gives `{settings: true}`), and returns a function that stops it. Write the address with `location.hash` as the person moves around, so back and forward work. `ui.go('peerchat#chat=marc')` or `ui.go('automations', {q: 'daily backup'})` opens another app at an address; `ui.go('#tab=vault')` stays in this one.
-- **`ui.version`** is `1`. An app on the kit can be published to a device whose Newbound is older, whose `app.ui` lacks these. The app checks once, first thing in its `uiReady`, and says so instead of breaking:
+- **`ui.version`** is `2`: `1` brought the pieces above, `2` the parts (next section). An app on the kit can be published to a device whose Newbound is older, whose `app.ui` lacks these. The app checks once, first thing in its `uiReady`, and says so instead of breaking:
 
 ```js
 me.uiReady = function(ui) {
-  if (!(ui.version >= 1)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
+  if (!(ui.version >= 2)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
   // …the app
 };
 ```
 
   Publishing doesn't change for this: the check travels in the app's own page. The kit-move suite's `kit-app-on-old-peer` task proves it.
+
+## The parts
+
+All on `document.body.ui` (`app.ui`), from the parts PR (`ui.version` 2). Apps write words, the kit draws: each takes plain text (never HTML) and builds its own markup, so a theme restyles every app at once.
+
+| Call | What it draws | Guide |
+|---|---|---|
+| `ui.state(el, {kind, text, help, action, details, peer, app, retry})` | How a part of the page is doing, in place of its content: one line, one help line, one button, on the content's left edge. `kind`: `loading`, `slow`, `empty`, `nomatch`, `error`, `peer`, `noaccess`. `action` is `{label, onClick}`; slow and error default to Try again (`retry`, or a reload), nomatch to Clear search (the page's own search). `details` (`[{title, value}]`, an error's command, answer and time) goes in an ⓘ with Copy. `peer` names the device that didn't answer. `ui.state(el, null)` takes it away | §X.19 |
+| `ui.loading(el, text, {retry, slow})` | Nothing for 0.4 s, then the loading state, then "Still loading" with Try again at 10 s. Returns `{done()}` | §X.19 |
+| `ui.toast(text, {action, onAction})` | A confirmation at the bottom, 4 s (6 s with its one quiet button), paused while pointed at; one at a time; read out politely. Not for errors, decisions or background news | §X.21 |
+| `ui.banner(el, {text, actions})` | A banner at the top of `el`, under the header, pushing the content down. Returns `{el, set(text), close()}` | §X.12 |
+| `ui.table(el, {columns, rows, sort, select, actions, open, empty, name})` | A table: 32 px header, 40 px rows, sortable headers (the order kept per browser under `name`), a ⋯ menu per row, checkboxes with a bar only when `select` has actions, Show more past 200 rows, a list on phones. Columns: `{id, label, num, sort, width, text(row), value(row), pill(row) → {dot, text}, date, mono, details}`. Returns `{setRows(rows), state(o), selected(), draw()}` | §X.22 |
+| `ui.pagefind(el, {placeholder, onInput, value})` | The app's own search: on top of the side list, or 240 px right of the page heading (in a `.nb-pagetop` row). `/` goes there; Escape empties it. Returns `{input, value(), set(v, fire), clear(fire), focus()}` | §X.4, §X.5 |
+| `ui.confirmDelete(button, {name, onDelete, label})` | Swaps the danger button for "Type “name” to delete it.", a field, Delete and Cancel. `onDelete(done)`: call `done()` or `done(message)` | §X.12 |
+| `ui.find.open(words)`, `ui.find.provide(fn)` | Newbound search, the launcher. `provide` adds a group for this page (Development's jump) | §X.18 |
+| `ui.connbar.mount(after)`, `ui.connbar.restarting()` | The connection bar under a title bar that isn't `app:header`; the restart words after Restart now. Back online, it sends `nb-refresh` on `document` | §X.19 |
+| `ui.noAccess(app)` | The whole page becomes No access, with its own slim header | §X.19 |
+| `ui.when(time)` | A time as words: "Dec 27, 10:02" | §X.22 |
+
+Markup classes the parts use, and an app may write too: `nb-btn` + `main`, `secondary`, `quiet`, `danger`; `nb-ib`; `nb-dot` + `ok`, `run`, `bad`, `off`, `wait`; `nb-pill`; `nb-check` (a native checkbox); `nb-ph` (a page heading: `<div class="nb-ph"><h2>…</h2><p>…</p></div>`); `nb-pagetop` (the heading with the page's search at its right). A state brings 24 px above itself; leave the §X.5 20 px after a page heading for other content.
+
+**No access** (APP-4): a page on the kit names who may use it in its body's data-control, `"needs": ["admin"]` (Applications' `index.html` does; it replaces `require_groups`, which sent everyone to the sign-in page). `app.ui` checks it once on load: nobody signed in goes to the sign-in page; someone signed in without one of the groups gets the No access page, with its own slim header. It's how the page looks to people: the server still checks every command. `app.ui` is the one part every page can read: `app:home`, `app:header` and `app:tokens` are readable only by admins today, so a page that needs them can't draw them for anyone else.
+
+**Newbound search** reads `app.apps` (every app, whether it's on, its commands and their groups) and, for admins, `peer.peers` and what each connected peer offers. Each app's library can ship a `kit` key in its `meta.json`, which `app.apps` passes on:
+
+```json
+"kit": {
+  "v": 1,
+  "pages": [{"id": "runs", "label": "Runs"}],
+  "settings": true,
+  "pagefind": "Search automations",
+  "actions": [{"label": "New automation", "at": "#new", "cmd": "automations.automations.save", "words": "create add"}]
+}
+```
+
+`pages` become Jump to rows (`#tab=<id>`), `settings` an "<App> settings" row (`#settings`), `pagefind` a "Search <App> for …" row (`#q=…`), and each action a Things to do row, shown only to people who may run its command. Search never runs a command: it opens the address.
+
+**System pages** (§X.20): `html/404.html` and `html/500.html` mount `app.system` on their body; it draws a slim header and the state's shape in the 860 px column. The 404 page also covers an app's address when the app is turned off (Turn on for admins) or is offered by a peer (Install for admins). These pages never repeat the address or anything from the request: an app's name shows only when this device's app list, or a peer's, gives it. The server's error page shows a short reference; what went wrong goes to its log under the same reference.
 
 ## Snackbar, prompt and confirm
 
