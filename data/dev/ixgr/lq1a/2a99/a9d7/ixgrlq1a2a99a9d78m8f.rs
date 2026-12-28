@@ -14,6 +14,11 @@ for sub in ["files", "overlay"].iter() {
 let p = target_file(&name);
 let legacy = legacy_target_file(&name);
 let existed = p.exists() || legacy.exists();
+// Keep the record this save replaces, when it differs.
+let text = target.to_string();
+if fs::read_to_string(&p).map(|old| old != text).unwrap_or(false) {
+  let _ = crate::dev::deploy::list_files::backup_path(&name, "record", "target.json", "save");
+}
 if let Err(e) = fs::write(&p, target.to_string()) { return err_obj(&format!("cannot write {}: {}", p.display(), e)); }
 // A record of the first layout is replaced by the folder; its marker moves in.
 if legacy.exists() {
