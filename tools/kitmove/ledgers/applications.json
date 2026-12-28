@@ -1939,6 +1939,12 @@
   ],
   "app.appinfo element button.nb-btn “Uninstall”": [
    "APPS-44"
+  ],
+  "app.home command app.read(lib,id)": [
+   "APPS-42"
+  ],
+  "app.home storage runtime record tasklists": [
+   "APPS-42"
   ]
  },
  "contracts": [
