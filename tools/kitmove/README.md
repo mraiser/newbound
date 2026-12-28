@@ -40,7 +40,7 @@ with before, after and the difference so a person can confirm it's only the look
 | Look | `tools/design_check.py`, `tests/tokens.rs`, `inpage.js` | Design rules on changed lines, token parity, contrast per screen; `--theme-css` reruns the screens with another theme. |
 | Multi-peer | `apps/peers.mjs`, `setups.py` | Install from a peer, a peer going offline mid-install, publish then Update All, an update by a different author. |
 | Theme rules | `apps/themes.mjs` (in every app's task list) | The theme follows the person, not the browser: the same person in a fresh browser profile gets it, someone else doesn't, and from the second page on it's set before the body draws. Only someone who picks a theme gets a record; peers get none; the user records in security don't change. An app with its own UI that skips the kit (but loads `api.js`) looks exactly the same with a theme on. |
-| Guards | `guards.py` (`kitmove.py guards <app>`, also part of `check`) | `api.js` is byte-for-byte unchanged (every copy): theme code never goes in it, because apps with their own UI load it too. The app's published page carries the publish template's theme lines in `<head>`: until the template has any, this says "waiting". |
+| Guards | `guards.py` (`kitmove.py guards <app>`, also part of `check`) | `api.js` is byte-for-byte unchanged (every copy): theme code never goes in it, because apps with their own UI load it too. The app's published page carries the theme lines in `<head>`, copied from Applications' page (publishing itself doesn't change for themes): until that page has any, this says "waiting". |
 
 ## Sandboxes
 

@@ -16,9 +16,10 @@
 // - Peers are users too and get no theme record; the user records in
 //   security don't change at all.
 // - The theme is set in <head> before the body draws (no flash): the lines
-//   are in the publish template, never in api.js (guards.py checks the files).
+//   are in each kit app's own page, never in api.js or the publish template
+//   (publishing doesn't change for themes; guards.py checks the files).
 // - An app that skips the kit (its own UI, but still loading api.js) looks
-//   exactly the same with a theme on.
+//   exactly the same with a theme on, and gets no theme at all.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -194,9 +195,8 @@ export function themeTasks(page, { ownUi = false, notOnKit = null } = {}) {
         const look1 = await t.eval(LOOK);
         await t.shot('themed');
         t.expect(look0 === look1, `with the theme “${picked}” on, the own-UI page looks different (data-theme=“${theme}”):\n${look0}\n${look1}`);
-        // the page was published from the template, so its theme lines ran:
-        // the theme is on, and the page still looks the same
-        t.expect(theme === picked, `the own-UI page has data-theme “${theme}”, not “${picked}”: the publish template's theme lines didn't run on it`);
+        // publishing adds no theme lines, so a page that skips the kit gets no theme
+        t.expect(theme === null, `the own-UI page has data-theme “${theme}”: publishing put theme lines on a page that skips the kit`);
         t.ctx.note += `; with “${picked}” on, data-theme=“${theme}” and the look is unchanged`;
       },
     },

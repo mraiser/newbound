@@ -106,5 +106,5 @@ export const tasks = [
     },
   },
   // the theme rules every app on the kit keeps (themes.mjs)
-  ...themeTasks('/dev/index.html', { notOnKit: "Development isn't on the kit yet (it moves in wave 3): its page loads neither app.ui nor the template's theme lines." }),
+  ...themeTasks('/dev/index.html', { notOnKit: "Development isn't on the kit yet (it moves in wave 3): its page loads neither app.ui nor the theme lines." }),
 ];

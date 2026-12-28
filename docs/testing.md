@@ -98,8 +98,8 @@ before the move and compares after it:
   looks the same with a theme on (expected to fail until the theme switch
   exists);
 - **guards**: `api.js` stays byte-for-byte the same, and the app's published
-  page carries the publish template's theme lines (each kit PR ends with a
-  republish).
+  page carries the theme lines in its own page (publishing doesn't change
+  for themes; each kit PR ends with a republish).
 
 Every Newbound app moves, side apps included. Apps outside core keep their
 scenarios in their own repos.

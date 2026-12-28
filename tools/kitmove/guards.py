@@ -4,13 +4,15 @@
    lightweight: theme code never goes in it. Every copy is hashed before and
    after; any change is a failure for a kit move.
 
-2. The published page carries the theme lines. They live in the publish
-   template (runtime/dev/src/html/dev/template.html) and in Applications' own
-   shell, and set the theme in <head> before the body draws. A page only gets
-   them when its app is published again, so each kit PR ends with a
-   republish, and this catches one that didn't.
-   "Theme lines" = the lines in the template's <head> that mention a theme.
-   Until the template has any, the check says "waiting" and fails nothing.
+2. The published page carries the theme lines. They set the theme in <head>
+   before the body draws. Publishing doesn't change for themes (Marc,
+   2026-12-28): the lines are not in the publish template, each kit app
+   carries them in its own page, copied from Applications' page, the first
+   one on the kit. A published copy only gets them when its app is published
+   again, so each kit PR ends with a republish, and this catches one that
+   didn't.
+   "Theme lines" = the lines in the <head> of Applications' page that mention
+   a theme. Until it has any, the check says "waiting" and fails nothing.
 
   python3 tools/kitmove/guards.py <app> [--before REF] [--after SRC]
 """
@@ -26,7 +28,8 @@ sys.path.insert(0, str(HERE))
 import sandbox as sb  # noqa: E402
 
 API_JS = ["data/app/_ASSETS/api.js", "data/app/_APPS/app/src/html/app/api.js", "runtime/app/src/html/app/api.js"]
-TEMPLATES = ["runtime/dev/src/html/dev/template.html", "data/dev/_APPS/dev/src/html/dev/template.html"]
+# where the theme lines are copied from: Applications' own page
+REFERENCE = ["runtime/app/src/html/app/index.html"]
 # the app's id is its library's id, except where the ledger says otherwise
 LIB = {"applications": "app", "development": "dev", "peers": "peer", "security": "security"}
 
@@ -56,8 +59,8 @@ def _norm(line):
 
 
 def theme_lines(root):
-    """The template's theme lines, from the first template that has any."""
-    for rel in TEMPLATES:
+    """The theme lines in the reference page's <head>."""
+    for rel in REFERENCE:
         p = Path(root) / rel
         if p.is_file():
             lines = [_norm(x) for x in _head(p.read_text(errors="replace")).split("\n") if re.search(r"theme", x, re.I)]
@@ -67,11 +70,11 @@ def theme_lines(root):
 
 
 def page_has_theme(root, lib):
-    """Is the app's published page carrying the template's theme lines in <head>?"""
+    """Is the app's published page carrying the theme lines in <head>?"""
     tpl, want = theme_lines(root)
-    out = {"template": tpl, "theme_lines": want, "pages": []}
+    out = {"reference": tpl, "theme_lines": want, "pages": []}
     if not want:
-        out.update(status="waiting", why="the publish template has no theme lines yet")
+        out.update(status="waiting", why="Applications' page has no theme lines yet")
         return out
     pages = [f"data/{lib}/_APPS/{lib}/src/html/{lib}/index.html", f"runtime/{lib}/src/html/{lib}/index.html"]
     status = "pass"
@@ -90,7 +93,7 @@ def page_has_theme(root, lib):
         status = "fail"
         out["why"] = f"no published page for {lib}"
     elif status == "fail":
-        out["why"] = "the page lacks the template's theme lines: publish the app again"
+        out["why"] = "the page lacks the theme lines: copy them into its own page, then publish the app again"
     out["status"] = status
     return out
 
