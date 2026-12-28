@@ -1,8 +1,318 @@
-/* Half-Light: the second built-in theme (DESIGN.md §X.17). A STUB for now:
-   it ships next to Graphite so the switch, the person's record and the tests
-   can be built and proven, but its look isn't built yet. Only the ground
-   turns to Half-Light's black wall, so picking it shows. Its full token set
-   (from HL-Design) comes in its own PR and replaces this rule. */
+/* Half-Light: Newbound's second built-in theme (DESIGN.md §X.17), Alex's
+   design system, v1.1 (HL-Design/guide/HALF-LIGHT.md). A look on the kit's
+   shared parts, never behavior: the same tokens with other values, and the
+   kit's own parts (app.ui, app:header, the bell) restyled by their class
+   names. So it works on any app that uses the kit, also one it has never
+   seen; a page that draws its own screens keeps its look. Every rule starts
+   with :root[data-theme="half-light"], so nothing here reaches Graphite.
+
+   The one idea: at rest a screen is words, icons and light; the glass shows
+   when you point at something or reach it with the keyboard. Three rules
+   hold it up: nothing exists only on hover (the word or icon is always
+   there), keyboard focus shows all that pointing shows plus the 2 px ring,
+   and a touch screen shows the edges all the time.
+
+   Not here, because a theme is CSS only (the plumbing loads one stylesheet):
+   the moving lamp and each app's own room color (half-light.js), and the
+   layout features (three parts, help beside the page, the seen list). The
+   room's color is the kit's --room: each app's own color, the kit's
+   default #d8dee6 when it has none (kit v3). On an older kit with no
+   --room, every room is Half-Light's neutral room, #c9bcae. */
+
+/* ---- 1. The tokens: the same names, Half-Light's values ---- */
 :root[data-theme="half-light"] {
-  --ground: #000000;
+  color-scheme: dark;
+  /* the walls, the panels and the lines */
+  --ground: #060607;
+  --panel: #121213;
+  --panel-2: #1c1c1e;
+  --panel-3: #262629;
+  --line: rgb(255 255 255 / .12);
+  --line-soft: rgb(255 255 255 / .07);
+  /* words: soft white; quiet and faint words pass 4.5:1 everywhere a page's
+     content sits, on the plain wall and right under the lamp, in the neutral
+     room (#c9bcae) and in the kit's default room (#d8dee6), measured on
+     real pixels */
+  --text: #f0f0f0;
+  --text-dim: #b4b4b6;
+  --text-faint: #a6a6aa;
+  /* what you can press takes the room's color: the kit's --room (kit v3,
+     default #d8dee6), or Half-Light's neutral room on an older kit */
+  --accent: var(--room, #c9bcae);
+  --accent-dim: color-mix(in srgb, var(--room, #c9bcae) 72%, #000);
+  --on-accent: #0c0c0d;
+  --accent-tint: color-mix(in srgb, var(--room, #c9bcae) 14%, transparent);
+  /* orange means "needs you": the bell's count */
+  --moon-alerts: #fb7e14;
+  --danger: #c4574d;
+  --danger-text: #ff9a90;
+  --danger-tint: rgb(196 87 77 / .16);
+  --good: #6cc48a;
+  --glass: rgb(12 12 13 / .62);
+  --glass-edge: rgb(255 255 255 / .08);
+  /* where something opens over the page, the room dims by 35% */
+  --scrim: rgb(0 0 0 / .35);
+  /* glass has no sharp corners: 16 px makes every 32 px control fully
+     round, and a bigger box an app draws with this token gets soft corners,
+     never a circle; panels 20 px */
+  --radius-control: 16px;
+  --radius-card: 20px;
+  --radius-tile: 44px;
+  /* depth comes from light, not shadows */
+  --shadow-popover: none;
+  --shadow-drawer: none;
+  --shadow-paper: none;
+}
+
+/* ---- 2. The room's light: one lamp, top left, 24 px above the page ----
+   The still picture of the lamp, what Half-Light shows without its script.
+   Anything solid (a panel, a dialog) covers it. */
+:root[data-theme="half-light"] body {
+  background-image: radial-gradient(520px 460px at 60px -24px, color-mix(in srgb, var(--accent) 30%, transparent), transparent); /* design-ok: Half-Light's ceiling lamp, in the room's color (HALF-LIGHT.md, The light) */
+}
+
+/* ---- 3. The header: no bar, so the lamp shows. Same items, same order ---- */
+:root[data-theme="half-light"] :is(.nb-hdr, .nb-hdr-tabrow, .nb-sysbar) {
+  background: transparent;
+  border-bottom-color: transparent;
+}
+/* tabs: words at rest; the chosen one always shows its glass shape */
+:root[data-theme="half-light"] .nb-hdr-tab {
+  align-self: center;
+  height: var(--control-height);
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+}
+:root[data-theme="half-light"] .nb-hdr-tab[aria-current="page"] {
+  background: var(--accent-tint);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); /* design-ok: Half-Light's lit edge on the chosen tab */
+}
+
+/* ---- 4. Glass when you point or reach it with the keyboard ----
+   Buttons, icon buttons, tabs, the switch, menu rows, the bell, You. */
+:root[data-theme="half-light"] :is(.nb-btn, .nb-ib, .nb-hdr-ib, .nb-hdr .nb-home, .nb-sysbar-home, .nb-hdr-tab, .nb-hdr-sw, .nb-hdr-bell, .nb-info, .nb-info-x, .nb-info-copy, .nb-you-x, .nb-you-sw2, .nb-you-signout, .nb-tmenu-i, .nb-hdr-action) {
+  transition: background-color .18s, box-shadow .18s, color .18s;
+}
+:root[data-theme="half-light"] :is(.nb-btn, .nb-ib, .nb-hdr-ib, .nb-hdr .nb-home, .nb-sysbar-home, .nb-hdr-tab, .nb-hdr-sw, .nb-hdr-bell, .nb-info, .nb-info-x, .nb-info-copy, .nb-you-x, .nb-you-sw2, .nb-you-signout, .nb-tmenu-i, .nb-compact .nb-find):is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent), inset 0 0 18px -6px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 22px -8px color-mix(in srgb, var(--accent) 60%, transparent); /* design-ok: Half-Light's glass: a lit edge and a little glow */
+  color: var(--text);
+}
+:root[data-theme="half-light"] .nb-you:is(:hover, :focus-visible) .nb-you-av {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent), 0 0 14px -2px color-mix(in srgb, var(--accent) 60%, transparent); /* design-ok: Half-Light's glow around your picture */
+}
+
+/* ---- 5. Buttons: words at rest ---- */
+:root[data-theme="half-light"] .nb-btn {
+  border-color: transparent;
+}
+/* the main button: words in the room's color; it fills when you point */
+:root[data-theme="half-light"] :is(.nb-btn.main, .nb-hdr-action) {
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent);
+}
+:root[data-theme="half-light"] :is(.nb-btn.main, .nb-hdr-action):not([disabled]):is(:hover, :focus-visible) {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 0 26px -2px color-mix(in srgb, var(--accent) 60%, transparent); /* design-ok: Half-Light's main button glows when it fills */
+}
+:root[data-theme="half-light"] :is(.nb-btn.main, .nb-hdr-action):not([disabled]):is(:hover, :focus-visible) img {
+  filter: brightness(0); /* design-ok: the icon turns black with the words on the filled button */
+}
+/* icons that bring the old amber with them turn white on the room's color */
+:root[data-theme="half-light"] :is(.nb-btn.main, .nb-hdr-action) img {
+  filter: grayscale(1) brightness(1.7); /* design-ok: an amber icon follows the room's words until it's drawn with currentColor */
+}
+:root[data-theme="half-light"] .nb-btn.secondary {
+  background: transparent;
+  border-color: transparent;
+}
+:root[data-theme="half-light"] .nb-btn.secondary[disabled] {
+  background: transparent;
+}
+/* Delete: red words; red glass when you point */
+:root[data-theme="half-light"] .nb-btn.danger {
+  border-color: transparent;
+}
+:root[data-theme="half-light"] .nb-btn.danger:not([disabled]):is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--danger) 30%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger-text) 70%, transparent), inset 0 0 18px -4px color-mix(in srgb, var(--danger) 80%, transparent); /* design-ok: Half-Light's red glass */
+  color: var(--danger-text);
+}
+:root[data-theme="half-light"] .nb-btn[disabled]:hover {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* ---- 6. Fields: a thin line under them at rest; glass while you type ---- */
+:root[data-theme="half-light"] :is(.nb-pagefind, .nb-hdr .nb-find, .nb-sysbar .nb-find, .nb-cdel .nb-input, .textinput) {
+  border-color: transparent;
+  background: linear-gradient(color-mix(in srgb, var(--text) 45%, transparent), color-mix(in srgb, var(--text) 45%, transparent)) 10px 100% / calc(100% - 20px) 1px no-repeat; /* design-ok: Half-Light's field at rest, a thin line under it (3:1), from the words' edge */
+}
+:root[data-theme="half-light"] .textinput {
+  background-position: 12px 100%;
+  background-size: calc(100% - 24px) 1px;
+}
+:root[data-theme="half-light"] :is(.nb-pagefind:focus-within, .nb-hdr .nb-find:is(:hover, :focus-visible), .nb-sysbar .nb-find:is(:hover, :focus-visible), .nb-cdel .nb-input:focus, .textinput:focus) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent), inset 0 0 18px -6px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 22px -8px color-mix(in srgb, var(--accent) 60%, transparent); /* design-ok: Half-Light's glass */
+}
+/* the header's search is its icon when the header is compact */
+:root[data-theme="half-light"] .nb-compact .nb-find {
+  background: transparent;
+}
+:root[data-theme="half-light"] .nb-compact .nb-find:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+/* a field with a mistake glows red, with its message under it */
+:root[data-theme="half-light"] :is(.nb-cdel .nb-input, .textinput)[aria-invalid="true"] {
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--danger-text), inset 0 0 16px -4px color-mix(in srgb, var(--danger) 80%, transparent), 0 0 18px -4px color-mix(in srgb, var(--danger) 50%, transparent); /* design-ok: Half-Light's field error, a red glow (part B) */
+}
+
+/* ---- 7. What floats is glass: menus, popovers, toasts, the search panel ---- */
+:root[data-theme="half-light"] :is(.nb-tmenu, .nb-you-menu, .nb-info-pop, .nb-find-panel, .nba-pop, .nb-toast, .nba-toast) {
+  background: rgb(14 14 15 / .8); /* design-ok: Half-Light's glass panel */
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border-color: var(--line);
+}
+:root[data-theme="half-light"] .nba-toast {
+  border-radius: var(--radius-card);
+  box-shadow: none;
+}
+:root[data-theme="half-light"] :is(.nb-tmenu-i, .nba-row, .nb-you-row, .nb-find-it) {
+  transition: background-color .18s, box-shadow .18s;
+}
+:root[data-theme="half-light"] :is(.nb-tmenu-i, .nb-you-row) {
+  border-radius: var(--radius-control);
+}
+:root[data-theme="half-light"] :is(.nba-row, .nb-you-row):is(:hover, :focus-visible),
+:root[data-theme="half-light"] .nb-find-it.nb-find-sel {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent), inset 0 0 18px -6px color-mix(in srgb, var(--accent) 55%, transparent); /* design-ok: Half-Light's glass row */
+}
+:root[data-theme="half-light"] .nb-you-row[aria-checked="true"]:not(:hover, :focus-visible) {
+  background: var(--accent-tint);
+}
+/* the search panel's rows: round, 8 px in from the panel's sides, the
+   words where they were; the chosen one is lit, with no amber edge */
+:root[data-theme="half-light"] .nb-find-it {
+  margin: 0 var(--space-8);
+  padding-left: 6px; /* design-ok: 8 px in, so the words stay on the panel's 16 px edge (6 px + the 2 px edge) */
+  padding-right: var(--space-8);
+  border-radius: var(--radius-control);
+}
+:root[data-theme="half-light"] .nb-find-it.nb-find-sel {
+  border-left-color: transparent;
+}
+:root[data-theme="half-light"] .nb-find-in {
+  border-bottom-color: var(--line-soft);
+}
+
+/* ---- 8. Banners: one quiet line across the page (the kit's and the bell's) ---- */
+:root[data-theme="half-light"] :is(.nb-banner, .nba-banner) {
+  background: transparent;
+  border-top: 1px solid var(--line);
+  border-bottom-color: var(--line);
+}
+
+/* ---- 9. Tables: no lines; the row you point at turns to glass ----
+   The shape reaches 14 px past the words, which stay on the content's edge:
+   the first and last cells throw their color 14 px out, with round ends. */
+:root[data-theme="half-light"] .nb-table-t {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+:root[data-theme="half-light"] .nb-table-t :is(th, td),
+:root[data-theme="half-light"] :is(.nb-table-li, .nb-table-sortrow) {
+  border-bottom-color: transparent;
+}
+:root[data-theme="half-light"] .nb-table-t tbody tr,
+:root[data-theme="half-light"] .nb-table-t tbody tr:is(:hover, .nb-table-sel) {
+  background: transparent;
+}
+:root[data-theme="half-light"] .nb-table-t tbody td {
+  transition: background-color .18s, box-shadow .18s;
+}
+:root[data-theme="half-light"] .nb-table-t tbody td:first-child {
+  border-radius: var(--radius-card) 0 0 var(--radius-card);
+}
+:root[data-theme="half-light"] .nb-table-t tbody td:last-child {
+  border-radius: 0 var(--radius-card) var(--radius-card) 0;
+}
+:root[data-theme="half-light"] .nb-table-t tbody tr.nb-table-sel td {
+  background: var(--accent-tint);
+}
+:root[data-theme="half-light"] .nb-table-t tbody tr.nb-table-sel td:first-child {
+  box-shadow: -14px 0 0 var(--accent-tint); /* design-ok: the row's shape reaches 14 px past its words */
+}
+:root[data-theme="half-light"] .nb-table-t tbody tr.nb-table-sel td:last-child {
+  box-shadow: 14px 0 0 var(--accent-tint); /* design-ok: the row's shape reaches 14 px past its end */
+}
+:root[data-theme="half-light"] .nb-table-t tbody tr:is(:hover, :focus-visible, :focus-within) td {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+:root[data-theme="half-light"] .nb-table-t tbody tr:is(:hover, :focus-visible, :focus-within) td:first-child {
+  box-shadow: -14px 0 0 color-mix(in srgb, var(--accent) 16%, transparent); /* design-ok: the row's shape reaches 14 px past its words */
+}
+:root[data-theme="half-light"] .nb-table-t tbody tr:is(:hover, :focus-visible, :focus-within) td:last-child {
+  box-shadow: 14px 0 0 color-mix(in srgb, var(--accent) 16%, transparent); /* design-ok: the row's shape reaches 14 px past its end */
+}
+:root[data-theme="half-light"] .nb-table-li:is(:hover, :focus-within, .nb-table-sel) {
+  background: var(--accent-tint);
+}
+
+/* ---- 10. Status dots: OK and Failed glow softly; none ever blinks ---- */
+:root[data-theme="half-light"] .nb-dot:not(.bad, .off, .run, .wait) {
+  box-shadow: 0 0 9px 1px color-mix(in srgb, var(--good) 75%, transparent); /* design-ok: Half-Light's lit status dot (part B) */
+}
+:root[data-theme="half-light"] .nb-dot.bad {
+  box-shadow: 0 0 9px 1px color-mix(in srgb, var(--danger) 75%, transparent); /* design-ok: Half-Light's lit status dot (part B) */
+}
+:root[data-theme="half-light"] .nb-dot.run {
+  box-shadow: inset 0 0 0 2px var(--good), 0 0 9px 1px color-mix(in srgb, var(--good) 60%, transparent); /* design-ok: Half-Light's lit status dot (part B) */
+}
+
+/* ---- 11. Pills and the switch ---- */
+:root[data-theme="half-light"] .nb-pill {
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+:root[data-theme="half-light"] :is(.nb-hdr-sw, .nb-you-sw2)[aria-checked="true"] i {
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 50%, transparent); /* design-ok: Half-Light's switch, lit when on */
+}
+/* the switch is there without pointing: its edge and knob stay 3:1, also
+   when Show details is faded on a page with nothing to explain */
+:root[data-theme="half-light"] :is(.nb-hdr-sw, .nb-you-sw2) i {
+  border-color: var(--text-dim);
+}
+:root[data-theme="half-light"] :is(.nb-hdr-sw, .nb-you-sw2) i::after {
+  background: var(--text);
+}
+
+/* ---- 12. Touch screens: a finger can't point, so the edges stay ---- */
+@media (any-hover: none) {
+  :root[data-theme="half-light"] :is(.nb-btn, .nb-ib, .nb-hdr-ib, .nb-hdr .nb-home, .nb-sysbar-home, .nb-hdr-bell, .nb-compact .nb-find, .nb-hdr-action, .nb-pagefind, .nb-info) {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16); /* design-ok: Half-Light's edges on touch screens */
+  }
+}
+/* "More contrast" shows every edge, and quiet words step up */
+@media (prefers-contrast: more) {
+  :root[data-theme="half-light"] {
+    --line: rgb(255 255 255 / .5);
+    --text-dim: #d6d6d8;
+  }
+  :root[data-theme="half-light"] :is(.nb-btn, .nb-ib, .nb-hdr-ib, .nb-hdr-action, .nb-pagefind, .nb-hdr .nb-find) {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5); /* design-ok: Half-Light's Show edges, on with More contrast */
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="half-light"] * {
+    transition: none !important;
+  }
 }
