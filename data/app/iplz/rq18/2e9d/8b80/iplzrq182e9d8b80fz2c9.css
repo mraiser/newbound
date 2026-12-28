@@ -1200,7 +1200,8 @@ body.nb-details .nb-info { display: inline-grid; }
 .nb-you-sw2 i { position: relative; flex: none; width: 28px; height: 16px; border-radius: var(--radius-round); background: var(--panel-3); border: 1px solid var(--text-dim); }
 .nb-you-sw2 i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--text-dim); }
 .nb-you-sw2[aria-checked='true'] i { background: var(--accent-dim); border-color: var(--accent-dim); }
-.nb-you-sw2[aria-checked='true'] i::after { left: 14px; background: var(--text); }
+/* §X.11: one look for every switch, the dark --on-accent knob when on (4.6:1) */
+.nb-you-sw2[aria-checked='true'] i::after { left: 14px; background: var(--on-accent); }
 .nb-you-out { margin: var(--space-16) calc(-1 * var(--space-16)) calc(-1 * var(--space-8)); padding: var(--space-8) var(--space-8) 0; border-top: 1px solid var(--line-soft); }
 .nb-you-det + .nb-you-out { margin-top: var(--space-8); }
 .nb-you-signout {
@@ -1537,7 +1538,7 @@ body.nb-details .nb-info { display: inline-grid; }
   z-index: 9996;
   width: 200px;
   padding: var(--space-4);
-  background: var(--panel);
+  background: var(--panel-2); /* the Design System page's Menu card: --panel-2, --panel-3 under the pointer */
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-popover);
@@ -1556,7 +1557,7 @@ body.nb-details .nb-info { display: inline-grid; }
   text-align: left;
   cursor: pointer;
 }
-.nb-tmenu-i:hover { background: var(--panel-2); }
+.nb-tmenu-i:hover { background: var(--panel-3); }
 .nb-tmenu-i:focus:not(:focus-visible) { outline: none; }
 .nb-tmenu-i:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .nb-tmenu-danger { color: var(--danger-text); }
@@ -1780,9 +1781,13 @@ body.nb-details .nb-find-code { display: block; }
 .nb-input::placeholder { color: var(--text-dim); opacity: 1; }
 .nb-input:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
 .nb-input[aria-invalid="true"] { border-color: var(--danger); }
+/* a field you can't change: the label and the field at 45%, like buttons,
+   checkboxes and switches; the reason under it stays readable */
+.nb-input:disabled { opacity: .45; cursor: default; }
+.nb-field:has(> .nb-input:disabled) > :is(.nb-label, .nb-lrow) { opacity: .45; }
 select.nb-input { color-scheme: dark; }
-/* one line of a text area is a field's 32 px: 6 + 20 + 6 */
-textarea.nb-input { height: auto; min-height: var(--control-height); padding: 6px 10px; resize: vertical; } /* design-ok: §X.11, a 32 px field's line in a text area; §X.14, fields' 10 px sides */
+/* one line of a text area is a field's 32 px: its 1 px edges, 5 + 20 + 5 */
+textarea.nb-input { height: auto; min-height: var(--control-height); padding: 5px 10px; resize: vertical; } /* design-ok: §X.11, a 32 px field's line in a text area; §X.14, fields' 10 px sides */
 .nb-help { margin: 0; font: 400 13px/20px var(--sans); color: var(--text-dim); }
 .nb-help.nb-err { color: var(--danger-text); }
 .nb-field .nb-field-err { margin-top: 0; }
@@ -1841,6 +1846,10 @@ fieldset.nb-checks legend { padding: 0; margin: 0 0 var(--space-4); font: 400 13
 .nb-sw:focus:not(:focus-visible) { outline: none; }
 .nb-sw:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .nb-sw-err { margin: 0; font: 400 13px/20px var(--sans); color: var(--danger-text); }
+/* on its own, with its words after it: the track on the content's edge, under
+   the heading, a field and its own reason line; the button's 6 px side and its
+   hover fill reach past the edge, as a quiet button's do */
+.nb-sw:has(> span) { margin-left: -6px; } /* design-ok: §X.11, the track's edge on the content's, past the button's 6 px side */
 /* in a list of settings: the words start the 40 px row, the track's right
    edge sits on the row's */
 .nb-setrow { display: flex; align-items: center; gap: var(--space-12); height: var(--row-height); border-bottom: 1px solid var(--line-soft); text-align: left; }
@@ -1902,13 +1911,14 @@ fieldset.nb-checks legend { padding: 0; margin: 0 0 var(--space-4); font: 400 13
 .nb-row-m { flex: none; color: var(--text-dim); }
 .nb-row-tm { flex: none; font: 400 11px/16px var(--mono); color: var(--text-dim); }
 /* ⋯ replaces the time when you point at the row or the keyboard is in it;
-   on a touch screen it's always there */
+   on a touch screen, where nothing brings the time back, both stay: the
+   time, then ⋯ at the row's end */
 .nb-row-more { display: none; margin-right: -8px; } /* design-ok: the ⋯ icon's own edge lines up with the rows' 14 px side */
 .nb-row-acts:hover .nb-row-more, .nb-row-acts:focus-within .nb-row-more { display: inline-grid; }
 .nb-row-acts:hover .nb-row-tm, .nb-row-acts:focus-within .nb-row-tm { display: none; }
 @media (hover: none), (any-pointer: coarse) {
   .nb-row-acts .nb-row-more { display: inline-grid; }
-  .nb-row-acts .nb-row-tm { display: none; }
+  .nb-row-acts:is(:hover, :focus-within) .nb-row-tm { display: block; }
 }
 
 /* popover and drawer (§X.12): --panel, a line, the card's corners, a shadow */
@@ -1925,7 +1935,8 @@ fieldset.nb-checks legend { padding: 0; margin: 0 0 var(--space-4); font: 400 13
   text-align: left;
   text-transform: none;
 }
-.nb-pop { width: 320px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); border-radius: var(--radius-card); box-shadow: var(--shadow-popover); }
+/* 344 px, like the ⓘ popover and the You menu */
+.nb-pop { width: 344px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); border-radius: var(--radius-card); box-shadow: var(--shadow-popover); }
 .nb-drawer { right: 0; bottom: 0; width: var(--drawer-width); max-width: 100vw; border-width: 0 0 0 1px; box-shadow: var(--shadow-drawer); }
 .nb-pop-h, .nb-drawer-h {
   flex: none;

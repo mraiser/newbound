@@ -34,13 +34,17 @@ The theme's css is the `css` attachment of `app.half_light`. What it does, part 
 | The page | Flat | One still lamp top left, in the room's color |
 | Header (`app:header`, the slim header) | A panel with a line under it | No bar, so the lamp shows. Same items, same order |
 | Tabs | Amber line under the chosen one | The chosen one always shows its glass shape |
-| Buttons, icon buttons, the bell, ⓘ, menu rows | Outlined or filled | Words at rest; glass (a lit edge, a little glow) when you point or reach them with the keyboard. The main button fills with the room's color. Delete is red words, then red glass |
-| Fields (search boxes, the delete confirm, `.textinput`) | Boxed | A thin line under them; glass while you type. A mistake glows red |
-| Menus, popovers, toasts, the search panel, the bell's panel | `--panel` with a shadow | Glass: 80% solid with a 14 px blur, no shadow. Where they open over the page, the room dims 35% (`--scrim`) |
+| Buttons, icon buttons, switches, the bell, ⓘ, menu rows | Outlined or filled | Words at rest; glass (a lit edge, a little glow) when you point or reach them with the keyboard. The main button fills with the room's color. Delete is red words, then red glass |
+| Fields (the kit's fields, text areas and selects, search boxes, the delete confirm, `.textinput`) | Boxed | A thin line under them; glass while you type. A mistake glows red |
+| Menus, popovers, drawers, toasts, the search panel, the bell's panel | `--panel` with a shadow | Glass: 80% solid with a 14 px blur, no shadow. A drawer floats 12 px in from the window's edges, with a panel's corners (a sheet on phones). Where they open over the page, the room dims 35% (`--scrim`) |
+| Side lists | `--panel`, a line on the right, the picked row's amber bar | No panel, no line. Rows are round, 8 px in from the sides, words where they were; the picked one is lightly tinted, the one you point at turns to glass |
 | Banners | A filled bar | One quiet line across the page |
 | Tables | Lines between rows | No lines; the row you point at lights up, 14 px past its words |
 | Status dots | Flat | OK and Failed glow softly. None blinks |
 | Pills | A box | Just the dot and the word |
+| Switches | Amber track | Lit when on; the edge and the light knob always 3:1 |
+| Checkboxes | Square, amber when checked | Square, the edge always there; checked, it fills with the room's color and glows |
+| Counts | A filled ring | Just the ring and the number; a red one glows like a Failed dot |
 | Corners | 8 and 10 px | 16 px (every 32 px control is fully round), 20 px for panels |
 | Touch screens | | The edges always show: a finger can't point |
 | More contrast | | Lines and quiet words step up, every edge shows |
