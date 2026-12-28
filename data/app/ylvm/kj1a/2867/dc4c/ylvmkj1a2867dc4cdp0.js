@@ -15,6 +15,8 @@ var ME = document.getElementById(me.UUID);
 // The bell is not passed: app.alerts (NBAlerts, mounted by ⌂) draws it, with
 // its line and badge, at the end of the right side (NBAlerts.mountBell), shows
 // it whenever this session gets alerts (admins), and owns its panel.
+// Nor is You: app.ui (ui.you) draws it after the bell, for every signed-in
+// person, with its own line when there is no bell.
 var D = ME.DATA || {};
 var hdr = ME.querySelector('.nb-hdr');
 var titleEl = ME.querySelector('.nb-hdr-title');
@@ -262,7 +264,20 @@ function hookBell() {
   if (bellHooked || !window.NBAlerts || !NBAlerts.mountBell) return;
   bellHooked = true;
   bell = NBAlerts.mountBell(right, { onToggle: function(open) { send('nb-header-alerts', { open: open }); } });
+  mountYou();     // You stays last, after the bell
 }
+
+// You (§X.2, §X.17): app.ui draws the button and its menu at the very end of
+// the right side, after its own line, for every signed-in person; with the
+// bell there the bell's line is the one line. Nothing to pass. On phones Show
+// details moves into the You menu, so the header's switch hides then.
+function mountYou() {
+  var ui = document.body.ui;
+  if (!ui || !ui.you) return;
+  ui.you.mount(right, function(btn) { hdr.classList.toggle('nb-hdr-has-you', !!btn); });
+}
+if (document.body.ui && document.body.ui.you) mountYou();
+else document.addEventListener('nb-ui-ready', mountYou);
 if (window.NBAlerts) hookBell();
 else document.addEventListener('nb-alerts-ready', hookBell);
 

@@ -10,15 +10,25 @@ from pathlib import Path
 
 class Store:
     def __init__(self, root):
-        # root: a checkout (has data/) or a sandbox instance dir.
-        self.root = Path(root)
+        # root: a checkout (has data/) or a sandbox instance dir; or a list of
+        # them, when an app's library lives in another repo: a library is read
+        # from the first root that has it.
+        roots = root if isinstance(root, (list, tuple)) else [root]
+        self.roots = [Path(r) for r in roots]
+        self.root = self.roots[0]
         self.data = self.root / "data"
         self._controls = {}
         self._cmd_index = {}
 
+    def lib_dir(self, lib):
+        for r in self.roots:
+            if (r / "data" / lib).is_dir():
+                return r / "data" / lib
+        return self.data / lib
+
     def path(self, lib, rid):
         p = (rid + "_" * 16)[:16]
-        return self.data / lib / p[0:4] / p[4:8] / p[8:12] / p[12:16] / rid
+        return self.lib_dir(lib) / p[0:4] / p[4:8] / p[8:12] / p[12:16] / rid
 
     def record(self, lib, rid):
         f = self.path(lib, rid)
@@ -31,7 +41,8 @@ class Store:
         return f.read_text(encoding="utf-8") if f.is_file() else None
 
     def libs(self):
-        return sorted(p.name for p in self.data.iterdir() if p.is_dir() and not p.name.startswith("."))
+        return sorted({p.name for r in self.roots if (r / "data").is_dir() for p in (r / "data").iterdir()
+                       if p.is_dir() and not p.name.startswith(".")})
 
     def controls(self, lib):
         """{name: id} for a library's controls."""

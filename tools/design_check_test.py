@@ -56,7 +56,7 @@ class Standard(unittest.TestCase):
 
     def test_v18(self):
         self.assertEqual(STD.tokens["--scrim"], "rgba(23,26,30,.7)")
-        self.assertEqual(STD.breakpoints, {760, 1024})
+        self.assertEqual(STD.breakpoints, {760})  # v1.14: no narrow width; the header goes compact when it doesn't fit
         self.assertEqual((STD.comp_spacing, STD.comp_sizes, STD.comp_radii), ({6, 10, 14}, {12}, {4, 6}))
         self.assertNotIn("--moon-alerts", STD.peers_only)  # v1.7: coral means alerts
         self.assertIn("--moon-alerts-gold", STD.peers_only)  # v1.10: the gold is the Alerts moon's only
@@ -76,6 +76,7 @@ class V17V18(unittest.TestCase):
     def test_breakpoints(self):
         self.assertEqual(rules("@media (max-width: 640px) { .x { display: none; } }"), ["D21"])
         self.assertEqual(rules("@media (max-width: 759px) { .x { display: none; } }"), [])
+        self.assertEqual(rules("@media (max-width: 1023px) { .x { display: none; } }"), ["D21"])  # v1.14
         self.assertEqual(rules("if (matchMedia('(max-width: 640px)').matches) go();", "data/calls/x/x.js"), ["D21"])
 
     def test_component_values_only_in_app_ui(self):
@@ -119,6 +120,17 @@ class TokenFiles(unittest.TestCase):  # where the tokens are defined isn't check
     def test_root_inside_media(self):
         css = "@media (prefers-reduced-motion: reduce) {\n  :root {\n    --glass: rgba(0,0,0,.5);\n  }\n}\n"
         self.assertEqual(rules(css, dc.TOKENS_CONTROL + ".css"), [])
+
+    def test_theme_tokens_skipped_anywhere(self):
+        # a theme's values for the tokens are its own (DESIGN.md §X.17), in any library
+        css = ':root[data-theme="half-light"] {\n  --ground: #000000;\n  --panel: #1a1a1a;\n}\n'
+        self.assertEqual(rules(css), [])
+        self.assertEqual(rules(css.replace('"half-light"', "half-light")), [])
+        # but only the custom properties, only in a theme's own :root rule, only in css
+        self.assertEqual(rules(':root[data-theme="x"] {\n  --a: #123456;\n  color: #123456;\n}'), ["D01"])
+        self.assertEqual(rules('.x[data-theme="x"] {\n  --a: #123456;\n}'), ["D01"])
+        self.assertEqual(rules(':root[data-theme="x"] .y {\n  --a: #123456;\n}'), ["D01"])
+        self.assertEqual(rules(css, "data/calls/x/x.js"), rules(css.replace("[data-theme=\"half-light\"]", ""), "data/calls/x/x.js"))
 
     def test_real_files_have_no_token_issues(self):
         for path in dc.TOKEN_FILES:
@@ -183,8 +195,8 @@ class Banners(unittest.TestCase):  # D16
 class PhoneSheets(unittest.TestCase):  # D17
     def test_no_phone_rule(self):
         self.assertEqual(rules(".pop { position: absolute; width: 340px; }"), ["D17"])
-        self.assertEqual(rules(".x-modal { width: 440px; }\n@media (max-width: 1024px) { .x-modal { width: 400px; } }"),
-                         ["D17"])
+        self.assertEqual(sorted(rules(".x-modal { width: 440px; }\n@media (max-width: 1024px) { .x-modal { width: 400px; } }")),
+                         ["D17", "D21"])  # v1.14: 1024 px is no longer a breakpoint either
 
     def test_phone_rule(self):
         self.assertEqual(rules(".pop { position: absolute; width: 340px; }\n"

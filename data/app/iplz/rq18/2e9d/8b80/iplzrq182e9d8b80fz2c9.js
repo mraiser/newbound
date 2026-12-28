@@ -10,6 +10,16 @@ var ME = document.getElementById(me.UUID);
 me.PHONE = 760;
 me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 
+// The kit's version (kit v1, "Older peers"). An app on the kit can be
+// published to a device whose Newbound is older, so its app.ui lacks what
+// the app uses. The app checks this once, first thing in its uiReady, before
+// it touches anything new, and says so in its own words instead of breaking:
+//   me.uiReady = function(ui) {
+//     if (!(ui.version >= 1)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
+//     ...
+// 1: ui.theme, ui.route, ui.go, ui.you (DESIGN.md v1.13, the plumbing PR).
+me.version = 1;
+
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
 // Show details is one setting for all of Newbound, saved per browser in
 // localStorage 'nb-showdetails' ('1' on; off by default). app.ui applies it
@@ -48,6 +58,363 @@ applyDetails(detailsSaved());
 window.addEventListener('storage', function(e) {
   if (e.key === DETAILS_KEY || e.key === null) applyDetails(detailsSaved());
 });
+
+// --- Themes (DESIGN.md §X.17) ---
+// A theme is a look, never behavior: a control whose css sets tokens under
+// :root[data-theme="<id>"]. Graphite (today's look, the tokens in app.tokens)
+// is the default and adds nothing; Half-Light ships built in too. The theme
+// belongs to the person: app.app.theme reads and app.app.set_theme writes
+// their own runtime record, so it follows them to every device they sign in
+// on. This browser only keeps a copy (localStorage 'nb-theme' = the id,
+// 'nb-theme-css' = its css), which the publish template's theme lines put on
+// the page in <head>, before the body draws; here the copy is checked against
+// the person's record on every page and corrected. Nothing of this is in
+// api.js, so a page that skips the kit keeps its own look.
+// ui.theme: current() → id, list() → [{id, name, builtIn}], set(id, cb)
+// (applies at once, saves the record, other tabs follow). The document gets
+// 'nb-theme' {id} when it changes, here or in another tab.
+var THEME_KEY = 'nb-theme', THEME_CSS_KEY = 'nb-theme-css', THEME_DEFAULT = 'graphite';
+var THEMES = [
+  { id: 'graphite', name: 'Graphite', builtIn: true, lib: 'app', ctl: 'graphite' },
+  { id: 'half-light', name: 'Half-Light', builtIn: true, lib: 'app', ctl: 'half_light' }
+];
+function themeOf(id) {
+  for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i];
+  return null;
+}
+function themeNow() { return document.documentElement.getAttribute('data-theme') || THEME_DEFAULT; }
+function themeApply(id, css) {
+  var was = themeNow();
+  document.documentElement.setAttribute('data-theme', id);
+  var st = document.getElementById('nb-theme-css');
+  if (css) {
+    if (!st) { st = document.createElement('style'); st.id = 'nb-theme-css'; document.head.appendChild(st); }
+    if (st.textContent !== css) st.textContent = css;
+  }
+  else if (st) st.parentNode.removeChild(st);
+  if (was !== id) document.dispatchEvent(new CustomEvent('nb-theme', { detail: { id: id } }));
+}
+function themeCached() {
+  try { return { id: localStorage.getItem(THEME_KEY) || THEME_DEFAULT, css: localStorage.getItem(THEME_CSS_KEY) || '' }; }
+  catch (x) { return { id: THEME_DEFAULT, css: '' }; }
+}
+function themeCache(id, css) {
+  try {
+    // the css first: another tab applies on the id's change and reads both
+    if (css) localStorage.setItem(THEME_CSS_KEY, css); else localStorage.removeItem(THEME_CSS_KEY);
+    localStorage.setItem(THEME_KEY, id);
+  } catch (x) {}
+}
+// The theme's css from its control; '' for Graphite, null for no such theme.
+function themeCSS(id, cb) {
+  var t = themeOf(id);
+  if (!t) return cb(null);
+  if (id === THEME_DEFAULT) return cb('');
+  lookupID(t.lib, t.ctl, function(cid) {
+    json('../app/read', 'lib=' + encodeURIComponent(t.lib) + '&id=' + encodeURIComponent(cid), function(r) {
+      cb(r && r.status == 'ok' && r.data ? (r.data.css || '') : null);
+    });
+  });
+}
+function themeUse(id, css) { themeApply(id, css); themeCache(id, css); }
+me.theme = {
+  current: themeNow,
+  list: function() {
+    var out = THEMES.map(function(t) { return { id: t.id, name: t.name, builtIn: true }; });
+    var cur = themeNow();
+    if (!themeOf(cur)) out.push({ id: cur, name: cur, builtIn: false });
+    return out;
+  },
+  set: function(id, cb) {
+    cb = cb || function() {};
+    if (id && typeof id == 'object') id = id.id;
+    themeCSS(id, function(css) {
+      if (css === null) return cb({ status: 'err', msg: 'There is no theme ' + id + ' on this device.' });
+      themeUse(id, css);
+      json('../app/set_theme', 'theme=' + encodeURIComponent(id), function(r) { cb(r); });
+    });
+  }
+};
+// A page whose head has no theme lines yet still gets the copy, then the
+// person's record (anonymous callers and devices get none: keep the copy).
+(function() {
+  var c = themeCached();
+  themeApply(c.id, c.id === THEME_DEFAULT ? '' : c.css);
+  json('../app/theme', '', function(r) {
+    if (!r || r.status != 'ok' || !r.data || !r.data.person) return;
+    var id = r.data.theme;
+    themeCSS(id, function(css) {
+      if (css === null) { id = THEME_DEFAULT; css = ''; }
+      var now = themeCached();
+      if (id !== themeNow() || id !== now.id || css !== now.css) themeUse(id, css);
+    });
+  });
+})();
+window.addEventListener('storage', function(e) {
+  if (e.key === THEME_KEY || e.key === THEME_CSS_KEY || e.key === null) {
+    var c = themeCached();
+    themeApply(c.id, c.id === THEME_DEFAULT ? '' : c.css);
+  }
+});
+
+// --- Addresses after # (DESIGN.md §X.15) ---
+// Every app on the kit opens from an address: #tab=runs, #settings, #q=backup,
+// #help=themes, #automation=a40. ui.route(handler) calls handler with the
+// address as an object ({tab:'runs'}, {settings:true}; values decoded) once
+// now and again whenever it changes (back and forward too); it returns a
+// function that stops it. The app writes the address with location.hash as
+// the person moves around. ui.go(address) opens another app at an address:
+// ui.go('peerchat#chat=marc'), ui.go('automations', {q: 'daily backup'});
+// ui.go('#tab=vault') (or an object alone) stays in this app.
+function parseAddress(h) {
+  var out = {};
+  String(h || '').replace(/^#/, '').split('&').forEach(function(p) {
+    if (!p) return;
+    var i = p.indexOf('='), k = i < 0 ? p : p.substring(0, i), v = i < 0 ? true : p.substring(i + 1);
+    try { k = decodeURIComponent(k); if (v !== true) v = decodeURIComponent(v); } catch (x) { return; }
+    if (k) out[k] = v;
+  });
+  return out;
+}
+function writeAddress(o) {
+  return Object.keys(o || {}).filter(function(k) { return o[k] != null && o[k] !== false; }).map(function(k) {
+    return encodeURIComponent(k) + (o[k] === true ? '' : '=' + encodeURIComponent(o[k]));
+  }).join('&');
+}
+me.route = function(handler) {
+  var run = function() { try { handler(parseAddress(location.hash)); } catch (x) { console.error(x); } };
+  window.addEventListener('hashchange', run);
+  run();
+  return function() { window.removeEventListener('hashchange', run); };
+};
+me.go = function(address, params) {
+  if (address && typeof address == 'object') { params = address; address = ''; }
+  address = String(address || '');
+  var i = address.indexOf('#'), app = i < 0 ? address : address.substring(0, i), hash = i < 0 ? '' : address.substring(i + 1);
+  if (params) hash = (hash ? hash + '&' : '') + writeAddress(params);
+  var here = location.pathname.split('/')[1] || '';
+  if (!app || app === here) { location.hash = hash; return; }
+  if (!/^[A-Za-z0-9_.-]+$/.test(app)) throw new Error('ui.go: not an app id: ' + app);
+  location.href = '../' + app + '/index.html' + (hash ? '#' + hash : '');
+};
+
+// --- You: your button and menu (DESIGN.md §X.2, §X.17) ---
+// The You button is Newbound's, like the bell: every signed-in person gets it
+// at the far right of the header, after the line. ui.you.mount(box, cb) draws
+// the line and the button at the end of `box` (the header's right side; a
+// second call moves them back to the end, after a bell drawn later) and calls
+// cb(button), or cb(null) when nobody is signed in. Its menu: your name and
+// ADMIN or USER, the two built-in themes as a radio list (plus the current
+// one when it came from elsewhere, until the menu closes), "Applies at
+// once…", Show details on phones, and Sign out (app.app.logout). A popover
+// under the button, 344 px; on phones a sheet from the bottom. Escape or a
+// click outside closes it; one popover at a time. ui.you.open(), close().
+var YOU = { who: null, waiting: null, boxes: [], menu: null, btn: null, rows: null };
+var YOU_ICONS = '../app/asset/app/icons/ui/dark/';
+// each theme's swatch: its ground, its panel and its accent (fixed colors of
+// that theme, not this page's tokens)
+var YOU_SWATCH = {
+  'graphite': ['#171a1e', '#1f242a', '#f0a63c'], /* design-ok: Graphite's own colors in its swatch, not this page's */
+  'half-light': ['#000000', '#1a1a1a', '#fb7e14'] /* design-ok: Half-Light's own colors in its swatch, not this page's */
+};
+function youWho(cb) {
+  if (YOU.who) return cb(YOU.who);
+  if (YOU.waiting) { YOU.waiting.push(cb); return; }
+  YOU.waiting = [cb];
+  json('../security/current_user', '', function(r) {
+    var w = { person: false };
+    var u = r && r.status == 'ok' && r.data && typeof r.data == 'object' ? r.data : r;
+    // a signed-in person's record names them in "id"; the anonymous one in "username"
+    var id = u && (u.id || u.username) ? String(u.id || u.username) : '';
+    if (id && id !== 'anonymous' && id.length !== 36) {
+      var name = u.displayname && u.displayname !== 'Anonymous' ? String(u.displayname) : id;
+      var groups = Array.isArray(u.groups) ? u.groups : [];
+      w = { person: true, user: id, name: name, admin: groups.indexOf('admin') > -1 };
+    }
+    YOU.who = w;
+    var q = YOU.waiting; YOU.waiting = null;
+    q.forEach(function(f) { f(w); });
+  });
+}
+// a person's avatar color: one of the eight pairs, a hash of their id mod 8
+// (the same hash Peerchat uses), DESIGN.md §X.7
+var YOU_AV = ['var(--avatar-1)', 'var(--avatar-2)', 'var(--avatar-3)', 'var(--avatar-4)',
+  'var(--avatar-5)', 'var(--avatar-6)', 'var(--avatar-7)', 'var(--avatar-8)'];
+function youHue(id) {
+  var h = 0; id = id || '';
+  for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return YOU_AV[h % 8];
+}
+function youInitial(name) { return ((Array.from((name || '?').trim())[0]) || '?').toUpperCase(); }
+me.you = {
+  mount: function(box, cb) {
+    cb = cb || function() {};
+    if (!box) return cb(null);
+    youWho(function(w) {
+      if (!w.person) return cb(null);
+      var b = null;
+      for (var i = 0; i < YOU.boxes.length; i++) if (YOU.boxes[i].box === box) b = YOU.boxes[i];
+      if (!b) {
+        var sep = document.createElement('span');
+        sep.className = 'nb-you-vsep';
+        sep.setAttribute('aria-hidden', 'true');
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'nb-you';
+        btn.setAttribute('aria-label', 'You: ' + w.name);
+        btn.title = 'You: ' + w.name;
+        btn.setAttribute('aria-haspopup', 'dialog');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.innerHTML = '<span class="nb-you-av" style="--av: ' + youHue(w.user) + '" aria-hidden="true"><span>' + escHTML(youInitial(w.name)) + '</span></span>';
+        btn.addEventListener('click', function() { if (YOU.menu && YOU.btn === btn) youClose(true); else youOpen(btn); });
+        b = { box: box, sep: sep, btn: btn };
+        YOU.boxes.push(b);
+      }
+      box.appendChild(b.sep);
+      box.appendChild(b.btn);
+      cb(b.btn);
+    });
+  },
+  open: function() { var b = YOU.boxes.filter(function(x) { return x.btn.isConnected; })[0]; if (b) youOpen(b.btn); },
+  close: function() { youClose(false); }
+};
+function youRows() {
+  var cur = me.theme.current();
+  if (!YOU.rows) YOU.rows = me.theme.list();
+  if (!YOU.rows.some(function(t) { return t.id === cur; })) YOU.rows.push({ id: cur, name: cur, builtIn: false });
+  return YOU.rows.map(function(t) {
+    var on = t.id === cur, sw = YOU_SWATCH[t.id];
+    var meta = t.id === THEME_DEFAULT ? 'Default' : !t.builtIn ? 'from the Theme manager' : '';
+    return '<button type="button" class="nb-you-row" role="radio" aria-checked="' + on + '" tabindex="' + (on ? 0 : -1) + '" data-theme-id="' + escHTML(t.id) + '">'
+      + '<span class="nb-you-rd" aria-hidden="true"></span>'
+      + '<span class="nb-you-sw' + (sw ? '' : ' nb-you-sw-none') + '" aria-hidden="true"' + (sw ? ' style="--sw-g:' + sw[0] + ';--sw-p:' + sw[1] + ';--sw-a:' + sw[2] + '"' : '') + '><i></i><b></b></span>'
+      + '<span class="nb-you-t">' + escHTML(t.name) + '</span>'
+      + (meta ? '<span class="nb-you-m">' + meta + '</span>' : '')
+      + '</button>';
+  }).join('');
+}
+function youDrawRows() {
+  if (!YOU.menu) return;
+  var list = YOU.menu.querySelector('.nb-you-list'), had = list.contains(document.activeElement);
+  list.innerHTML = youRows();
+  if (had) { var c = list.querySelector('[aria-checked="true"]'); if (c) c.focus(); }
+}
+function youOpen(btn) {
+  youClose(false);
+  if (window.NBAlerts && NBAlerts.closePanel) try { NBAlerts.closePanel(); } catch (x) {}
+  closeInfo(false);
+  var w = YOU.who;
+  YOU.rows = null;
+  var m = document.createElement('div');
+  m.className = 'nb-you-menu';
+  m.setAttribute('role', 'dialog');
+  m.setAttribute('aria-labelledby', 'nb-you-name');
+  m.tabIndex = -1;
+  m.innerHTML = '<div class="nb-you-h"><div class="nb-you-who" id="nb-you-name"><span class="nb-you-n">' + escHTML(w.name) + '</span>'
+    + '<small>' + (w.admin ? 'ADMIN' : 'USER') + '</small></div>'
+    + '<button type="button" class="nb-you-x" aria-label="Close"><img src="' + YOU_ICONS + 'close.svg" alt=""></button></div>'
+    + '<div class="nb-you-b">'
+    + '<div class="nb-you-lbl"><span class="lbl" id="nb-you-theme">Theme</span>'
+    + me.info({ name: 'Theme', text: 'Changes how Newbound looks for you: colors, light and the shared parts. Apps that draw their own screens keep their look.',
+        details: [{ title: 'Saved as', value: 'runtime › theme_' + w.user }] })
+    + '</div>'
+    + '<div class="nb-you-list" role="radiogroup" aria-labelledby="nb-you-theme">' + youRows() + '</div>'
+    + '<p class="nb-you-note">Applies at once, only for you, on every device you sign in on.</p>'
+    + '<div class="nb-you-det"><button type="button" class="nb-you-sw2" role="switch" aria-checked="' + me.details.on() + '"><i aria-hidden="true"></i><span>Show details</span></button></div>'
+    + '<div class="nb-you-out"><button type="button" class="nb-you-signout"><img src="' + YOU_ICONS + 'logout.svg" alt="">Sign out</button></div>'
+    + '</div>';
+  var scrim = document.createElement('div');
+  scrim.className = 'nb-you-scrim';
+  scrim.addEventListener('mousedown', function(e) { e.preventDefault(); });
+  scrim.addEventListener('click', function() { youClose(true); });
+  document.body.appendChild(scrim);
+  document.body.appendChild(m);
+  YOU.menu = m; YOU.btn = btn; YOU.scrim = scrim;
+  btn.setAttribute('aria-expanded', 'true');
+  btn.classList.add('nb-you-open');
+  m.querySelector('.nb-you-x').addEventListener('click', function() { youClose(true); });
+  m.querySelector('.nb-you-list').addEventListener('click', function(e) {
+    var r = e.target.closest('.nb-you-row');
+    if (r) youPick(r.getAttribute('data-theme-id'));
+  });
+  m.querySelector('.nb-you-list').addEventListener('keydown', function(e) {
+    var rows = Array.prototype.slice.call(m.querySelectorAll('.nb-you-row'));
+    var i = rows.indexOf(document.activeElement);
+    if (i < 0) return;
+    var j = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? (i + 1) % rows.length
+      : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? (i - 1 + rows.length) % rows.length
+      : e.key === 'Home' ? 0 : e.key === 'End' ? rows.length - 1 : -1;
+    if (j < 0) return;
+    e.preventDefault();
+    youPick(rows[j].getAttribute('data-theme-id'));
+  });
+  var sw = m.querySelector('.nb-you-sw2');
+  sw.addEventListener('click', function() { me.details.set(sw.getAttribute('aria-checked') !== 'true'); });
+  m.querySelector('.nb-you-signout').addEventListener('click', youSignOut);
+  youPlace();
+  var c = m.querySelector('.nb-you-row[aria-checked="true"]');
+  (c || m).focus();
+}
+function youPick(id) {
+  if (!id || id === me.theme.current()) { youDrawRows(); return; }
+  me.theme.set(id, function(r) {
+    if (r && r.status != 'ok') me.announce(r.msg || 'Could not save the theme.', true);
+  });
+  youDrawRows();
+}
+function youClose(back) {
+  if (!YOU.menu) return;
+  var btn = YOU.btn;
+  YOU.menu.remove();
+  if (YOU.scrim) YOU.scrim.remove();
+  YOU.menu = YOU.btn = YOU.scrim = null;
+  YOU.rows = null;
+  if (btn) { btn.setAttribute('aria-expanded', 'false'); btn.classList.remove('nb-you-open'); if (back && btn.isConnected) btn.focus(); }
+}
+function youPlace() {
+  if (!YOU.menu) return;
+  var s = YOU.menu.style;
+  if (me.phone.matches) { s.top = s.right = ''; return; }
+  var a = YOU.btn.getBoundingClientRect();
+  var bar = YOU.btn.closest('.nb-hdr, .titlebar');
+  // 4 px under the header's line, right edges lined up (as the bell's panel)
+  s.top = Math.round((bar ? bar.getBoundingClientRect().bottom : a.bottom) + 4) + 'px';
+  s.right = Math.round(document.documentElement.clientWidth - a.right) + 'px';
+}
+function youSignOut() {
+  var b = YOU.menu && YOU.menu.querySelector('.nb-you-signout');
+  if (b) b.disabled = true;
+  json('../app/logout', '', function(r) {
+    if (!r || r.status != 'ok') {
+      if (b) b.disabled = false;
+      me.announce((r && r.msg) || 'Could not sign out. Try again.', true);
+      return;
+    }
+    // this browser's "keep me signed in" goes too, and the page moves to the
+    // new, anonymous session before it leaves
+    document.cookie = 'obj_placeholder=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    var sid = r.data && r.data.sessionid;
+    if (sid) { try { setCookie('sessionid', sid, 365); sessionid = sid; } catch (x) {} }
+    location.href = '../app/login.html';
+  });
+}
+document.addEventListener('pointerdown', function(e) {
+  if (!YOU.menu || YOU.menu.contains(e.target) || (YOU.btn && YOU.btn.contains(e.target))) return;
+  if (INFO && INFO.pop.contains(e.target)) return;     // the Theme ⓘ's popover
+  youClose(false);
+}, true);
+document.addEventListener('keydown', function(e) {
+  // Escape: the ⓘ popover closes first (its own handler), then the menu
+  if (YOU.menu && e.key === 'Escape' && !INFO) { e.preventDefault(); youClose(true); }
+});
+document.addEventListener('nb-header-alerts', function(e) { if (e.detail && e.detail.open) youClose(false); });
+document.addEventListener('nb-theme', function() { youDrawRows(); });
+document.addEventListener('nb-details', function(e) {
+  var sw = YOU.menu && YOU.menu.querySelector('.nb-you-sw2');
+  if (sw) sw.setAttribute('aria-checked', e.detail && e.detail.on ? 'true' : 'false');
+});
+window.addEventListener('resize', youPlace);
+me.phone.addEventListener('change', youPlace);
 
 // The ⓘ: an app writes only the words and the details.
 //   ui.info({name, text, more, details:[{title, value}]}) returns the button's

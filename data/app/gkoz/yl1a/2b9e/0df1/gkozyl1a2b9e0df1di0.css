@@ -1,0 +1,8 @@
+/* Half-Light: the second built-in theme (DESIGN.md §X.17). A STUB for now:
+   it ships next to Graphite so the switch, the person's record and the tests
+   can be built and proven, but its look isn't built yet. Only the ground
+   turns to Half-Light's black wall, so picking it shows. Its full token set
+   (from HL-Design) comes in its own PR and replaces this rule. */
+:root[data-theme="half-light"] {
+  --ground: #000000;
+}

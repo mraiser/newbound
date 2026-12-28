@@ -277,4 +277,6 @@
   .nb-hdr-action.nb-hdr-has-ic .nb-hdr-action-label { display: none; }
   .nb-hdr-sw { padding: 0 var(--space-4); }
   .nb-hdr-sw-label { display: none; }
+  /* with You, Show details is in its menu instead (§X.2, §X.17) */
+  .nb-hdr.nb-hdr-has-you .nb-hdr-sw { display: none; }
 }
