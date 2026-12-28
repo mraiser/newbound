@@ -16,16 +16,19 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 // the app uses. The app checks this once, first thing in its uiReady, before
 // it touches anything new, and says so in its own words instead of breaking:
 //   me.uiReady = function(ui) {
-//     if (!(ui.version >= 3)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
+//     if (!(ui.version >= 4)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
 //     ...
 // 1: ui.theme, ui.route, ui.go, ui.you (DESIGN.md v1.13, the plumbing PR).
 // 2: the parts: ui.state, ui.loading, ui.toast, ui.banner, ui.table,
 // ui.pagefind, ui.confirmDelete, ui.connbar, ui.find, ui.system, ui.noAccess
 // (the parts PR).
 // 3: the page frame's regions (.nb-frame, ui.regions), the room color
-// (--room, ui.room) and the keyboard and touch pass (the kit-finish PR). An
-// app on the kit (kit v1, frozen) checks ui.version >= 3.
-me.version = 3;
+// (--room, ui.room) and the keyboard and touch pass (the kit-finish PR).
+// 4: fields, checkbox rows, switches, side lists, popovers, drawers and
+// sheets, counts: ui.field, ui.check, ui.sw, ui.side, ui.pop, ui.drawer,
+// ui.rowMenu (the kit-parts-2 PR). An app on the kit (kit v1, frozen) checks
+// ui.version >= 4.
+me.version = 4;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
 // Show details is one setting for all of Newbound, saved per browser in
@@ -2164,6 +2167,405 @@ function regionsOf(f) {
 me.regions = function() { return regionsOf(document.querySelector('.nb-frame')); };
 document.querySelectorAll('.nb-frame').forEach(regionsOf);
 
+// --- Fields, checkbox rows, switches, side lists, popovers, drawers (kit v1) ---
+// The parts the kit still needed before wave 1 (kit-parts-2). The look is
+// DESIGN.md §X.4, §X.11, §X.12 and §X.14 and the Design System page's Field,
+// Checkbox, Switch, SideList, Popover, Drawer and Badge cards; the class names
+// are final (docs/kit.md). Apps pass words and data; the kit draws.
+
+// A field: the label above, the control, the rule under it (§X.11).
+//   var f = ui.field({ label, type, value, placeholder, help, info, options,
+//                      rows, name, autocomplete, required, disabled })
+// type is 'text' (the default), 'password', 'number', 'email', 'select' or
+// 'textarea'; options ([{value, label}] or strings) for a select. help is the
+// rule the value must follow or what a change does, always shown and linked
+// with aria-describedby; info is what its ⓘ says (ui.info's {text, more,
+// details}), shown with Show details. Returns the .nb-field; f.input is the
+// control. Errors: ui.fieldError(f.input, msg), ui.clearFieldError(f.input).
+me.field = function(o) {
+  o = o || {};
+  var id = uid('field'), f = document.createElement('div');
+  f.className = 'nb-field';
+  var lab = document.createElement('label');
+  lab.className = 'nb-label';
+  lab.htmlFor = id;
+  lab.textContent = o.label || '';
+  if (o.info) {
+    var row = document.createElement('div');
+    row.className = 'nb-lrow';
+    row.appendChild(lab);
+    row.appendChild(me.infoButton(Object.assign({ name: o.label }, o.info)));
+    f.appendChild(row);
+  } else f.appendChild(lab);
+  var type = o.type || 'text', input;
+  if (type === 'select') {
+    input = document.createElement('select');
+    (o.options || []).forEach(function(x) {
+      var op = document.createElement('option');
+      op.value = typeof x === 'object' ? x.value : x;
+      op.textContent = typeof x === 'object' ? (x.label != null ? x.label : x.value) : x;
+      input.appendChild(op);
+    });
+  } else if (type === 'textarea') {
+    input = document.createElement('textarea');
+    input.rows = o.rows || 3;
+  } else {
+    input = document.createElement('input');
+    input.type = type;
+  }
+  input.id = id;
+  input.className = 'nb-input';
+  if (o.name) input.name = o.name;
+  if (o.placeholder) input.placeholder = o.placeholder;
+  if (o.autocomplete) input.autocomplete = o.autocomplete;
+  if (o.required) input.required = true;
+  if (o.disabled) input.disabled = true;
+  if (o.value != null) input.value = o.value;
+  f.appendChild(input);
+  if (o.help) {
+    var h = document.createElement('p');
+    h.className = 'nb-help';
+    h.id = id + '-help';
+    h.textContent = o.help;
+    f.appendChild(h);
+    describedBy(input, h.id, true);
+  }
+  f.input = input;
+  return f;
+};
+
+// A checkbox with its words (§X.11): one <label> around the native box, so a
+// click on the words checks it too.
+//   var c = ui.check({ label, checked, help, name, value, disabled })
+// Returns the label (.nb-check-l), or the label and its help line in a
+// fragment-like holder when help is given; c.input is the checkbox.
+// A group: <fieldset class="nb-checks"><legend>…</legend> + rows.
+me.check = function(o) {
+  o = o || {};
+  var l = document.createElement('label');
+  l.className = 'nb-check-l';
+  var c = document.createElement('input');
+  c.type = 'checkbox';
+  c.className = 'nb-check';
+  if (o.name) c.name = o.name;
+  if (o.value != null) c.value = o.value;
+  if (o.checked) c.checked = true;
+  if (o.disabled) c.disabled = true;
+  var t = document.createElement('span');
+  t.textContent = o.label || '';
+  l.appendChild(c);
+  l.appendChild(t);
+  l.input = c;
+  if (!o.help) return l;
+  var box = document.createElement('div');
+  box.className = 'nb-check-w';
+  var h = document.createElement('p');
+  h.className = 'nb-help';
+  h.id = uid('check') + '-help';
+  h.textContent = o.help;
+  box.appendChild(l);
+  box.appendChild(h);
+  describedBy(c, h.id, true);
+  box.input = c;
+  return box;
+};
+
+// A switch (§X.11): it acts at once, no Save. Its words say what it turns on
+// and never change; the knob shows the state.
+//   var s = ui.sw({ label, on, row, name, disabled, reason, onChange })
+// On its own: the switch, then its words (label). row: true draws a settings
+// row instead (.nb-setrow: the words start the row, the switch ends it). With
+// no words (a table cell), name is its aria-label. disabled shows the reason
+// (always say why) under it. onChange(on, fail) runs on each flip; call
+// fail(message) if saving failed: it flips back and says why under it.
+// Returns the button, or the row (with a reason: both in a .nb-sw-w); s.sw
+// is the button, s.swSet(on) sets it without onChange, s.swOn() reads it.
+me.sw = function(o) {
+  o = o || {};
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'nb-sw';
+  b.setAttribute('role', 'switch');
+  b.innerHTML = '<i aria-hidden="true"></i>';
+  var out = b;
+  if (o.row) {
+    out = document.createElement('div');
+    out.className = 'nb-setrow';
+    var t = document.createElement('span');
+    t.className = 'nb-setrow-t';
+    t.id = uid('sw');
+    t.textContent = o.label || '';
+    out.appendChild(t);
+    out.appendChild(b);
+    b.setAttribute('aria-labelledby', t.id);
+  } else if (o.label) {
+    var w = document.createElement('span');
+    w.textContent = o.label;
+    b.appendChild(w);
+  } else if (o.name) b.setAttribute('aria-label', o.name);
+  var err = null;
+  function line(cls, text, role) {
+    var p = document.createElement('p');
+    p.className = cls;
+    p.id = uid('sw') + '-line';
+    if (role) p.setAttribute('role', role);
+    p.textContent = text;
+    out.insertAdjacentElement('afterend', p);
+    describedBy(b, p.id, true);
+    return p;
+  }
+  function set(on) { b.setAttribute('aria-checked', on ? 'true' : 'false'); }
+  set(!!o.on);
+  if (o.disabled) b.setAttribute('aria-disabled', 'true');
+  b.addEventListener('click', function() {
+    if (b.getAttribute('aria-disabled') === 'true') return;
+    var on = b.getAttribute('aria-checked') !== 'true';
+    set(on);
+    if (err) { describedBy(b, err.id, false); err.remove(); err = null; }
+    if (o.onChange) o.onChange(on, function(msg) {
+      set(!on);
+      if (msg) err = line('nb-sw-err', msg, 'alert');
+    });
+  });
+  var ret = out;
+  if (o.disabled && o.reason) {
+    // the reason, right under it (§X.11: a disabled switch says why)
+    ret = document.createElement('div');
+    ret.className = 'nb-sw-w';
+    ret.appendChild(out);
+    line('nb-help', o.reason);
+  }
+  ret.sw = b;
+  ret.swSet = set;
+  ret.swOn = function() { return b.getAttribute('aria-checked') === 'true'; };
+  return ret;
+};
+
+// A side list (§X.4): rows you pick, under small labels, with the app's own
+// search on top when the list can grow long.
+//   var s = ui.side(el, { label, find, sections, selected, onSelect, actions })
+// label names the list for screen readers; find, if given, is ui.pagefind's
+// options for its search (s.find is it). sections: [{label, rows: [{id,
+// title, time, meta, dot}]}] (a section's label may be left out). dot is one
+// of the five (ok, run, bad, off, wait). selected is a row's id. onSelect(row)
+// runs on a click, Enter or Space; actions(row) returns the ⋯ menu's items
+// ([{label, danger, onClick}]); with them each row gets a ⋯ that replaces its
+// time when you point at the row or the keyboard is in it, and always on a
+// touch screen. s.set(sections), s.select(id), s.list (the rows' box).
+// On phones (under 760 px) the list takes the whole width: it's the app's
+// first page.
+me.side = function(el, o) {
+  o = o || {};
+  var nav = document.createElement('nav');
+  nav.className = 'nb-side';
+  if (o.label) nav.setAttribute('aria-label', o.label);
+  var api = { el: nav, find: null, selected: o.selected == null ? null : String(o.selected) };
+  if (o.find) {
+    var fw = document.createElement('div');
+    fw.className = 'nb-side-find';
+    nav.appendChild(fw);
+    api.find = me.pagefind(fw, o.find);
+  }
+  var list = document.createElement('div');
+  list.className = 'nb-side-list';
+  nav.appendChild(list);
+  api.list = list;
+  var rows = {};
+  function draw(sections) {
+    rows = {};
+    list.replaceChildren();
+    (sections || []).forEach(function(s) {
+      if (s.label) {
+        var h = document.createElement('h3');
+        h.className = 'nb-mlabel';
+        h.textContent = s.label;
+        list.appendChild(h);
+      }
+      var ul = document.createElement('ul');
+      ul.className = 'nb-side-rows';
+      (s.rows || []).forEach(function(r) {
+        var li = document.createElement('li');
+        li.className = 'nb-row' + (o.actions ? ' nb-row-acts' : '') + (String(r.id) === api.selected ? ' on' : '');
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'nb-row-b';
+        if (String(r.id) === api.selected) b.setAttribute('aria-current', 'true');
+        b.innerHTML = (r.dot ? '<span class="nb-dot ' + escHTML(r.dot) + '" aria-hidden="true"></span>' : '')
+          + '<span class="nb-row-t">' + escHTML(r.title) + '</span>'
+          + (r.meta ? '<span class="nb-row-m">' + escHTML(r.meta) + '</span>' : '')
+          + (r.time ? '<span class="nb-row-tm">' + escHTML(r.time) + '</span>' : '');
+        b.addEventListener('click', function() { api.select(r.id); if (o.onSelect) o.onSelect(r); });
+        li.appendChild(b);
+        if (o.actions) {
+          var m = document.createElement('button');
+          m.type = 'button';
+          m.className = 'nb-ib nb-row-more';
+          m.setAttribute('aria-label', 'More for ' + r.title);
+          m.setAttribute('aria-haspopup', 'menu');
+          m.setAttribute('aria-expanded', 'false');
+          m.innerHTML = kitIcon('more');
+          m.addEventListener('click', function() { tableMenu(m, o.actions(r) || []); });
+          li.appendChild(m);
+        }
+        rows[String(r.id)] = li;
+        ul.appendChild(li);
+      });
+      list.appendChild(ul);
+    });
+  }
+  api.set = function(sections) { draw(sections); };
+  api.select = function(id) {
+    api.selected = id == null ? null : String(id);
+    Object.keys(rows).forEach(function(k) {
+      var on = k === api.selected;
+      rows[k].classList.toggle('on', on);
+      var b = rows[k].querySelector('.nb-row-b');
+      if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    });
+  };
+  draw(o.sections);
+  el.appendChild(nav);
+  return api;
+};
+
+// A row's ⋯ menu for an app's own rows and cards (the table's and the side
+// list's): ui.rowMenu(button, [{label, danger, onClick}]). It opens at the
+// button's end (a sheet on phones), arrow keys move, Escape closes and goes
+// back to the button; a click on the button again closes it.
+me.rowMenu = function(btn, items) {
+  if (!btn.hasAttribute('aria-haspopup')) btn.setAttribute('aria-haspopup', 'menu');
+  tableMenu(btn, items || []);
+};
+
+// Popovers and drawers (§X.12). Up to ~4 fields or one choice: a popover
+// under the button you clicked. A longer form or a whole record: a drawer on
+// the right, full height below the header, the page beside it still usable.
+// On phones both open as a sheet from the bottom (.nb-sheet), with the scrim
+// behind. Only one is open at a time; Escape or ✕ closes it and focus goes
+// back to what opened it.
+//   var p = ui.pop(button, { title, body, foot, onClose })
+//   var d = ui.drawer({ title, body, foot, from, onClose })
+// title is sentence case. body is an element (or text, one paragraph). foot
+// is the footer's buttons, right-aligned in the order given (Cancel, then the
+// main one): [{label, kind: 'main' | 'secondary' | 'quiet' | 'danger',
+// onClick(close)}]; one with no onClick just closes. Settings that apply at
+// once have no foot. A popover with no foot also closes on a click outside
+// it; the same button again closes it. Returns { el, body, close() }.
+// Tab: from the last control on goes on from the button as if the popover
+// were next to it (a popover closes, a drawer stays open); Shift+Tab from the
+// first goes back to the button.
+var POP = null;
+var POP_ICONS = '../app/asset/app/icons/ui/dark/';
+function popClose(back) {
+  if (!POP) return;
+  var p = POP;
+  POP = null;
+  p.el.remove();
+  if (p.scrim) p.scrim.remove();
+  if (p.btn && p.btn.getAttribute('aria-haspopup')) p.btn.setAttribute('aria-expanded', 'false');
+  if (back && p.from && p.from.isConnected) p.from.focus();
+  if (p.o.onClose) p.o.onClose();
+}
+function popPlace() {
+  if (!POP) return;
+  var el = POP.el, s = el.style, sheet = me.phone.matches;
+  el.classList.toggle('nb-sheet', sheet);
+  if (POP.scrim) POP.scrim.hidden = !sheet;
+  if (sheet) { s.top = s.left = ''; return; }
+  if (POP.kind === 'drawer') {
+    var bar = document.querySelector('.nb-hdr, .nb-sysbar, .titlebar');
+    s.top = Math.round(bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0) + 'px';
+    return;
+  }
+  // under the button, its left edge on the button's; above it when there's
+  // no room under, and never off the screen
+  var a = POP.btn.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+  var vw = document.documentElement.clientWidth, vh = window.innerHeight;
+  var top = a.bottom + 4;
+  if (top + h > vh - 8 && a.top - h - 4 >= 8) top = a.top - h - 4;
+  var left = Math.min(Math.max(8, a.left), vw - w - 8);
+  s.top = Math.round(Math.max(8, top)) + 'px';
+  s.left = Math.round(Math.max(8, left)) + 'px';
+}
+function popOpen(kind, btn, o) {
+  o = o || {};
+  var again = POP && POP.kind === kind && btn && POP.btn === btn;
+  popClose(false);
+  if (again) return null;
+  youClose(false);
+  closeInfo(false);
+  tableMenuClose(false);
+  var el = document.createElement('div');
+  el.className = kind === 'drawer' ? 'nb-drawer' : 'nb-pop';
+  el.setAttribute('role', 'dialog');
+  var hid = uid('pop');
+  el.setAttribute('aria-labelledby', hid);
+  var pre = kind === 'drawer' ? 'nb-drawer' : 'nb-pop';
+  el.innerHTML = '<div class="' + pre + '-h"><h2 id="' + hid + '"></h2>'
+    + '<button type="button" class="nb-ib" aria-label="Close"><img src="' + POP_ICONS + 'close.svg" alt=""></button></div>'
+    + '<div class="' + pre + '-b"></div>';
+  el.querySelector('h2').textContent = o.title || '';
+  var body = el.querySelector('.' + pre + '-b');
+  if (o.body instanceof Node) body.appendChild(o.body);
+  else if (o.body != null) { var p = document.createElement('p'); p.textContent = o.body; body.appendChild(p); }
+  var handle = { el: el, body: body, close: function() { if (POP && POP.el === el) popClose(true); } };
+  if (o.foot && o.foot.length) {
+    var ft = document.createElement('div');
+    ft.className = 'nb-foot';
+    o.foot.forEach(function(x) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'nb-btn ' + (x.kind || 'secondary');
+      b.textContent = x.label;
+      b.addEventListener('click', function() { if (x.onClick) x.onClick(handle.close); else handle.close(); });
+      ft.appendChild(b);
+    });
+    el.appendChild(ft);
+  }
+  var scrim = document.createElement('div');
+  scrim.className = 'nb-pop-scrim';
+  scrim.hidden = true;
+  scrim.addEventListener('mousedown', function(e) { e.preventDefault(); });
+  scrim.addEventListener('click', function() { popClose(true); });
+  document.body.appendChild(scrim);
+  document.body.appendChild(el);
+  var from = btn || o.from || (document.activeElement !== document.body ? document.activeElement : null);
+  POP = { kind: kind, el: el, btn: btn, from: from, scrim: scrim, o: o, foot: !!(o.foot && o.foot.length) };
+  if (btn) { btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'true'); }
+  el.querySelector('.' + pre + '-h .nb-ib').addEventListener('click', handle.close);
+  popPlace();
+  var f = focusables(body);
+  (f[0] || el.querySelector('.' + pre + '-h .nb-ib')).focus();
+  return handle;
+}
+me.pop = function(btn, o) { return popOpen('pop', btn, o); };
+me.drawer = function(o) { return popOpen('drawer', null, o); };
+me.closePop = function() { popClose(true); };
+document.addEventListener('keydown', function(e) {
+  if (!POP) return;
+  if (e.key === 'Escape' && !INFO && !TMENU) { e.preventDefault(); popClose(true); return; }
+  if (e.key !== 'Tab' || !POP.el.contains(document.activeElement)) return;
+  var f = focusables(POP.el), i = f.indexOf(document.activeElement);
+  if (e.shiftKey ? i > 0 : (i < 0 || i < f.length - 1)) return;
+  e.preventDefault();
+  var from = POP.from, keep = POP.kind === 'drawer';
+  if (!keep) popClose(false);
+  if (!from || !from.isConnected) return;
+  if (e.shiftKey) { from.focus(); return; }
+  var all = focusables(document.body).filter(function(x) { return !(POP && POP.el.contains(x)); });
+  var j = all.indexOf(from);
+  if (j > -1 && all[j + 1]) all[j + 1].focus(); else from.focus();
+});
+document.addEventListener('pointerdown', function(e) {
+  if (!POP || POP.kind !== 'pop' || POP.foot || POP.el.contains(e.target) || (POP.btn && POP.btn.contains(e.target))) return;
+  if (INFO && INFO.pop.contains(e.target)) return;
+  if (TMENU && TMENU.el.contains(e.target)) return;
+  popClose(false);
+}, true);
+window.addEventListener('resize', popPlace);
+me.phone.addEventListener('change', popPlace);
+document.addEventListener('nb-header-alerts', function(e) { if (e.detail && e.detail.open) popClose(false); });
+
 try { document.dispatchEvent(new CustomEvent('nb-ui-ready')); } catch (x) {}
 
 // data-* attributes are strings; JSON-looking values parse (what jQuery's
@@ -2358,6 +2760,7 @@ me.fieldError = function(input, msg, opts) {
     err.className = 'nb-field-err' + (opts.className ? ' ' + opts.className : '');
     err.setAttribute('role', 'alert');
     if (opts.into) resolveEl(opts.into).appendChild(err);
+    else if (!opts.after && input.closest && input.closest('.nb-field')) input.closest('.nb-field').appendChild(err);   // under its rule
     else (opts.after ? resolveEl(opts.after) : input).insertAdjacentElement('afterend', err);
   }
   err.innerHTML = ERR_ICON;
