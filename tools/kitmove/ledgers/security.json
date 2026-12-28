@@ -194,7 +194,8 @@
     "status": "tested",
     "refs": [
      "tests/writes.rs::admin_creates_and_deletes_a_user",
-     "browser: apps/security.mjs › add-user"
+     "browser: apps/security.mjs › add-user",
+     "browser: apps/security.mjs › save-fails"
     ],
     "note": "W `admin_creates_and_deletes_a_user`"
    },
@@ -259,6 +260,7 @@
    "test": {
     "status": "tested",
     "refs": [
+     "browser: apps/security.mjs › new-group-dropped",
      "browser: apps/security.mjs › edit-save"
     ],
     "note": "*none*"
@@ -303,7 +305,8 @@
    "test": {
     "status": "tested",
     "refs": [
-     "browser: apps/security.mjs › edit-save"
+     "browser: apps/security.mjs › edit-save",
+     "browser: apps/security.mjs › save-fails"
     ],
     "note": "*none*"
    },
@@ -536,7 +539,8 @@
    "test": {
     "status": "tested",
     "refs": [
-     "browser: apps/security.mjs › states"
+     "browser: apps/security.mjs › states",
+     "browser: apps/security.mjs › save-fails"
     ],
     "note": ""
    },
@@ -554,7 +558,8 @@
    "test": {
     "status": "tested",
     "refs": [
-     "browser: apps/security.mjs › open-user"
+     "browser: apps/security.mjs › open-user",
+     "browser: apps/security.mjs › new-group-dropped"
     ],
     "note": ""
    },
