@@ -4,9 +4,9 @@
 //   import { themeGroups, themeTasks } from './themes.mjs';
 //   ...themeTasks('/app/index.html')
 //
-// The theme switch doesn't exist yet, so these are expected to fail until it
-// does. They look for it as app.ui's `ui.theme` (shaped like `ui.details`):
-//   ui.theme.current() → name, ui.theme.set(name), ui.theme.list() → [names]
+// They look for the theme switch as app.ui's `ui.theme` (shaped like
+// `ui.details`; it came with the kit's theme plumbing, 2026-12-28):
+//   ui.theme.current() → id, ui.theme.set(id), ui.theme.list() → [{id, name, builtIn}]
 // If the switch lands with another shape, change THEME_API here, once.
 //
 // What they hold the switch to:
@@ -35,7 +35,6 @@ export const themeGroups = {
 };
 
 const THEME_API = `((document.body && document.body.ui && document.body.ui.theme) || window.NBTheme || null)`;
-const NO_SWITCH = 'There is no theme switch yet (app.ui ui.theme). Once there is, this must pass.';
 
 async function hasSwitch(t) {
   return t.eval(`!!${THEME_API}`);
@@ -43,7 +42,8 @@ async function hasSwitch(t) {
 
 async function pickOther(t) {
   if (!(await hasSwitch(t))) throw new Error('no theme switch on the page');
-  const name = await t.eval(`(()=>{const th=${THEME_API}; const cur=th.current(); const o=th.list().find(x=>x!==cur); if(o) th.set(o); return o||null;})()`);
+  // list() gives [{id, name, builtIn}] (kit v1); plain names are still accepted
+  const name = await t.eval(`(()=>{const th=${THEME_API}; const cur=th.current(); const o=th.list().map(x=>typeof x==='string'?x:x.id).find(x=>x!==cur); if(o) th.set(o); return o||null;})()`);
   if (!name) throw new Error('the theme switch offers only one theme');
   await t.sleep(600);
   return name;
@@ -81,11 +81,12 @@ const FIRST_FRAME = `(() => {
 })();`;
 
 // ownUi: include the own-UI check (it doesn't depend on the app, so one app runs it)
-export function themeTasks(page, { ownUi = false } = {}) {
+// notOnKit: why the app can't pass yet (it hasn't moved onto the kit): the
+// tasks are marked expected-fail with it, and the mark goes in the app's move
+export function themeTasks(page, { ownUi = false, notOnKit = null } = {}) {
   const tasks = [
     {
       id: 'theme-tabs', group: 'main', features: [],
-      expectFail: NO_SWITCH + ' It checks that a second open tab follows a change made in the first.',
       title: 'Changing the theme in one tab changes it in the others',
       run: async (t) => {
         await t.open(page);
@@ -94,13 +95,19 @@ export function themeTasks(page, { ownUi = false } = {}) {
         await t2.open(page);
         if (!(await hasSwitch(t))) throw new Error('no theme switch on the page');
         const before = await t2.eval(`getComputedStyle(document.body).backgroundColor`);
-        await pickOther(t);
-        await t2.until(async () => (await t2.eval(`getComputedStyle(document.body).backgroundColor`)) !== before, 'the other tab follows', 5000);
+        // this group's later tasks take pictures: put the person's theme back after
+        const was = await t.eval(`${THEME_API}.current()`);
+        try {
+          await pickOther(t);
+          await t2.until(async () => (await t2.eval(`getComputedStyle(document.body).backgroundColor`)) !== before, 'the other tab follows', 5000);
+        } finally {
+          await t.eval(`new Promise((ok) => ${THEME_API}.set(${JSON.stringify(was)}, ok))`);
+          await t2.until(async () => (await t2.eval(`getComputedStyle(document.body).backgroundColor`)) === before, 'the other tab follows back', 5000);
+        }
       },
     },
     {
       id: 'theme-follows-person', group: 'themeperson', features: [], timeout: 180, needs: ['A', 'B'],
-      expectFail: NO_SWITCH + ' It checks the theme is kept per person (a fresh browser gets it), drawn before the body, and that peers and the security user records are left alone.',
       title: 'The theme follows the person to a fresh browser; peers and user records are left alone',
       run: async (t) => {
         const dir = t.instance('A').dir;
@@ -164,7 +171,6 @@ export function themeTasks(page, { ownUi = false } = {}) {
     },
     {
       id: 'theme-skips-own-ui', group: 'ownui', features: [], timeout: 180,
-      expectFail: NO_SWITCH + ' It checks that an app with its own UI (no kit, still loading api.js) looks exactly the same with a theme on.',
       title: 'An app that skips the kit looks the same with a theme on',
       run: async (t) => {
         const LOOK = `JSON.stringify(['html','body','.own','.own h1','.own-btn'].map(s=>{const e=document.querySelector(s); if(!e) return s+': missing'; const c=getComputedStyle(e); return [s,c.backgroundColor,c.color,c.fontFamily,c.fontSize,c.borderTopColor,c.borderRadius,c.padding].join(' | ');}))`;
@@ -188,8 +194,13 @@ export function themeTasks(page, { ownUi = false } = {}) {
         const look1 = await t.eval(LOOK);
         await t.shot('themed');
         t.expect(look0 === look1, `with the theme “${picked}” on, the own-UI page looks different (data-theme=“${theme}”):\n${look0}\n${look1}`);
+        // the page was published from the template, so its theme lines ran:
+        // the theme is on, and the page still looks the same
+        t.expect(theme === picked, `the own-UI page has data-theme “${theme}”, not “${picked}”: the publish template's theme lines didn't run on it`);
+        t.ctx.note += `; with “${picked}” on, data-theme=“${theme}” and the look is unchanged`;
       },
     },
   ];
+  if (notOnKit) for (const x of tasks) x.expectFail = notOnKit;
   return ownUi ? tasks : tasks.filter((x) => x.id !== 'theme-skips-own-ui');
 }

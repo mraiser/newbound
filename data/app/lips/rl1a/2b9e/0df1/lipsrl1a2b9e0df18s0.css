@@ -1,0 +1,8 @@
+/* Graphite: today's look, the default theme (DESIGN.md §X.17).
+   Graphite is the tokens in app.tokens (repeated in app.ui, tests/tokens.rs
+   keeps them equal), so this control adds nothing on top of them: a page with
+   no theme picked, or with Graphite picked, draws exactly as it did before
+   themes existed. The publish template's theme lines set data-theme="graphite"
+   on <html> and load no stylesheet for it.
+   Another theme is a control like this one whose css sets tokens under
+   :root[data-theme="<its id>"]: a look, never behavior. */

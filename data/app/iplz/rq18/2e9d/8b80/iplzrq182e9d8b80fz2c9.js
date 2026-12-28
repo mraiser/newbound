@@ -49,6 +49,104 @@ window.addEventListener('storage', function(e) {
   if (e.key === DETAILS_KEY || e.key === null) applyDetails(detailsSaved());
 });
 
+// --- Themes (DESIGN.md §X.17) ---
+// A theme is a look, never behavior: a control whose css sets tokens under
+// :root[data-theme="<id>"]. Graphite (today's look, the tokens in app.tokens)
+// is the default and adds nothing; Half-Light ships built in too. The theme
+// belongs to the person: app.app.theme reads and app.app.set_theme writes
+// their own runtime record, so it follows them to every device they sign in
+// on. This browser only keeps a copy (localStorage 'nb-theme' = the id,
+// 'nb-theme-css' = its css), which the publish template's theme lines put on
+// the page in <head>, before the body draws; here the copy is checked against
+// the person's record on every page and corrected. Nothing of this is in
+// api.js, so a page that skips the kit keeps its own look.
+// ui.theme: current() → id, list() → [{id, name, builtIn}], set(id, cb)
+// (applies at once, saves the record, other tabs follow). The document gets
+// 'nb-theme' {id} when it changes, here or in another tab.
+var THEME_KEY = 'nb-theme', THEME_CSS_KEY = 'nb-theme-css', THEME_DEFAULT = 'graphite';
+var THEMES = [
+  { id: 'graphite', name: 'Graphite', builtIn: true, lib: 'app', ctl: 'graphite' },
+  { id: 'half-light', name: 'Half-Light', builtIn: true, lib: 'app', ctl: 'half_light' }
+];
+function themeOf(id) {
+  for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i];
+  return null;
+}
+function themeNow() { return document.documentElement.getAttribute('data-theme') || THEME_DEFAULT; }
+function themeApply(id, css) {
+  var was = themeNow();
+  document.documentElement.setAttribute('data-theme', id);
+  var st = document.getElementById('nb-theme-css');
+  if (css) {
+    if (!st) { st = document.createElement('style'); st.id = 'nb-theme-css'; document.head.appendChild(st); }
+    if (st.textContent !== css) st.textContent = css;
+  }
+  else if (st) st.parentNode.removeChild(st);
+  if (was !== id) document.dispatchEvent(new CustomEvent('nb-theme', { detail: { id: id } }));
+}
+function themeCached() {
+  try { return { id: localStorage.getItem(THEME_KEY) || THEME_DEFAULT, css: localStorage.getItem(THEME_CSS_KEY) || '' }; }
+  catch (x) { return { id: THEME_DEFAULT, css: '' }; }
+}
+function themeCache(id, css) {
+  try {
+    // the css first: another tab applies on the id's change and reads both
+    if (css) localStorage.setItem(THEME_CSS_KEY, css); else localStorage.removeItem(THEME_CSS_KEY);
+    localStorage.setItem(THEME_KEY, id);
+  } catch (x) {}
+}
+// The theme's css from its control; '' for Graphite, null for no such theme.
+function themeCSS(id, cb) {
+  var t = themeOf(id);
+  if (!t) return cb(null);
+  if (id === THEME_DEFAULT) return cb('');
+  lookupID(t.lib, t.ctl, function(cid) {
+    json('../app/read', 'lib=' + encodeURIComponent(t.lib) + '&id=' + encodeURIComponent(cid), function(r) {
+      cb(r && r.status == 'ok' && r.data ? (r.data.css || '') : null);
+    });
+  });
+}
+function themeUse(id, css) { themeApply(id, css); themeCache(id, css); }
+me.theme = {
+  current: themeNow,
+  list: function() {
+    var out = THEMES.map(function(t) { return { id: t.id, name: t.name, builtIn: true }; });
+    var cur = themeNow();
+    if (!themeOf(cur)) out.push({ id: cur, name: cur, builtIn: false });
+    return out;
+  },
+  set: function(id, cb) {
+    cb = cb || function() {};
+    if (id && typeof id == 'object') id = id.id;
+    themeCSS(id, function(css) {
+      if (css === null) return cb({ status: 'err', msg: 'There is no theme ' + id + ' on this device.' });
+      themeUse(id, css);
+      json('../app/set_theme', 'theme=' + encodeURIComponent(id), function(r) { cb(r); });
+    });
+  }
+};
+// A page whose head has no theme lines yet still gets the copy, then the
+// person's record (anonymous callers and devices get none: keep the copy).
+(function() {
+  var c = themeCached();
+  themeApply(c.id, c.id === THEME_DEFAULT ? '' : c.css);
+  json('../app/theme', '', function(r) {
+    if (!r || r.status != 'ok' || !r.data || !r.data.person) return;
+    var id = r.data.theme;
+    themeCSS(id, function(css) {
+      if (css === null) { id = THEME_DEFAULT; css = ''; }
+      var now = themeCached();
+      if (id !== themeNow() || id !== now.id || css !== now.css) themeUse(id, css);
+    });
+  });
+})();
+window.addEventListener('storage', function(e) {
+  if (e.key === THEME_KEY || e.key === THEME_CSS_KEY || e.key === null) {
+    var c = themeCached();
+    themeApply(c.id, c.id === THEME_DEFAULT ? '' : c.css);
+  }
+});
+
 // The ⓘ: an app writes only the words and the details.
 //   ui.info({name, text, more, details:[{title, value}]}) returns the button's
 //   HTML; ui.infoButton(same) returns the element. Or write it by hand:

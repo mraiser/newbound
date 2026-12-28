@@ -1,5 +1,7 @@
 // This file is auto-generated and managed by the flowlang build script.
 use flowlang::rustcmd::Transform;
+pub mod set_theme;
+pub mod theme;
 pub mod alerts_moon;
 pub mod spawn;
 pub mod write;
@@ -49,4 +51,6 @@ pub fn cmdinit(cmds: &mut Vec<(String, Transform, String)>) {
     cmds.push(("yjjxqk18303e75f8atb5a".to_string(), write::execute, "".to_string()));
     cmds.push(("tvigvw19268109f0fg2a60".to_string(), spawn::execute, "".to_string()));
     cmds.push(("tjqsjk1a2b31582b7p1".to_string(), alerts_moon::execute, "".to_string()));
+    cmds.push(("yvzzqq1a2b9e035fap1".to_string(), theme::execute, "".to_string()));
+    cmds.push(("tjgrop1a2b9e055cao1".to_string(), set_theme::execute, "".to_string()));
 }

@@ -176,6 +176,19 @@ pub mod app {
             ::flowlang::rustcmd::RustCmd::call("tjqsjk1a2b31582b7p1", d).get_object("a")
         }
 
+        pub fn theme(nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("yvzzqq1a2b9e035fap1", d).get_object("a")
+        }
+
+        pub fn set_theme(theme: String, nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("theme", &theme);
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("tjgrop1a2b9e055cao1", d).get_object("a")
+        }
+
     }
     pub mod appcard {
         use ::ndata::dataobject::DataObject;
@@ -455,6 +468,20 @@ pub mod app {
 
     }
     pub mod header {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod graphite {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod half_light {
         use ::ndata::dataobject::DataObject;
         use ::ndata::dataarray::DataArray;
         use ::ndata::databytes::DataBytes;

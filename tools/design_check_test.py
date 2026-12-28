@@ -120,6 +120,17 @@ class TokenFiles(unittest.TestCase):  # where the tokens are defined isn't check
         css = "@media (prefers-reduced-motion: reduce) {\n  :root {\n    --glass: rgba(0,0,0,.5);\n  }\n}\n"
         self.assertEqual(rules(css, dc.TOKENS_CONTROL + ".css"), [])
 
+    def test_theme_tokens_skipped_anywhere(self):
+        # a theme's values for the tokens are its own (DESIGN.md §X.17), in any library
+        css = ':root[data-theme="half-light"] {\n  --ground: #000000;\n  --panel: #1a1a1a;\n}\n'
+        self.assertEqual(rules(css), [])
+        self.assertEqual(rules(css.replace('"half-light"', "half-light")), [])
+        # but only the custom properties, only in a theme's own :root rule, only in css
+        self.assertEqual(rules(':root[data-theme="x"] {\n  --a: #123456;\n  color: #123456;\n}'), ["D01"])
+        self.assertEqual(rules('.x[data-theme="x"] {\n  --a: #123456;\n}'), ["D01"])
+        self.assertEqual(rules(':root[data-theme="x"] .y {\n  --a: #123456;\n}'), ["D01"])
+        self.assertEqual(rules(css, "data/calls/x/x.js"), rules(css.replace("[data-theme=\"half-light\"]", ""), "data/calls/x/x.js"))
+
     def test_real_files_have_no_token_issues(self):
         for path in dc.TOKEN_FILES:
             text = Path(path).read_text(encoding="utf-8")
