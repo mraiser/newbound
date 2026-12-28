@@ -139,3 +139,24 @@ fn a_theme_id_is_a_plain_name() {
     assert!(records(&inst.dir).is_empty(), "{:?}", records(&inst.dir));
     assert_eq!(theme(&mut admin), ("graphite".to_string(), false, true));
 }
+
+#[test]
+fn deleting_a_user_removes_their_theme() {
+    let inst = Instance::start();
+    let mut admin = inst.login_admin();
+    let mut user = inst.login_user();
+    assert_eq!(set(&mut admin, "half-light").get_string("status"), "ok");
+    assert_eq!(set(&mut user, "half-light").get_string("status"), "ok");
+    let names: Vec<String> = records(&inst.dir).into_iter().map(|r| r.0).collect();
+    assert_eq!(names, ["theme_admin", "theme_tester"]);
+
+    let r = admin.get(&format!("/security/deleteuser?id={}", common::USER)).json();
+    assert_eq!(r.get_string("msg"), "OK", "{}", r.to_string());
+    let names: Vec<String> = records(&inst.dir).into_iter().map(|r| r.0).collect();
+    assert_eq!(names, ["theme_admin"], "the deleted user's theme record stayed");
+    assert_eq!(theme(&mut admin).0, "half-light", "someone else's theme went too");
+
+    // a user who never picked a theme: deleting works the same
+    let r = admin.get("/security/deleteuser?id=nobody-here").json();
+    assert_eq!(r.get_string("msg"), "Not found", "{}", r.to_string());
+}

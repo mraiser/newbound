@@ -14,6 +14,10 @@ export const groups = {
   author: { A: P, B: P, pair: [['A', 'B']], setup: [['publish_app', 'B', 'kmshared', 'KM Shared'], ['install_from', 'A', 'kmshared', 'B'], ['republish', 'A', 'kmshared']] },
   // an old peer (B runs the other source: `check --before REF`) and a new one
   mixed: { A: P, B: { ...P, source: 'other' }, pair: [['A', 'B']], setup: [['publish_app', 'B', 'kmtest', 'KM Test']] },
+  // the other way round: the newer device (A) publishes a moved app, the
+  // older one (B, the other source) installs it. The app uses what A's app.ui
+  // has and B's lacks (setups.kit_app).
+  kitold: { A: P, B: { ...P, source: 'other' }, pair: [['A', 'B']], setup: [['kit_app', 'A', 'kmkit', 'KM Kit', 'B']] },
   // same author: A publishes v1, B installs, A publishes v2
   updateall: { A: P, B: P, pair: [['A', 'B']], setup: [['publish_app', 'A', 'kmtest', 'KM Test'], ['install_from', 'B', 'kmtest', 'A'], ['republish', 'A', 'kmtest']] },
 };
@@ -123,6 +127,34 @@ export const tasks = [
       await t.click('button', /^KM Test, available/, { timeout: 15000 });
       await t.click('button', 'Install', { settle: 1500 });
       await t.until(async () => ((await t.http('A', '/app/apps')).data || []).some((x) => x.id === 'kmtest'), 'kmtest arrives from the old peer', 120000);
+    },
+  },
+  {
+    id: 'kit-app-on-old-peer', group: 'kitold', features: ['APPS-04', 'APPS-13'], timeout: 300,
+    title: 'An older device installs a moved app from a newer one: it works there, or says it needs a newer Newbound',
+    run: async (t) => {
+      await home(t, { on: 'B' });
+      await t.click('switch', 'Available');
+      await t.click('button', /^KM Kit, available/, { timeout: 15000 });
+      await t.click('button', 'Install', { settle: 1500 });
+      await t.until(async () => ((await t.http('B', '/app/apps')).data || []).some((x) => x.id === 'kmkit'), 'kmkit arrives on the old peer', 120000);
+      // it arrives turned off (APPS-14): turn it on, as a person would
+      await home(t, { on: 'B' });
+      await t.click('switch', 'Inactive');
+      await t.click('button', 'KM Kit, inactive', { timeout: 15000 });
+      await t.click('button', 'activate', { settle: 1500 });
+      await t.until(async () => ((await t.http('B', '/app/apps')).data || []).some((x) => x.id === 'kmkit' && x.active), 'kmkit is on', 15000);
+      const before = t.page.events.filter((e) => e.kind === 'exception').length;
+      await t.open('/kmkit/index.html', { on: 'B', settle: 2500 });
+      const state = await t.until(async () => {
+        const s = await t.eval(`(document.getElementById('km-state')||{}).textContent || ''`);
+        return s && s !== 'Loading…' ? s : null;
+      }, 'the app on the old peer draws', 10000).catch(() => null);
+      const errs = t.page.events.filter((e) => e.kind === 'exception').slice(before).map((e) => (e.text || '').split('\n')[0]);
+      await t.shot('on-old-peer');
+      t.ctx.note = 'on the old peer: ' + JSON.stringify(state) + (errs.length ? '; errors: ' + errs.join(' | ') : '');
+      if (errs.length) throw new Error('the moved app breaks on the older device: ' + errs.join(' | '));
+      t.expect(state === 'KM Kit ready' || /needs a newer Newbound/.test(state || ''), 'the moved app never drew on the older device: ' + JSON.stringify(state));
     },
   },
   {

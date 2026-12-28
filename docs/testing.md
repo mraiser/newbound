@@ -95,8 +95,11 @@ before the move and compares after it:
   All, an update by a different author;
 - **theme rules**: the theme follows the person to any browser, peers and
   the user records in security are left alone, and an app that skips the kit
-  looks the same with a theme on (expected to fail until the theme switch
-  exists);
+  looks the same with a theme on;
+- **You and Sign out**: the You menu from the header (and on a phone), and
+  Sign out ending the session;
+- **old peer / new peer for the kit**: an app on the kit, published to an
+  older device, works there or says it needs a newer Newbound (`ui.version`);
 - **guards**: `api.js` stays byte-for-byte the same, and the app's published
   page carries the theme lines in its own page (publishing doesn't change
   for themes; each kit PR ends with a republish).
@@ -230,8 +233,23 @@ shape only — never on timing, ports, or anything that changes between runs.
 | `unknown_socket_command_is_an_error` | `status=err`, `Unknown command` |
 | `replies_are_matched_by_pid` | ten concurrent commands each get exactly one reply with their `pid` |
 
-Core has no logout command; "logout" is covered as the session ending
-(dropping the session id). Add a real logout test when the command exists.
+### `tests/signout.rs` — Sign out (`app.app.logout`)
+
+| Test | Checks |
+|---|---|
+| `sign_out_ends_this_session` | the session becomes anonymous under a new id (the reply's Set-Cookie and `data.sessionid`), admin-only commands are refused after, the theme sees nobody, the old id is nobody too, and signing in again works |
+| `only_this_session_ends` | the same person's other session and another user stay signed in |
+| `signing_out_with_nobody_signed_in_is_fine` | anonymous, or twice in a row: `status=ok`, `signed_out=false` |
+| `sign_out_over_the_websocket` | a socket opened on the session signs out; afterwards it is nobody whatever id a frame names, and admin-only commands are refused on it |
+
+### `tests/themes.rs` — the person's theme
+
+| Test | Checks |
+|---|---|
+| `the_theme_is_a_record_per_person` | one `theme_<username>` runtime record per person who picks a theme; it follows them to another sign-in; nobody else gets it; `users/` unchanged |
+| `anonymous_callers_and_devices_get_no_theme` | refused, and no record |
+| `a_theme_id_is_a_plain_name` | ids outside `a-z 0-9 - _ . :` (64 at most) are refused |
+| `deleting_a_user_removes_their_theme` | `security.deleteuser` removes the deleted user's theme record and nobody else's |
 
 Command record ids for `app.exec` are looked up by name from the store
 (`common::command_id(lib, ctl, cmd)`), so the tests survive re-ids.

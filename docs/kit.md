@@ -64,13 +64,15 @@ Pass only what the app has. Everything is optional except `title`.
 
 **The bell** (§X.2) is not a key: there's nothing to pass. The header shows it by itself, with the line before it, in admin sessions (only they get alerts). It asks `NBAlerts` (mounted by ⌂) whether this session gets alerts. The bell itself (line, button, badge), its look and its panel, with the list and Alert settings, all live in `app.alerts`: the header only calls `NBAlerts.mountBell(box)` at the end of its right side. A bar that isn't `app:header` does the same: Peers calls `NBAlerts.mountBell(plate, {under: plate})` so the panel opens under its plate, right edges lined up (§X.6).
 
+**You** (§X.2, §X.17) is not a key either. Every signed-in person gets it at the far right, after the bell: a 28 px avatar with the first letter of their name, named "You: <name>". `app.ui` draws it (`ui.you.mount(box)`, below); the header calls that at the end of its right side, after the bell. With no bell (someone who isn't an admin) it brings its own line. Nobody signed in: no You, and no line.
+
 **The alerts banner** (§X.12) is drawn by `app.alerts` too: "Get alerts for calls and messages?" with **Not now** and **Turn on**, right under the header, the first time a browser can be asked. It pushes the page down and covers nothing. Apps draw no ask of their own: a page with `app:header` gets the banner. A page that isn't on `app:header` yet still gets the older floating card.
 
 The header sends these events on its element (they bubble): `nb-header-tab` `{id}`, `nb-header-step` `{index}`, `nb-header-title`, `nb-header-action`, `nb-header-search` `{value}`, `nb-header-settings`, `nb-header-details` `{on}` (whenever the setting changes, here or in another tab), `nb-header-alerts` `{open}` (the bell's panel opened or closed).
 
 Its element's `api` has `setTitle(text)`, `setActive(id)`, `setPath(steps)`, `setDetails(on)`, `focusSearch()` and `openAlerts(page)`. `page` is `"list"` or `"settings"`: Applications' "Alert settings are under the bell" line uses `openAlerts("settings")`.
 
-Under 1024 px the search box becomes an icon; under 760 px the tabs move to their own row, the action keeps only its icon and Show details only its switch. ⌂, `?`, ⚙ and the bell never move. Keyboard focus is a 2 px amber ring; a mouse click shows none (§X.10).
+Under 1024 px the search box becomes an icon; under 760 px the tabs move to their own row, the action keeps only its icon, and Show details moves into the You menu (it stays in the header, as its switch, only when nobody is signed in). ⌂, `?`, ⚙, the bell and You never move. Keyboard focus is a 2 px amber ring; a mouse click shows none (§X.10).
 
 **The phone breakpoint** is set once, in `app.ui` (§X.15). `document.body.ui.phone` is a `MediaQueryList` that matches under 760 px, and `document.body.ui.PHONE` is 760. Read them there instead of writing a number. Controls load in any order: if `app.ui` isn't there yet, wait for `nb-ui-ready` on `document`. Stylesheets write `@media (max-width: 759px)`, because a media query can't read a CSS variable.
 
@@ -87,6 +89,25 @@ Under 1024 px the search box becomes an icon; under 760 px the tabs move to thei
   The name defaults to the `aria-label` without "About ". The button shows only with Show details on, 6 px after what it explains, and takes no line height, so nothing moves when it appears. One listener on the document opens its popover, so buttons drawn later work too.
 - **The popover:** under the ⓘ (above it when there's no room), 344 px; on phones a full-width sheet from the bottom with `--scrim` and ✕. Escape or a click outside closes it, and Escape puts focus back on the ⓘ. Escape closes only the popover, not a panel or dialog it sits in (the bell's panel, a card). Copy uses the clipboard, or the older copy command on plain http.
 - **What goes where:** rules, warnings, fix-it steps and what a change does stay on screen; help and technical details (setting keys, IDs, addresses, paths) go in an ⓘ. The Peers "This device" card is the one exception: no ⓘ, the switch adds its titles (§X.6).
+
+## You, themes, addresses and the kit version
+
+All on `document.body.ui` (`app.ui`).
+
+- **`ui.you`**, the You button and menu (§X.17). `ui.you.mount(box, cb)` adds the line and the button at the end of `box` and calls `cb(button)`, or `cb(null)` when nobody is signed in; a second call moves them back to the end (after a bell drawn later). `ui.you.open()` and `ui.you.close()`. The menu: your name with ADMIN or USER, the theme list (a radio group, arrow keys move and pick), "Applies at once, only for you, on every device you sign in on.", the Show details switch on phones, and **Sign out**. It's a popover under the button, 344 px, or a sheet from the bottom on phones; Escape or a click outside closes it, and opening it closes the bell's panel. A page that isn't on `app:header` mounts it into its own title bar: Applications does, after ⚙.
+- **Sign out** calls `app.app.logout`: this session becomes an anonymous one under a new id, the old id stops working at once, and the page clears this browser's "keep me signed in" cookie and goes to the sign-in page. The person stays signed in on their other devices.
+- **`ui.theme`**: `current()` gives the theme's id, `list()` gives `[{id, name, builtIn}]` (Graphite and Half-Light, plus the current one when it isn't built in), and `set(id, cb)` applies it at once, saves it in the person's own record (`app.app.set_theme`, the runtime record `theme_<username>`) and tells other tabs. `document` gets `nb-theme` `{id}` when it changes. A page on the kit carries one theme line in `<head>` and one `<noscript>` line (Applications' `index.html` has both); copy them when an app moves onto the kit.
+- **Addresses after `#`** (§X.15): `ui.route(handler)` calls `handler` with the address as an object, now and whenever it changes (`#tab=runs&q=backup` gives `{tab: 'runs', q: 'backup'}`, `#settings` gives `{settings: true}`), and returns a function that stops it. Write the address with `location.hash` as the person moves around, so back and forward work. `ui.go('peerchat#chat=marc')` or `ui.go('automations', {q: 'daily backup'})` opens another app at an address; `ui.go('#tab=vault')` stays in this one.
+- **`ui.version`** is `1`. An app on the kit can be published to a device whose Newbound is older, whose `app.ui` lacks these. The app checks once, first thing in its `uiReady`, and says so instead of breaking:
+
+```js
+me.uiReady = function(ui) {
+  if (!(ui.version >= 1)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
+  // …the app
+};
+```
+
+  Publishing doesn't change for this: the check travels in the app's own page. The kit-move suite's `kit-app-on-old-peer` task proves it.
 
 ## Snackbar, prompt and confirm
 
