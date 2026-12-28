@@ -625,6 +625,13 @@ pub mod dev {
             ::flowlang::rustcmd::RustCmd::call("tkonqu1a2a33acef7v1", d).get_object("a")
         }
 
+        pub fn dirty_libs(libs: String, refresh: bool) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("libs", &libs);
+            d.put_boolean("refresh", refresh);
+            ::flowlang::rustcmd::RustCmd::call("vxmxql1a2bddcbb4ay1", d).get_object("a")
+        }
+
     }
     pub mod editcommand {
         use ::ndata::dataobject::DataObject;
