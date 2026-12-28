@@ -1,350 +1,161 @@
-/* Page: the shared header on top, the rest fills the window; only the user list scrolls. */
+/* Security on the kit (DESIGN.md Part X, docs/kit.md). .wrap is the page:
+   the window's height (app.ui makes html and body 100% and overflow:
+   hidden), a flex column (the JS shows it as flex): app:header stays put and
+   the page's <main> takes the rest and scrolls. The frame (.nb-frame) draws
+   no box of its own, so <main> is the column's second child. */
 .wrap {
   height: 100%;
-  display: flex; /* uiReady shows it as flex */
-  flex-direction: column;
-}
-.wrap > .sec-header { flex: none; }
-
-.sec-main {
-  flex: 1;
-  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 28px;
-  padding: 24px;
+  overflow: hidden; /* .wrap never scrolls; .sec-main does */
+}
+.sec-header { flex: none; }
+
+.sec-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: var(--space-32);
   box-sizing: border-box;
 }
-.sec-main:not(.sec-on) .whenon { display: none; }
+/* §X.5: tables are full width, 24 px from each edge; 24 px under the header */
+.sec-col {
+  padding: var(--space-24) var(--space-24) 0;
+  box-sizing: border-box;
+}
+.sec-col [hidden], .sec-user [hidden] { display: none !important; } /* the kit's confirmDelete hides its .nb-btn with [hidden] */
 
-/* Power switch: the 14px track sits centred on the 20px title line. */
+/* The switch, and what Security on or off means, beside it */
 .sec-power {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--space-8);
   max-width: 640px;
-  cursor: pointer;
-  user-select: none;
 }
-.sec-power .switch {
-  flex: none;
-  top: 0;
-  margin-top: 3px;
-}
-.sec-power-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
+.sec-power-sw { flex: none; display: flex; }
+.sec-power-text { min-width: 0; padding-top: 6px; cursor: pointer; } /* design-ok: centers the title's 20 px line on the switch's 32 px target */
 .sec-power-title {
-  font-size: 15px;
+  font-size: 14px;
   line-height: 20px;
   font-weight: 500;
   color: var(--text);
 }
 .sec-power-desc {
+  margin: var(--space-4) 0 0;
   font-size: 13px;
-  line-height: 18px;
+  line-height: 20px;
   color: var(--text-dim);
 }
-.sec-main:not(.sec-on) .sec-power-desc { color: var(--accent); }
+/* ⚠ and words: a warning reads in --text (§X.7) */
+.sec-power-desc.sec-warn { color: var(--text); }
+.sec-state .nb-state { padding-top: 0; }
 
-/* Users header: title left, filter + add right, all on the controls' 38px line. */
-.sec-users {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
+/* Users: the heading on the left, Filter by group and Add user on the right */
+.sec-users { margin-top: var(--space-32); }
 .sec-users-head {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px 24px;
-  /* Lines run 12px past the content edge on both sides, like the rows below,
-     so the row content (inset by the cells' 12px padding) lines up with the
-     title and the switch. */
-  margin: 0 -12px;
-  padding: 0 12px 16px;
-  border-bottom: 1px solid var(--line);
+  gap: var(--space-16) var(--space-24);
 }
-.usertitle {
+.sec-users-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding-top: 26px; /* design-ok: the heading's 28 px line centered on the fields' boxes (label 20 + 4, box 32) */
+}
+.sec-users-title h2 {
+  margin: 0;
   font-size: 20px;
-  line-height: 38px;
-  font-weight: 600;
+  line-height: 28px;
+  font-weight: 500;
   color: var(--text);
 }
-/* Add user's error: its own full-width line under the header row, under
-   the field, so nothing in the row above moves. */
-.sec-users-head > .sec-head-err {
-  flex-basis: 100%;
-  justify-content: flex-end;
-  margin-top: -8px;
-}
-.usercontrols {
+.sec-ctl {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: var(--space-16) var(--space-24);
 }
+.sec-ctl .nb-field { margin: 0; }
+.sec-filter { width: 180px; }
+.sec-adduser { width: 280px; }
 
-/* Fields: label above, one 38px control height for selects, inputs and buttons. */
-.sec-field {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.sec-field > .textinputlabel { margin-bottom: 6px; }
-/* a label with its ⓘ (Show details): the ⓘ centred on the label's line */
-.sec-labelrow { display: flex; align-items: center; margin-bottom: 6px; } /* design-ok: the same 6 px as the legacy .textinputlabel above every other field here, until Security moves to §X.11 */
-.sec-labelrow > .textinputlabel { margin-bottom: 0; }
-.textinput.sec-ctl {
-  height: 38px;
-  box-sizing: border-box;
-  padding: 0 12px;
-  font-family: inherit;
-  font-size: 14px;
-  line-height: normal;
-}
-select.textinput.sec-ctl { padding-right: 8px; cursor: pointer; }
-.userfilter .sec-ctl { width: 160px; }
-.newuser .sec-inputrow { width: 246px; }
-
+/* A field's box with a + after it; the rule and any error stay under the box */
 .sec-inputrow {
   display: flex;
-  gap: 8px;
-}
-.sec-inputrow .textinput { flex: 1; min-width: 0; width: auto; }
-
-.sec-addbtn {
-  flex: none;
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  background-color: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: var(--border-radius-sm);
-  cursor: pointer;
-  transition: background-color 0.2s ease;
+  gap: var(--space-8);
 }
-.sec-addbtn:hover { background-color: var(--panel-3); }
-.sec-addbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.sec-addbtn img { display: block; width: 20px; height: 20px; }
+.sec-inputrow .nb-input { flex: 1; min-width: 0; }
+.sec-inputrow .nb-ib { flex: none; }
+.sec-inputrow .nb-ib img { display: block; width: 20px; height: 20px; }
 
-/* User list: People, then Connected devices. Rows are a grid of icon | name over
-   id (fixed width) | groups, with groups on the name's baseline. The list runs
-   12px past the content edge so row text (inset by the 12px padding) lines up
-   with the title and the switch. */
-.userlist {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  margin: 0 -12px;
-  padding-top: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-}
-.sec-section-head {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 0 12px 8px;
-}
+/* People, then Connected devices */
+.sec-list-state .nb-state { padding-top: var(--space-8); }
+.sec-section { margin-top: var(--space-32); }
 .sec-section-title {
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
+  gap: var(--space-8);
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
   color: var(--text);
 }
+.sec-section-title .nb-info { align-self: center; }
 .sec-section-count {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
   color: var(--text-dim);
 }
 .sec-section-desc {
   max-width: 640px;
+  margin: var(--space-4) 0 var(--space-16);
   font-size: 13px;
-  line-height: 18px;
+  line-height: 20px;
   color: var(--text-dim);
 }
 
-.ut-head, .userrow {
-  display: grid;
-  /* Name column grows with the window (40%) but stops at 520px, so groups
-     stay readable next to the name on wide screens. */
-  grid-template-columns: 20px minmax(240px, min(40%, 520px)) minmax(0, 1fr);
-  column-gap: 16px;
-  padding: 12px;
-}
-.ut-head {
-  padding-top: 10px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--line);
-}
-.ut-head .textinputlabel { margin: 0; line-height: 12px; }
-.ut-head .textinputlabel:first-child { grid-column: 2; }
-
-.userrow {
-  align-items: baseline;
-  border-bottom: 1px solid var(--line-soft);
-  cursor: pointer;
-}
-.userrow:hover, .userrow:focus-visible {
-  background-color: rgba(240, 166, 60, 0.08); /* accent wash — black-alpha is invisible on graphite */
-  outline: none;
-}
-.ut-icon { display: block; width: 20px; height: 20px; align-self: start; }
-.ut-name, .ut-groups {
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--text);
-  overflow-wrap: anywhere;
-}
-.ut-id {
+/* Edit user / Edit device, in the kit's drawer */
+.sec-uid {
+  margin: 0 0 var(--space-16);
   font-family: var(--mono);
-  font-size: 12px;
-  line-height: 18px;
+  font-size: 13px;
+  line-height: 20px;
   color: var(--text-dim);
   overflow-wrap: anywhere;
 }
-.ut-none { color: var(--text-dim); font-style: italic; }
-.sec-empty-list {
-  padding: 12px;
-  border-bottom: 1px solid var(--line-soft);
-  color: var(--text-dim);
-  font-size: 14px;
-  line-height: 20px;
-}
-
-/* Edit user dialog: same header and footer as the Settings dialog. */
-.usercard {
-  box-sizing: border-box; /* the cap includes the border: 16px either side on phones */
-  width: 380px;
-  max-width: calc(100vw - 32px);
-}
-/* 20px on both sides: the ✕ circle's right edge lines up with the fields and Save. */
-.usercard .usercard-header {
-  padding: 14px 20px;
-  gap: 12px;
-}
-.usercard-head-left { min-width: 0; }
-.usercard-title {
-  font-size: 18px;
-  line-height: 24px;
-  font-weight: 500;
-  color: var(--text);
-}
-.usercard-header-text {
-  font-family: var(--mono);
-  font-size: 11px;
-  line-height: 16px;
-  margin-top: 2px;
-  color: var(--text-dim);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.usercard-closebutton { flex: none; }
-
-.usercard-main {
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.usercard-grouplist {
-  box-sizing: border-box;
-  min-height: 38px;
-  max-height: 300px; /* about six groups before it scrolls */
-  overflow-y: auto;
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  background-color: var(--ground);
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius-sm);
-}
-/* Checkbox centred on the group name's line; the description sits under the name. */
-.usercard-grouplist .plaincheckbox.sec-gopt {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 10px;
-  align-items: start;
-  font-size: 14px;
-  line-height: 20px;
-}
-/* Beats the kit's translateY nudge, which loads after this sheet. */
-.usercard-grouplist .sec-gopt > input { align-self: center; transform: none; }
-.sec-gopt .sec-gname { color: var(--text); overflow-wrap: anywhere; }
-.sec-gopt .sec-gdesc {
-  grid-column: 2;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--text-dim);
-}
-.sec-gopt .sec-gdesc.sec-new { color: var(--accent); }
-.usercard-grouplist .sec-empty {
+/* each field sits alone in its box, where the kit's last-child rule would take its margin */
+.sec-u-name, .sec-u-pw, .sec-u-newgroup { margin-bottom: var(--space-16); }
+.sec-user .nb-field { margin: 0; }
+.sec-user.sec-device .sec-u-pw { display: none; }
+.sec-user:not(.sec-device) .sec-devnote { display: none; }
+.sec-groups { margin: 0 0 var(--space-16); }
+.sec-grouplist .nb-check-l span { overflow-wrap: anywhere; }
+.sec-grouplist .sec-new .nb-help { color: var(--text); }
+.sec-devnote, .sec-del-text {
+  margin: 0 0 var(--space-16);
   font-size: 13px;
-  line-height: 18px;
+  line-height: 20px;
   color: var(--text-dim);
 }
-
-.usercard-devnote {
+.sec-del-text { color: var(--text); }
+.sec-save-err {
+  margin: 0 0 var(--space-16);
   font-size: 13px;
-  line-height: 18px;
-  color: var(--text-dim);
+  line-height: 20px;
+  color: var(--danger-text);
 }
-.usercard.sec-device .usercard-pwfield { display: none; }
-.usercard:not(.sec-device) .usercard-devnote { display: none; }
+.sec-del { padding-top: var(--space-8); }
 
-/* Two classes plus .usercard: the kit's .card-button-wrap loads after this sheet. */
-.usercard .card-button-wrap.usercard-foot {
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 20px;
-}
-.usercard-foot button {
-  font-family: inherit;
-  line-height: 1.2;
-}
-/* Text button: its label lines up with the fields' left edge, not its padding. */
-.clearbutton.sec-danger {
-  color: #e08585;
-  padding-left: 12px;
-  padding-right: 12px;
-  margin-left: -12px;
-}
-.clearbutton.sec-danger:hover { background-color: rgba(193, 90, 90, 0.12); }
-
-@media (max-width: 760px) {
-  .ut-head, .userrow { grid-template-columns: 20px minmax(0, 1fr) minmax(0, 40%); column-gap: 12px; }
-}
-
-@media (max-width: 600px) {
-  /* Narrow screens: the whole page scrolls, not a short box under the controls. */
-  .sec-main { padding: 16px; gap: 20px; overflow-y: auto; }
-  .sec-users, .userlist { flex: none; min-height: auto; overflow: visible; }
-  .usercontrols { width: 100%; }
-  .usercontrols .sec-field { flex: 1 1 140px; }
-  .userfilter .sec-ctl, .newuser .sec-inputrow { width: 100%; }
-  .sec-users-head { margin: 0 -8px; padding: 0 8px 16px; }
-  .userlist { margin: 0 -8px; gap: 24px; }
-  .sec-section-head { padding: 0 8px 8px; }
-  .ut-head, .userrow, .sec-empty-list { padding-left: 8px; padding-right: 8px; }
-  .userrow { padding-top: 10px; padding-bottom: 10px; }
-}
-
-@media (max-width: 480px) {
-  .usercontrols .sec-field { flex-basis: 100%; }
+@media (max-width: 759px) {
+  .sec-col { padding: var(--space-16) var(--space-16) 0; }
+  .sec-users-title { padding-top: 0; }
+  .sec-ctl { width: 100%; }
+  .sec-filter, .sec-adduser { width: 100%; }
 }
