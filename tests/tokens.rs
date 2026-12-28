@@ -10,7 +10,7 @@
 //!
 //! Plain file reads, no instance.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
@@ -138,30 +138,215 @@ const THEMES: &[(&str, &str)] = &[
     ("graphite", "data/app/lips/rl1a/2b9e/0df1/lipsrl1a2b9e0df18s0.css"),
     ("half-light", "data/app/gkoz/yl1a/2b9e/0df1/gkozyl1a2b9e0df1di0.css"),
 ];
+/// The kit's own stylesheets: app.ui (with its parts), app:header and the
+/// bell (app.alerts). A theme may style only the classes these name.
+const KIT_SHEETS: &[&str] = &[
+    UI,
+    "data/app/ylvm/kj1a/2867/dc4c/ylvmkj1a2867dc4cdp0.css",
+    "data/app/nzyl/xi1a/27a0/b46f/nzylxi1a27a0b46f2j0.css",
+];
 
-/// A theme is a look, never behavior: its css only sets tokens that
-/// `app.tokens` declares, and only under `:root[data-theme="<its id>"]`, so it
-/// reaches the pages that draw with the tokens and nothing else (a page that
-/// draws its own screens keeps its look). Graphite, the default, sets none.
-#[test]
-fn themes_only_set_tokens_under_their_own_id() {
-    let tokens = root_vars(&read(TOKENS));
-    for (id, file) in THEMES {
-        let css = strip_comments(&read(file));
-        let want = format!(":root[data-theme=\"{}\"]", id);
-        for block in css.split('}') {
-            let block = block.trim();
-            if block.is_empty() { continue; }
-            let (sel, body) = block.split_once('{').unwrap_or_else(|| panic!("{}: not a rule: {}", id, block));
-            assert_eq!(norm(sel), norm(&want), "{}: a rule outside its own theme: {}", id, sel.trim());
-            for decl in body.split(';') {
-                let decl = decl.trim();
-                if decl.is_empty() { continue; }
-                let name = decl.split(':').next().unwrap().trim();
-                assert!(name.starts_with("--"), "{}: sets {}, not a token", id, name);
-                assert!(tokens.contains_key(name), "{}: sets {}, which app.tokens doesn't declare", id, name);
+/// A sheet's style rules as (selector, declarations), with the rules inside
+/// `@media` blocks lifted out (their condition is kept in front of the
+/// selector). Other at-rules come back with their prelude as the selector.
+fn css_rules(css: &str) -> Vec<(String, String)> {
+    let css = strip_comments(css);
+    let mut out = Vec::new();
+    let b = css.as_bytes();
+    let (mut i, mut start) = (0, 0);
+    while i < b.len() {
+        if b[i] == b'{' {
+            let prelude = css[start..i].trim().to_string();
+            // the matching close
+            let (mut depth, mut j) = (1, i + 1);
+            while j < b.len() && depth > 0 {
+                if b[j] == b'{' { depth += 1; }
+                if b[j] == b'}' { depth -= 1; }
+                j += 1;
+            }
+            let body = &css[i + 1..j.saturating_sub(1)];
+            if prelude.starts_with("@media") {
+                for (sel, decls) in css_rules(body) {
+                    out.push((format!("{} {}", prelude, sel), decls));
+                }
+            } else {
+                out.push((prelude, body.to_string()));
+            }
+            i = j;
+            start = j;
+            continue;
+        }
+        i += 1;
+    }
+    out
+}
+
+/// The selectors of a list, split on the commas outside parentheses.
+fn selectors(list: &str) -> Vec<String> {
+    let (mut out, mut cur, mut depth) = (Vec::new(), String::new(), 0);
+    for c in list.chars() {
+        match c {
+            '(' => { depth += 1; cur.push(c); }
+            ')' => { depth -= 1; cur.push(c); }
+            ',' if depth == 0 => { out.push(cur.trim().to_string()); cur.clear(); }
+            _ => cur.push(c),
+        }
+    }
+    if !cur.trim().is_empty() { out.push(cur.trim().to_string()); }
+    out
+}
+
+/// The class names a selector or a sheet names (`.nb-btn` → `nb-btn`).
+fn class_names(text: &str) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let b: Vec<char> = text.chars().collect();
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == '.' && i + 1 < b.len() && (b[i + 1].is_ascii_alphabetic() || b[i + 1] == '-' || b[i + 1] == '_') {
+            let mut j = i + 1;
+            while j < b.len() && (b[j].is_ascii_alphanumeric() || b[j] == '-' || b[j] == '_') { j += 1; }
+            out.insert(b[i + 1..j].iter().collect());
+            i = j;
+        } else {
+            i += 1;
+        }
+    }
+    out
+}
+
+/// What breaks the theme rules in one theme's css (DESIGN.md §X.17). A theme
+/// is a look, never behavior. Its css:
+/// - sets custom properties only in its own `:root[data-theme="<id>"]` rule
+///   (also inside `@media`), and only tokens `app.tokens` declares, so it
+///   never adds a name an app would have to know about;
+/// - starts every selector with `:root[data-theme="<id>"]`, so it reaches
+///   nothing while another theme is on;
+/// - styles only the kit's own parts: every class it names is one app.ui,
+///   app:header or the bell defines, never an app's own (no per-app css),
+///   and no element by its id;
+/// - loads nothing (no `url()`, no `@import`) and uses no at-rule but `@media`.
+fn theme_problems(id: &str, css: &str, tokens: &BTreeMap<String, String>, kit: &BTreeSet<String>) -> Vec<String> {
+    let mut bad = Vec::new();
+    let css = strip_comments(css);
+    let root = norm(&format!(":root[data-theme=\"{}\"]", id));
+    if css.to_lowercase().contains("url(") {
+        bad.push("loads something from elsewhere (url())".to_string());
+    }
+    for (sel, body) in css_rules(&css) {
+        if sel.starts_with('@') && !sel.starts_with("@media") {
+            bad.push(format!("an at-rule a theme doesn't use: {}", sel));
+            continue;
+        }
+        // the selector after any @media condition
+        let list = match sel.strip_prefix("@media") {
+            Some(rest) => {
+                let (mut depth, mut cut) = (0, rest.len());
+                for (k, c) in rest.char_indices() {
+                    if c == '(' { depth += 1; }
+                    if c == ')' {
+                        depth -= 1;
+                        if depth == 0 && !rest[k + 1..].trim_start().starts_with("and") { cut = k + 1; break; }
+                    }
+                }
+                rest[cut..].to_string()
+            }
+            None => sel.clone(),
+        };
+        for one in selectors(&list) {
+            if !norm(&one).starts_with(&root) {
+                bad.push(format!("a rule outside its own theme: {}", one));
+            }
+            if one.contains('#') {
+                bad.push(format!("styles an element by its id: {}", one));
+            }
+            for c in class_names(&one) {
+                if !kit.contains(&c) {
+                    bad.push(format!("styles .{}, which isn't one of the kit's parts (app.ui, app:header, the bell)", c));
+                }
+            }
+        }
+        let is_root = selectors(&list).len() == 1 && norm(&list) == root;
+        for decl in body.split(';') {
+            let decl = decl.trim();
+            if decl.is_empty() { continue; }
+            let name = decl.split(':').next().unwrap().trim();
+            if name.starts_with("--") && !is_root {
+                bad.push(format!("sets {} outside its :root rule ({})", name, list.trim()));
+            } else if name.starts_with("--") && !tokens.contains_key(name) {
+                bad.push(format!("sets {}, which app.tokens doesn't declare", name));
             }
         }
     }
+    bad
+}
+
+fn kit_classes() -> BTreeSet<String> {
+    let mut kit = BTreeSet::new();
+    for f in KIT_SHEETS {
+        kit.extend(class_names(&strip_comments(&read(f))));
+    }
+    assert!(kit.contains("nb-btn") && kit.contains("nb-hdr") && kit.contains("nb-hdr-bell"), "the kit's sheets moved: {:?}", KIT_SHEETS);
+    kit
+}
+
+/// Every built-in theme keeps the rules. Graphite, the default, is
+/// app.tokens itself: its control adds nothing.
+#[test]
+fn themes_set_tokens_and_style_only_the_kits_parts() {
+    let tokens = root_vars(&read(TOKENS));
+    let kit = kit_classes();
+    for (id, file) in THEMES {
+        let bad = theme_problems(id, &read(file), &tokens, &kit);
+        assert!(bad.is_empty(), "{}:\n{}", id, bad.join("\n"));
+    }
     assert!(strip_comments(&read(THEMES[0].1)).trim().is_empty(), "Graphite is app.tokens itself: its control adds nothing");
+}
+
+/// The rules catch what they're for: each of these breaks exactly one.
+#[test]
+fn theme_rules_catch_what_breaks_them() {
+    let tokens = root_vars(&read(TOKENS));
+    let kit = kit_classes();
+    let ok = ":root[data-theme=\"x\"] { --ground: #000; }\n:root[data-theme=\"x\"] :is(.nb-btn, .nb-hdr) img { color: red; }\n\
+              @media (max-width: 759px) and (hover: none) { :root[data-theme=\"x\"] .nb-toast { left: 0; } :root[data-theme=\"x\"] { --text: #fff; } }";
+    assert!(theme_problems("x", ok, &tokens, &kit).is_empty(), "{:?}", theme_problems("x", ok, &tokens, &kit));
+    for wrong in [
+        ".nb-btn { color: red; }",                                             // reaches every theme
+        ":root[data-theme=\"x\"] .nb-btn, .nb-ib { color: red; }",             // the second selector does
+        ":root[data-theme=\"y\"] .nb-btn { color: red; }",                     // another theme's
+        ":root[data-theme=\"x\"] .ap-tile { color: red; }",                    // an app's own class
+        ":root[data-theme=\"x\"] #main { color: red; }",                       // an element by its id
+        ":root[data-theme=\"x\"] { --hl-glow: #fff; }",                        // a name apps would have to know
+        ":root[data-theme=\"x\"] .nb-btn { --ground: #000; }",                 // a token outside :root
+        ":root[data-theme=\"x\"] body { background: url(https://example.com/x.png); }", // loads something
+        "@import \"other.css\"; :root[data-theme=\"x\"] { --ground: #000; }",  // loads something
+        "@keyframes k { from { opacity: 0; } }",                               // an at-rule a theme doesn't use
+        "@media (any-hover: none) { .nb-btn { color: red; } }",                // outside the theme, inside @media
+    ] {
+        assert!(!theme_problems("x", wrong, &tokens, &kit).is_empty(), "not caught: {}", wrong);
+    }
+}
+
+/// Half-Light gives its own value for the tokens that make its look (the
+/// walls, words, what you can press, the shapes, no shadows), so none of
+/// Graphite's shows through by accident.
+#[test]
+fn half_light_sets_its_own_look() {
+    let css = read(THEMES[1].1);
+    let mut set = BTreeMap::new();
+    for (sel, body) in css_rules(&css) {
+        if norm(&sel) != norm(":root[data-theme=\"half-light\"]") { continue; }
+        for decl in body.split(';') {
+            if let Some((k, v)) = decl.split_once(':') {
+                if k.trim().starts_with("--") { set.insert(k.trim().to_string(), norm(v)); }
+            }
+        }
+    }
+    let graphite = root_vars(&read(TOKENS));
+    for t in ["--ground", "--panel", "--panel-2", "--panel-3", "--line", "--line-soft", "--text", "--text-dim", "--text-faint",
+              "--accent", "--accent-dim", "--on-accent", "--accent-tint", "--danger", "--danger-text", "--danger-tint", "--good",
+              "--glass", "--glass-edge", "--scrim", "--radius-control", "--radius-card", "--shadow-popover", "--shadow-drawer"] {
+        let v = set.get(t).unwrap_or_else(|| panic!("Half-Light doesn't set {}", t));
+        assert_ne!(Some(v), graphite.get(t), "Half-Light's {} is Graphite's value", t);
+    }
 }
