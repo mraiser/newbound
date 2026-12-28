@@ -1,4 +1,9 @@
-.apitableth {
-  color:white;
-  background-color:black;
-}
+.api-list { list-style: none; margin: 0; padding: 0; }
+.api-list li { padding: var(--space-8) 0; border-top: 1px solid var(--line-soft); }
+.api-list li:first-child { border-top: 0; padding-top: 0; }
+.api-sig { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-8); font: 400 13px/20px var(--mono); }
+.api-name { color: var(--text); font: inherit; }
+.api-params { color: var(--text-dim); font: inherit; }
+.api-meta { font: 400 13px/20px var(--sans); color: var(--text-dim); overflow-wrap: anywhere; }
+.api-meta > span + span::before { content: " · "; }
+.api-none { margin: 0; font: 400 13px/20px var(--sans); color: var(--text-dim); }
