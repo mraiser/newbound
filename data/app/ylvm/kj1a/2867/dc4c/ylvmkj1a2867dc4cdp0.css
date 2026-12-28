@@ -184,7 +184,8 @@
   background: var(--text-dim);
 }
 .nb-hdr-sw[aria-checked='true'] i { background: var(--accent-dim); border-color: var(--accent-dim); }
-.nb-hdr-sw[aria-checked='true'] i::after { left: 14px; background: var(--text); }
+/* §X.11: one look for every switch, the dark --on-accent knob when on (4.6:1) */
+.nb-hdr-sw[aria-checked='true'] i::after { left: 14px; background: var(--on-accent); }
 /* dimmed on a page with nothing to explain (no ⓘ): the §X.10 faded look;
    it still works, since the setting is Newbound's */
 .nb-hdr-sw.nb-hdr-sw-dim { opacity: .45; }

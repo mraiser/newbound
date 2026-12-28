@@ -895,6 +895,14 @@ export const partsTasks = [
       t.expect(m.err === 'rgb(193, 90, 90)', 'the error isn\'t linked or red-edged: ' + JSON.stringify(m));
       t.expect(m.errAfterRule, 'the error isn\'t under the field\'s rule');
       t.expect(m.ta >= 32 && m.dis, 'text area or disabled field: ' + JSON.stringify(m));
+      // a field you can't change (Alex, Q2): the label and the field at 45%, like buttons, checkboxes and switches; its reason stays readable
+      const dz = await t.eval(`(() => { const f = document.querySelectorAll('.nb-field')[4]; const o = (e) => getComputedStyle(e).opacity;
+        return { label: o(f.querySelector('.nb-label')), field: o(f.querySelector('.nb-input')), reason: o(f.querySelector('.nb-help')) }; })()`);
+      t.expect(dz.label === '0.45' && dz.field === '0.45' && dz.reason === '1', 'a disabled field (label and field 0.45, reason 1): ' + JSON.stringify(dz));
+      // a one-line text area is a field's 32 px, its 1 px edges included (Alex, Q5: 5 + 20 + 5)
+      const ta1 = await t.eval(`(() => { const f = document.body.ui.field({ label: 'One line', type: 'textarea', rows: 1 }); document.querySelector('.km-col').appendChild(f);
+        const h = f.input.getBoundingClientRect().height; f.remove(); return h; })()`);
+      t.expect(ta1 === 32, 'a one-line text area is ' + ta1 + ' px, not a field\'s 32');
       // a click on the words puts the cursor in the field, with the ring (fields keep it on click)
       await t.clickText('Short name', { exact: true });
       const r1 = await t.eval(RING);
@@ -987,6 +995,20 @@ export const partsTasks = [
       t.expect(g.rowH === 40 && g.rowName === 'Motion alerts', 'the settings row: ' + JSON.stringify(g));
       const edge = await t.eval(`(() => { const r = (e) => e.getBoundingClientRect(); const row = document.querySelector('.nb-setrow'); return Math.round(r(row).right - r(row.querySelector('.nb-sw i')).right); })()`);
       t.expect(edge === 0, 'in a settings row the track ends ' + edge + ' px from the row\'s edge, not on it');
+      // on its own (Alex, Q3): the track on the content's edge, lined up with the heading and with its own reason line
+      const solo = await t.eval(`(() => { const L = (e) => Math.round(e.getBoundingClientRect().left); const words = (el) => { const g = document.createRange(); g.selectNodeContents(el); return Math.round(g.getClientRects()[0].left); };
+        const a = __km.one('switch', 'Active'), d = __km.one('switch', 'Record sound'), why = document.getElementById(d.getAttribute('aria-describedby'));
+        return { heading: words(document.querySelector('.nb-ph h2')), track: L(a.querySelector('i')), disabledTrack: L(d.querySelector('i')), reason: words(why) }; })()`);
+      t.expect(solo.track === solo.heading && solo.disabledTrack === solo.heading && solo.reason === solo.heading, 'a switch on its own isn\'t on the content\'s edge: ' + JSON.stringify(solo));
+      // the knob on the on track is the dark --on-accent (§X.11, Alex's Q7 B): the kit's switch, the header's Show details, the You menu's
+      await t.eval('document.body.ui.details.set(true); 0');
+      await t.sleep(300);
+      const knob = await t.eval(`(() => { const k = (b) => b ? getComputedStyle(b.querySelector('i'), '::after').backgroundColor : null;
+        const y = document.createElement('button'); y.className = 'nb-you-sw2'; y.setAttribute('aria-checked', 'true'); y.innerHTML = '<i></i>'; document.body.appendChild(y);
+        const you = k(y); y.remove();
+        return { sw: k(__km.one('switch', 'Active')), header: k(document.querySelector('.nb-hdr-sw[aria-checked="true"]')), you }; })()`);
+      await t.eval('document.body.ui.details.set(false); 0');
+      t.expect(knob.sw === 'rgb(26, 20, 8)' && knob.header === 'rgb(26, 20, 8)' && knob.you === 'rgb(26, 20, 8)', 'the on knob isn\'t --on-accent everywhere: ' + JSON.stringify(knob));
       for (const [w, h, mobile] of [[1440, 900, false], [1023, 900, false], [390, 844, true]]) {
         await t.viewport(w, h, mobile);
         await fresh(t, 'part=sw');
@@ -1003,7 +1025,7 @@ export const partsTasks = [
   },
   {
     id: 'kit-side', group: 'parts', features: [], timeout: 240,
-    title: 'Side list: 280 px, 40 px rows on one 16 px left line, the picked row\'s amber bar; Tab, Enter and the ⋯ menu by keyboard; ⋯ replaces the time when pointed at, on focus and on touch; the whole width on phones',
+    title: 'Side list: 280 px, 40 px rows on one 16 px left line, the picked row\'s amber bar; Tab, Enter and the ⋯ menu by keyboard; ⋯ replaces the time when pointed at and on focus; on touch the time, then ⋯; the ⋯ menu --panel-2; the whole width on phones',
     run: async (t) => {
       await fresh(t, 'part=sidelist');
       const m = await t.eval(`(() => { const r = (e) => e.getBoundingClientRect(); const nav = document.querySelector('.nb-side'); const rows = [...nav.querySelectorAll('.nb-row')];
@@ -1017,7 +1039,8 @@ export const partsTasks = [
       t.expect(m.bar === 'rgb(240, 166, 60)' && m.picked === 'true', 'the picked row has no amber bar: ' + JSON.stringify(m));
       // a screen you can't point with (this headless browser says (hover: none)) always shows ⋯; one you can shows the time until you point
       const touchy = await t.eval(`matchMedia('(hover: none), (any-pointer: coarse)').matches`);
-      t.expect(touchy ? m.more !== 'none' && m.time === 'none' : m.more === 'none' && m.time !== 'none', 'a row\'s ⋯ and time (touch: ' + touchy + '): ' + JSON.stringify(m));
+      // on a touch screen both stay, the time then ⋯ (Alex, Q4)
+      t.expect(touchy ? m.more !== 'none' && m.time !== 'none' : m.more === 'none' && m.time !== 'none', 'a row\'s ⋯ and time (touch: ' + touchy + '): ' + JSON.stringify(m));
       const hoverRule = await t.eval(`[...document.styleSheets].some((sh) => { try { return [...sh.cssRules].some((r) => /nb-row-acts:hover \\.nb-row-more/.test(r.selectorText || '') && /nb-row-acts:focus-within/.test(r.selectorText || '')); } catch (e) { return false; } })`);
       t.expect(hoverRule, 'no rule shows ⋯ on pointing and on keyboard focus');
       // a row's words start 16 px in, under the section label (the dot comes first when there is one)
@@ -1029,7 +1052,7 @@ export const partsTasks = [
       await t.page.hover(hp.x, hp.y);
       await t.sleep(400);
       const hv = await t.eval(`(() => { const r = document.querySelectorAll('.nb-row')[1]; return [getComputedStyle(r.querySelector('.nb-row-more')).display, getComputedStyle(r.querySelector('.nb-row-tm')).display, getComputedStyle(r).backgroundColor]; })()`);
-      t.expect(hv[0] !== 'none' && hv[1] === 'none', 'pointing at a row doesn\'t show ⋯ in place of the time: ' + hv);
+      t.expect(hv[0] !== 'none' && (touchy ? hv[1] !== 'none' : hv[1] === 'none'), 'pointing at a row: ⋯ and the time (touch: ' + touchy + '): ' + hv);
       await t.shot('side-hover-1440');
       // keyboard: search, then each row and (once you're on it) its ⋯
       await t.eval(`document.querySelector('.nb-side-find input').focus()`);
@@ -1047,6 +1070,12 @@ export const partsTasks = [
       await t.press('Enter');
       await t.until(() => t.eval('!!document.querySelector(".nb-tmenu")'), 'the ⋯ menu', 5000);
       t.expect(await t.eval('__km.name(document.activeElement)') === 'Rename', 'the ⋯ menu doesn\'t start on its first item');
+      // its look (Alex, Q8): --panel-2, --panel-3 under the pointer, the Design System page's Menu card
+      const mi = await t.eval(`__km.point(document.querySelectorAll('.nb-tmenu-i')[1])`);
+      await t.page.hover(mi.x, mi.y);
+      await t.sleep(300);
+      const look = await t.eval(`(() => { const m = document.querySelector('.nb-tmenu'), i = m.querySelectorAll('.nb-tmenu-i'); return [getComputedStyle(m).backgroundColor, getComputedStyle(i[1]).backgroundColor]; })()`);
+      t.expect(look[0] === 'rgb(38, 44, 51)' && look[1] === 'rgb(45, 52, 60)', 'the ⋯ menu isn\'t --panel-2 with --panel-3 under the pointer: ' + look);
       await t.press('Escape');
       t.expect(await t.eval('__km.name(document.activeElement)') === 'More for Kitchen Pi', 'Escape doesn\'t go back to ⋯');
       await t.press('Enter');
@@ -1057,8 +1086,9 @@ export const partsTasks = [
       // touch: ⋯ always there; phones: the list is the page
       await t.viewport(1024, 768, true);
       await fresh(t, 'part=sidelist');
-      const tch = await t.eval(`getComputedStyle(document.querySelectorAll('.nb-row')[1].querySelector('.nb-row-more')).display`);
-      t.expect(tch !== 'none', 'on a touch screen ⋯ shows only when pointed at: ' + tch);
+      const tch = await t.eval(`(() => { const r = document.querySelectorAll('.nb-row')[1], tm = r.querySelector('.nb-row-tm'), mo = r.querySelector('.nb-row-more');
+        return { more: getComputedStyle(mo).display, time: getComputedStyle(tm).display, after: Math.round(mo.getBoundingClientRect().left - tm.getBoundingClientRect().right) }; })()`);
+      t.expect(tch.more !== 'none' && tch.time !== 'none' && tch.after >= 0, 'on a touch screen the time, then ⋯: ' + JSON.stringify(tch));
       await t.viewport(1440, 900, false);
       for (const [w, h, mobile] of [[1440, 900, false], [1023, 900, false], [390, 844, true]]) {
         await t.viewport(w, h, mobile);
@@ -1089,7 +1119,7 @@ export const partsTasks = [
         return { top: Math.round(r(d).top - r(b).bottom), left: Math.round(r(d).left - r(b).left), w: Math.round(r(d).width), focus: __km.name(document.activeElement),
           exp: b.getAttribute('aria-expanded'), head: Math.round(r(d.querySelector('.nb-pop-h')).height), shadow: getComputedStyle(d).boxShadow !== 'none',
           foot: [...d.querySelectorAll('.nb-foot .nb-btn')].map((x) => x.textContent).join(',') }; })()`);
-      t.expect(p.top === 4 && p.left === 0 && p.w === 320, 'the popover isn\'t under its button: ' + JSON.stringify(p));
+      t.expect(p.top === 4 && p.left === 0 && p.w === 344, 'the popover isn\'t under its button, 344 px (Alex, Q5): ' + JSON.stringify(p));
       t.expect(p.focus === 'Name' && p.exp === 'true' && p.head === 48 && p.shadow && p.foot === 'Cancel,Save', 'the popover: ' + JSON.stringify(p));
       await t.shot('pop-1440');
       await t.press('Escape');
@@ -1228,6 +1258,78 @@ export const partsTasks = [
         await t.shot('regions-' + w);
       }
       await t.viewport(1440, 900, false);
+    },
+  },
+  {
+    id: 'kit-looks', group: 'parts', features: [], timeout: 480,
+    title: 'The kit-parts-2 parts in both looks at 1440 and 390 (fields, switches, the side list and its ⋯ menu, a popover, a drawer, counts); in Half-Light they take its look: a line under fields, glass that floats, a side list with no panel, a lit switch and checkbox, a glowing red count',
+    run: async (t) => {
+      // pictures first (they compare with the same pictures on the other side), checks at the end
+      const hl = {}, gr = {};
+      const notNow = async () => { if (await t.has('button', 'Not now')) await t.click('button', 'Not now'); };
+      const theme = (id) => t.eval(`new Promise((ok) => document.body.ui.theme.set(${JSON.stringify(id)}, ok))`);
+      try {
+        for (const look of ['graphite', 'half-light']) {
+          await t.viewport(1440, 900, false);
+          await fresh(t, 'part=count');
+          await theme(look);
+          for (const [w, h, mobile] of [[1440, 900, false], [390, 844, true]]) {
+            await t.viewport(w, h, mobile);
+            const tag = look + '-' + w, m = look === 'half-light' && w === 1440 ? hl : look === 'graphite' && w === 1440 ? gr : null;
+            await fresh(t, 'part=field');
+            await notNow();
+            await t.shot('looks-fields-' + tag, { full: true });
+            if (m) m.field = await t.eval(`(() => { const i = document.querySelector('.nb-field .nb-input'), c = getComputedStyle(i); return { edge: c.borderTopColor, line: c.backgroundImage.startsWith('linear-gradient'), theme: document.documentElement.getAttribute('data-theme') }; })()`);
+            await fresh(t, 'part=sw');
+            await t.shot('looks-switch-' + tag);
+            if (m) m.sw = await t.eval(`(() => { const i = __km.one('switch', 'Active').querySelector('i'); return { glow: getComputedStyle(i).boxShadow !== 'none', knob: getComputedStyle(i, '::after').backgroundColor }; })()`);
+            await fresh(t, 'part=sidelist');
+            await t.shot('looks-side-' + tag);
+            if (m) m.side = await t.eval(`(() => { const nav = document.querySelector('.nb-side'), on = nav.querySelector('.nb-row.on'), t0 = nav.querySelectorAll('.nb-row-t')[1];
+              const g = document.createRange(); g.selectNodeContents(t0);
+              return { bg: getComputedStyle(nav).backgroundColor, line: getComputedStyle(nav).borderRightColor, bar: getComputedStyle(on).borderLeftColor, words: Math.round(g.getClientRects()[0].left - nav.getBoundingClientRect().left) }; })()`);
+            // its ⋯ menu, the second item under the pointer
+            await t.eval(`document.querySelectorAll('.nb-row-more')[1].click(); 0`);
+            await t.until(() => t.eval('!!document.querySelector(".nb-tmenu")'), 'the ⋯ menu', 5000);
+            const mi = await t.eval(`__km.point(document.querySelectorAll('.nb-tmenu-i')[1])`);
+            await t.page.hover(mi.x, mi.y);
+            await t.sleep(300);
+            await t.shot('looks-menu-' + tag);
+            // opened by their buttons, once the header is drawn (a drawer sits under it)
+            await fresh(t, 'part=pop');
+            await notNow();
+            await t.click('button', 'Camera settings');
+            await t.find('dialog', 'Camera settings');
+            await t.shot('looks-pop-' + tag);
+            if (m) m.pop = await t.eval(`(() => { const d = document.querySelector('.nb-pop'), c = getComputedStyle(d); return { w: Math.round(d.getBoundingClientRect().width), blur: c.backdropFilter }; })()`);
+            await t.press('Escape');
+            await t.click('button', 'Edit user…');
+            await t.find('dialog', 'Edit user');
+            await t.shot('looks-drawer-' + tag);
+            if (m) m.drawer = await t.eval(`(() => { const r = (e) => e.getBoundingClientRect(); const d = document.querySelector('.nb-drawer'), h = document.querySelector('.nb-hdr');
+              return { top: Math.round(r(d).top - r(h).bottom), right: Math.round(innerWidth - r(d).right), bottom: Math.round(innerHeight - r(d).bottom), blur: getComputedStyle(d).backdropFilter }; })()`);
+            await fresh(t, 'part=count');
+            await t.shot('looks-counts-' + tag);
+            if (m) m.count = await t.eval(`(() => { const c = document.querySelectorAll('.nb-count'); return { bg: getComputedStyle(c[0]).backgroundColor, red: getComputedStyle(c[2]).boxShadow !== 'none' }; })()`);
+          }
+        }
+      } finally {
+        await t.viewport(1440, 900, false);
+        await fresh(t, 'part=count');
+        await theme('graphite');
+      }
+      const clear = 'rgba(0, 0, 0, 0)';
+      // Graphite: the kit's own look (the picks), nothing of Half-Light's
+      t.expect(gr.field && gr.field.edge === 'rgb(51, 59, 68)' && !gr.field.line && gr.field.theme !== 'half-light', 'Graphite fields: ' + JSON.stringify(gr.field));
+      t.expect(gr.side && gr.side.bg === 'rgb(31, 36, 42)' && gr.side.bar === 'rgb(240, 166, 60)', 'Graphite side list: ' + JSON.stringify(gr.side));
+      t.expect(gr.drawer && gr.drawer.top === 0 && gr.drawer.right === 0 && gr.drawer.bottom === 0, 'Graphite drawer: ' + JSON.stringify(gr.drawer));
+      // Half-Light: its look on the new parts
+      t.expect(hl.field && hl.field.theme === 'half-light' && hl.field.edge === clear && hl.field.line, 'Half-Light fields (no box, a line under): ' + JSON.stringify(hl.field));
+      t.expect(hl.sw && hl.sw.glow && hl.sw.knob === 'rgb(240, 240, 240)', 'Half-Light switch (lit when on, its light knob): ' + JSON.stringify(hl.sw));
+      t.expect(hl.side && hl.side.bg === clear && hl.side.line === clear && hl.side.bar === clear && gr.side && hl.side.words === gr.side.words, 'Half-Light side list (no panel, no line, no amber bar, the words where Graphite has them): ' + JSON.stringify([hl.side, gr.side && gr.side.words]));
+      t.expect(hl.pop && hl.pop.w === 344 && hl.pop.blur === 'blur(14px)', 'Half-Light popover (glass): ' + JSON.stringify(hl.pop));
+      t.expect(hl.drawer && hl.drawer.top === 12 && hl.drawer.right === 12 && hl.drawer.bottom === 12 && hl.drawer.blur === 'blur(14px)', 'Half-Light drawer (glass, 12 px in): ' + JSON.stringify(hl.drawer));
+      t.expect(hl.count && hl.count.bg === clear && hl.count.red, 'Half-Light counts (a ring; the red one glows): ' + JSON.stringify(hl.count));
     },
   },
   {
