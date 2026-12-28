@@ -58,6 +58,21 @@ for j in jobs.iter() {
     let _ = fs::write(nd.join("job.json"), rec.to_string());
   }
   if old_id == last_old { last_new = new_id.clone(); }
+  // Artifacts recorded inside the build folder moved with it.
+  if build_moved {
+    if let Ok(tsv) = fs::read_to_string(nd.join("artifacts.tsv")) {
+      let op = format!("{}/", old_work.display());
+      let np = format!("{}/", new_default.display());
+      let mut fixed = String::new();
+      for l in tsv.lines() {
+        let mut f: Vec<String> = l.split('\t').map(|x| x.to_string()).collect();
+        if f.len() >= 2 && f[1].starts_with(&op) { f[1] = format!("{}{}", np, &f[1][op.len()..]); }
+        fixed.push_str(&f.join("\t"));
+        fixed.push('\n');
+      }
+      let _ = fs::write(nd.join("artifacts.tsv"), fixed);
+    }
+  }
   renamed += 1;
 }
 if !last_new.is_empty() { let _ = fs::write(dst.join("last"), &last_new); }

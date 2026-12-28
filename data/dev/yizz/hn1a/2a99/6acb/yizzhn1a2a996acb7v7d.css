@@ -380,6 +380,8 @@
 .nb-deploy .ed-filelist { flex: 0 0 250px; box-sizing: border-box; }
 .nb-deploy .ed-stepform, .nb-deploy .ed-viewer { flex: 1 1 340px; }
 .nb-deploy .ed-x.mv:hover:not(:disabled) { color: var(--text, #d7dae0); }
+.nb-deploy .dp-arts .dp-row { flex-wrap: wrap; row-gap: 2px; }
+.nb-deploy .dp-arts .dp-row .r-main { flex: 1 1 100%; order: -1; }
 /* drag to reorder, diff, history */
 .nb-deploy .ed-steprow { cursor: grab; }
 .nb-deploy .ed-steprow .grip { color: var(--text-faint, #6b7280); padding: 0 0 0 6px; font-size: 10px; user-select: none; }

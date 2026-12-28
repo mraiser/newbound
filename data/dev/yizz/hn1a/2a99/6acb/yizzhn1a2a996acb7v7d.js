@@ -1378,6 +1378,8 @@ async function init(host, props) {
           $(".dp-params").dataset.target = "";
           renderHead(); renderPipe();
           await loadEdit(E.name);
+          E.form = "history";
+          if (E.tab === "files") renderEdit();
           return;
         }
         drawViewer();
