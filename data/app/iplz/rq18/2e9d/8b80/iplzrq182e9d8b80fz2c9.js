@@ -1786,9 +1786,8 @@ me.find = {
 
 // --- The pages outside any app (§X.20) and No access (§X.19) ---
 // A slim header: ⌂ and a title, plus the bell (admins) and You when someone
-// is signed in; no search, ⚙ or ?. app:home isn't used here: its check sends
-// anyone who isn't an admin to the sign-in page, and these pages are for
-// everyone.
+// is signed in; no search, ⚙ or ?. app:home isn't used here: this bar draws
+// its own ⌂.
 // It is a header to app.alerts too (.nb-hdr in a box of its own), so the
 // first-visit alerts ask is a banner under it, not the floating card.
 function sysBar(title) {
@@ -1962,9 +1961,8 @@ function sysInstall(app, peer, col, nm) {
 }
 // ui.noAccess(app): the whole page becomes the No access page (§X.19, APP-4)
 // for someone signed in who may not use this app: the slim header and the
-// state, in place of the app (which stays hidden under it). app:home calls it
-// on a page on the kit instead of sending a signed-in person to the sign-in
-// page.
+// state, in place of the app (which stays hidden under it). The "needs" check
+// below calls it instead of sending a signed-in person to the sign-in page.
 me.noAccess = function(app) {
   if (document.querySelector('.nb-noaccess')) return;
   app = app || (document.title || '').trim() || 'this app';
@@ -1993,9 +1991,10 @@ me.noAccess = function(app) {
 // load: nobody signed in goes to the sign-in page (what api.js's
 // require_groups did); someone signed in without one of the groups gets the
 // No access page. It's how the page looks to people; the server still checks
-// every command. app.ui is the one part every page can read: app:home,
-// app:header and app:tokens are readable only by admins. Until the check is
-// done the app's uiReady waits, so a page someone can't use never starts.
+// every command. app.ui, app:home, app:header and app:tokens are readable by
+// everyone, so each page draws its full header for whoever it lets in. Until
+// the check is done the app's uiReady waits, so a page someone can't use never
+// starts.
 var ACCESS = { done: true, ok: true, waiting: [] };
 function whenAllowed(fn) {
   if (!ACCESS.done) ACCESS.waiting.push(fn);
