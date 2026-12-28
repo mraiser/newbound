@@ -133,6 +133,61 @@
   },
   {
    "lib": "dev",
+   "ctl": "editor",
+   "id": "tistro19f9af532cbk4",
+   "kit": false,
+   "shared": false,
+   "found": true,
+   "loaded_by": [
+    "(loaded by a computed name)"
+   ]
+  },
+  {
+   "lib": "dev",
+   "ctl": "signature",
+   "id": "kzlynu1a2aabdedf7i0",
+   "kit": false,
+   "shared": false,
+   "found": true,
+   "loaded_by": [
+    "(loaded by a computed name)"
+   ]
+  },
+  {
+   "lib": "dev",
+   "ctl": "toast",
+   "id": "gvnriw19f9af532e4qc",
+   "kit": false,
+   "shared": false,
+   "found": true,
+   "loaded_by": [
+    "(loaded by a computed name)"
+   ]
+  },
+  {
+   "lib": "dev",
+   "ctl": "floweditor",
+   "id": "lxlsxh19f9af532ccr5",
+   "kit": false,
+   "shared": false,
+   "found": true,
+   "loaded_by": [
+    "(loaded by a computed name)"
+   ]
+  },
+  {
+   "lib": "dev",
+   "ctl": "deploy",
+   "id": "yizzhn1a2a996acb7v7d",
+   "kit": false,
+   "shared": false,
+   "found": true,
+   "loaded_by": [
+    "(loaded by a computed name)"
+   ]
+  },
+  {
+   "lib": "dev",
    "ctl": "plugins",
    "id": "kzhyyj19763d3291ck3e",
    "kit": false,
@@ -736,6 +791,130 @@
    ],
    "groups": "",
    "returntype": "FLAT"
+  },
+  "dev.shelf command dev.list_plugins()": {
+   "kind": "command",
+   "key": "dev.list_plugins",
+   "where": "dev.shelf",
+   "line": 56,
+   "file": "js",
+   "near": "(top level)",
+   "lib": "dev",
+   "ctl": "plugins",
+   "cmd": "list_plugins",
+   "via": "invoke()",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "declared_params": [],
+   "groups": "",
+   "returntype": "JSONObject"
+  },
+  "dev.shelf command dev.available()": {
+   "kind": "command",
+   "key": "dev.available",
+   "where": "dev.shelf",
+   "line": 63,
+   "file": "js",
+   "near": "(top level)",
+   "lib": "dev",
+   "ctl": "plugins",
+   "cmd": "available",
+   "via": "invoke()",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "declared_params": [],
+   "groups": "",
+   "returntype": "JSONObject"
+  },
+  "dev.shelf command dev.get_library_config(id)": {
+   "kind": "command",
+   "key": "dev.get_library_config",
+   "where": "dev.shelf",
+   "line": 507,
+   "file": "js",
+   "near": "wireSettings",
+   "lib": "dev",
+   "ctl": "libsettings",
+   "cmd": "get_library_config",
+   "via": "invoke()",
+   "sent_params": [
+    "id"
+   ],
+   "shared": false,
+   "resolved": true,
+   "declared_params": [
+    "id"
+   ],
+   "groups": "",
+   "returntype": "JSONObject"
+  },
+  "dev.shelf command dev.save_library_config(data)": {
+   "kind": "command",
+   "key": "dev.save_library_config",
+   "where": "dev.shelf",
+   "line": 528,
+   "file": "js",
+   "near": "wireSettings",
+   "lib": "dev",
+   "ctl": "libsettings",
+   "cmd": "save_library_config",
+   "via": "invoke()",
+   "sent_params": [
+    "data"
+   ],
+   "shared": false,
+   "resolved": true,
+   "declared_params": [
+    "data"
+   ],
+   "groups": "",
+   "returntype": "JSONObject"
+  },
+  "dev.shelf command dev.rebuild_lib(lib)": {
+   "kind": "command",
+   "key": "dev.rebuild_lib",
+   "where": "dev.shelf",
+   "line": 565,
+   "file": "js",
+   "near": "wireRebuild",
+   "lib": "dev",
+   "ctl": "dev",
+   "cmd": "rebuild_lib",
+   "via": "invoke()",
+   "sent_params": [
+    "lib"
+   ],
+   "shared": false,
+   "resolved": true,
+   "declared_params": [
+    "lib"
+   ],
+   "groups": "",
+   "returntype": "String"
+  },
+  "dev.shelf command dev.lib_info(lib)": {
+   "kind": "command",
+   "key": "dev.lib_info",
+   "where": "dev.shelf",
+   "line": 596,
+   "file": "js",
+   "near": "wireArchive",
+   "lib": "dev",
+   "ctl": "dev",
+   "cmd": "lib_info",
+   "via": "invoke()",
+   "sent_params": [
+    "lib"
+   ],
+   "shared": false,
+   "resolved": true,
+   "declared_params": [
+    "lib"
+   ],
+   "groups": "update",
+   "returntype": "JSONObject"
   },
   "dev.shelf dynamic_call invokeCommand(l2, c2, m2)": {
    "kind": "dynamic_call",
@@ -2345,7 +2524,7 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.patch_control_facet(lib,ctl,facet,old_snippet,new_snippet,author)": {
+  "dev.workbench command dev.patch_control_facet(lib,ctl,facet,old_snippet,new_snippet,base,label,author)": {
    "kind": "command",
    "key": "dev.patch_control_facet",
    "where": "dev.workbench",
@@ -2362,6 +2541,8 @@
     "facet",
     "old_snippet",
     "new_snippet",
+    "base",
+    "label",
     "author"
    ],
    "shared": false,
@@ -2378,10 +2559,7 @@
     "nn_sessionid"
    ],
    "groups": "",
-   "returntype": "FLAT",
-   "warnings": [
-    "declared but not sent: base, label"
-   ]
+   "returntype": "FLAT"
   },
   "dev.workbench command dev.list_control_patches(lib,ctl,limit)": {
    "kind": "command",
@@ -2437,7 +2615,7 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.set_command_meta(lib,ctl,cmd,desc,groups,author)": {
+  "dev.workbench command dev.set_command_meta(lib,ctl,cmd,desc,groups,label,author)": {
    "kind": "command",
    "key": "dev.set_command_meta",
    "where": "dev.workbench",
@@ -2454,6 +2632,7 @@
     "cmd",
     "desc",
     "groups",
+    "label",
     "author"
    ],
    "shared": false,
@@ -2469,10 +2648,7 @@
     "nn_sessionid"
    ],
    "groups": "",
-   "returntype": "FLAT",
-   "warnings": [
-    "declared but not sent: label"
-   ]
+   "returntype": "FLAT"
   },
   "dev.workbench command dev.set_tags(lib,ctl,cmd,tags,author)": {
    "kind": "command",
@@ -2536,7 +2712,7 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.write_control_scene(lib,ctl,scene,author)": {
+  "dev.workbench command dev.write_control_scene(lib,ctl,scene,base,label,author)": {
    "kind": "command",
    "key": "dev.write_control_scene",
    "where": "dev.workbench",
@@ -2551,6 +2727,8 @@
     "lib",
     "ctl",
     "scene",
+    "base",
+    "label",
     "author"
    ],
    "shared": false,
@@ -2565,10 +2743,7 @@
     "nn_sessionid"
    ],
    "groups": "",
-   "returntype": "FLAT",
-   "warnings": [
-    "declared but not sent: base, label"
-   ]
+   "returntype": "FLAT"
   },
   "dev.workbench command dev.read_command(lib,ctl,cmd)": {
    "kind": "command",
@@ -2596,7 +2771,7 @@
    "groups": "",
    "returntype": "JSONObject"
   },
-  "dev.workbench command dev.patch_command_body(lib,ctl,cmd,old_snippet,new_snippet,author)": {
+  "dev.workbench command dev.patch_command_body(lib,ctl,cmd,old_snippet,new_snippet,label,author)": {
    "kind": "command",
    "key": "dev.patch_command_body",
    "where": "dev.workbench",
@@ -2613,6 +2788,7 @@
     "cmd",
     "old_snippet",
     "new_snippet",
+    "label",
     "author"
    ],
    "shared": false,
@@ -2628,12 +2804,9 @@
     "nn_sessionid"
    ],
    "groups": "",
-   "returntype": "FLAT",
-   "warnings": [
-    "declared but not sent: label"
-   ]
+   "returntype": "FLAT"
   },
-  "dev.workbench command dev.set_command_imports(lib,ctl,cmd,imports,author)": {
+  "dev.workbench command dev.set_command_imports(lib,ctl,cmd,imports,label,author)": {
    "kind": "command",
    "key": "dev.set_command_imports",
    "where": "dev.workbench",
@@ -2649,6 +2822,7 @@
     "ctl",
     "cmd",
     "imports",
+    "label",
     "author"
    ],
    "shared": false,
@@ -2663,12 +2837,9 @@
     "nn_sessionid"
    ],
    "groups": "",
-   "returntype": "FLAT",
-   "warnings": [
-    "declared but not sent: label"
-   ]
+   "returntype": "FLAT"
   },
-  "dev.workbench command dev.upsert_command(lib,ctl,cmd,return_type,code_body,author)": {
+  "dev.workbench command dev.upsert_command(lib,ctl,cmd,lang,return_type,params,imports,code_body,label,author)": {
    "kind": "command",
    "key": "dev.upsert_command",
    "where": "dev.workbench",
@@ -2683,8 +2854,12 @@
     "lib",
     "ctl",
     "cmd",
+    "lang",
     "return_type",
+    "params",
+    "imports",
     "code_body",
+    "label",
     "author"
    ],
    "shared": false,
@@ -2703,12 +2878,9 @@
     "nn_sessionid"
    ],
    "groups": "",
-   "returntype": "FLAT",
-   "warnings": [
-    "declared but not sent: lang, params, imports, label"
-   ]
+   "returntype": "FLAT"
   },
-  "dev.workbench command dev.write_flow_body(lib,ctl,cmd,body,author)": {
+  "dev.workbench command dev.write_flow_body(lib,ctl,cmd,body,base,label,author)": {
    "kind": "command",
    "key": "dev.write_flow_body",
    "where": "dev.workbench",
@@ -2724,6 +2896,8 @@
     "ctl",
     "cmd",
     "body",
+    "base",
+    "label",
     "author"
    ],
    "shared": false,
@@ -2739,10 +2913,7 @@
     "nn_sessionid"
    ],
    "groups": "",
-   "returntype": "FLAT",
-   "warnings": [
-    "declared but not sent: base, label"
-   ]
+   "returntype": "FLAT"
   },
   "dev.workbench command dev.delete_command(lib,ctl,cmd,author)": {
    "kind": "command",
@@ -2773,7 +2944,7 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.set_timer(lib,ctl,author)": {
+  "dev.workbench command dev.set_timer(dynamic)": {
    "kind": "command",
    "key": "dev.set_timer",
    "where": "dev.workbench",
@@ -2784,11 +2955,7 @@
    "ctl": "code",
    "cmd": "set_timer",
    "via": "code()",
-   "sent_params": [
-    "lib",
-    "ctl",
-    "author"
-   ],
+   "sent_params": "(dynamic)",
    "shared": false,
    "resolved": true,
    "declared_params": [
@@ -2805,10 +2972,7 @@
     "nn_sessionid"
    ],
    "groups": "",
-   "returntype": "FLAT",
-   "warnings": [
-    "declared but not sent: name, cmd, start, startunit, interval, intervalunit, repeat"
-   ]
+   "returntype": "FLAT"
   },
   "dev.workbench command dev.remove_timer(lib,ctl,name,author)": {
    "kind": "command",
@@ -2839,7 +3003,7 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.set_event_handler(lib,ctl,author)": {
+  "dev.workbench command dev.set_event_handler(dynamic)": {
    "kind": "command",
    "key": "dev.set_event_handler",
    "where": "dev.workbench",
@@ -2850,11 +3014,7 @@
    "ctl": "code",
    "cmd": "set_event_handler",
    "via": "code()",
-   "sent_params": [
-    "lib",
-    "ctl",
-    "author"
-   ],
+   "sent_params": "(dynamic)",
    "shared": false,
    "resolved": true,
    "declared_params": [
@@ -2868,10 +3028,7 @@
     "nn_sessionid"
    ],
    "groups": "",
-   "returntype": "FLAT",
-   "warnings": [
-    "declared but not sent: name, bot, event, cmd"
-   ]
+   "returntype": "FLAT"
   },
   "dev.workbench command dev.remove_event_handler(lib,ctl,name,author)": {
    "kind": "command",
@@ -2946,6 +3103,82 @@
    ],
    "groups": "",
    "returntype": "FLAT"
+  },
+  "dev.workbench command dev.get_publish_context(lib,control_id)": {
+   "kind": "command",
+   "key": "dev.get_publish_context",
+   "where": "dev.workbench",
+   "line": 1050,
+   "file": "js",
+   "near": "renderIdentity",
+   "lib": "dev",
+   "ctl": "editcontrol",
+   "cmd": "get_publish_context",
+   "via": "invoke()",
+   "sent_params": [
+    "lib",
+    "control_id"
+   ],
+   "shared": false,
+   "resolved": true,
+   "declared_params": [
+    "lib",
+    "control_id",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "returntype": "JSONObject"
+  },
+  "dev.workbench command dev.publish_state(libs,detail)": {
+   "kind": "command",
+   "key": "dev.publish_state",
+   "where": "dev.workbench",
+   "line": 1107,
+   "file": "js",
+   "near": "renderPubState",
+   "lib": "dev",
+   "ctl": "dev",
+   "cmd": "publish_state",
+   "via": "invoke()",
+   "sent_params": [
+    "libs",
+    "detail"
+   ],
+   "shared": false,
+   "resolved": true,
+   "declared_params": [
+    "libs",
+    "detail"
+   ],
+   "groups": "",
+   "returntype": "FLAT",
+   "count": 2,
+   "lines": [
+    1107,
+    1139
+   ]
+  },
+  "dev.workbench command dev.publishapp(data)": {
+   "kind": "command",
+   "key": "dev.publishapp",
+   "where": "dev.workbench",
+   "line": 1178,
+   "file": "js",
+   "near": "pubStateRow",
+   "lib": "dev",
+   "ctl": "editcontrol",
+   "cmd": "publishapp",
+   "via": "invoke()",
+   "sent_params": [
+    "data"
+   ],
+   "shared": false,
+   "resolved": true,
+   "declared_params": [
+    "data"
+   ],
+   "groups": "",
+   "returntype": "JSONArray"
   },
   "dev.workbench dynamic_call invokeCommand(l2, c2, m2)": {
    "kind": "dynamic_call",
@@ -4784,7 +5017,7 @@
    "via": "json",
    "shared": false
   },
-  "dev.flowedit3d command dev.write_flow_body(lib,ctl,cmd,body,author,nn_sessionid)": {
+  "dev.flowedit3d command dev.write_flow_body(lib,ctl,cmd,body,base,label,author,nn_sessionid)": {
    "kind": "command",
    "key": "dev.write_flow_body",
    "where": "dev.flowedit3d",
@@ -4800,6 +5033,8 @@
     "ctl",
     "cmd",
     "body",
+    "base",
+    "label",
     "author",
     "nn_sessionid"
    ],
@@ -4816,10 +5051,7 @@
     "nn_sessionid"
    ],
    "groups": "",
-   "returntype": "FLAT",
-   "warnings": [
-    "declared but not sent: base, label"
-   ]
+   "returntype": "FLAT"
   },
   "dev.flowedit3d command dev.read_flow_body(lib,ctl,cmd)": {
    "kind": "command",
@@ -4917,7 +5149,7 @@
    "groups": "admin",
    "returntype": "FLAT"
   },
-  "dev.flowedit3d command dev.run_flow(lib,ctl,cmd,events,budget,nn_sessionid)": {
+  "dev.flowedit3d command dev.run_flow(lib,ctl,cmd,args,events,budget,nn_sessionid)": {
    "kind": "command",
    "key": "dev.run_flow",
    "where": "dev.flowedit3d",
@@ -4932,6 +5164,7 @@
     "lib",
     "ctl",
     "cmd",
+    "args",
     "events",
     "budget",
     "nn_sessionid"
@@ -4948,10 +5181,7 @@
     "nn_sessionid"
    ],
    "groups": "",
-   "returntype": "FLAT",
-   "warnings": [
-    "declared but not sent: args"
-   ]
+   "returntype": "FLAT"
   },
   "dev.flowedit3d dynamic_call invokeCommand(l2, c2, m2)": {
    "kind": "dynamic_call",
@@ -6043,8 +6273,10 @@
    "role": "",
    "name": "←",
    "has_name": true,
-   "handlers": [],
-   "status": "no handler found",
+   "handlers": [
+    "click .fe-back (in dev.floweditor)"
+   ],
+   "status": "handled",
    "shared": false
   },
   "dev.flowedit3d element button.fe-proj “persp”": {
@@ -6518,7 +6750,7 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.sceneeditor command dev.write_control_scene(lib,ctl,scene,author)": {
+  "dev.sceneeditor command dev.write_control_scene(lib,ctl,scene,base,label,author)": {
    "kind": "command",
    "key": "dev.write_control_scene",
    "where": "dev.sceneeditor",
@@ -6533,6 +6765,8 @@
     "lib",
     "ctl",
     "scene",
+    "base",
+    "label",
     "author"
    ],
    "shared": false,
@@ -6547,10 +6781,7 @@
     "nn_sessionid"
    ],
    "groups": "",
-   "returntype": "FLAT",
-   "warnings": [
-    "declared but not sent: base, label"
-   ]
+   "returntype": "FLAT"
   },
   "dev.sceneeditor dynamic_call invokeCommand(l2, c2, m2)": {
    "kind": "dynamic_call",
@@ -7701,7 +7932,7 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.git command dev.set_repo(origin,role,autocommit,author)": {
+  "dev.git command dev.set_repo(name,path,origin,role,autocommit,author)": {
    "kind": "command",
    "key": "dev.set_repo",
    "where": "dev.git",
@@ -7713,6 +7944,8 @@
    "cmd": "set_repo",
    "via": "git()",
    "sent_params": [
+    "name",
+    "path",
     "origin",
     "role",
     "autocommit",
@@ -7730,10 +7963,7 @@
     "nn_sessionid"
    ],
    "groups": "",
-   "returntype": "FLAT",
-   "warnings": [
-    "declared but not sent: name, path"
-   ]
+   "returntype": "FLAT"
   },
   "dev.git command dev.set_autocommit(name,autocommit)": {
    "kind": "command",
@@ -7901,7 +8131,7 @@
    "groups": "",
    "returntype": "JSONObject"
   },
-  "dev.git command dev.import()": {
+  "dev.git command dev.import(url)": {
    "kind": "command",
    "key": "dev.import",
    "where": "dev.git",
@@ -7912,17 +8142,16 @@
    "ctl": "github",
    "cmd": "import",
    "via": "invokeP()",
-   "sent_params": [],
+   "sent_params": [
+    "url"
+   ],
    "shared": false,
    "resolved": true,
    "declared_params": [
     "url"
    ],
    "groups": "",
-   "returntype": "String",
-   "warnings": [
-    "declared but not sent: url"
-   ]
+   "returntype": "String"
   },
   "dev.git dynamic_call invokeCommand(l2, c2, m2)": {
    "kind": "dynamic_call",
@@ -8411,6 +8640,705 @@
    "has_name": true,
    "handlers": [],
    "status": "no handler found",
+   "shared": false
+  },
+  "dev.editor dynamic_call json(), ...)": {
+   "kind": "dynamic_call",
+   "key": "json(), ...)",
+   "where": "dev.editor",
+   "line": 25,
+   "file": "js",
+   "near": "(top level)",
+   "via": "json",
+   "shared": false
+  },
+  "dev.editor link ../app/asset/dev/vendor/nb_codemirror/cm6.js": {
+   "kind": "link",
+   "key": "../app/asset/dev/vendor/nb_codemirror/cm6.js",
+   "where": "dev.editor",
+   "line": 18,
+   "file": "js",
+   "near": "(top level)",
+   "shared": false
+  },
+  "dev.signature handler mousedown (sel)": {
+   "kind": "handler",
+   "key": "mousedown (sel)",
+   "where": "dev.signature",
+   "line": 224,
+   "file": "js",
+   "near": "typeSelect",
+   "event": "mousedown",
+   "target": "(sel)",
+   "shared": false
+  },
+  "dev.signature handler keydown (sel)": {
+   "kind": "handler",
+   "key": "keydown (sel)",
+   "where": "dev.signature",
+   "line": 225,
+   "file": "js",
+   "near": "typeSelect",
+   "event": "keydown",
+   "target": "(sel)",
+   "shared": false
+  },
+  "dev.signature handler blur (sel)": {
+   "kind": "handler",
+   "key": "blur (sel)",
+   "where": "dev.signature",
+   "line": 228,
+   "file": "js",
+   "near": "typeSelect",
+   "event": "blur",
+   "target": "(sel)",
+   "shared": false
+  },
+  "dev.signature handler change (sel)": {
+   "kind": "handler",
+   "key": "change (sel)",
+   "where": "dev.signature",
+   "line": 229,
+   "file": "js",
+   "near": "typeSelect",
+   "event": "change",
+   "target": "(sel)",
+   "shared": false
+  },
+  "dev.signature handler input (inp)": {
+   "kind": "handler",
+   "key": "input (inp)",
+   "where": "dev.signature",
+   "line": 271,
+   "file": "js",
+   "near": "nameNode",
+   "event": "input",
+   "target": "(inp)",
+   "shared": false
+  },
+  "dev.signature handler keydown (inp)": {
+   "kind": "handler",
+   "key": "keydown (inp)",
+   "where": "dev.signature",
+   "line": 272,
+   "file": "js",
+   "near": "nameNode",
+   "event": "keydown",
+   "target": "(inp)",
+   "shared": false
+  },
+  "dev.signature handler click (del)": {
+   "kind": "handler",
+   "key": "click (del)",
+   "where": "dev.signature",
+   "line": 286,
+   "file": "js",
+   "near": "delButton",
+   "event": "click",
+   "target": "(del)",
+   "shared": false
+  },
+  "dev.signature handler click (add)": {
+   "kind": "handler",
+   "key": "click (add)",
+   "where": "dev.signature",
+   "line": 295,
+   "file": "js",
+   "near": "addButton",
+   "event": "click",
+   "target": "(add)",
+   "shared": false
+  },
+  "dev.signature shortcut alt+ ": {
+   "kind": "shortcut",
+   "key": "alt+ ",
+   "where": "dev.signature",
+   "line": 226,
+   "file": "js",
+   "near": "typeSelect",
+   "keyname": " ",
+   "shared": false
+  },
+  "dev.signature shortcut alt+Enter": {
+   "kind": "shortcut",
+   "key": "alt+Enter",
+   "where": "dev.signature",
+   "line": 226,
+   "file": "js",
+   "near": "typeSelect",
+   "keyname": "Enter",
+   "shared": false
+  },
+  "dev.signature shortcut alt+ctrl+meta+,": {
+   "kind": "shortcut",
+   "key": "alt+ctrl+meta+,",
+   "where": "dev.signature",
+   "line": 274,
+   "file": "js",
+   "near": "nameNode",
+   "keyname": ",",
+   "shared": false
+  },
+  "dev.signature shortcut alt+ctrl+meta+:": {
+   "kind": "shortcut",
+   "key": "alt+ctrl+meta+:",
+   "where": "dev.signature",
+   "line": 275,
+   "file": "js",
+   "near": "nameNode",
+   "keyname": ":",
+   "shared": false
+  },
+  "dev.signature shortcut alt+ctrl+meta+ ": {
+   "kind": "shortcut",
+   "key": "alt+ctrl+meta+ ",
+   "where": "dev.signature",
+   "line": 275,
+   "file": "js",
+   "near": "nameNode",
+   "keyname": " ",
+   "shared": false
+  },
+  "dev.signature shortcut alt+meta+Backspace": {
+   "kind": "shortcut",
+   "key": "alt+meta+Backspace",
+   "where": "dev.signature",
+   "line": 276,
+   "file": "js",
+   "near": "nameNode",
+   "keyname": "Backspace",
+   "shared": false
+  },
+  "dev.toast timer setTimeout 2600 in show": {
+   "kind": "timer",
+   "key": "setTimeout 2600 in show",
+   "where": "dev.toast",
+   "line": 14,
+   "file": "js",
+   "near": "show",
+   "delay": "2600",
+   "shared": false
+  },
+  "dev.floweditor handler click .fe-back": {
+   "kind": "handler",
+   "key": "click .fe-back",
+   "where": "dev.floweditor",
+   "line": 42,
+   "file": "js",
+   "near": "init",
+   "event": "click",
+   "target": ".fe-back",
+   "shared": false
+  },
+  "dev.floweditor handler click (inBar)": {
+   "kind": "handler",
+   "key": "click (inBar)",
+   "where": "dev.floweditor",
+   "line": 143,
+   "file": "js",
+   "near": "barTerms",
+   "event": "click",
+   "target": "(inBar)",
+   "shared": false
+  },
+  "dev.floweditor handler click (outBar)": {
+   "kind": "handler",
+   "key": "click (outBar)",
+   "where": "dev.floweditor",
+   "line": 160,
+   "file": "js",
+   "near": "barTerms",
+   "event": "click",
+   "target": "(outBar)",
+   "shared": false
+  },
+  "dev.floweditor handler click (g)": {
+   "kind": "handler",
+   "key": "click (g)",
+   "where": "dev.floweditor",
+   "line": 207,
+   "file": "js",
+   "near": "barTerms",
+   "event": "click",
+   "target": "(g)",
+   "shared": false
+  },
+  "dev.floweditor handler dblclick (g)": {
+   "kind": "handler",
+   "key": "dblclick (g)",
+   "where": "dev.floweditor",
+   "line": 213,
+   "file": "js",
+   "near": "barTerms",
+   "event": "dblclick",
+   "target": "(g)",
+   "shared": false
+  },
+  "dev.floweditor handler click (tab)": {
+   "kind": "handler",
+   "key": "click (tab)",
+   "where": "dev.floweditor",
+   "line": 244,
+   "file": "js",
+   "near": "barTerms",
+   "event": "click",
+   "target": "(tab)",
+   "shared": false
+  },
+  "dev.floweditor element button.fe-back “←”": {
+   "kind": "element",
+   "key": "button.fe-back “←”",
+   "where": "dev.floweditor",
+   "file": "html",
+   "line": 15,
+   "tag": "button",
+   "elid": "",
+   "class": "fe-back",
+   "role": "",
+   "name": "←",
+   "has_name": true,
+   "handlers": [
+    "click .fe-back"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "dev.deploy dynamic_call invokeCommand(\"dev\", \"deploy\", m2)": {
+   "kind": "dynamic_call",
+   "key": "invokeCommand(\"dev\", \"deploy\", m2)",
+   "where": "dev.deploy",
+   "line": 13,
+   "file": "js",
+   "near": "(top level)",
+   "via": "invokeCommand",
+   "shared": false
+  },
+  "dev.deploy handler click (.onclick)": {
+   "kind": "handler",
+   "key": "click (.onclick)",
+   "where": "dev.deploy",
+   "line": 302,
+   "file": "js",
+   "near": "renderList",
+   "event": "click",
+   "target": "(property)",
+   "shared": false,
+   "count": 18,
+   "lines": [
+    302,
+    412,
+    433,
+    455,
+    458,
+    535,
+    590,
+    967,
+    1270,
+    1511,
+    1512,
+    1513,
+    1514,
+    1515,
+    1519,
+    1543,
+    1544,
+    1552
+   ]
+  },
+  "dev.deploy handler change (.onchange)": {
+   "kind": "handler",
+   "key": "change (.onchange)",
+   "where": "dev.deploy",
+   "line": 332,
+   "file": "js",
+   "near": "renderHead",
+   "event": "change",
+   "target": "(property)",
+   "shared": false,
+   "count": 8,
+   "lines": [
+    332,
+    575,
+    900,
+    1023,
+    1043,
+    1164,
+    1553,
+    1555
+   ]
+  },
+  "dev.deploy handler input (.oninput)": {
+   "kind": "handler",
+   "key": "input (.oninput)",
+   "where": "dev.deploy",
+   "line": 568,
+   "file": "js",
+   "near": "textIn",
+   "event": "input",
+   "target": "(property)",
+   "shared": false,
+   "count": 5,
+   "lines": [
+    568,
+    1077,
+    1301,
+    1495,
+    1554
+   ]
+  },
+  "dev.deploy handler submit (.onsubmit)": {
+   "kind": "handler",
+   "key": "submit (.onsubmit)",
+   "where": "dev.deploy",
+   "line": 1520,
+   "file": "js",
+   "near": "renderJson",
+   "event": "submit",
+   "target": "(property)",
+   "shared": false
+  },
+  "dev.deploy timer setTimeout 8000 in init": {
+   "kind": "timer",
+   "key": "setTimeout 8000 in init",
+   "where": "dev.deploy",
+   "line": 67,
+   "file": "js",
+   "near": "init",
+   "delay": "8000",
+   "shared": false
+  },
+  "dev.deploy timer setTimeout 4000 in armBtn": {
+   "kind": "timer",
+   "key": "setTimeout 4000 in armBtn",
+   "where": "dev.deploy",
+   "line": 598,
+   "file": "js",
+   "near": "armBtn",
+   "delay": "4000",
+   "shared": false
+  },
+  "dev.deploy timer setTimeout ms in scheduleCheck": {
+   "kind": "timer",
+   "key": "setTimeout ms in scheduleCheck",
+   "where": "dev.deploy",
+   "line": 631,
+   "file": "js",
+   "near": "scheduleCheck",
+   "delay": "ms",
+   "shared": false
+  },
+  "dev.deploy timer setInterval 2000 in renderJson": {
+   "kind": "timer",
+   "key": "setInterval 2000 in renderJson",
+   "where": "dev.deploy",
+   "line": 1557,
+   "file": "js",
+   "near": "renderJson",
+   "delay": "2000",
+   "shared": false
+  },
+  "dev.deploy element button.dp-new “+ new target”": {
+   "kind": "element",
+   "key": "button.dp-new “+ new target”",
+   "where": "dev.deploy",
+   "file": "html",
+   "line": 5,
+   "tag": "button",
+   "elid": "",
+   "class": "dp-new",
+   "role": "",
+   "name": "+ new target",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "dev.deploy element input.dp-new-name “New target name”": {
+   "kind": "element",
+   "key": "input.dp-new-name “New target name”",
+   "where": "dev.deploy",
+   "file": "html",
+   "line": 7,
+   "tag": "input",
+   "elid": "",
+   "class": "dp-new-name",
+   "role": "",
+   "name": "New target name",
+   "has_name": true,
+   "handlers": [],
+   "status": "field",
+   "shared": false
+  },
+  "dev.deploy element button “create”": {
+   "kind": "element",
+   "key": "button “create”",
+   "where": "dev.deploy",
+   "file": "html",
+   "line": 8,
+   "tag": "button",
+   "elid": "",
+   "class": "",
+   "role": "",
+   "name": "create",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "dev.deploy element button.dp-mode-run “Run”": {
+   "kind": "element",
+   "key": "button.dp-mode-run “Run”",
+   "where": "dev.deploy",
+   "file": "html",
+   "line": 24,
+   "tag": "button",
+   "elid": "",
+   "class": "dp-mode-run on",
+   "role": "",
+   "name": "Run",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "dev.deploy element button.dp-mode-edit “Edit”": {
+   "kind": "element",
+   "key": "button.dp-mode-edit “Edit”",
+   "where": "dev.deploy",
+   "file": "html",
+   "line": 25,
+   "tag": "button",
+   "elid": "",
+   "class": "dp-mode-edit",
+   "role": "",
+   "name": "Edit",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "dev.deploy element button.dp-cancel “cancel run”": {
+   "kind": "element",
+   "key": "button.dp-cancel “cancel run”",
+   "where": "dev.deploy",
+   "file": "html",
+   "line": 28,
+   "tag": "button",
+   "elid": "",
+   "class": "dp-cancel",
+   "role": "",
+   "name": "cancel run",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "dev.deploy element button.dp-build “Build ▸”": {
+   "kind": "element",
+   "key": "button.dp-build “Build ▸”",
+   "where": "dev.deploy",
+   "file": "html",
+   "line": 29,
+   "tag": "button",
+   "elid": "",
+   "class": "dp-build",
+   "role": "",
+   "name": "Build ▸",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "dev.deploy element button “Basics”": {
+   "kind": "element",
+   "key": "button “Basics”",
+   "where": "dev.deploy",
+   "file": "html",
+   "line": 34,
+   "tag": "button",
+   "elid": "",
+   "class": "",
+   "role": "",
+   "name": "Basics",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "dev.deploy element button “Libraries”": {
+   "kind": "element",
+   "key": "button “Libraries”",
+   "where": "dev.deploy",
+   "file": "html",
+   "line": 35,
+   "tag": "button",
+   "elid": "",
+   "class": "",
+   "role": "",
+   "name": "Libraries",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "dev.deploy element button “Steps”": {
+   "kind": "element",
+   "key": "button “Steps”",
+   "where": "dev.deploy",
+   "file": "html",
+   "line": 36,
+   "tag": "button",
+   "elid": "",
+   "class": "",
+   "role": "",
+   "name": "Steps",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "dev.deploy element button “Variables”": {
+   "kind": "element",
+   "key": "button “Variables”",
+   "where": "dev.deploy",
+   "file": "html",
+   "line": 37,
+   "tag": "button",
+   "elid": "",
+   "class": "",
+   "role": "",
+   "name": "Variables",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "dev.deploy element button “Files”": {
+   "kind": "element",
+   "key": "button “Files”",
+   "where": "dev.deploy",
+   "file": "html",
+   "line": 38,
+   "tag": "button",
+   "elid": "",
+   "class": "",
+   "role": "",
+   "name": "Files",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "dev.deploy element button “JSON”": {
+   "kind": "element",
+   "key": "button “JSON”",
+   "where": "dev.deploy",
+   "file": "html",
+   "line": 39,
+   "tag": "button",
+   "elid": "",
+   "class": "",
+   "role": "",
+   "name": "JSON",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "dev.deploy element button.ed-discard “Discard”": {
+   "kind": "element",
+   "key": "button.ed-discard “Discard”",
+   "where": "dev.deploy",
+   "file": "html",
+   "line": 42,
+   "tag": "button",
+   "elid": "",
+   "class": "ed-discard",
+   "role": "",
+   "name": "Discard",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "dev.deploy element button.ed-save “Save”": {
+   "kind": "element",
+   "key": "button.ed-save “Save”",
+   "where": "dev.deploy",
+   "file": "html",
+   "line": 43,
+   "tag": "button",
+   "elid": "",
+   "class": "ed-save primary",
+   "role": "",
+   "name": "Save",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "dev.deploy element button.dp-ready-line “checking…”": {
+   "kind": "element",
+   "key": "button.dp-ready-line “checking…”",
+   "where": "dev.deploy",
+   "file": "html",
+   "line": 48,
+   "tag": "button",
+   "elid": "",
+   "class": "dp-ready-line",
+   "role": "",
+   "name": "checking…",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "dev.deploy element input.dp-follow": {
+   "kind": "element",
+   "key": "input.dp-follow",
+   "where": "dev.deploy",
+   "file": "html",
+   "line": 60,
+   "tag": "input",
+   "elid": "",
+   "class": "dp-follow",
+   "role": "",
+   "name": "",
+   "has_name": false,
+   "handlers": [],
+   "status": "field",
+   "shared": false
+  },
+  "dev.deploy element input.dp-errs": {
+   "kind": "element",
+   "key": "input.dp-errs",
+   "where": "dev.deploy",
+   "file": "html",
+   "line": 61,
+   "tag": "input",
+   "elid": "",
+   "class": "dp-errs",
+   "role": "",
+   "name": "",
+   "has_name": false,
+   "handlers": [],
+   "status": "field",
+   "shared": false
+  },
+  "dev.deploy element input.dp-search “Filter log lines”": {
+   "kind": "element",
+   "key": "input.dp-search “Filter log lines”",
+   "where": "dev.deploy",
+   "file": "html",
+   "line": 62,
+   "tag": "input",
+   "elid": "",
+   "class": "dp-search",
+   "role": "",
+   "name": "Filter log lines",
+   "has_name": true,
+   "handlers": [],
+   "status": "field",
    "shared": false
   },
   "dev.frame dynamic_control installControl(el, \"dev\", name)": {

@@ -9,7 +9,8 @@ import { themeGroups, themeTasks } from './themes.mjs';
 
 const CORE = ['app', 'dev', 'security'];
 const { ownui, ...themeRules } = themeGroups;
-export const groups = { main: { A: { apps: CORE } }, ...themeRules };
+// `create` makes a library and a control, so it starts on fresh sandboxes.
+export const groups = { main: { A: { apps: CORE } }, create: { A: { apps: CORE } }, ...themeRules };
 
 const W = {
   home: /^(shelf|librar(y|ies)|libs)$/i,
@@ -103,6 +104,74 @@ export const tasks = [
         await t.click('button', W.devCard, { settle: 2000 });
         await t.shot('library', { full: true });
       }
+    },
+  },
+  // ── feature checks (the tour above only takes pictures) ──────────
+  {
+    id: 'find-library', group: 'main', features: ['DEV-05', 'DEV-06'], timeout: 120,
+    title: 'Find a library: cards with their counts, a filter, and the no-match line',
+    run: async (t) => {
+      await open(t);
+      for (const card of [W.devCard, W.appCard, /^security \d+ (controls?|ctls?)/i]) await t.find('button', card);
+      await t.fill('textbox', /Find a library/i, 'zzqq');
+      await t.see('No libraries match');
+      t.expect(!(await t.has('button', W.devCard)), 'a card that does not match is still shown');
+      await t.fill('textbox', /Find a library/i, 'secur');
+      await t.find('button', /^security \d+ (controls?|ctls?)/i);
+      await t.notSee('No libraries match');
+      t.expect(!(await t.has('button', W.devCard)), 'dev is shown for “secur”');
+    },
+  },
+  {
+    id: 'jump-and-address', group: 'main', features: ['DEV-03', 'DEV-04'], timeout: 150,
+    title: 'Jump to anything opens a library; an address opens a control on its command',
+    run: async (t) => {
+      await open(t);
+      await t.fill('textbox', /^Jump to/i, 'securi');
+      await t.find('option', /security/i);
+      await t.press('Enter');
+      await t.until(() => t.eval(`/^#\\/(shelf|libs?|librar(y|ies))\\/security$/.test(location.hash)`), 'Enter on the first match opens the security library');
+      await t.find('button', 'New control');
+      // an address with /cmd/<name> opens that control's commands tab and the command
+      const id = await t.eval(`(async()=>{const r=await fetch('/app/read?lib=security&id=controls').then(r=>r.json()); return (r.data.list.find(c=>c.name==='security')||{}).id})()`);
+      await open(t, '#/bench/security/' + id + '/cmd/current_user');
+      await t.find('button', /^Save current_user/, { timeout: 15000 });
+      await t.find('button', '‹ commands');
+      await open(t, '#/bench/security/' + id + '/facet/css');
+      await t.until(() => t.eval(`(()=>{const s=[...document.querySelectorAll('[role=tab][aria-selected=true]')].map(e=>e.textContent.trim()); return s.some(x=>/^css/.test(x));})()`), 'the css tab is selected');
+    },
+  },
+  {
+    id: 'new-library-control', group: 'create', features: ['DEV-07', 'DEV-09'], timeout: 180,
+    title: 'New library and New control: the name rules, a taken name, then both open',
+    run: async (t) => {
+      await open(t);
+      await t.click('button', 'New library');
+      for (const [name, says] of [['Bad Name', 'lowercase letters, digits and _ only'], ['9lives', 'lowercase letters, digits and _ only'], ['app', 'app already exists']]) {
+        await t.fill('textbox', 'New library name', name);
+        await t.press('Enter');
+        await t.see(says);
+      }
+      await t.fill('textbox', 'New library name', 'kmnew');
+      await t.press('Enter');
+      await t.find('button', 'New control', { timeout: 15000 });
+      await t.see('kmnew');
+      await t.click('button', 'New control');
+      await t.fill('textbox', 'New control name', 'Bad');
+      await t.press('Enter');
+      await t.see('lowercase letters, digits and _ only');
+      await t.fill('textbox', 'New control name', 'first');
+      await t.press('Enter');
+      await t.until(() => t.eval(`/^#\\/(bench|ctls?|controls?)\\/kmnew\\//.test(location.hash)`), 'the new control opens in the editor');
+      await t.shot('new-control', { full: true });
+      // a second control of the same name is refused
+      await open(t, '#/shelf/kmnew');
+      await t.click('button', 'New control');
+      await t.fill('textbox', 'New control name', 'first');
+      await t.press('Enter');
+      await t.see('kmnew already has a control named first');
+      const r = await t.http('A', '/app/read?lib=kmnew&id=controls');
+      t.expect(r.status === 'ok' && r.data.list.length === 1 && r.data.list[0].name === 'first', 'kmnew should hold one control, “first”: ' + JSON.stringify(r).slice(0, 300));
     },
   },
   // the theme rules every app on the kit keeps (themes.mjs)

@@ -378,6 +378,11 @@ PARTLY = {
         "APPS-14": "the no-restart path is tested (the app arrives turned off); the restart-needed path needs an app with Rust that changes the host",
         "APPS-28": "the steps are checked in Chrome only",
     },
+    "development": {
+        "DEV-10": "tests/development.rs deletes a control through the command; the card's \"really delete?\" click and the refusal for a published app's main control aren't run",
+        "DEV-11": "the library's meta through the command (replace, never clear); the control's and the command's meta, and the panel, aren't run",
+        "DEV-16": "the refusal while a control is left and the delete after, through the command; the \"really delete?\" click isn't run",
+    },
 }
 
 
