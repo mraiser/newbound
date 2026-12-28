@@ -106,6 +106,11 @@ UI_CONTROL = "data/app/iplz/rq18/2e9d/8b80/iplzrq182e9d8b80fz2c9"
 # @font-face rules behind --sans and --mono. The rest of both files is checked as usual.
 TOKENS_CONTROL = "data/app/qhsk/kx19/f9b1/198d/qhskkx19f9b1198d5ne"
 TOKEN_FILES = (TOKENS_CONTROL + ".css", UI_CONTROL + ".css")
+# A theme (DESIGN.md §X.17) is a control whose css sets token values under
+# :root[data-theme="<its id>"]: those blocks define tokens too, in any library (the
+# Theme manager's themes may live anywhere), so their custom properties aren't checked
+# either. Only the custom properties: anything else in such a block is checked as usual.
+THEME_ROOT = re.compile(r""":root\[data-theme=(["']?)[\w.:-]+\1\]""")
 DIALOG_WORDS = {"pop", "popover", "popup", "drawer", "dialog", "modal"}
 FIELD_TAG = re.compile(r"<(?:input|textarea|select)\b[^>]*>|<\w+\b[^>]*(?:contenteditable|"
                        r"role\s*=\s*\\?[\"'](?:textbox|searchbox|combobox))[^>]*>", re.I)
@@ -422,9 +427,11 @@ class Scanner:
         return blocks
 
     @staticmethod
-    def token_lines(text):
+    def token_lines(text, themes_only=False):
         """Line numbers that define tokens: each `--name: value;` in a :root rule (all
-        its lines), and every @font-face rule whole. Only for TOKEN_FILES."""
+        its lines), and every @font-face rule whole. Only for TOKEN_FILES. With
+        themes_only (any other css file): only the custom properties set in a theme's
+        :root[data-theme="<id>"] rule."""
         clean = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.S)
         line_of = lambda i: clean.count("\n", 0, i) + 1
         lines, head_start, i = set(), 0, 0
@@ -437,7 +444,11 @@ class Scanner:
                 else:
                     end = clean.find("}", i)
                     end = len(clean) if end < 0 else end
-                    if head.lower().startswith("@font-face"):
+                    if themes_only:
+                        if THEME_ROOT.fullmatch(head):
+                            for m in re.finditer(r"(-{2}[\w-]+)\s*:[^;]*", clean[i + 1:end]):
+                                lines.update(range(line_of(i + 1 + m.start()), line_of(i + 1 + m.end()) + 1))
+                    elif head.lower().startswith("@font-face"):
                         first = head_start + len(clean[head_start:i]) - len(clean[head_start:i].lstrip())
                         lines.update(range(line_of(first), line_of(end) + 1))
                     elif head == ":root":
@@ -480,7 +491,8 @@ class Scanner:
                 sel_at[n].append(b["sel"])
         self.peers_app = path.startswith(UI_ROOT + PEERS_LIB + "/")
         self.in_ui = path.startswith(UI_CONTROL)
-        tokens = self.token_lines(text) if path in TOKEN_FILES else set()
+        tokens = (self.token_lines(text) if path in TOKEN_FILES
+                  else self.token_lines(text, themes_only=True) if ext == ".css" else set())
         for n, line in enumerate(lines, 1):
             if n in tokens:
                 continue  # where the tokens are defined

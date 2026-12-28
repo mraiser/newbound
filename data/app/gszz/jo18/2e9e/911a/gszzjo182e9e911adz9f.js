@@ -7,6 +7,8 @@ me.uiReady = function(ui) {
   me.ui = ui;
   ui.initPopups(ME);
   ME.querySelector('.wrap').style.display = 'flex'; // a column: titlebar, then the scrolling .padme
+  // You (DESIGN.md §X.2, §X.17): app.ui draws the line and the button after ⚙
+  if (ui.you) ui.you.mount(ME.querySelector('.titlebar .upper-right'));
 
   // Dark-mode toggle retired: graphite is the one theme (ui doctrine, 2026-09).
   json('../app/read', 'lib=runtime&id=metabot_applist_filters', function(result) {
