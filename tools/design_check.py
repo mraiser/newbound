@@ -54,8 +54,9 @@ Rules (D = error on a changed line, W = warning only):
                              stay in icons and Peers (X.6, X.7)
   D20 page template          a page has a doctype and lang, and allows zoom
                              (X.15 phase 0, X.16)
-  D21 breakpoint             a width breakpoint is 760 px (phones) or 1024 px (narrow)
-                             (X.2, X.15 v1.8)
+  D21 breakpoint             a width breakpoint is 760 px (phones), the one
+                             breakpoint; the header goes compact when it
+                             doesn't fit, not at a width (X.2 v1.14, X.15 v1.8)
   W01 font weight            X.8 lists only 400 and 500 (700 for strong)
   W02 click ring             a ring on :focus shows on a mouse click too; use
                              :focus-visible (fields excepted) (X.10)
@@ -238,7 +239,9 @@ class Standard:
         if not m:
             self._shape("the phone width for sheets (X.12)")
         self.phone = int(m.group(1))
-        # v1.8 X.15: one phone breakpoint; X.2: the narrow width where search turns into an icon.
+        # v1.8 X.15: one phone breakpoint. Until v1.14, X.2 also named a narrow width (1024 px) where
+        # search turned into an icon; since v1.14 the header goes compact when it doesn't fit, so a
+        # guide without that sentence has the phone breakpoint only.
         m = re.search(r"\*\*One phone breakpoint: (\d+) px\.\*\*", d)
         n = re.search(r"under (\d+) px the search box becomes a search icon", d)
         self.breakpoints = {int(x.group(1)) for x in (m, n) if x} | {self.phone}
@@ -526,10 +529,12 @@ class Scanner:
             ok |= {b, b - 1, b + 1}  # max-width: 759px and min-width: 761px are the same line
         for m in re.finditer(r"\((?:max|min)-width\s*:\s*(\d+(?:\.\d+)?)px\s*\)", raw):
             if float(m.group(1)) not in ok:
-                out.append(("D21", "breakpoint %spx: phones switch at %d px and narrow windows at %s px; "
-                            "use those (X.2, X.15)" % (m.group(1), self.std.phone,
-                                                       " or ".join(str(b) for b in sorted(self.std.breakpoints) if b != self.std.phone) or "-"),
-                            m.group(1) + "px"))
+                others = " or ".join(str(b) for b in sorted(self.std.breakpoints) if b != self.std.phone)
+                where = ("phones switch at %d px and narrow windows at %s px; use those (X.2, X.15)"
+                         % (self.std.phone, others) if others else
+                         "the one breakpoint is %d px (phones); the header goes compact when it doesn't fit, "
+                         "not at a width (X.2, X.15)" % self.std.phone)
+                out.append(("D21", "breakpoint %spx: %s" % (m.group(1), where), m.group(1) + "px"))
 
     def scan_line(self, ext, line, raw, declared, out):
         if not line.strip():
