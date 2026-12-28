@@ -585,6 +585,29 @@ export const tasks = [
     },
   },
 
+  // ---------------------------------------------------------------- help
+  {
+    id: 'help-panel', group: 'main', features: [],
+    title: '? opens Applications\' help on the right (a work-in-progress line for now); ? again, ✕ or Escape closes it; #help opens it',
+    run: async (t) => {
+      await home(t);
+      if (!(await t.has('link', 'Help'))) { t.ctx.note = 'no ? on this page (before the move onto the kit)'; return; }
+      await t.click('link', 'Help');
+      await t.find('dialog', 'Applications help');
+      await t.see('work in progress');
+      t.expect(await t.eval(`location.pathname === '/app/index.html'`), 'the help left the page');
+      await t.shot('help');
+      await t.press('Escape');
+      await t.gone('dialog', 'Applications help');
+      await t.click('link', 'Help');
+      await t.find('dialog', 'Applications help');
+      await t.click('link', 'Help');
+      await t.gone('dialog', 'Applications help');
+      await t.open('/app/index.html#help', { settle: 1500 });
+      await t.find('dialog', 'Applications help');
+    },
+  },
+
   // ---------------------------------------------------------------- You (kit v1, DESIGN.md §X.17)
   {
     id: 'you-menu', group: 'main', features: [],

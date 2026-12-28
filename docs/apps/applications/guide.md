@@ -20,6 +20,8 @@ Applications is the home screen of a Newbound device. Every app you have is a ti
 
 To come back, press ⌂ in the app's header.
 
+`?` in the header opens Applications' help on the right. For now it says the documentation is a work in progress.
+
 The tiles work from the keyboard too: Tab moves from tile to tile, and Enter opens the app.
 
 ### See apps that aren't running, or that you could install

@@ -1945,7 +1945,8 @@
   ],
   "app.home storage runtime record tasklists": [
    "APPS-42"
-  ]
+  ],
+  "app.app handler click (ME)": "internal: ? in the header opens Applications' help on the right, a work-in-progress line until each app's guide ships with its library (Alex, Dec 29); task help-panel"
  },
  "contracts": [
   {
