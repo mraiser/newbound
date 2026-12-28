@@ -38,9 +38,34 @@ with before, after and the difference so a person can confirm it's only the look
 | Same calls | `kitmove.py` | Each task's commands (lib.cmd + params, volatile values masked), before vs after. |
 | Screens | `runner.mjs` `t.shot()` | A picture, the list of controls on screen, contrast and layout checks, for each state (empty, loading, failed, full, 390 px). |
 | Look | `tools/design_check.py`, `tests/tokens.rs`, `inpage.js` | Design rules on changed lines, token parity, contrast per screen; `--theme-css` reruns the screens with another theme. |
-| Multi-peer | `apps/peers.mjs`, `setups.py` | Install from a peer, a peer going offline mid-install, publish then Update All, an update by a different author. |
-| Theme rules | `apps/themes.mjs` (in every app's task list) | The theme follows the person, not the browser: the same person in a fresh browser profile gets it, someone else doesn't, and from the second page on it's set before the body draws. Only someone who picks a theme gets a record; peers get none; the user records in security don't change. An app with its own UI that skips the kit (but loads `api.js`) looks exactly the same with a theme on. Expected to fail until the theme switch exists. |
-| Guards | `guards.py` (`kitmove.py guards <app>`, also part of `check`) | `api.js` is byte-for-byte unchanged (every copy): theme code never goes in it, because apps with their own UI load it too. The app's published page carries the publish template's theme lines in `<head>`: until the template has any, this says "waiting". |
+| Multi-peer | `apps/peers.mjs`, `setups.py` | Install from a peer, a peer going offline mid-install, publish then Update All, an update by a different author. With `check --before REF`: a new device installs from a peer still on the old version (`old-peer-new-peer`), and an old device installs a moved app from a new one (`kit-app-on-old-peer`: the app uses whatever the newer `app.ui` has that the older one lacks, and must work there or say it needs a newer Newbound). |
+| Theme rules | `apps/themes.mjs` (in every app's task list) | The theme follows the person, not the browser: the same person in a fresh browser profile gets it, someone else doesn't, and from the second page on it's set before the body draws. Only someone who picks a theme gets a record; peers get none; the user records in security don't change. An app with its own UI that skips the kit (but loads `api.js`) looks exactly the same with a theme on. |
+| Kit parts | `apps/parts.mjs` (in Applications' task list), `setups.parts_app` | Each of the kit's parts on a page made for them (KM Parts, a page on the kit with the widest header): the states, `ui.loading`'s timing, the table, toasts, the delete confirm, banners, the page's own search, the header's narrow-window rules, the connection bar, Newbound search (with kit metadata from `setups.kit_meta`), Page not found, an app turned off, and No access. Words, roles, keys, and where things sit (the content's edge, the header's center line), with a picture of each state at 1440, 1024 and 390 px. |
+| Guards | `guards.py` (`kitmove.py guards <app>`, also part of `check`) | `api.js` is byte-for-byte unchanged (every copy): theme code never goes in it, because apps with their own UI load it too. The app's published page carries the theme lines in `<head>`, copied from Applications' page (publishing itself doesn't change for themes): until that page has any, this says "waiting". |
+
+## Apps from other repos
+
+This repo never names a library outside the core. An app from another repo
+keeps its ledger and tasks in a folder of its own repo, and `KITMOVE_APP_DIRS` points at it (several folders: separated like
+`PATH`). The folder holds `kitmove.json` (the app's config: root control,
+docs, its libraries and Rust crates, test-only environment), `<app>.mjs` (the
+tasks; they import core's `themes.mjs` from `process.env.KITMOVE_CORE_APPS`)
+and `ledgers/`. Every command above works the same:
+
+```
+KITMOVE_APP_DIRS=<its repo>/kitmove python3 tools/kitmove/ledger.py refresh <app>
+KITMOVE_APP_DIRS=<its repo>/kitmove python3 tools/kitmove/kitmove.py check <app> --before origin/master [--app-before origin/main] [--app-after DIR]
+```
+
+The app's libraries (and their built dylibs) are loaded into every sandbox.
+`--app-before`/`--app-after` pick the app repo's side (default: its
+`origin/main` before, its checkout after). See `appcfg.py`.
+
+## Rollback
+
+`ROLLBACK.md`: how to keep the last published version before a move's
+publish, and publish it again if the move goes wrong. `rollback.py drill`
+proves it on two sandboxes.
 
 ## Sandboxes
 

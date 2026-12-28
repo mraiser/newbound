@@ -2,12 +2,17 @@
   <aside class="dp-side">
     <h1>Deploy</h1>
     <div class="dp-targets"></div>
+    <button type="button" class="dp-new">+ new target</button>
+    <form class="dp-newform" hidden>
+      <input class="dp-new-name" placeholder="name: letters, digits, - _" aria-label="New target name" spellcheck="false">
+      <button type="submit">create</button>
+    </form>
     <p class="dp-side-note"></p>
   </aside>
   <div class="dp-main">
     <div class="dp-empty" hidden>
       No targets yet. A target is a record: a library list, an overlay and an
-      ordered list of steps. Create one with <code>dev.deploy.save_target</code>.
+      ordered list of steps. Create one with <b>+ new target</b>.
     </div>
     <div class="dp-detail" hidden>
       <header class="dp-head">
@@ -26,6 +31,8 @@
       <div class="dp-edit">
         <div class="ed-bar">
           <div class="ed-tabs">
+            <button type="button" data-tab="basics">Basics</button>
+            <button type="button" data-tab="libs">Libraries</button>
             <button type="button" data-tab="steps">Steps</button>
             <button type="button" data-tab="vars">Variables</button>
             <button type="button" data-tab="files">Files</button>

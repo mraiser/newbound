@@ -1,5 +1,11 @@
 // This file is auto-generated and managed by the flowlang build script.
 use flowlang::rustcmd::Transform;
+pub mod rename_target;
+pub mod diff_file;
+pub mod restore_history;
+pub mod list_history;
+pub mod duplicate_target;
+pub mod list_libs;
 pub mod check_target;
 pub mod get_target;
 pub mod delete_file;
@@ -37,4 +43,10 @@ pub fn cmdinit(cmds: &mut Vec<(String, Transform, String)>) {
     cmds.push(("ivsptk1a2b831014eo6a2".to_string(), delete_file::execute, "".to_string()));
     cmds.push(("jvivrq1a2b8312194z6a5".to_string(), get_target::execute, "".to_string()));
     cmds.push(("himory1a2b8314262u6a8".to_string(), check_target::execute, "".to_string()));
+    cmds.push(("nipjrs1a2ba2e2ee0w25".to_string(), list_libs::execute, "".to_string()));
+    cmds.push(("trivsh1a2ba2e4e39m29".to_string(), duplicate_target::execute, "".to_string()));
+    cmds.push(("giilnu1a2ba3c4aa0j1d".to_string(), list_history::execute, "".to_string()));
+    cmds.push(("nkrvgj1a2ba3c711ft20".to_string(), restore_history::execute, "".to_string()));
+    cmds.push(("vzrvsx1a2ba3c9775i24".to_string(), diff_file::execute, "".to_string()));
+    cmds.push(("rjmsgh1a2ba3cbd5cy27".to_string(), rename_target::execute, "".to_string()));
 }

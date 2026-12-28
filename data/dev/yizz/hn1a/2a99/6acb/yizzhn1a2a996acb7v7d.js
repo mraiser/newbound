@@ -92,6 +92,8 @@ async function init(host, props) {
     name: null, rec: null, orig: "", tab: "steps", stepIdx: 0,
     check: null, checkT: null, checkSeq: 0, jsonErr: "", loadErr: "", saving: false,
     area: "files", list: null, listErr: "", open: null, fdrift: null, form: "",
+    libs: null, libsErr: "", coreLibs: ["app", "dev", "peer", "security"],
+    dragIdx: null,
   };
   const viewing = () => (S.jobData && S.jobData.job === S.job) ? S.jobData : null;
   function targetJobActive() {
@@ -632,7 +634,7 @@ async function init(host, props) {
     if (!E.rec) return;
     const seq = ++E.checkSeq;
     let res;
-    if (E.rec.name !== E.name) res = { ok: false, msg: "renaming a target is not supported yet (the name must stay " + E.name + ")" };
+    if (E.rec.name !== E.name) res = { ok: false, msg: "the name is changed with Rename on the Basics tab (here it must stay " + E.name + ")" };
     else {
       const r = await call("check_target", { target: E.rec });
       res = r.ok ? { ok: true, d: r.d } : { ok: false, msg: r.msg || "the record does not plan" };
@@ -641,6 +643,7 @@ async function init(host, props) {
     E.check = res;
     updateEditBar();
     updateHints();
+    updateBasics();
   }
 
   function updateEditBar() {
@@ -700,10 +703,218 @@ async function init(host, props) {
     E.hintEl = null;
     updateEditBar();
     if (!E.rec) return;
-    if (E.tab === "steps") renderSteps(body);
+    if (E.tab === "basics") renderBasics(body);
+    else if (E.tab === "libs") renderLibs(body);
+    else if (E.tab === "steps") renderSteps(body);
     else if (E.tab === "vars") renderVars(body);
     else if (E.tab === "files") renderFiles(body);
     else renderJson(body);
+  }
+
+  // ── editor: basics ──
+  const NAME_RE = /^[A-Za-z0-9_-]{1,64}$/;
+  function renderBasics(body) {
+    const busy = targetJobActive();
+    const box = h("div", "ed-box");
+    const nm = textIn(E.rec.name, () => {});
+    nm.disabled = true;
+    nm.title = "use Rename below";
+    box.appendChild(field("Name", nm));
+    box.appendChild(field("Description", textIn(E.rec.desc, (v) => { E.rec.desc = v; touched(); })));
+    box.appendChild(field("Features", textIn(E.rec.features,
+      (v) => { if (v.trim()) E.rec.features = v.trim(); else delete E.rec.features; touched(); }, "serde_support,python_runtime")));
+    box.appendChild(h("div", "ed-note", "Cargo features the host and every FFI crate are built with."));
+    body.appendChild(box);
+
+    const pb = h("div", "ed-box");
+    pb.appendChild(h("div", "ed-h", "Where it builds"));
+    pb.appendChild(field("Build folder", textIn(E.rec.build_dir,
+      (v) => { if (v.trim()) E.rec.build_dir = v.trim(); else delete E.rec.build_dir; touched(); }, "default: inside this instance, out of git's sight")));
+    E.buildEl = h("div");
+    pb.appendChild(E.buildEl);
+    pb.appendChild(field("Builder", textIn(E.rec.builder_dir,
+      (v) => { if (v.trim()) E.rec.builder_dir = v.trim(); else delete E.rec.builder_dir; touched(); }, "default: this instance")));
+    pb.appendChild(h("div", "ed-note", "The newbound checkout whose binary generates the Rust source in MASTER."));
+    E.builderEl = h("div");
+    pb.appendChild(E.builderEl);
+    body.appendChild(pb);
+
+    const ab = h("div", "ed-box");
+    ab.appendChild(h("div", "ed-h", "This target"));
+    const dupRow = h("div", "ed-fileform");
+    const dupName = textIn("", () => {}, "name for a copy");
+    dupRow.appendChild(dupName);
+    dupRow.appendChild(btn("Duplicate", "a new target with this one's saved record, build files and overlay", async () => {
+      const nn = dupName.value.trim();
+      if (!NAME_RE.test(nn)) { toast.show("A target name is letters, digits, - and _"); return; }
+      if (dirty() || fileDirty()) { toast.show("Save or discard your changes first: the copy is made from what is stored"); return; }
+      const r = await call("duplicate_target", { name: E.name, new_name: nn });
+      if (!r.ok) { toast.show(r.msg || "could not duplicate the target"); return; }
+      await refresh();
+      await select(nn);
+      E.tab = "basics";
+      await loadEdit(nn);
+      if (r.d.build_dir_cleared) toast.show("The copy builds in the default folder; the original's build folder is not shared");
+    }));
+    ab.appendChild(dupRow);
+    ab.appendChild(h("div", "ed-note", "The copy gets the saved record, build files and overlay, not the run history or the build folder."));
+    const renRow = h("div", "ed-fileform");
+    const renName = textIn("", () => {}, "new name for this target");
+    renRow.appendChild(renName);
+    const renBtn = btn("Rename", "rename this target in place", async () => {
+      const nn = renName.value.trim();
+      if (!NAME_RE.test(nn)) { toast.show("A target name is letters, digits, - and _"); return; }
+      if (dirty() || fileDirty()) { toast.show("Save or discard your changes first"); return; }
+      const r = await call("rename_target", { name: E.name, new_name: nn });
+      if (!r.ok) { toast.show(r.msg || "could not rename the target"); return; }
+      await refresh();
+      await select(nn);
+      E.tab = "basics";
+      await loadEdit(nn);
+      toast.show("Renamed to " + nn + (r.d.note ? " — " + r.d.note : ""));
+    });
+    renBtn.disabled = busy;
+    renRow.appendChild(renBtn);
+    ab.appendChild(renRow);
+    ab.appendChild(h("div", "ed-note", "Its run history and build folder move with it."));
+    const optJobs = checkIn(false, "also delete its run history (logs)", () => {});
+    const optBuild = checkIn(false, "also delete its build folder", () => {});
+    optJobs.classList.add("flush"); optBuild.classList.add("flush");
+    ab.appendChild(optJobs); ab.appendChild(optBuild);
+    const acts = h("div", "ed-actions");
+    const del = armBtn("Delete target", "Click again: deletes the record, its build files and its overlay", async () => {
+      const name = E.name;
+      const r = await call("delete_target", { name, jobs: optJobs.querySelector("input").checked, build: optBuild.querySelector("input").checked });
+      if (!r.ok) { toast.show(r.msg || "could not delete the target"); return; }
+      E.name = null; E.rec = null; E.orig = "";
+      await setMode("run");
+      $(".dp-mode-edit").textContent = "Edit";
+      S.sel = null; S.job = null; S.jobData = null;
+      await refresh();
+      renderAll();
+      toast.show("Deleted " + name + (r.d.build_note ? " — " + r.d.build_note : ""));
+    });
+    del.disabled = busy;
+    acts.appendChild(del);
+    if (busy) acts.appendChild(h("span", "ed-note warn", "This target is building."));
+    ab.appendChild(acts);
+    body.appendChild(ab);
+    updateBasics();
+  }
+  // what the last check says about the build folder and the builder
+  function updateBasics() {
+    const el = E.buildEl, bl = E.builderEl;
+    if (!live(el)) return;
+    el.replaceChildren();
+    if (live(bl)) bl.replaceChildren();
+    if (!E.check || !E.check.ok) return;
+    const c = E.check.d, b = c.build || null;
+    const path = (b && b.path) || (c.paths && c.paths.work) || "";
+    if (path) el.appendChild(h("div", "ed-note", "Builds in " + path + (b && b.free ? " · " + b.free : "")));
+    if (b && b.usable === false) el.appendChild(h("div", "ed-note bad", "That folder is not empty and is not this target's build folder; a run would refuse to use it."));
+    if (b && b.git_ok === false) el.appendChild(h("div", "ed-note bad", "That folder is " + b.git + "."));
+    if (live(bl) && c.builder_bin === false) bl.appendChild(h("div", "ed-note bad",
+      "No binary at " + ((c.paths && c.paths.builder) || "the builder") + "/target/release/newbound."));
+  }
+
+  // ── editor: libraries ──
+  async function loadLibs() {
+    const r = await call("list_libs", {});
+    E.libs = r.ok && Array.isArray(r.d.libs) ? r.d.libs : [];
+    E.libsErr = r.ok ? "" : (r.msg || "could not list the libraries");
+    if (r.ok && Array.isArray(r.d.core)) E.coreLibs = r.d.core;
+    if (E.tab === "libs" && mode === "edit") renderEdit();
+  }
+  // what the record's choice comes to: every library in the image, who pulled
+  // each one in, and the FFI crates among them (as the engine works it out)
+  function libPlan() {
+    const by = {};
+    for (const l of (E.libs || [])) by[l.id] = l;
+    const asked = Array.isArray(E.rec.libs) ? E.rec.libs : [];
+    const core = E.rec.include_core !== false;
+    const seen = new Set(), why = {}, queue = [];
+    if (core) for (const c of E.coreLibs) queue.push([c, ""]);
+    for (const a of asked) queue.push([a, ""]);
+    while (queue.length) {
+      const [id, from] = queue.shift();
+      if (from && !why[id]) why[id] = from;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      for (const u of ((by[id] && by[id].uses) || [])) queue.push([u, id]);
+    }
+    const roots = [];
+    for (const id of [...seen].sort()) {
+      const l = by[id];
+      if (l && l.ffi && l.root && l.root !== "." && !roots.includes(l.root)) roots.push(l.root);
+    }
+    return { by, asked, core, seen, why, roots };
+  }
+  function renderLibs(body) {
+    if (!E.libs) { body.appendChild(h("div", "ed-note", "loading…")); loadLibs(); return; }
+    if (E.libsErr) {
+      body.appendChild(h("div", "ed-note bad", E.libsErr));
+      body.appendChild(btn("retry", "", () => { E.libs = null; E.libsErr = ""; renderEdit(); }));
+      return;
+    }
+    const top = h("div", "ed-box");
+    const core = checkIn(E.rec.include_core !== false, "Include the core libraries (" + E.coreLibs.join(", ") + ")",
+      (v) => { E.rec.include_core = v; drawLibList(); updateLibSum(); touched(); });
+    core.classList.add("flush");
+    top.appendChild(core);
+    E.libSumEl = h("div");
+    top.appendChild(E.libSumEl);
+    body.appendChild(top);
+    E.libFilter = textIn("", () => drawLibList(), "filter libraries");
+    E.libFilter.className = "ed-libfilter";
+    body.appendChild(E.libFilter);
+    E.libListEl = h("div", "ed-liblist");
+    body.appendChild(E.libListEl);
+    drawLibList(); updateLibSum();
+  }
+  function updateLibSum() {
+    const el = E.libSumEl;
+    if (!live(el) || !E.libs || !E.rec) return;
+    el.replaceChildren();
+    const p = libPlan(), n = p.seen.size;
+    const pulled = [...p.seen].filter((id) => !p.asked.includes(id) && !(p.core && E.coreLibs.includes(id))).sort();
+    el.appendChild(h("div", "ed-note", n + (n === 1 ? " library" : " libraries") + " in the image"
+      + (pulled.length ? " · pulled in: " + pulled.join(", ") : "")));
+    el.appendChild(h("div", "ed-note", p.roots.length ? "FFI crates: " + p.roots.join(", ") : "No FFI crates."));
+    const unknown = p.asked.filter((id) => !p.by[id]);
+    if (unknown.length) el.appendChild(h("div", "ed-note bad", "Not on this instance: " + unknown.join(", ")));
+  }
+  function drawLibList() {
+    const el = E.libListEl;
+    if (!live(el)) return;
+    el.replaceChildren();
+    const p = libPlan(), f = (E.libFilter ? E.libFilter.value : "").trim().toLowerCase();
+    for (const l of E.libs) {
+      if (f && !(l.id.toLowerCase().includes(f) || String(l.desc || "").toLowerCase().includes(f))) continue;
+      const isCore = p.core && E.coreLibs.includes(l.id), asked = p.asked.includes(l.id), inImg = p.seen.has(l.id);
+      const row = h("label", "ed-lib" + (inImg ? " in" : ""));
+      const cb = h("input");
+      cb.type = "checkbox";
+      cb.checked = inImg;
+      // core and pulled-in libraries are in whatever is ticked; only a chosen one can be unticked
+      cb.disabled = inImg && !asked;
+      cb.onchange = () => {
+        const list = Array.isArray(E.rec.libs) ? E.rec.libs : (E.rec.libs = []);
+        const i = list.indexOf(l.id);
+        if (cb.checked && i < 0) list.push(l.id);
+        if (!cb.checked && i >= 0) list.splice(i, 1);
+        drawLibList(); updateLibSum(); touched();
+      };
+      row.appendChild(cb);
+      row.appendChild(h("span", "n", l.id));
+      const tags = [];
+      if (isCore) tags.push("core");
+      else if (inImg && !asked) tags.push("needed by " + (p.why[l.id] || "another library"));
+      if (l.ffi && l.root !== ".") tags.push("FFI crate" + (l.root !== l.id ? " " + l.root : ""));
+      row.appendChild(h("span", "t", tags.join(" · ")));
+      row.appendChild(h("span", "d", l.desc || ""));
+      el.appendChild(row);
+    }
+    if (!el.children.length) el.appendChild(h("div", "ed-note", "No library matches."));
   }
 
   // ── editor: steps ──
@@ -723,6 +934,31 @@ async function init(host, props) {
     steps.forEach((s, i) => {
       if (s.manual && !gate) { gate = true; el.appendChild(h("div", "ed-gate", "publish — manual steps")); }
       const row = h("div", "ed-steprow" + (i === E.stepIdx ? " on" : ""));
+      // drag a row onto another to move it there (the arrows do the same by keyboard)
+      row.draggable = true;
+      row.ondragstart = (ev) => {
+        E.dragIdx = i;
+        row.classList.add("dragging");
+        if (ev.dataTransfer) { ev.dataTransfer.effectAllowed = "move"; try { ev.dataTransfer.setData("text/plain", String(i)); } catch (e2) {} }
+      };
+      row.ondragend = () => {
+        E.dragIdx = null;
+        for (const r2 of el.querySelectorAll(".ed-steprow")) r2.classList.remove("dragging", "drop-above", "drop-below");
+      };
+      row.ondragover = (ev) => {
+        if (E.dragIdx == null || E.dragIdx === i) return;
+        ev.preventDefault();
+        row.classList.toggle("drop-above", E.dragIdx > i);
+        row.classList.toggle("drop-below", E.dragIdx < i);
+      };
+      row.ondragleave = () => row.classList.remove("drop-above", "drop-below");
+      row.ondrop = (ev) => {
+        ev.preventDefault();
+        const from = E.dragIdx;
+        E.dragIdx = null;
+        if (from != null && from !== i) moveStepTo(from, i);
+      };
+      row.appendChild(h("span", "grip", "⋮⋮"));
       const main = h("button", "ed-stepmain");
       main.type = "button";
       main.appendChild(h("span", "n", String(i + 1)));
@@ -736,6 +972,16 @@ async function init(host, props) {
       el.appendChild(row);
     });
     el.appendChild(btn("+ add step", "a new shell step at the end", addStep));
+  }
+  // take the step at `from` out and put it where the step at `to` is
+  function moveStepTo(from, to) {
+    const steps = stepsOf();
+    if (from === to || from < 0 || to < 0 || from >= steps.length || to >= steps.length) return;
+    const sel = steps[E.stepIdx];
+    const [x] = steps.splice(from, 1);
+    steps.splice(to, 0, x);
+    E.stepIdx = Math.max(0, steps.indexOf(sel));
+    drawStepList(); drawStepForm(); touched();
   }
   function moveStep(i, d) {
     const steps = stepsOf(), j = i + d;
@@ -968,6 +1214,7 @@ async function init(host, props) {
     bar.appendChild(area("overlay", "Overlay"));
     bar.appendChild(btn("+ new file", "", () => { E.form = E.form === "new" ? "" : "new"; drawFileForm(); }));
     bar.appendChild(btn("import from path…", "copy a file or folder from this machine into the target", () => { E.form = E.form === "import" ? "" : "import"; drawFileForm(); }));
+    bar.appendChild(btn("history", "previous versions of this target's files and record", () => { E.form = E.form === "history" ? "" : "history"; drawFileForm(); }));
     body.appendChild(bar);
     body.appendChild(h("div", "ed-note", (E.area === "files"
       ? "Mirrored into the build folder before every run."
@@ -1063,12 +1310,87 @@ async function init(host, props) {
       revert = btn("Revert", "back to what is stored", () => { o.text = o.orig; drawViewer(); });
       acts.appendChild(save); acts.appendChild(revert);
     }
+    if (sourceOf(o.path)) acts.appendChild(btn("Compare with source", "what re-importing this file would change", () => showDiff(o.path)));
     const del = armBtn("Delete", "Click again to delete this file", deleteFile);
     del.disabled = busy;
     acts.appendChild(del);
     if (busy) acts.appendChild(h("span", "ed-note warn", "This target is building; files cannot change until the run ends."));
     el.appendChild(acts);
+    E.diffEl = h("div");
+    el.appendChild(E.diffEl);
     sync();
+  }
+  // is this file covered by a recorded import (so it has a source to compare with)?
+  function sourceOf(path) {
+    const ents = (E.fdrift && Array.isArray(E.fdrift.entries)) ? E.fdrift.entries : [];
+    return ents.some((e) => e.into === E.area && (e.kind === "file" ? e.to === path : (!e.to || path.startsWith(e.to + "/"))));
+  }
+  async function showDiff(path) {
+    const el = E.diffEl;
+    if (!live(el)) return;
+    el.replaceChildren(h("div", "ed-note", "comparing…"));
+    const r = await call("diff_file", { target: E.name, into: E.area, path });
+    if (!live(el) || !E.open || E.open.path !== path) return;
+    el.replaceChildren();
+    if (!r.ok) { el.appendChild(h("div", "ed-note bad", r.msg || "could not compare")); return; }
+    const d = r.d;
+    if (!d.tracked) { el.appendChild(h("div", "ed-note", "This file was not imported from anywhere.")); return; }
+    if (d.source_missing) { el.appendChild(h("div", "ed-note bad", "Its source is gone: " + d.from)); return; }
+    const unsaved = fileDirty() ? " Unsaved edits in the box above are not counted." : "";
+    if (d.same) { el.appendChild(h("div", "ed-note", "Identical to its source, " + d.from + "." + unsaved)); return; }
+    el.appendChild(h("div", "ed-note", "What re-importing from " + d.from + " would change (− this target, + the source)." + unsaved));
+    const pre = h("div", "ed-diff");
+    for (const line of String(d.diff || "").replace(/\n$/, "").split("\n")) {
+      const cls = line.startsWith("@@") ? "h"
+        : (line.startsWith("+") && !line.startsWith("+++")) ? "a"
+        : (line.startsWith("-") && !line.startsWith("---")) ? "r" : "";
+      pre.appendChild(h("div", cls, line));
+    }
+    el.appendChild(pre);
+    if (d.truncated) el.appendChild(h("div", "ed-note", "(the diff is longer than 256 KB; the rest is not shown)"));
+  }
+  // the kept previous versions: files, folders and the record
+  async function drawHistory(el, busy) {
+    el.replaceChildren(h("div", "ed-note", "loading…"));
+    const name = E.name;
+    const r = await call("list_history", { target: name });
+    if (!live(el) || E.name !== name || E.form !== "history") return;
+    el.replaceChildren();
+    if (!r.ok) { el.appendChild(h("div", "ed-note bad", r.msg || "could not read the history")); return; }
+    const ents = Array.isArray(r.d.entries) ? r.d.entries : [];
+    if (!ents.length) {
+      el.appendChild(h("div", "ed-note", "Nothing yet. The previous version is kept whenever a file is edited, deleted or imported over, and whenever the record is saved (the newest " + (r.d.keep || 40) + ")."));
+      return;
+    }
+    const OPS = { edit: "before an edit", delete: "deleted", import: "before an import", save: "before a save", restore: "before a restore" };
+    for (const e of ents) {
+      const line = h("div", "ed-driftline hist");
+      const what = e.into === "record" ? "the target record"
+        : e.into + "/" + (e.path || "") + (e.kind === "dir" ? " (" + e.files + (e.files === 1 ? " file)" : " files)") : "");
+      line.appendChild(h("span", "", ago(e.time) + " · " + what + " · " + (OPS[e.op] || e.op)));
+      const b = armBtn("restore", "Click again to put this version back", async () => {
+        if (fileDirty() || (e.into === "record" && dirty())) { toast.show("Save or discard your changes first"); return; }
+        const rr = await call("restore_history", { target: E.name, id: e.id });
+        if (!rr.ok) { toast.show(rr.msg || "could not restore"); return; }
+        E.open = null;
+        if (e.into === "record") {
+          await refresh();
+          $(".dp-params").dataset.target = "";
+          renderHead(); renderPipe();
+          await loadEdit(E.name);
+          E.form = "history";
+          if (E.tab === "files") renderEdit();
+          return;
+        }
+        drawViewer();
+        await loadFiles();
+        drawHistory(el, targetJobActive());
+        scheduleCheck(0);
+      });
+      b.disabled = busy;
+      line.appendChild(b);
+      el.appendChild(line);
+    }
   }
   async function saveFile() {
     const o = E.open;
@@ -1096,6 +1418,7 @@ async function init(host, props) {
     if (!live(el)) return;
     el.replaceChildren();
     const busy = targetJobActive();
+    if (E.form === "history") { drawHistory(el, busy); return; }
     if (E.form === "new") {
       const f = h("div", "ed-fileform");
       const p = textIn("", () => {}, "path inside " + E.area + "/, e.g. notes/readme.txt");
@@ -1190,6 +1513,32 @@ async function init(host, props) {
   for (const b of host.querySelectorAll(".ed-tabs button")) b.onclick = () => { E.tab = b.dataset.tab; E.jsonErr = ""; renderEdit(); };
   $(".ed-save").onclick = saveEdit;
   $(".ed-discard").onclick = discardEdit;
+
+  // a new target starts as the core libraries with a stage and a rebuild step
+  const newForm = $(".dp-newform"), newName = $(".dp-new-name");
+  $(".dp-new").onclick = () => { newForm.hidden = !newForm.hidden; if (!newForm.hidden) newName.focus(); };
+  newForm.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const name = newName.value.trim();
+    if (!NAME_RE.test(name)) { toast.show("A target name is letters, digits, - and _"); return; }
+    if (S.targets.some((t) => t.name === name)) { toast.show("There is already a target named " + name); return; }
+    if (mode === "edit" && (dirty() || fileDirty())) { toast.show("Save or discard your changes to " + E.name + " first"); return; }
+    const r = await call("save_target", { target: {
+      name, desc: "", libs: [], include_core: true,
+      steps: [
+        { id: "stage", label: "Stage MASTER", kind: "stage", copies: [] },
+        { id: "rebuild", label: "newbound rebuild", kind: "rebuild" },
+      ],
+    } });
+    if (!r.ok) { toast.show(r.msg || "could not create the target"); return; }
+    newName.value = "";
+    newForm.hidden = true;
+    await refresh();
+    await select(name);
+    E.tab = "basics";
+    E.name = null;
+    await setMode("edit");
+  };
 
   $(".dp-build").onclick = () => start("", "");
   $(".dp-cancel").onclick = async () => {

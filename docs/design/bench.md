@@ -152,7 +152,7 @@ On first launch, a dismissible overlay states the concept and the four things to
 
 - Control name (mono, semibold).
 - 1–2 line description.
-- **Facet dots**: six 8px dots in fixed order (html · css · js · data · 3d · commands), each either its facet hue (present) or blank paper-grey (absent). This lets a user scan a library and instantly see which controls are UI, which are logic-only (only the magenta commands dot lit), which have 3D, etc.
+- **Facet dots**: six 8px dots in fixed order (html · css · js · data · 3d · commands), each either its facet hue (present) or blank paper-gray (absent). This lets a user scan a library and instantly see which controls are UI, which are logic-only (only the magenta commands dot lit), which have 3D, etc.
 - A trailing **ghost card** `+ new control` (dashed border) — creation lives where creation happens, not in a menu. It invokes the same `add_control` command the agent uses.
 
 **Interactions.**
@@ -214,7 +214,7 @@ All code panes share: dark inset panel, line numbers in a fixed gutter (faint, t
 - **css** — the control's stylesheet. Edits reflect in the live preview immediately on save (§4.2.5).
 - **js** — the control's client behavior. The pane surfaces the platform idiom in the sample code: `cmd("lib/ctl/command", {args})` is how JS calls commands.
 - **data** — the JSON Data facet. v1: JSON text pane with a one-line note ("the card's defaults"). v2: auto-generated form view (key → typed input) with JSON as the "advanced" toggle — this facet is the least-technical user's main lever, so the form view matters.
-- **3d** — Phase 2 (see §4.7). v1 shows a styled placeholder: an animated CSS-3D **exploded view** of the control (its base card with translucent html/css/js layers hovering above it, each labeled and hue-coded) plus copy: *"The control as a physical object. Pull a layer toward you to edit it… The 3D control editor and behaviour editor slot in here, driven by the same patch commands as everything else."* The placeholder does double duty as a teaser and as a statement of the physical-context design direction.
+- **3d** — Phase 2 (see §4.7). v1 shows a styled placeholder: an animated CSS-3D **exploded view** of the control (its base card with translucent html/css/js layers hovering above it, each labeled and hue-coded) plus copy: *"The control as a physical object. Pull a layer toward you to edit it… The 3D control editor and behavior editor slot in here, driven by the same patch commands as everything else."* The placeholder does double duty as a teaser and as a statement of the physical-context design direction.
 - **commands** — not a code pane; a **table of the control's verbs**. One row per command: name (mono) · type badge (flow/rust/js/python, hue-coded) · signature `(jobid: String) → Object` · permission-group chips · an `open ▸` action. Flow commands open the Flow editor (§4.3); text-language commands open a code pane *in place of the table* with a back affordance (the breadcrumb gains the command-context suffix either way). Row for creating a new command at the bottom (same ghost pattern as the shelf).
 
 #### 4.2.5 Saving: everything is a patch
@@ -241,7 +241,7 @@ Full-screen, three columns: **palette (170px) · canvas (fluid) · inspector (29
 
 - **Entry bar** (pill, dark): `⌘ params — jobid`. One output terminal per declared parameter. The command's *signature* is the graph's top edge.
 - **Operation nodes** (paper-white rounded rects — content is paper, per the figure/ground rule): a title line (`▤ fillmore.queue.read` — note commands from *other libraries* are called by qualified name) and a faint subtitle stating the data transform (`jobid → job`). Input **terminals** (small circles) sit on the node's top edge; output terminals on its bottom edge.
-- **Wires**: bezier curves, faint grey, 1.8px; each carries a mono label with name and type (`job : Object`). The active/hot path may render amber.
+- **Wires**: bezier curves, faint gray, 1.8px; each carries a mono label with name and type (`job : Object`). The active/hot path may render amber.
 - **Constant/matcher nodes** (pill shape): `◇` with no inputs emits its literal; **with an input it matches** — the operation succeeds iff the input equals the literal.
 - **Condition flags**: any operation may carry `⚑ next | terminate | fail | finish`, firing on match or mismatch. This is flowlang's entire control flow: `next` falls through to the case's **next case** (rendered as case tabs on the canvas), `terminate` aborts the flow, `finish` ends a loop iteration. There is no dedicated branch node — branching = matcher + condition + next case.
 - **Local sub-flows** (`▣`): a nested case inside a node; double-click drills in, with case breadcrumbs to climb back out.
@@ -293,7 +293,7 @@ Popover under the top-bar input. Searches libraries, controls, and commands by n
 
 ### 4.7 Deferred surfaces (design intent locked, build later)
 
-- **3D control editor / behaviour editor (Phase 2).** Direction (committed): the control as a physical object in space; its facets as literal layers you pull toward you to edit; behaviour edited in physical context. Powered by `patch_control_3d` when it lands. The wrapped THREE.js library is the substrate. The 4.2.4 exploded-view placeholder is the visual seed.
+- **3D control editor / behavior editor (Phase 2).** Direction (committed): the control as a physical object in space; its facets as literal layers you pull toward you to edit; behavior edited in physical context. Powered by `patch_control_3d` when it lands. The wrapped THREE.js library is the substrate. The 4.2.4 exploded-view placeholder is the visual seed.
 - **Asset manager.** Per-library asset grid (upload, preview, reference-copy). Slots into the shelf's fan as a seventh "assets" card group.
 - **Data-facet form view** (§4.2.4 v2).
 - **Diff/history browser.** The patch timeline, expanded to a full screen with filtering by author/facet/date and revert.
@@ -306,7 +306,7 @@ Popover under the top-bar input. Searches libraries, controls, and commands by n
 
 ### 5.1 The one rule that governs everything
 
-**Content is paper; the tool is graphite.** The thing being made (a control card, a flow operation node, output data) renders warm paper-white. The tool around it (chrome, panels, editors, drawers) renders dark warm-grey graphite. The user's eye always knows what is *theirs* and what is *the bench*. Never put tool chrome on paper; never render the user's control dark.
+**Content is paper; the tool is graphite.** The thing being made (a control card, a flow operation node, output data) renders warm paper-white. The tool around it (chrome, panels, editors, drawers) renders dark warm-gray graphite. The user's eye always knows what is *theirs* and what is *the bench*. Never put tool chrome on paper; never render the user's control dark.
 
 The single amber accent means exactly one thing: *interaction* — selection, focus, primary action, "you are here." It is never decorative. Facet hues are identity, not interaction: they appear in dots, badges, syntax tinting, and diff/patch attribution, always the same six mappings.
 
@@ -330,7 +330,7 @@ The single amber accent means exactly one thing: *interaction* — selection, fo
 
 Facet hues (identity): html `#E2725B` coral · css `#56A3D9` sky · js `#EAD16C` straw · data `#A78BDA` violet · 3d `#62BD8C` green · commands `#D96BA0` magenta. Semantic (state, separate from accent): good `#4FAE6E` · danger `#C15A5A` (destructive actions only, see §5.6) · agent-attribution uses the commands magenta · human-attribution uses the css sky.
 
-All neutrals carry a slight warm/cool bias (nothing is pure grey); the dark theme is the committed single theme of the product — the paper/graphite contrast *is* the light/dark story.
+All neutrals carry a slight warm/cool bias (nothing is pure gray); the dark theme is the committed single theme of the product — the paper/graphite contrast *is* the light/dark story.
 
 ### 5.3 Typography
 
@@ -484,7 +484,7 @@ Chicken-and-egg resolution: build `bench` v1 *using the current IDE* (or using a
 | 1.5 | patch timeline + journal, jump, toasts, conflict banner | Trust & navigation |
 | 2 | `floweditor`, `session` (+ promote-to-command), `agentdrawer` | The three surfaces that share `invoke_command` |
 | 3 | data-facet form view, asset manager, history browser, publishing surface | Breadth |
-| 4 | 3D control & behaviour editors, `patch_control_3d`, live data tokens in flows | The physical-context frontier |
+| 4 | 3D control & behavior editors, `patch_control_3d`, live data tokens in flows | The physical-context frontier |
 
 ### 7.5 Development environment facts (verified with the platform owner)
 

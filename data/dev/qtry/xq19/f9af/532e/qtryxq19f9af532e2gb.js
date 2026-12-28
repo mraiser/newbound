@@ -139,7 +139,7 @@ async function init(host, { openLib, openControl, toast }) {
     card.type = "button";
     card.className = "sh-libcard";
     card.innerHTML =
-      `<span class="s-name"><span class="s-id"></span><i class="sh-i sh-i-next" aria-hidden="true"></i></span>` +
+      `<span class="s-name"><i class="s-dirty" hidden></i><span class="s-id"></span><i class="sh-i sh-i-next" aria-hidden="true"></i></span>` +
       `<span class="s-meta"><span class="s-count"></span><span class="s-gate"></span><span class="s-root"></span></span>`;
     card.querySelector(".s-id").textContent = lib.id;
     card.querySelector(".s-root").textContent = rootOf(lib);
@@ -165,14 +165,69 @@ async function init(host, { openLib, openControl, toast }) {
     rootSel.appendChild(opt);
   }
 
+  // ── changed since last package (dev.dev.dirty_libs) ───────
+  // Asked after the cards are up, never before: the command compares file
+  // stats with a stamp and hashes only libraries whose stats moved, so the
+  // shelf does not wait on it. An instance without the command paints nothing.
+  const dirtyBtn = host.querySelector(".sh-dirty-only");
+  const dirtyOf = new Map();
+  const isDirty = (id) => (dirtyOf.get(id) || {}).state === "changed";
+  function dirtyText(d) {
+    const sv = d.store_version, pv = d.package_version;
+    if (sv !== undefined && pv !== undefined && sv !== pv) {
+      return `v${sv} here, but this device's package is v${pv}: a newer version arrived without being packaged here (git)`;
+    }
+    return `changed since v${pv ?? "?"} was packaged: publish to ship it`;
+  }
+  function paintFanDirty() {
+    const el = host.querySelector(".fh-dirty");
+    const on = Boolean(fanLib) && isDirty(fanLib);
+    el.hidden = !on;
+    el.textContent = on ? dirtyText(dirtyOf.get(fanLib)) : "";
+  }
+  function paintDirty() {
+    let n = 0;
+    for (const [id, card] of libCards) {
+      const el = card.querySelector(".s-dirty");
+      const on = isDirty(id);
+      el.hidden = !on;
+      if (!on) continue;
+      n++;
+      const d = dirtyOf.get(id);
+      el.classList.toggle("s-dirty-moved",
+        d.store_version !== undefined && d.package_version !== undefined && d.store_version !== d.package_version);
+      el.title = dirtyText(d);
+    }
+    const pressed = dirtyBtn.getAttribute("aria-pressed") === "true";
+    dirtyBtn.hidden = n === 0 && !pressed;
+    dirtyBtn.textContent = `Changed · ${n}`;
+    paintFanDirty();
+  }
+  async function checkDirty() {
+    const r = await invokeP("dev", "dev", "dirty_libs", { libs: "", refresh: false });
+    if (!r || r.status !== "ok" || !Array.isArray(r.libraries)) return;
+    dirtyOf.clear();
+    for (const l of r.libraries) dirtyOf.set(l.lib, l);
+    paintDirty();
+    if (libEl.hidden) applyFilter();
+  }
+  dirtyBtn.addEventListener("click", () => {
+    dirtyBtn.setAttribute("aria-pressed",
+      String(dirtyBtn.getAttribute("aria-pressed") !== "true"));
+    paintDirty();
+    onFilter();
+  });
+
   function applyFilter() {
     const q = searchEl.value.trim().toLowerCase();
     const r = rootSel.value;
+    const onlyDirty = dirtyBtn.getAttribute("aria-pressed") === "true";
     let shown = 0;
     for (const lib of libs) {
       const card = libCards.get(lib.id);
       if (!card) continue;
-      const match = (!r || rootOf(lib) === r) && lib.id.toLowerCase().includes(q);
+      const match = (!r || rootOf(lib) === r) && lib.id.toLowerCase().includes(q)
+        && (!onlyDirty || isDirty(lib.id));
       card.hidden = !match;
       if (match) shown++;
     }
@@ -908,6 +963,7 @@ async function init(host, { openLib, openControl, toast }) {
     showPanel(null);
     cardsEl.replaceChildren();
     setMode(null);
+    checkDirty();   // back from a library: its edits may have changed the answer
   }
 
   async function showFan(libId) {
@@ -922,6 +978,8 @@ async function init(host, { openLib, openControl, toast }) {
     scroller.scrollTop = 0;
 
     const lib = libs.find((l) => l.id === libId) ?? { id: libId };
+    paintFanDirty();
+    checkDirty();
     renderLibMeta(lib);
     wireLibMeta(lib);
     wireLibGroups(lib);
@@ -988,6 +1046,7 @@ async function init(host, { openLib, openControl, toast }) {
     }
   }
 
+  checkDirty();
   return { showFan, showAll };
 }
 

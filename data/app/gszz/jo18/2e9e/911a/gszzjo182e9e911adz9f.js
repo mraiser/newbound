@@ -7,6 +7,24 @@ me.uiReady = function(ui) {
   me.ui = ui;
   ui.initPopups(ME);
   ME.querySelector('.wrap').style.display = 'flex'; // a column: titlebar, then the scrolling .padme
+  // You (DESIGN.md §X.2, §X.17): app.ui draws the line and the button after ⚙
+  if (ui.you) ui.you.mount(ME.querySelector('.titlebar .upper-right'));
+  // Newbound search (§X.18) before ⚙, and the connection bar (§X.19) under
+  // the title bar: both app.ui's. After the bar's "Back online." the page
+  // loads again, for whatever it missed.
+  if (ui.find) ui.find.mount(ME.querySelector('.titlebar .upper-right'), { before: ME.querySelector('.open-system-settings') });
+  // compact when the full title bar doesn't fit (§X.2 v1.14): its right side
+  // isn't in the row, so it is short by however much it would cover the title
+  if (ui.fit) {
+    var tbTitle = ME.querySelector('.titlebar .nb-title'), tbRight = ME.querySelector('.titlebar .upper-right');
+    ui.fit(ME.querySelector('.titlebar'), { measure: function() {
+      return tbTitle.getBoundingClientRect().right + 12 - tbRight.getBoundingClientRect().left;
+    } });
+  }
+  if (ui.connbar) {
+    ui.connbar.mount(ME.querySelector('.titlebar'));
+    document.addEventListener('nb-refresh', function() { location.reload(); });
+  }
 
   // Dark-mode toggle retired: graphite is the one theme (ui doctrine, 2026-09).
   json('../app/read', 'lib=runtime&id=metabot_applist_filters', function(result) {
@@ -453,6 +471,8 @@ me.restartFlow = function(address, port) {
     ov.classList.add('ss-stopped');
   } else if (t.same) {
     m2.textContent = 'This page reloads by itself when the device is back.';
+    // the connection bar says so too, instead of "Can't reach Newbound"
+    if (me.ui && me.ui.connbar) me.ui.connbar.restarting();
     me.restartTimer = setTimeout(function tick() {
       var xhr = new XMLHttpRequest();
       xhr.open('GET', '../app/deviceid', true);

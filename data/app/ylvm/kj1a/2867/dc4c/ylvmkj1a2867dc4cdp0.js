@@ -3,18 +3,25 @@ var ME = document.getElementById(me.UUID);
 // app.header: the shared header (DESIGN.md §X.2). The host passes what it has:
 //   data-control='app:header:{"title":"Security","help":"https://…",
 //     "tabs":[{"id":"all","label":"All"}],"active":"all",   or "path":[{"label":"Daily backup"}],
-//     "action":{"label":"New automation","icon":"<svg…>"},
-//     "search":{"placeholder":"Search"}, "settings":true}'
+//     "action":{"label":"New automation","icon":"<svg…>"}, "settings":true}'
 // and listens on this element for nb-header-tab, nb-header-step, nb-header-title,
-// nb-header-action, nb-header-search, nb-header-settings, nb-header-details and
+// nb-header-action, nb-header-settings, nb-header-details and
 // nb-header-alerts {open} (they bubble). ME.api: setTitle, setActive, setPath,
 // setDetails, focusSearch, openAlerts(page).
+// Newbound search (§X.18) isn't passed either: app.ui (ui.find) draws its box
+// before Show details, with Ctrl K / ⌘K. An app's own
+// search is on its page (ui.pagefind), not here; the old "search" key is
+// ignored. focusSearch() opens Newbound search.
+// The connection bar (§X.19) is app.ui's too (ui.connbar): drawn under the
+// header and its phone tab row, shown only when this device can't be reached.
 // Show details (§X.13) is in every app, so there's nothing to pass for it:
 // the switch sets the one Newbound-wide setting (app.ui's ui.details) and is
 // dimmed, "Nothing to explain on this page", while the page has no ⓘ.
 // The bell is not passed: app.alerts (NBAlerts, mounted by ⌂) draws it, with
 // its line and badge, at the end of the right side (NBAlerts.mountBell), shows
 // it whenever this session gets alerts (admins), and owns its panel.
+// Nor is You: app.ui (ui.you) draws it after the bell, for every signed-in
+// person, with its own line when there is no bell.
 var D = ME.DATA || {};
 var hdr = ME.querySelector('.nb-hdr');
 var titleEl = ME.querySelector('.nb-hdr-title');
@@ -23,9 +30,6 @@ var tabsEl = ME.querySelector('.nb-hdr-tabs');
 var stepsEl = ME.querySelector('.nb-hdr-steps');
 var tabrow = ME.querySelector('.nb-hdr-tabrow');
 var actionEl = ME.querySelector('.nb-hdr-action');
-var searchBox = ME.querySelector('.nb-hdr-search');
-var searchInput = ME.querySelector('.nb-hdr-search-input');
-var searchIcon = ME.querySelector('.nb-hdr-searchicon');
 var sw = ME.querySelector('.nb-hdr-sw');
 var gear = ME.querySelector('.nb-hdr-gear');
 var help = ME.querySelector('.nb-hdr-help');
@@ -34,7 +38,10 @@ var bell = null;    // app.alerts draws it (with its line and badge) at the end 
 // Phone or not is app.ui's call (its one 760 px breakpoint, DESIGN.md §X.15);
 // until app.ui has loaded on this page, lay out as a wide window.
 var phone = { matches: false };
-var narrow = window.matchMedia('(max-width: 1023px)');
+// Compact or not is app.ui's call too (ui.fit, §X.2 v1.14): this header goes
+// compact when its full layout doesn't fit, so the title would shorten, and
+// back as soon as it fits. Until app.ui has loaded, it is full.
+function compact() { return ME.classList.contains('nb-compact'); }
 var tabs = Array.isArray(D.tabs) ? D.tabs : [];
 var active = D.active || (tabs[0] && tabs[0].id);
 var path = Array.isArray(D.path) ? D.path : [];
@@ -123,12 +130,17 @@ function layout() {
   tabsEl.hidden = !hasTabs || own;
   stepsEl.hidden = !hasPath;
   sep.hidden = !(hasPath || (hasTabs && !own));
-  // under 1024 px search is an icon that opens the field over the header
-  if (D.search) {
-    searchIcon.hidden = !narrow.matches;
-    searchBox.hidden = narrow.matches && !hdr.classList.contains('nb-hdr-searching');
-    if (!narrow.matches) hdr.classList.remove('nb-hdr-searching');
-  }
+  // on phones, with the tabs in their own row, the page action sits at that
+  // row's right end, as its icon (§X.2)
+  var inRow = own && !actionEl.hidden;
+  if (inRow && actionEl.parentNode !== tabrow) tabrow.appendChild(actionEl);
+  if (!inRow && actionEl.parentNode !== right) right.insertBefore(actionEl, right.firstChild);
+  // compact, Show details keeps only its switch and the action only its icon
+  // (v1.14): their names stay, as a tooltip and for screen readers
+  if (compact()) { sw.title = sw.classList.contains('nb-hdr-sw-dim') ? why.textContent : 'Show details'; }
+  else if (!sw.classList.contains('nb-hdr-sw-dim')) sw.removeAttribute('title');
+  if (actionEl.classList.contains('nb-hdr-has-ic') && (compact() || inRow)) actionEl.title = D.action.label;
+  else actionEl.removeAttribute('title');
 }
 
 me.api = {
@@ -142,7 +154,7 @@ me.api = {
   },
   setPath: function(steps) { path = Array.isArray(steps) ? steps : []; renderTitle(); renderPath(); layout(); },
   setDetails: function(on) { setDetails(!!on); },
-  focusSearch: function() { openSearch(); },
+  focusSearch: function() { if (document.body.ui && document.body.ui.find) document.body.ui.find.open(); },
   // page: "list" or "settings". False when this session gets no alerts.
   openAlerts: function(page) {
     if (!window.NBAlerts || !NBAlerts.panel || !bell || bell.hidden) return false;
@@ -182,13 +194,7 @@ function dim(count) {
   var none = !count;
   sw.classList.toggle('nb-hdr-sw-dim', none);
   if (none) { sw.setAttribute('aria-describedby', why.id); sw.title = why.textContent; }
-  else { sw.removeAttribute('aria-describedby'); sw.removeAttribute('title'); }
-}
-
-function openSearch() {
-  if (!D.search) return;
-  if (narrow.matches) { hdr.classList.add('nb-hdr-searching'); layout(); }
-  searchInput.focus();
+  else { sw.removeAttribute('aria-describedby'); if (compact()) sw.title = 'Show details'; else sw.removeAttribute('title'); }
 }
 
 renderTitle();
@@ -206,27 +212,6 @@ if (D.action && D.action.label) {
     actionEl.setAttribute('aria-label', D.action.label);
   }
   actionEl.addEventListener('click', function() { send('nb-header-action', {}); });
-}
-
-if (D.search) {
-  var ph = (D.search && D.search.placeholder) || 'Search';
-  searchInput.placeholder = ph;
-  searchInput.setAttribute('aria-label', ph);
-  searchInput.addEventListener('input', function() { send('nb-header-search', { value: searchInput.value }); });
-  searchInput.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') { searchInput.value = ''; send('nb-header-search', { value: '' }); searchInput.blur(); }
-  });
-  searchInput.addEventListener('blur', function() {
-    if (!searchInput.value && hdr.classList.contains('nb-hdr-searching')) { hdr.classList.remove('nb-hdr-searching'); layout(); }
-  });
-  searchIcon.addEventListener('click', openSearch);
-  document.addEventListener('keydown', function(e) {
-    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
-    var t = e.target, tag = t && t.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
-    e.preventDefault();
-    openSearch();
-  });
 }
 
 sw.addEventListener('click', function() { setDetails(sw.getAttribute('aria-checked') !== 'true'); });
@@ -262,7 +247,38 @@ function hookBell() {
   if (bellHooked || !window.NBAlerts || !NBAlerts.mountBell) return;
   bellHooked = true;
   bell = NBAlerts.mountBell(right, { onToggle: function(open) { send('nb-header-alerts', { open: open }); } });
+  mountYou();     // You stays last, after the bell
 }
+
+// You (§X.2, §X.17): app.ui draws the button and its menu at the very end of
+// the right side, after its own line, for every signed-in person; with the
+// bell there the bell's line is the one line. Nothing to pass. On phones Show
+// details moves into the You menu, so the header's switch hides then.
+function mountYou() {
+  var ui = document.body.ui;
+  if (!ui || !ui.you) return;
+  ui.you.mount(right, function(btn) { hdr.classList.toggle('nb-hdr-has-you', !!btn); });
+}
+if (document.body.ui && document.body.ui.you) mountYou();
+else document.addEventListener('nb-ui-ready', mountYou);
+
+// Newbound search (§X.18), before Show details; the connection bar (§X.19),
+// under the header and its phone tab row. Both are app.ui's.
+var kitHooked = false;
+function hookKit() {
+  var ui = document.body.ui;
+  if (kitHooked || !ui || !ui.find || !ui.connbar) return;
+  kitHooked = true;
+  ui.find.mount(right, { before: sw });
+  ui.connbar.mount(tabrow);
+  // the title, an opened item's last step and the tabs must not be cut
+  if (ui.fit) {
+    ME.addEventListener('nb-fit', layout);
+    ui.fit(ME, { row: hdr, watch: function() { return [titleEl, stepsEl.lastElementChild]; } });
+  }
+}
+hookKit();
+document.addEventListener('nb-ui-ready', hookKit);
 if (window.NBAlerts) hookBell();
 else document.addEventListener('nb-alerts-ready', hookBell);
 
@@ -275,4 +291,3 @@ function hookPhone() {
 }
 if (document.body.ui && document.body.ui.phone) hookPhone();
 else document.addEventListener('nb-ui-ready', hookPhone);
-narrow.addEventListener('change', layout);

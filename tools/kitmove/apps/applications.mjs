@@ -6,6 +6,7 @@
 
 import { groups as peerGroups, tasks as peerTasks } from './peers.mjs';
 import { themeGroups, themeTasks } from './themes.mjs';
+import { partsGroups, partsTasks } from './parts.mjs';
 
 const CORE = ['app', 'dev', 'security'];
 
@@ -18,11 +19,14 @@ export const groups = {
   settings: { A: { apps: CORE } },
   restart: { A: { apps: CORE } },
   newdevice: { A: { apps: CORE } },
+  signout: { A: { apps: CORE } },
   lan: { A: { apps: CORE, config: { http_address: '0.0.0.0' } } },
   // the multi-peer scenarios (install, a peer going offline, updates)
   ...peerGroups,
   // the theme rules (themes.mjs)
   ...themeGroups,
+  // the kit's parts (parts.mjs)
+  ...partsGroups,
 };
 
 // Open Applications and put away the first-visit alerts banner, which
@@ -519,10 +523,52 @@ export const tasks = [
     },
   },
 
+  // ---------------------------------------------------------------- You (kit v1, DESIGN.md §X.17)
+  {
+    id: 'you-menu', group: 'main', features: [],
+    title: 'You: the menu opens from the title bar with your name, the two themes and Sign out; Escape closes it; on a phone it is a sheet with Show details',
+    run: async (t) => {
+      await home(t);
+      await t.click('button', 'You: Test Admin');
+      await t.find('dialog', /^Test Admin/);
+      const rows = await t.eval(`__km.all('radio').map(r=>__km.name(r)+':'+r.getAttribute('aria-checked'))`);
+      t.expect(JSON.stringify(rows) === JSON.stringify(['Graphite Default:true', 'Half-Light:false']), 'theme rows: ' + JSON.stringify(rows));
+      await t.find('button', 'Sign out');
+      t.expect(!(await t.has('switch', 'Show details')), 'Show details is in the menu on a wide window');
+      await t.shot('open');
+      await t.press('Escape');
+      await t.gone('dialog', /^Test Admin/);
+      t.expect(await t.eval(`__km.name(document.activeElement)`) === 'You: Test Admin', 'Escape puts focus back on You');
+      await t.viewport(390, 844, true);
+      await home(t);
+      await t.click('button', 'You: Test Admin');
+      await t.find('dialog', /^Test Admin/);
+      await t.find('switch', 'Show details');
+      await t.shot('phone');
+      await t.viewport(1440, 900, false);
+    },
+  },
+  {
+    id: 'sign-out', group: 'signout', features: [],
+    title: 'Sign out in the You menu ends the session: the sign-in page, and the old session is nobody',
+    run: async (t) => {
+      await home(t);
+      // a "keep me signed in" cookie (a stand-in value): Sign out must clear it
+      await t.eval(`document.cookie = 'obj_placeholder=' + btoa('["nobody","stand-in"]') + '; path=/'`);
+      await t.click('button', 'You: Test Admin');
+      await t.click('button', 'Sign out');
+      await t.until(() => t.eval(`/login/.test(location.pathname)`), 'the sign-in page after Sign out', 10000);
+      t.expect(!(await t.eval(`document.cookie.indexOf('obj_placeholder=')>-1`)), 'the keep-me-signed-in cookie is still set');
+      const who = await t.http('A', '/security/current_user');
+      t.expect(who.status !== 'ok' || !(who.data || {}).id, 'the old session is still someone: ' + JSON.stringify(who).slice(0, 200));
+      await t.shot('signed-out');
+    },
+  },
+
   // ---------------------------------------------------------------- other people
   {
     id: 'non-admin', group: 'main', features: [],
-    title: 'A signed-in user who is not an admin (today: sent to the sign-in page)',
+    title: 'A signed-in user who is not an admin: the No access page (before the parts PR: sent to the sign-in page)',
     run: async (t) => {
       await t.open('/app/index.html', { as: 'tester', settle: 1500 });
       t.ctx.note = 'lands on ' + (await t.eval('location.pathname'));
@@ -606,4 +652,11 @@ export const tasks = [
   // Install from a peer, a peer going offline, and updates live in peers.mjs:
   // they run here too, because Applications is where installs start.
   ...peerTasks,
+
+  // ---------------------------------------------------------------- the kit's parts
+  // States, tables, toasts, the delete confirm, banners, the page's own
+  // search, the header's narrow rules, the connection bar, Newbound search,
+  // the system pages and No access live in parts.mjs; Applications is the app
+  // on the kit, so they run here.
+  ...partsTasks,
 ];

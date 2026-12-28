@@ -274,11 +274,10 @@ pub fn copies_script(arr: &DataArray) -> Result<String, String> {
 }
 
 const STAGE_SH: &str = r##"[ -n "$MASTER" ] || { echo "MASTER is not set" >&2; exit 1; }
-if [ -e "$MASTER" ] && [ -n "$(ls -A "$MASTER" 2>/dev/null)" ]; then
-  if [ ! -d "$MASTER/data" ] || [ ! -f "$MASTER/config.properties" ]; then
-    echo "refusing to wipe $MASTER: it is not empty and does not look like a staged MASTER (no data/ + config.properties)" >&2
-    exit 1
-  fi
+# Only ever wipe the MASTER inside this target's own marked build folder.
+if [ "$MASTER" != "$WORK/MASTER" ] || [ "$(cat "$WORK/.newbound-deploy-build" 2>/dev/null)" != "$TARGET" ]; then
+  echo "refusing to wipe $MASTER: it is not the MASTER of this target's build folder" >&2
+  exit 1
 fi
 rm -rf "$MASTER"
 mkdir -p "$MASTER/data"

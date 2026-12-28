@@ -1,0 +1,63 @@
+# Themes
+
+A theme is a look, never behavior (DESIGN.md §X.17). The person picks one in the You menu; it's saved in their own record and follows them to every device they sign in on. How it gets onto a page is in [kit.md](kit.md) (`ui.theme`).
+
+Newbound has two built-in themes, both controls in the `app` library:
+
+| Theme | Control | What it is |
+|---|---|---|
+| **Graphite**, the default | `app.graphite` | Today's look: the tokens in `app.tokens` and the rules in DESIGN.md. Its control adds nothing. |
+| **Half-Light** | `app.half_light` | Alex's design system, v1.1: words and light at rest, glass when you point. |
+
+## What a theme may do
+
+A theme works on any app that uses the kit, also one it has never seen. An app that doesn't use the kit ignores it. So its css:
+
+- **gives the tokens other values**: only in its own `:root[data-theme="<id>"]` rule, and only tokens `app.tokens` declares. It never adds a name an app would have to know.
+- **restyles the kit's own parts** by their class names: the classes `app.ui`, `app:header` and the bell (`app.alerts`) define. Never an app's own class, and never an element by its id. There's no css for one app and no view of its own.
+- **starts every selector with `:root[data-theme="<id>"]`**, so nothing reaches the page while another theme is on.
+- **loads nothing**: no `url()`, no `@import`. `@media` is the only at-rule.
+- **changes how a thing looks**, never what it does, what it's called or where its words are.
+
+`tests/tokens.rs` checks all of this for each built-in theme (`themes_set_tokens_and_style_only_the_kits_parts`), and proves the check catches each kind of mistake (`theme_rules_catch_what_breaks_them`). The design check treats the custom properties in a theme's `:root` rule as token definitions. Lines that use Half-Light's own values (its glow, the lamp) carry a `design-ok` note.
+
+Layout features aren't theme material, even when a design system has them: Half-Light's three parts, help beside the page and the list of failures you've seen are proposed on their own.
+
+## Half-Light
+
+The theme's css is the `css` attachment of `app.half_light`. What it does, part by part:
+
+| Part | Graphite | Half-Light |
+|---|---|---|
+| Walls, panels, words | `#171a1e`, `#1f242a`, `#d8dee6` | `#060607`, `#121213`, `#f0f0f0`; quiet words `#b4b4b6`, faint words `#a6a6aa`. Both pass 4.5:1 wherever a page's content sits, on the plain wall and right under the lamp, in both rooms: Half-Light's neutral `#c9bcae` and the kit's default `#d8dee6` (measured on real pixels) |
+| What you can press | Amber | The room's color: the kit's `--room` (each app's own color; `#d8dee6` when it has none, kit v3). On an older kit with no `--room`, Half-Light's neutral room `#c9bcae`. Orange (`#fb7e14`) only for the bell's count, "needs you" |
+| The page | Flat | One still lamp top left, in the room's color |
+| Header (`app:header`, the slim header) | A panel with a line under it | No bar, so the lamp shows. Same items, same order |
+| Tabs | Amber line under the chosen one | The chosen one always shows its glass shape |
+| Buttons, icon buttons, the bell, ⓘ, menu rows | Outlined or filled | Words at rest; glass (a lit edge, a little glow) when you point or reach them with the keyboard. The main button fills with the room's color. Delete is red words, then red glass |
+| Fields (search boxes, the delete confirm, `.textinput`) | Boxed | A thin line under them; glass while you type. A mistake glows red |
+| Menus, popovers, toasts, the search panel, the bell's panel | `--panel` with a shadow | Glass: 80% solid with a 14 px blur, no shadow. Where they open over the page, the room dims 35% (`--scrim`) |
+| Banners | A filled bar | One quiet line across the page |
+| Tables | Lines between rows | No lines; the row you point at lights up, 14 px past its words |
+| Status dots | Flat | OK and Failed glow softly. None blinks |
+| Pills | A box | Just the dot and the word |
+| Corners | 8 and 10 px | 16 px (every 32 px control is fully round), 20 px for panels |
+| Touch screens | | The edges always show: a finger can't point |
+| More contrast | | Lines and quiet words step up, every edge shows |
+| Reduce motion | | No transitions |
+
+**Keyboard focus** keeps the kit's 2 px ring (in the room's color) and also shows the glass, so it shows everything pointing shows.
+
+**Not in Half-Light yet**, because a theme is css only and the kit doesn't have these yet:
+
+- **The moving lamp.** The flame, the light that follows you and the lamps on Applications' tiles are a script (`half-light.js` in HL-Design). `app.ui` loads only a theme's css. Until it can load a built-in theme's script, the lamp is the still picture above.
+- **A person's own pick of a room color**: Half-Light uses whatever the kit's `--room` says (from kit v3: the app's `kit.room`, else its icon's color, else `#d8dee6`). A place to save a person's own pick is the kit's to add.
+- **The door, the sign and someone at the door**, paper for your own content, and text sizes (26 px page titles, 14 px small text): they need kit parts or markup the kit doesn't have, or they move the layout.
+
+## Trying a theme on an app
+
+```bash
+python3 tools/kitmove/kitmove.py run <app> --theme-css data/app/gkoz/yl1a/2b9e/0df1/gkozyl1a2b9e0df1di0.css
+```
+
+with `KITMOVE_THEME_ATTRS="data-theme=half-light"` runs the app's tasks with Half-Light on. An app has really moved onto the kit when its tasks pass in both looks. Leave out the tasks that check which theme is picked (`theme-*`, and Applications' `you-menu`): this way puts Half-Light on the page by script, while the person's own record still says Graphite.

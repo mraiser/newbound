@@ -1,8 +1,8 @@
 /* app.header — the one header every app shares (DESIGN.md §X.2, §X.3, §X.10).
    52 px, --panel, 1 px --line under it. Left: ⌂ (app.home), the title (the
    page's h1), then ▸ and the tabs or an opened item's path. Right, from the
-   edge in: the bell · a line · ? · ⚙ · Show details · search · the one page
-   action. Nothing in the centre. Gaps: 12 px on the left, 8 px on the right; 16 px edges. */
+   edge in: You · the bell · a line · ? · ⚙ · Show details · Newbound search
+   (app.ui's .nb-find) · the one page action. Nothing in the center. Gaps: 12 px on the left, 8 px on the right; 16 px edges. */
 /* Sizes include borders, whether or not the page loads app.tokens. The bar
    itself is 52 px plus its 1 px line, so 32 px controls sit on whole pixels
    (10 px above and below). */
@@ -124,7 +124,7 @@
 }
 .nb-hdr-right [hidden] { display: none; }
 
-/* icon buttons: ? and ⚙ and the search icon (the bell is app.alerts') */
+/* icon buttons: ? and ⚙ (the bell is app.alerts', Newbound search app.ui's) */
 .nb-hdr-ib {
   width: 32px;
   height: 32px;
@@ -190,44 +190,6 @@
 .nb-hdr-sw.nb-hdr-sw-dim { opacity: .45; }
 .nb-hdr-sw.nb-hdr-sw-dim:hover { opacity: .7; }
 
-/* search: opens with / */
-.nb-hdr-search {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  width: 220px;
-  height: var(--control-height);
-  padding: 0 var(--space-8) 0 var(--space-12);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--ground);
-  color: var(--text-dim);
-  flex: none;
-  cursor: text;
-}
-.nb-hdr-search img { width: 14px; height: 14px; opacity: .6; flex: none; }
-.nb-hdr-search-input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--text);
-  font: 400 13px/16px var(--sans);
-  outline: none;
-}
-.nb-hdr-search-input::placeholder { color: var(--text-dim); }
-.nb-hdr-search-input::-webkit-search-cancel-button { display: none; }
-.nb-hdr-search kbd {
-  font: 11px/14px var(--mono);
-  color: var(--text-dim);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 0 4px;
-}
-.nb-hdr-search:focus-within kbd { display: none; }
-
 /* the page action: the main button (§X.10), at most one */
 .nb-hdr-action {
   display: inline-flex;
@@ -249,7 +211,7 @@
 
 /* Keyboard focus (§X.10): a 2 px amber ring on :focus-visible only, 2 px
    outside buttons and the switch, inside tabs; a mouse click shows none.
-   The search field keeps its ring on click too, as every text field does. */
+   */
 .nb-hdr :focus:not(:focus-visible), .nb-hdr-tabrow :focus:not(:focus-visible) { outline: none; }
 .nb-hdr .nb-home:focus-visible,
 .nb-hdr-ib:focus-visible,
@@ -259,22 +221,31 @@
 .nb-hdr-steps a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .nb-hdr-action:focus-visible { background: var(--accent); color: var(--on-accent); }
 .nb-hdr-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.nb-hdr-search:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* narrower windows (§X.2): under 1024 px search is an icon; under 760 px
-   the tabs get their own row, the action keeps its icon and the switch its
-   switch. ⌂, ?, ⚙, the bell and the 16 px edges never move. */
-.nb-hdr.nb-hdr-searching .nb-hdr-search {
+/* compact (§X.2, v1.14): when the full header doesn't fit, so the title
+   would shorten, app.ui's ui.fit gives this control nb-compact (and always on
+   phones): Newbound search is its icon (app.ui), Show details keeps only its
+   switch and the page action only its icon, so the title keeps its room;
+   both keep their names as a tooltip and for screen readers. It goes by this
+   header's own title, tabs and action, not by a width. Under 760 px the tabs
+   get their own row, with the page action at its right end. ⌂, ?, ⚙, the
+   bell, You and the 16 px edges never move. */
+.nb-compact .nb-hdr-action.nb-hdr-has-ic { width: var(--control-height); padding: 0; justify-content: center; }
+.nb-compact .nb-hdr-sw { padding: 0 6px; } /* design-ok: §X.11, the switch's 6 px sides: a 40 × 32 px target with no words */
+.nb-compact .nb-hdr-sw-label, .nb-compact .nb-hdr-action.nb-hdr-has-ic .nb-hdr-action-label {
   position: absolute;
-  left: var(--space-16);
-  right: var(--space-16);
-  top: 10px;
-  width: auto;
-  z-index: 2;
+  width: 1px;
+  height: 1px;
+  margin: -1px; /* design-ok: visually hidden words, as app.ui's .nb-sr-only: the name stays for screen readers */
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 @media (max-width: 759px) {
-  .nb-hdr-action.nb-hdr-has-ic { width: var(--control-height); padding: 0; justify-content: center; }
-  .nb-hdr-action.nb-hdr-has-ic .nb-hdr-action-label { display: none; }
-  .nb-hdr-sw { padding: 0 var(--space-4); }
-  .nb-hdr-sw-label { display: none; }
+  /* with You, Show details is in its menu instead (§X.2, §X.17) */
+  .nb-hdr.nb-hdr-has-you .nb-hdr-sw { display: none; }
+  .nb-hdr-tabrow { align-items: stretch; }
+  .nb-hdr-tabrow .nb-hdr-action { align-self: center; margin-left: auto; flex: none; }
 }

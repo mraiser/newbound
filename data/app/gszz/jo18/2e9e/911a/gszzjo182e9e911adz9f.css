@@ -16,6 +16,8 @@
 .titlebar {
   flex-shrink: 0;
 }
+/* ⚙, then the line and You (§X.2: 8 px gaps on the right side) */
+.titlebar .upper-right { gap: var(--space-8); }
 
 /* The .padme div should take all available vertical space within .wrap and be scrollable */
 .padme {
