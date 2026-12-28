@@ -163,7 +163,7 @@ The shared parts of the interface are controls in the `app` library, so any app 
 |---|---|
 | `app.ui` | Installs itself as `document.body.ui`: popups, menus, confirm and prompt dialogs, snackbars, tooltips, sliders, the **Show details** switch and the ⓘ buttons, and the one phone breakpoint (760 px) |
 | `app.header` | The shared app header: ⌂, title, tabs, alerts bell, ? docs, ⚙ settings, **Show details**, search |
-| `app.home` | The ⌂ link back to all apps; it also sends a signed-out page to the login page |
+| `app.home` | The ⌂ link back to all apps; on a new device it also makes the `runtime` library the first time an admin opens a page |
 | `app.tokens` | The shared design tokens (colors and base styles) that controls build on |
 | `app.alerts` | Pop-ups, sounds and system notifications for alerts any app raises |
 
