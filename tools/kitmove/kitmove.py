@@ -7,6 +7,10 @@
   kitmove.py report   <app> --run DIR                                rewrite the report from a check
   kitmove.py guards   <app> [--before REF] [--after SRC]             api.js unchanged, theme lines published
 
+An app from another repo (KITMOVE_APP_DIRS, see appcfg.py) also takes
+--app-before REF / --app-after SRC: its own repo's side of the comparison
+(default: its repo's origin/main before, its checkout after).
+
 SRC is a checkout folder or a git ref (default: this checkout). Everything
 runs on disposable sandboxes inside a private network namespace (Linux), so
 nothing can reach a live instance or the LAN.
@@ -29,6 +33,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 sys.path.insert(0, str(HERE))
 import sandbox as sb  # noqa: E402
+import appcfg  # noqa: E402
 
 NODE = os.environ.get("KITMOVE_NODE", "node")
 OUT_ROOT = Path(os.environ.get("KITMOVE_OUT", HERE / "out"))
@@ -36,9 +41,11 @@ OUT_ROOT = Path(os.environ.get("KITMOVE_OUT", HERE / "out"))
 
 def node(*args, capture=False):
     cmd = [NODE, str(HERE / "browser" / "runner.mjs")] + [str(a) for a in args]
+    # an app's tasks in another repo import core's shared ones from here
+    env = dict(os.environ, KITMOVE_CORE_APPS=str(HERE / "apps"))
     if capture:
-        return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
-    return subprocess.call(cmd)
+        return subprocess.run(cmd, capture_output=True, text=True, check=True, env=env).stdout
+    return subprocess.call(cmd, env=env)
 
 
 def extra_libs():
@@ -48,18 +55,34 @@ def extra_libs():
 
 
 def list_tasks(app):
-    return json.loads(node("--app", app, "--list", capture=True))
+    return json.loads(node("--app", app, "--spec", appcfg.get(app)["spec"], "--list", capture=True))
+
+
+def app_libs(app, app_src=None):
+    """The data folders of the app's own repo to load into every sandbox, from
+    `app_src` (a folder or a ref of that repo) when given: (libs, Source or None)."""
+    cfg = appcfg.get(app)
+    if not cfg["external"]:
+        return [], None
+    if not app_src:
+        return cfg["libs"], None
+    src = sb.Source(app_src, repo=cfg["repo"], paths=["data"])
+    return [src.root / "data" / p.name for p in cfg["libs"]], src
 
 
 # ------------------------------------------------------------ run
 
-def run(app, source=None, out=None, only=None, theme_css=None, binary=None, quiet=False, other=None, other_binary=None):
+def run(app, source=None, out=None, only=None, theme_css=None, binary=None, quiet=False, other=None, other_binary=None,
+        app_src=None, app_other=None):
     """Run the app's browser tasks group by group, each group on fresh sandboxes.
 
     `other` is a second source (a git ref): an instance whose spec says
     "source": "other" runs it, so an old peer can talk to a new one. Groups
     that need it are skipped when there is none."""
     spec = list_tasks(app)
+    cfg = appcfg.get(app)
+    libs, asrc = app_libs(app, app_src)
+    olibs, aosrc = app_libs(app, app_other) if app_other else (libs, None)
     out = Path(out or OUT_ROOT / app / time.strftime("run-%Y%m%d-%H%M%S"))
     if out.exists():
         shutil.rmtree(out)
@@ -67,11 +90,13 @@ def run(app, source=None, out=None, only=None, theme_css=None, binary=None, quie
     src = sb.Source(source)
     osrc = sb.Source(other) if other else None
     meta = {"app": app, "source": src.label, "started": time.strftime("%Y-%m-%d %H:%M:%S"), "groups": {}}
+    if cfg["external"]:
+        meta["app_source"] = asrc.label if asrc else sb.Source(str(cfg["repo"]), repo=cfg["repo"], paths=["data"]).label
     if src.rust_differs_from_checkout():
         meta["warning"] = ("the source's generated Rust differs from this checkout's; the checkout's binary "
                            "runs the source's store. Build the source's binary and pass --binary for an exact run.")
         print("WARNING:", meta["warning"], file=sys.stderr)
-    cmd_ids = command_ids(src.root)
+    cmd_ids = command_ids([src.root] + [p.parent.parent for p in libs])
     (out / "cmd_ids.json").write_text(json.dumps(cmd_ids))
     results = []
     groups = {}
@@ -106,7 +131,8 @@ def run(app, source=None, out=None, only=None, theme_css=None, binary=None, quie
                         f"{key}", mine, apps=ispec.get("apps"), peer=ispec.get("peer", False),
                         config=ispec.get("config"), binary=other_binary if mine is osrc and other_binary else binary,
                         p2p_port=port if ispec.get("peer") else None,
-                        extra_libs=extra_libs(), workdir=os.environ.get("KITMOVE_WORKDIR"))).start()
+                        extra_libs=extra_libs() + (olibs if mine is osrc else libs), dylibs=cfg["dylibs"], env=cfg.get("env"),
+                        workdir=os.environ.get("KITMOVE_WORKDIR"))).start()
                 for a, b in gspec.get("pair", []):
                     sb.pair(insts[a], insts[b])
                 if gspec.get("setup"):
@@ -115,7 +141,7 @@ def run(app, source=None, out=None, only=None, theme_css=None, binary=None, quie
                 state = {"instances": {k: i.state() for k, i in insts.items()}, "other_address": sb.OTHER_ADDRESS,
                          "cmd_ids": cmd_ids}
                 (gout / "state.json").write_text(json.dumps(state, indent=1))
-                args = ["--state", gout / "state.json", "--app", app, "--out", gout, "--only", ",".join(ids)]
+                args = ["--state", gout / "state.json", "--app", app, "--spec", cfg["spec"], "--out", gout, "--only", ",".join(ids)]
                 if theme_css:
                     args += ["--theme-css", theme_css]
                 node(*args)
@@ -130,9 +156,9 @@ def run(app, source=None, out=None, only=None, theme_css=None, binary=None, quie
             results += r
             meta["groups"][gname] = {"tasks": ids, "seconds": round(time.time() - t0, 1)}
     finally:
-        src.cleanup()
-        if osrc:
-            osrc.cleanup()
+        for x in (src, osrc, asrc, aosrc):
+            if x:
+                x.cleanup()
     meta["finished"] = time.strftime("%Y-%m-%d %H:%M:%S")
     (out / "results.json").write_text(json.dumps(results, indent=1))
     (out / "meta.json").write_text(json.dumps(meta, indent=1))
@@ -341,35 +367,57 @@ def pixel_diff(pairs, out_dir):
 
 # ------------------------------------------------------------ snapshot / check
 
-def snapshot(app, source=None, binary=None):
-    out, results = run(app, source, OUT_ROOT / app / "baseline", binary=binary)
+def baseline_look(screens):
+    """Each screen's contrast and layout problems as the baseline keeps them,
+    so a check against the baseline reports only new ones."""
+    out = {}
+    for k, v in look_issues(screens).items():
+        if v["contrast"] or v["layout"]:
+            out[k] = {"contrast": [{"text": c["text"], "where": c.get("where")} for c in v["contrast"]], "layout": v["layout"]}
+    return out
+
+
+def snapshot(app, source=None, binary=None, app_src=None):
+    out, results = run(app, source, OUT_ROOT / app / "baseline", binary=binary, app_src=app_src)
     calls = calls_of(out)
     meta = json.loads((out / "meta.json").read_text())
     screens = screens_of(out)
     base = {"source": meta["source"], "taken": meta["finished"], "tasks": {r["id"]: r["status"] for r in results},
             "calls": calls,
-            "screens": {k: [inv_key(x) for x in v["inventory"]] for k, v in screens.items()}}
-    (HERE / "ledgers" / f"{app}.baseline.json").write_text(json.dumps(base, indent=1, ensure_ascii=False) + "\n")
-    print(f"baseline: {len(calls)} tasks' calls, {len(screens)} screens → ledgers/{app}.baseline.json; pictures in {out}")
+            "screens": {k: [inv_key(x) for x in v["inventory"]] for k, v in screens.items()},
+            "look": baseline_look(screens)}
+    if meta.get("app_source"):
+        base["app_source"] = meta["app_source"]
+    lp = appcfg.get(app)["ledgers"] / f"{app}.baseline.json"
+    lp.write_text(json.dumps(base, indent=1, ensure_ascii=False) + "\n")
+    print(f"baseline: {len(calls)} tasks' calls, {len(screens)} screens → {lp}; pictures in {out}")
     return out
 
 
-def check(app, before=None, after=None, binary=None, before_binary=None, theme_css=None, only=None):
+def check(app, before=None, after=None, binary=None, before_binary=None, theme_css=None, only=None,
+          app_before=None, app_after=None):
     stamp = time.strftime("%Y%m%d-%H%M%S")
     root = OUT_ROOT / app / f"check-{stamp}"
     root.mkdir(parents=True)
     import ledger as L
     summary = {"app": app, "when": time.strftime("%Y-%m-%d %H:%M"), "before": before, "after": after or "this checkout"}
+    cfg = appcfg.get(app)
+    if cfg["external"]:
+        # the app's own repo: its main branch before, its checkout after
+        app_before = app_before or (before and "origin/main")
+        summary.update(app_before=app_before, app_after=app_after or "its checkout")
 
     # 1. the ledger: is every code item still there, or reviewed?
     led_res = L.refresh(app, quiet=True)
     summary["ledger"] = led_res
 
     # 2. browser tasks, after (and before, to compare)
-    a_out, a_res = run(app, after, root / "after", only=only, binary=binary, theme_css=theme_css, other=before, other_binary=before_binary)
+    a_out, a_res = run(app, after, root / "after", only=only, binary=binary, theme_css=theme_css, other=before, other_binary=before_binary,
+                       app_src=app_after, app_other=app_before)
     b_out = b_res = None
     if before:
-        b_out, b_res = run(app, before, root / "before", only=only, binary=before_binary, theme_css=theme_css, other=after or str(REPO), other_binary=binary)
+        b_out, b_res = run(app, before, root / "before", only=only, binary=before_binary, theme_css=theme_css, other=after or str(REPO), other_binary=binary,
+                           app_src=app_before, app_other=app_after or str(cfg["repo"]))
     summary["tasks"] = {"after": a_res, "before": b_res}
 
     # 3. same calls
@@ -377,7 +425,7 @@ def check(app, before=None, after=None, binary=None, before_binary=None, theme_c
     if b_out:
         b_calls = calls_of(b_out)
     else:
-        bp = HERE / "ledgers" / f"{app}.baseline.json"
+        bp = cfg["ledgers"] / f"{app}.baseline.json"
         b_calls = json.loads(bp.read_text())["calls"] if bp.is_file() else {}
     summary["calls_diff"] = diff_calls(b_calls, a_calls)
     summary["commands_lost"] = sorted(commands_reachable(b_calls) - commands_reachable(a_calls))
@@ -392,7 +440,7 @@ def check(app, before=None, after=None, binary=None, before_binary=None, theme_c
         summary["pixels"] = pixel_diff(pairs, root)
         b_look = look_issues(b_scr)
     else:
-        bp = HERE / "ledgers" / f"{app}.baseline.json"
+        bp = cfg["ledgers"] / f"{app}.baseline.json"
         base_inv = json.loads(bp.read_text())["screens"] if bp.is_file() else {}
         summary["screens_diff"] = {}
         for k in sorted(set(base_inv) | set(a_scr)):
@@ -403,14 +451,15 @@ def check(app, before=None, after=None, binary=None, before_binary=None, theme_c
             elif [x for x in bi if x not in ai] or [x for x in ai if x not in bi]:
                 summary["screens_diff"][k] = {"gone": [x for x in bi if x not in ai], "new": [x for x in ai if x not in bi]}
         summary["pixels"] = {}
-        b_look = {}
+        b_look = json.loads(bp.read_text()).get("look", {}) if bp.is_file() else {}
     a_look = look_issues(a_scr)
     new_look = {}
     for k, v in a_look.items():
         old = b_look.get(k, {"contrast": [], "layout": []})
-        oc = {(c["text"], c.get("where")) for c in old["contrast"]}
+        # record ids and times differ per run: compare them masked, like calls
+        oc = {(shape(c["text"]), c.get("where")) for c in old["contrast"]}
         ol = {json.dumps(x, sort_keys=True) for x in old["layout"]}
-        nc = [c for c in v["contrast"] if (c["text"], c.get("where")) not in oc]
+        nc = [c for c in v["contrast"] if (shape(c["text"]), c.get("where")) not in oc]
         nl = [x for x in v["layout"] if json.dumps(x, sort_keys=True) not in ol]
         if nc or nl:
             new_look[k] = {"contrast": nc, "layout": nl}
@@ -419,7 +468,7 @@ def check(app, before=None, after=None, binary=None, before_binary=None, theme_c
 
     # 5. file guards: api.js unchanged, the published page has the theme lines
     import guards as G
-    summary["guards"] = G.run(app, before, after)
+    summary["guards"] = G.run(app, before, after, app_before=app_before, app_after=app_after)
 
     # 6. backend + contract tests, design check (only when asked: they build)
     if os.environ.get("KITMOVE_CARGO", "1") == "1":
@@ -452,6 +501,8 @@ def main():
     ap.add_argument("--theme-css")
     ap.add_argument("--run")
     ap.add_argument("--no-isolation", action="store_true")
+    ap.add_argument("--app-before", help="an app from another repo: its repo's ref (or folder) for the before side")
+    ap.add_argument("--app-after", help="an app from another repo: its repo's folder (or ref) for the after side")
     a = ap.parse_args()
     if a.verb == "report":
         import report as R
@@ -460,19 +511,19 @@ def main():
         return
     if a.verb == "guards":
         import guards as G
-        g = G.run(a.app, a.before, a.after)
+        g = G.run(a.app, a.before, a.after, app_before=a.app_before, app_after=a.app_after)
         print(json.dumps(g, indent=1))
         sys.exit(1 if G.failed(g) else 0)
     if not a.no_isolation:
         sb.isolate()
     only = a.only.split(",") if a.only else None
     if a.verb == "run":
-        _, res = run(a.app, a.source, a.out, only, a.theme_css, a.binary)
+        _, res = run(a.app, a.source, a.out, only, a.theme_css, a.binary, app_src=a.app_after)
         sys.exit(1 if any(r["status"] in ("fail", "unexpected-pass") for r in res) else 0)
     if a.verb == "snapshot":
-        snapshot(a.app, a.source, a.binary)
+        snapshot(a.app, a.source, a.binary, app_src=a.app_after)
     if a.verb == "check":
-        root, s = check(a.app, a.before, a.after, a.binary, a.before_binary, a.theme_css, only)
+        root, s = check(a.app, a.before, a.after, a.binary, a.before_binary, a.theme_css, only, a.app_before, a.app_after)
         import guards as G
         bad = any(r["status"] in ("fail", "unexpected-pass") for r in s["tasks"]["after"]) or s["commands_lost"] or G.failed(s["guards"])
         sys.exit(1 if bad else 0)
