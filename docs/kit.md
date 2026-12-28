@@ -25,6 +25,7 @@ How an app page gets Newbound's look: two stylesheets and one header. The rules 
 | State | `--good` `--danger` `--danger-text` `--danger-tint` |
 | Glass | `--glass` `--glass-edge` |
 | Backdrop | `--scrim`, behind a phone sheet (§X.12) |
+| Room | `--room`, the app's own color, for a theme (below) |
 | People | `--avatar-1` … `--avatar-8`, each with `-text` |
 | Peers scene | `--canvas-3d` `--grid-3d` `--this-device` `--moon-alerts` (the bell's coral) `--moon-alerts-gold` `--moon-chats` `--moon-camera` `--moon-fillmore` `--moon-files` |
 | Shape | `--radius-control` (8) `--radius-card` (10) `--radius-tile` (25%) `--radius-round` (999) |
@@ -99,11 +100,11 @@ All on `document.body.ui` (`app.ui`).
 - **`ui.theme`**: `current()` gives the theme's id, `list()` gives `[{id, name, builtIn}]` (Graphite and Half-Light, plus the current one when it isn't built in), and `set(id, cb)` applies it at once, saves it in the person's own record (`app.app.set_theme`, the runtime record `theme_<username>`) and tells other tabs. `document` gets `nb-theme` `{id}` when it changes. A page on the kit carries one theme line in `<head>` and one `<noscript>` line (Applications' `index.html` has both); copy them when an app moves onto the kit.
 - **What a theme may change**, and what the built-in Half-Light changes, is in [themes.md](themes.md). `tests/tokens.rs` holds every built-in theme to those rules.
 - **Addresses after `#`** (§X.15): `ui.route(handler)` calls `handler` with the address as an object, now and whenever it changes (`#tab=runs&q=backup` gives `{tab: 'runs', q: 'backup'}`, `#settings` gives `{settings: true}`), and returns a function that stops it. Write the address with `location.hash` as the person moves around, so back and forward work. `ui.go('peerchat#chat=marc')` or `ui.go('automations', {q: 'daily backup'})` opens another app at an address; `ui.go('#tab=vault')` stays in this one.
-- **`ui.version`** is `2`: `1` brought the pieces above, `2` the parts (next section). An app on the kit can be published to a device whose Newbound is older, whose `app.ui` lacks these. The app checks once, first thing in its `uiReady`, and says so instead of breaking:
+- **`ui.version`** is `3`: `1` brought the pieces above, `2` the parts (next section), `3` the page frame's regions, the room color and the keyboard and touch pass (both below). An app on the kit can be published to a device whose Newbound is older, whose `app.ui` lacks these. The app checks once, first thing in its `uiReady`, and says so instead of breaking:
 
 ```js
 me.uiReady = function(ui) {
-  if (!(ui.version >= 2)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
+  if (!(ui.version >= 3)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
   // …the app
 };
 ```
@@ -138,6 +139,7 @@ Markup classes the parts use, and an app may write too: `nb-btn` + `main`, `seco
 ```json
 "kit": {
   "v": 1,
+  "room": "#d96ba0",
   "pages": [{"id": "runs", "label": "Runs"}],
   "settings": true,
   "pagefind": "Search automations",
@@ -145,9 +147,40 @@ Markup classes the parts use, and an app may write too: `nb-btn` + `main`, `seco
 }
 ```
 
-`pages` become Jump to rows (`#tab=<id>`), `settings` an "<App> settings" row (`#settings`), `pagefind` a "Search <App> for …" row (`#q=…`), and each action a Things to do row, shown only to people who may run its command. Search never runs a command: it opens the address.
+`room` is the app's room color, only when it isn't its icon's (above). `pages` become Jump to rows (`#tab=<id>`), `settings` an "<App> settings" row (`#settings`), `pagefind` a "Search <App> for …" row (`#q=…`), and each action a Things to do row, shown only to people who may run its command. Search never runs a command: it opens the address.
 
 **System pages** (§X.20): `html/404.html` and `html/500.html` mount `app.system` on their body; it draws a slim header and the state's shape in the 860 px column. The 404 page also covers an app's address when the app is turned off (Turn on for admins) or is offered by a peer (Install for admins). These pages never repeat the address or anything from the request: an app's name shows only when this device's app list, or a peer's, gives it. The server's error page shows a short reference; what went wrong goes to its log under the same reference.
+
+## The page frame and the room
+
+Two hooks for later, from `ui.version` 3. Neither changes how a page looks today.
+
+**The page frame.** A page on the kit puts its content in a frame with three named regions, so a later "three parts" feature (a side on the left, the page, a side on the right) can arrive without moving any app again:
+
+```html
+<div class="nb-frame"><main data-region="center">…the page, as it is…</main></div>
+```
+
+`app.ui` adds the two sides, `<aside data-region="left" hidden>` before the center and `<aside data-region="right" hidden>` after it. Today they stay empty and hidden and take no space, and the frame draws no box of its own (`display: contents`), so the center is the page exactly as it was: the same layout, the same `body > …` flex rules. The sides are the kit's: apps put nothing in them. `ui.regions()` gives `{left, center, right}` (the page's first frame), or `null` on a page without one. Each app wraps its page this way in its move.
+
+**The room.** Every app is a room with its own color, `--room`, for a theme to use (Half-Light lights each app's room with it). Graphite doesn't use it: in Graphite nothing is set on the page and nothing is asked for it. In any other theme `app.ui` sets `--room` on `<html>` from, in order:
+
+1. the app's kit metadata, `"room": "#d96ba0"` in the `kit` key (below);
+2. else the color of the app's own icon: the one ink its glyph uses (`icons.md`), the tile's outline and plate aside. Only this device's own `.svg` icons are read;
+3. else the token's default, `#d8dee6`, the neutral icon ink of an app with no color of its own.
+
+A color is used only when it is `#rrggbb`. This browser keeps a copy per app (`localStorage` `nb-rooms`), so the next page has it at once. `ui.room.current()` gives this page's color, `ui.room.of(app, cb)` an app's (its id, or its `app.apps` record, for Applications' tiles); `document` gets `nb-room` `{color}` when it changes. Set it in one place only: `kit.room` when the icon's ink isn't the room's color (Half-Light gives Automations rose, not its coral icon), nothing otherwise.
+
+## Keyboard and touch
+
+Every part is checked by the kit-move suite (`kit-keyboard`, `kit-you-keys`, `kit-toast-keys`, `kit-touch`), and an app's own controls follow the same rules:
+
+- **Tab** reaches every control in the order it's drawn: the header left to right (⌂, the tabs, the page action, Newbound search, Show details, ⚙, `?`, the bell, You), then the page. **Enter** or **Space** works it (a link takes Enter only, as links do). Each shows the 2 px amber ring on `:focus-visible` (§X.10); a mouse click shows none. A text field rings on click too; the page's own search rings its box.
+- **Escape** closes what opened and puts focus back on what opened it: the You menu, Newbound search, the bell's panel, an ⓘ's popover, a row's ⋯ menu, the delete confirm (the button comes back), a dialog. Escape in the page's own search empties it, then leaves it.
+- **Popovers** (the You menu, an ⓘ, the bell's panel) sit at the page's end but belong after what opened them: Tab after the last control closes them and goes on from what opened them, as if they weren't in the page; Shift+Tab before the first goes back to what opened them (the You menu and an ⓘ close then; the bell's panel stays open). Newbound search and dialogs keep Tab inside until they close.
+- **A toast** is in the page's Tab order after the page. Moving into it pauses its clock; Undo, ✕ and Escape close it and put focus back where it was before it came in.
+- **Nothing only on hover.** What shows on pointing also shows on keyboard focus (`:focus-within`) and always on touch screens, `@media (hover: none), (any-pointer: coarse)`, a touch laptop with a mouse included: a table row's ⋯ does. A theme that shows more on pointing (Half-Light) does the same. A cut-off table cell's full text is its tooltip; on touch, opening the row shows it.
+- **Targets** are 24 × 24 px or more (§X.16, WCAG 2.2 AA): buttons and fields 32 px, an ⓘ 24 px, a header tab the header's height. A table's checkbox takes its whole cell (on phones, its column of the row), so a near miss checks it and never opens the row; the 16 px box stays where it was.
 
 ## Snackbar, prompt and confirm
 
