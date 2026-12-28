@@ -132,3 +132,36 @@ fn app_ui_repeats_app_tokens_exactly() {
         .collect();
     assert!(drift.is_empty(), "app.ui has drifted from app.tokens:\n{}", drift.join("\n"));
 }
+
+/// The built-in themes (DESIGN.md §X.17): theme controls in the `app` library.
+const THEMES: &[(&str, &str)] = &[
+    ("graphite", "data/app/lips/rl1a/2b9e/0df1/lipsrl1a2b9e0df18s0.css"),
+    ("half-light", "data/app/gkoz/yl1a/2b9e/0df1/gkozyl1a2b9e0df1di0.css"),
+];
+
+/// A theme is a look, never behavior: its css only sets tokens that
+/// `app.tokens` declares, and only under `:root[data-theme="<its id>"]`, so it
+/// reaches the pages that draw with the tokens and nothing else (a page that
+/// draws its own screens keeps its look). Graphite, the default, sets none.
+#[test]
+fn themes_only_set_tokens_under_their_own_id() {
+    let tokens = root_vars(&read(TOKENS));
+    for (id, file) in THEMES {
+        let css = strip_comments(&read(file));
+        let want = format!(":root[data-theme=\"{}\"]", id);
+        for block in css.split('}') {
+            let block = block.trim();
+            if block.is_empty() { continue; }
+            let (sel, body) = block.split_once('{').unwrap_or_else(|| panic!("{}: not a rule: {}", id, block));
+            assert_eq!(norm(sel), norm(&want), "{}: a rule outside its own theme: {}", id, sel.trim());
+            for decl in body.split(';') {
+                let decl = decl.trim();
+                if decl.is_empty() { continue; }
+                let name = decl.split(':').next().unwrap().trim();
+                assert!(name.starts_with("--"), "{}: sets {}, not a token", id, name);
+                assert!(tokens.contains_key(name), "{}: sets {}, which app.tokens doesn't declare", id, name);
+            }
+        }
+    }
+    assert!(strip_comments(&read(THEMES[0].1)).trim().is_empty(), "Graphite is app.tokens itself: its control adds nothing");
+}

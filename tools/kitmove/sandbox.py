@@ -81,32 +81,37 @@ def isolate(argv=None):
 # ------------------------------------------------------------ sources
 
 class Source:
-    """Where an instance's store comes from: a folder, or a git ref of REPO."""
+    """Where an instance's store comes from: a folder, or a git ref of REPO.
 
-    def __init__(self, spec=None):
-        self.spec = spec or str(REPO)
+    `repo` and `paths` make it a source in another repo (an app's own repo,
+    which brings only its data/ folder): Source("origin/main", repo=..., paths=["data"])."""
+
+    def __init__(self, spec=None, repo=None, paths=("data", "html", "runtime")):
+        self.repo = Path(repo or REPO)
+        self.spec = spec or str(self.repo)
         self._tmp = None
         p = Path(self.spec)
         if p.is_dir() and (p / "data").is_dir():
             self.root = p.resolve()
             self.label = str(self.root)
-            if self.root == REPO.resolve():
+            if self.root == self.repo.resolve():
                 # no local paths in what gets committed: name the commit instead
-                sha = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--short=10", "HEAD"], capture_output=True, text=True).stdout.strip()
-                dirty = subprocess.run(["git", "-C", str(REPO), "status", "--porcelain", "--", "data", "html", "runtime"],
+                sha = subprocess.run(["git", "-C", str(self.repo), "rev-parse", "--short=10", "HEAD"], capture_output=True, text=True).stdout.strip()
+                dirty = subprocess.run(["git", "-C", str(self.repo), "status", "--porcelain", "--"] + list(paths),
                                        capture_output=True, text=True).stdout.strip()
-                self.label = f"this checkout ({sha}{', uncommitted store changes' if dirty else ''})"
+                what = "this checkout" if self.repo == REPO else f"the {self.repo.name} checkout"
+                self.label = f"{what} ({sha}{', uncommitted store changes' if dirty else ''})"
         else:
             self._tmp = Path(tempfile.mkdtemp(prefix="kitmove-src-"))
-            sha = subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "--verify", self.spec + "^{commit}"],
+            sha = subprocess.check_output(["git", "-C", str(self.repo), "rev-parse", "--verify", self.spec + "^{commit}"],
                                           text=True).strip()
             tar = self._tmp / "src.tar"
-            subprocess.check_call(["git", "-C", str(REPO), "archive", "-o", str(tar), sha, "data", "html", "runtime"])
+            subprocess.check_call(["git", "-C", str(self.repo), "archive", "-o", str(tar), sha] + list(paths))
             with tarfile.open(tar) as t:
                 t.extractall(self._tmp, filter="data") if hasattr(tarfile, "data_filter") else t.extractall(self._tmp)
             tar.unlink()
             self.root = self._tmp
-            self.label = f"{self.spec} ({sha[:10]})"
+            self.label = f"{self.spec} ({sha[:10]})" if self.repo == REPO else f"{self.repo.name} {self.spec} ({sha[:10]})"
             self.sha = sha
 
     def rust_differs_from_checkout(self):
@@ -114,7 +119,7 @@ class Source:
         the checkout's binary doesn't match the ref's store."""
         if not self._tmp:
             return False
-        r = subprocess.run(["git", "-C", str(REPO), "diff", "--quiet", self.sha, "--", "newbound_core/src", "src"])
+        r = subprocess.run(["git", "-C", str(self.repo), "diff", "--quiet", self.sha, "--", "newbound_core/src", "src"])
         return r.returncode != 0
 
     def cleanup(self):
@@ -130,7 +135,7 @@ def _copy_tree(src, dst):
 
 class Instance:
     def __init__(self, name, source=None, apps=None, peer=False, config=None, binary=None, keep=False,
-                 http_port=0, p2p_port=None, workdir=None, extra_libs=None):
+                 http_port=0, p2p_port=None, workdir=None, extra_libs=None, dylibs=None, env=None):
         self.name = name
         self.source = source if isinstance(source, Source) else Source(source)
         self.apps = list(apps or CORE)
@@ -142,6 +147,10 @@ class Instance:
         base = Path(workdir) if workdir else Path(tempfile.gettempdir())
         self.dir = base / f"kitmove-{name}-{os.getpid()}-{secrets.token_hex(4)}"
         self.extra_libs = [Path(p) for p in (extra_libs or [])]
+        # {lib: built dylib}: a library with Rust needs its dylib where the
+        # hot-loader looks for it, <instance>/<lib>/target/release/
+        self.dylibs = {k: Path(v) for k, v in (dylibs or {}).items()}
+        self.env = dict(env or {})
         self.http_port = http_port
         self.p2p_port = p2p_port
         self.proc = None
@@ -169,6 +178,11 @@ class Instance:
                 self.apps.append(bundle.name) if bundle.name not in self.apps else None
             if p.name not in self.apps:
                 self.apps.append(p.name)
+        for lib, f in self.dylibs.items():
+            if not f.is_file():
+                raise RuntimeError(f"{lib}'s dylib is not built: {f}")
+            (self.dir / lib / "target" / "release").mkdir(parents=True, exist_ok=True)
+            shutil.copy2(f, self.dir / lib / "target" / "release" / f.name)
         _copy_tree(src / "html", self.dir / "html")
         # The crate manifests, so Settings' Platform engine can read the
         # flowlang/ndata versions (dev.crate_versions), as on a real install.
@@ -201,7 +215,7 @@ class Instance:
         if not self.dir.exists():
             self.build()
         log = open(self.dir / "newbound.log", "ab")
-        env = dict(os.environ, TMPDIR=str(self.dir / "tmp"), TMP=str(self.dir / "tmp"), TEMP=str(self.dir / "tmp"))
+        env = dict(os.environ, TMPDIR=str(self.dir / "tmp"), TMP=str(self.dir / "tmp"), TEMP=str(self.dir / "tmp"), **self.env)
         # Builds an instance starts (installing an FFI library) can't reach
         # crates.io from inside the private network: use cargo's local cache.
         # (Not a shared CARGO_TARGET_DIR: the hot-loader looks in <lib>/target.)

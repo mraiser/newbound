@@ -1037,3 +1037,204 @@ body.nb-details .nb-info { display: inline-grid; }
   .nb-info-head { min-height: 32px; }
   .nb-info-x { display: inline-grid; }
 }
+
+/* --- You: your button and menu (DESIGN.md §X.2, §X.17) ---
+   ui.you.mount draws a 1 × 20 px line and the button at the far right of the
+   header. With the bell there, the bell's line is the one line (it comes
+   first), so this one hides. The button is 32 × 32 with a 28 px avatar: the
+   first letter of your name in your avatar color (§X.7). */
+.nb-you-vsep { width: 1px; height: 20px; flex: none; background: var(--line); }
+.nb-hdr-vsep:not([hidden]) ~ .nb-you-vsep { display: none; }
+.nb-you {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-round);
+  background: transparent;
+  cursor: pointer;
+}
+.nb-you-av {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-round);
+  display: grid;
+  place-items: center;
+  container-type: size;
+  background: var(--av);
+  color: var(--text);
+}
+.nb-you-av span { font: 500 40cqh/1 var(--sans); } /* design-ok: §X.8, avatar initials are 40 % of the circle */
+.nb-you:hover .nb-you-av { box-shadow: 0 0 0 2px var(--panel-2); }
+.nb-you.nb-you-open { outline: 2px solid var(--accent); outline-offset: 1px; } /* design-ok: the open menu's button keeps a ring, as in the approved mockup */
+.nb-you:focus:not(:focus-visible) { outline: none; }
+.nb-you:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* the menu (§X.12): a popover under the button, right edges lined up, 344 px;
+   it never runs off the screen (its body scrolls). On phones a sheet from the
+   bottom over --scrim. Tokens only. */
+.nb-you-menu, .nb-you-menu * { box-sizing: border-box; }
+.nb-you-menu {
+  position: fixed;
+  z-index: 9993;
+  width: 344px;
+  max-height: calc(100vh - 72px);
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-popover);
+  color: var(--text);
+  font: 400 13px/20px var(--sans);
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+}
+.nb-you-menu:focus { outline: none; } /* design-ok: the menu takes focus only when it has no checked row; its rows and buttons show the ring */
+.nb-you-h {
+  flex: none;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: 0 var(--space-8) 0 var(--space-16);
+  border-bottom: 1px solid var(--line-soft);
+}
+.nb-you-who { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-8); font: 500 16px/24px var(--sans); }
+.nb-you-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nb-you-who small { flex: none; font: 400 11px/1 var(--mono); letter-spacing: .06em; color: var(--text-dim); }
+.nb-you-x {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  cursor: pointer;
+}
+.nb-you-x img { width: 18px; height: 18px; opacity: .6; display: block; }
+.nb-you-x:hover { background: var(--panel-2); }
+.nb-you-x:hover img, .nb-you-x:focus-visible img { opacity: 1; }
+.nb-you-b { padding: var(--space-16); overflow-y: auto; min-height: 0; }
+.nb-you-lbl { display: flex; align-items: center; height: 24px; }
+.nb-you-lbl .lbl { font-size: 11px; } /* design-ok: the §X.8 label role, 11 px mono, as every popover's label */
+.nb-you-list {
+  margin-top: var(--space-8);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+.nb-you-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  height: 40px;
+  margin: 0;
+  padding: 0 var(--space-12);
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  background: transparent;
+  color: var(--text);
+  font: 400 13px/1 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.nb-you-row:last-child { border-bottom: 0; }
+.nb-you-row:hover, .nb-you-row[aria-checked='true'] { background: var(--panel-2); }
+.nb-you-row:focus:not(:focus-visible) { outline: none; }
+.nb-you-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.nb-you-rd {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--text-dim);
+  border-radius: var(--radius-round);
+}
+.nb-you-row[aria-checked='true'] .nb-you-rd { border-color: var(--accent); }
+.nb-you-row[aria-checked='true'] .nb-you-rd::after { content: ""; width: 8px; height: 8px; border-radius: var(--radius-round); background: var(--accent); }
+/* a theme's swatch: its ground with a panel and an accent dot, in that
+   theme's own colors (set on the element), outlined so it shows on any ground */
+.nb-you-sw {
+  position: relative;
+  width: 32px;
+  height: 20px;
+  flex: none;
+  border-radius: 4px; /* design-ok: the swatch is a tiny picture of a window (mockup) */
+  background: var(--sw-g);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.nb-you-sw i { position: absolute; left: 4px; top: 5px; width: 13px; height: 10px; border-radius: 2px; background: var(--sw-p); } /* design-ok: part of the swatch picture (mockup) */
+.nb-you-sw b { position: absolute; right: 5px; top: 7px; width: 6px; height: 6px; border-radius: var(--radius-round); background: var(--sw-a); } /* design-ok: part of the swatch picture (mockup) */
+.nb-you-sw.nb-you-sw-none { background: var(--panel-3); }
+.nb-you-sw.nb-you-sw-none i, .nb-you-sw.nb-you-sw-none b { display: none; }
+.nb-you-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nb-you-m { flex: none; color: var(--text-dim); }
+.nb-you-note { margin: var(--space-12) 0 0; color: var(--text-dim); }
+/* Show details: here only on phones (§X.13), the header's switch look */
+.nb-you-det { display: none; margin: var(--space-16) calc(-1 * var(--space-16)) 0; padding: var(--space-8) var(--space-16) 0 var(--space-8); border-top: 1px solid var(--line-soft); }
+.nb-you-sw2 {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: 32px;
+  padding: 0 var(--space-8);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--text);
+  font: 400 13px/16px var(--sans);
+  cursor: pointer;
+}
+.nb-you-sw2 i { position: relative; flex: none; width: 28px; height: 16px; border-radius: var(--radius-round); background: var(--panel-3); border: 1px solid var(--text-dim); }
+.nb-you-sw2 i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--text-dim); }
+.nb-you-sw2[aria-checked='true'] i { background: var(--accent-dim); border-color: var(--accent-dim); }
+.nb-you-sw2[aria-checked='true'] i::after { left: 14px; background: var(--text); }
+.nb-you-out { margin: var(--space-16) calc(-1 * var(--space-16)) calc(-1 * var(--space-8)); padding: var(--space-8) var(--space-8) 0; border-top: 1px solid var(--line-soft); }
+.nb-you-det + .nb-you-out { margin-top: var(--space-8); }
+.nb-you-signout {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  height: var(--control-height);
+  padding: 0 var(--space-8);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font: 500 13px/1 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.nb-you-signout img { width: 16px; height: 16px; opacity: .6; display: block; }
+.nb-you-signout:hover { background: var(--panel-2); }
+.nb-you-signout:hover img { opacity: 1; }
+.nb-you-signout:disabled { opacity: .45; cursor: default; }
+.nb-you-x:focus:not(:focus-visible), .nb-you-sw2:focus:not(:focus-visible), .nb-you-signout:focus:not(:focus-visible) { outline: none; }
+.nb-you-x:focus-visible, .nb-you-sw2:focus-visible, .nb-you-signout:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nb-you-scrim { display: none; }
+@media (max-width: 759px) {
+  .nb-you-menu {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 80vh;
+    border-bottom: 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .nb-you-scrim { display: block; position: fixed; inset: 0; z-index: 9992; background: var(--scrim); }
+  .nb-you-det { display: block; }
+}
