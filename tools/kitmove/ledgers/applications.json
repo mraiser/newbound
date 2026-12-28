@@ -84,7 +84,9 @@
    "test": {
     "status": "tested",
     "refs": [
-     "browser: apps/applications.mjs › install-from-peer"
+     "browser: apps/applications.mjs › install-from-peer",
+     "browser: apps/applications.mjs › old-peer-new-peer",
+     "browser: apps/applications.mjs › kit-app-on-old-peer"
     ],
     "note": "*none*"
    },
@@ -299,7 +301,9 @@
    "test": {
     "status": "tested",
     "refs": [
-     "browser: apps/applications.mjs › install-from-peer"
+     "browser: apps/applications.mjs › install-from-peer",
+     "browser: apps/applications.mjs › old-peer-new-peer",
+     "browser: apps/applications.mjs › kit-app-on-old-peer"
     ],
     "note": "*none*"
    },
