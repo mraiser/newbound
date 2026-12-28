@@ -31,8 +31,6 @@ import appcfg  # noqa: E402
 API_JS = ["data/app/_ASSETS/api.js", "data/app/_APPS/app/src/html/app/api.js", "runtime/app/src/html/app/api.js"]
 # where the theme lines are copied from: Applications' own page
 REFERENCE = ["runtime/app/src/html/app/index.html"]
-# the app's id is its library's id, except where the ledger says otherwise
-LIB = {"applications": "app", "development": "dev", "peers": "peer", "security": "security"}
 
 
 def _sha(p):
@@ -70,8 +68,10 @@ def theme_lines(root):
     return None, []
 
 
-def page_has_theme(root, lib):
-    """Is the app's published page carrying the theme lines in <head>?"""
+def page_has_theme(root, lib, page_root=None):
+    """Is the app's published page carrying the theme lines in <head>?
+    The reference page is core's (`root`); the app's page is in `page_root`
+    when the app lives in another repo."""
     tpl, want = theme_lines(root)
     out = {"reference": tpl, "theme_lines": want, "pages": []}
     if not want:
