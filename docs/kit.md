@@ -15,7 +15,8 @@ How an app page gets Newbound's look: two stylesheets and one header. The rules 
 - The custom-property **names** in `app.tokens` are stable: apps and bricks may rely on them. Values may be tuned. Names are only ever added.
 - `app.ui` keeps its own copy of every token, value for value, so a page that loads only `app:ui` gets them too. When a token is added to `app.tokens`, add it to `app.ui` in the same change. `tests/tokens.rs` fails if the two differ, or if `app.tokens` differs from a value the design guide writes down. The Design System page and the design team's mockup kit read their values from `app.tokens` too.
 - Write `var(--accent)`, never `var(--accent, #f0a63c)`: no backup values (§X.15). A piece that shows on other apps' pages (alerts, the secure-address card) loads `app:tokens` itself if a page has none.
-- The `[hidden]` rule, the reduced-motion block and the `.lbl` role are part of the contract.
+- The `[hidden]` rule, the reduced-motion block and the `.lbl` role are part of the contract. `app.ui` has the `[hidden]` rule too (since `ui.version` 5), so a page that loads only `app:ui` keeps it: `hidden` always wins over the kit's own `display` rules.
+- The design check (`tools/design_check.py`, also run on app repos with `--root`) knows every name `app.tokens` sets, so an app repo may write `var(--header-height)`, `var(--space-8)` or `var(--radius-control)` like core does.
 
 | Group | Tokens |
 |---|---|
@@ -55,7 +56,7 @@ Pass only what the app has. Everything is optional except `title`.
 | `titleHref` | Makes the title a link (Dev: the title opens the Shelf) |
 | `tabs`, `active` | ▸ and the tabs; a tab with `href` is a link |
 | `path` | An opened item in place of the tabs: `[{"label": "Daily backup"}]`; earlier steps may have `href` |
-| `action` | The one page action (main button). `icon` is SVG markup or an image URL |
+| `action` | The one page action (main button). `icon` is SVG markup or an image URL. It can change after the page loads (`setAction`, below) |
 | `settings` | ⚙ |
 | `help` | `?`, opening the app's docs |
 
@@ -65,15 +66,32 @@ Pass only what the app has. Everything is optional except `title`.
 
 **You** (§X.2, §X.17) is not a key either. Every signed-in person gets it at the far right, after the bell: a 28 px avatar with the first letter of their name, named "You: <name>". `app.ui` draws it (`ui.you.mount(box)`, below); the header calls that at the end of its right side, after the bell. With no bell (someone who isn't an admin) it brings its own line. Nobody signed in: no You, and no line.
 
-**The alerts banner** (§X.12) is drawn by `app.alerts` too: "Get alerts for calls and messages?" with **Not now** and **Turn on**, right under the header, the first time a browser can be asked. It pushes the page down and covers nothing. Apps draw no ask of their own: a page with `app:header` gets the banner. A page that isn't on `app:header` yet still gets the older floating card.
+**The page action never looks disabled** (§X.10, v1.15). An app changes it as you move around with `setAction({label, icon})` (`setAction(null)` hides it). When it needs input that's missing, pressing it marks each blank field (`ui.fieldError`, §X.11) and puts the keyboard on the first one; it never dims. While it works, `setBusy('Saving…')` shows those words and the loading ring in its icon's place (only the ring when the header is compact or on a phone, with "Saving…" as its name), `aria-busy="true"`, and a press does nothing; `setBusy(false)` puts it back. The words go `--text-dim` with a `--line` edge, and nothing moves (§X.14).
 
-The header sends these events on its element (they bubble): `nb-header-tab` `{id}`, `nb-header-step` `{index}`, `nb-header-title`, `nb-header-action`, `nb-header-settings`, `nb-header-details` `{on}` (whenever the setting changes, here or in another tab), `nb-header-alerts` `{open}` (the bell's panel opened or closed).
+```js
+var hdr = document.querySelector('.nb-hdr').parentElement.api;
+hdr.setAction({ label: 'Save', icon: '../app/asset/app/icons/ui/dark/save.svg' });
+document.addEventListener('nb-header-action', function() {     // it bubbles
+  var blank = fields.filter(function(f) { return !f.input.value.trim(); });
+  if (blank.length) { blank.forEach(function(f, i) { ui.fieldError(f.input, 'Fill this in.', { focus: i === 0 }); }); return; }
+  hdr.setBusy('Saving…');
+  save(function() { hdr.setBusy(false); ui.toast('Saved.'); });
+});
+```
 
-Its element's `api` has `setTitle(text)`, `setActive(id)`, `setPath(steps)`, `setDetails(on)`, `focusSearch()` (opens Newbound search) and `openAlerts(page)`. `page` is `"list"` or `"settings"`: Applications' "Alert settings are under the bell" line uses `openAlerts("settings")`.
+**The spot under the header** (§X.12, v1.15). Every page on `app:header` has one place for banners right under it (under its phone tab row and the connection bar): `ui.topBanner({text, title, dot, actions, dismiss, onDismiss})` puts one there, from the app itself or from another app's script on the same page (Calls' "Missed video call from eyevea · 11:40", Call back, ✕). Only one shows at a time, the newest; when it's dismissed or closed, the one it replaced comes back. Empty, it takes no room. It returns `{el, set(text, dot), actions(list), close()}`; `title` is the first words in 500, `dismiss` adds a ✕ ("Dismiss"). `ui.slot.add(el)` puts any element there (`app.alerts` does); a page with its own title bar mounts the spot with `ui.slot.mount(after)`, as it does the connection bar.
+
+**The alerts banner** (§X.12) is drawn by `app.alerts` too: "Get alerts for calls and messages?" with **Not now** and **Turn on**, in the spot under the header, the first time a browser can be asked. It pushes the page down and covers nothing; a newer banner (a missed call) takes its place until it's dismissed. Apps draw no ask of their own: a page with `app:header` gets the banner. A page that isn't on `app:header` yet still gets the older floating card.
+
+**Nothing jumps while the page loads** (v1.15). `app.ui` calls the app's `uiReady` only once the header is in and the alerts ask under it is decided (3 s at most; a page without `app:header` starts at once). So a page that draws in `uiReady` draws under the finished header, and a click aimed at it can't land in the header. The header sends `nb-header-ready` on `document` when it's in; `NBAlerts.settled(cb)` calls `cb` once the ask is decided.
+
+The header sends these events on its element (they bubble): `nb-header-tab` `{id}`, `nb-header-step` `{index}`, `nb-header-title`, `nb-header-action` (not while it's busy), `nb-header-settings`, `nb-header-details` `{on}` (whenever the setting changes, here or in another tab), `nb-header-alerts` `{open}` (the bell's panel opened or closed). It sends `nb-header-ready` on `document` once it's in.
+
+Its element's `api` has `setTitle(text)`, `setActive(id)`, `setPath(steps)`, `setDetails(on)`, `focusSearch()` (opens Newbound search), `openAlerts(page)`, `setAction(action)` and `setBusy(words)`. `page` is `"list"` or `"settings"`: Applications' "Alert settings are under the bell" line uses `openAlerts("settings")`.
 
 **Newbound search** (§X.18) is not a key either: the header draws its box before Show details, "Search Newbound" with Ctrl K (⌘K on a Mac). An app's own search is on its page (`ui.pagefind`, below), not in the header; the old `search` key is ignored. **The connection bar** (§X.19) is drawn under the header, and under its phone tab row: nothing to pass.
 
-When the full header doesn't fit, so the title would shorten, the header goes compact (v1.14): Newbound search becomes its icon, Show details keeps only its switch and the page action only its icon, so the title keeps its room; both keep their names as a tooltip and for screen readers. Each header decides from its own title, tabs and action, not from a fixed width (`ui.fit`), so a short header stays full in a narrow window and a wide one goes compact sooner; it goes back to full as soon as that fits again. On phones it is always compact. Under 760 px the tabs move to their own row, with the page action at that row's right end, and Show details moves into the You menu (it stays in the header, as its switch, only when nobody is signed in). ⌂, `?`, ⚙, the bell and You never move. Keyboard focus is a 2 px amber ring; a mouse click shows none (§X.10).
+When the full header doesn't fit, so the title would shorten, the header goes compact (v1.14): Newbound search becomes its icon, Show details keeps only its switch and the page action only its icon, so the title keeps its room; both keep their names as a tooltip and for screen readers. Each header decides from its own title, tabs and action, not from a fixed width (`ui.fit`; a title squeezed to 0 px counts as cut), so a short header stays full in a narrow window and a wide one goes compact sooner; it goes back to full as soon as that fits again. On phones it is always compact. Under 760 px the tabs move to their own row, with the page action at that row's right end (when they don't all fit, the tabs' sides go from 12 to 8 px: Automations' four tabs and its action at 390 px), and Show details moves into the You menu (it stays in the header, as its switch, only when nobody is signed in). ⌂, `?`, ⚙, the bell and You never move. Keyboard focus is a 2 px amber ring; a mouse click shows none (§X.10).
 
 **The phone breakpoint** is set once, in `app.ui` (§X.15). `document.body.ui.phone` is a `MediaQueryList` that matches under 760 px, and `document.body.ui.PHONE` is 760. Read them there instead of writing a number. Controls load in any order: if `app.ui` isn't there yet, wait for `nb-ui-ready` on `document`. Stylesheets write `@media (max-width: 759px)`, because a media query can't read a CSS variable.
 
@@ -100,16 +118,41 @@ All on `document.body.ui` (`app.ui`).
 - **`ui.theme`**: `current()` gives the theme's id, `list()` gives `[{id, name, builtIn}]` (Graphite and Half-Light, plus the current one when it isn't built in), and `set(id, cb)` applies it at once, saves it in the person's own record (`app.app.set_theme`, the runtime record `theme_<username>`) and tells other tabs. `document` gets `nb-theme` `{id}` when it changes. A page on the kit carries one theme line in `<head>` and one `<noscript>` line (Applications' `index.html` has both); copy them when an app moves onto the kit. The theme line also sets the app's room color (below) before the page draws, in any theme but Graphite.
 - **What a theme may change**, and what the built-in Half-Light changes, is in [themes.md](themes.md). `tests/tokens.rs` holds every built-in theme to those rules.
 - **Addresses after `#`** (§X.15): `ui.route(handler)` calls `handler` with the address as an object, now and whenever it changes (`#tab=runs&q=backup` gives `{tab: 'runs', q: 'backup'}`, `#settings` gives `{settings: true}`), and returns a function that stops it. Write the address with `location.hash` as the person moves around, so back and forward work. `ui.go('peerchat#chat=marc')` or `ui.go('automations', {q: 'daily backup'})` opens another app at an address; `ui.go('#tab=vault')` stays in this one.
-- **`ui.version`** is `4`: `1` brought the pieces above, `2` the parts (next section), `3` the page frame's regions, the room color and the keyboard and touch pass (below), `4` fields, checkbox rows, switches, side lists, popovers and drawers, counts (below). An app on the kit can be published to a device whose Newbound is older, whose `app.ui` lacks these. The app checks once, first thing in its `uiReady`, and says so instead of breaking:
+- **`ui.version`** is `5`: `1` brought the pieces above, `2` the parts (next section), `3` the page frame's regions, the room color and the keyboard and touch pass (below), `4` fields, checkbox rows, switches, side lists, popovers and drawers, counts (below), `5` the kit gaps: the page action that changes after load (`setAction`, `setBusy`), a cell's second line and a row's icon, the spot under the header (`ui.topBanner`, `ui.slot`), `ui.when`'s year, one floating piece at a time, the `[hidden]` rule in `app.ui` and `uiReady` once the header is in. An app on the kit can be published to a device whose Newbound is older, whose `app.ui` lacks these. The app checks the version it needs, first thing in its `uiReady`, and says so instead of breaking.
+
+**"This app needs a newer Newbound"** can't be a kit part: an older Newbound has no kit, or a kit without the part. Each app carries the same few lines (Calls' are the model, newbound-calls 5c476e5). Keep the page's own control; hide its page; show a `role="alert"` block with the app's heading, "This app needs a newer Newbound on this device. Update Newbound in Peers." and the links **Open Peers** and **All apps**; and do the same after 8 s if `uiReady` never comes (an `app.ui` older than `uiReady`). The page's own `[hidden]` rule keeps it hidden on any `app.ui`:
+
+```css
+.myapp[hidden], .myapp [hidden] { display: none !important; }
+.myapp-old { min-height: 100vh; padding: 24px; box-sizing: border-box; background: var(--ground); color: var(--text); font-family: var(--sans); }
+.myapp-old h1 { margin: 0 0 8px; font-size: 20px; font-weight: 500; }
+.myapp-old p { margin: 0 0 8px; max-width: 860px; font-size: 14px; line-height: 1.5; color: var(--text-dim); }
+.myapp-old a { color: var(--accent); }
+```
 
 ```js
+var UI = null;
+function tooOld() {
+  if (ME.querySelector('.myapp-old')) return;
+  ME.querySelector('.myapp').hidden = true;
+  var d = document.createElement('div');
+  d.className = 'myapp-old';
+  d.setAttribute('role', 'alert');
+  d.innerHTML = '<h1>My app</h1><p>This app needs a newer Newbound on this device. Update Newbound in Peers.</p>'
+    + '<p><a href="../peer/index.html">Open Peers</a> · <a href="../app/index.html">All apps</a></p>';
+  ME.appendChild(d);
+}
+// an app.ui so old it never calls uiReady: say so after 8 s, never an empty page
+me.ready = function() { setTimeout(function() { if (!UI) tooOld(); }, 8000); };
 me.uiReady = function(ui) {
-  if (!(ui.version >= 4)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
+  UI = ui;
+  if (!(ui.version >= 5)) { tooOld(); return; }     // the version the app needs
+  var old = ME.querySelector('.myapp-old'); if (old) old.remove();
   // …the app
 };
 ```
 
-  Publishing doesn't change for this: the check travels in the app's own page. The kit-move suite's `kit-app-on-old-peer` task proves it.
+  Publishing doesn't change for this: the check travels in the app's own page. The kit-move suite's `kit-app-on-old-peer` task proves it for a kit app; an app repo adds the `old-newbound` and `no-ui-ready` tasks (Calls' `kitmove/calls.mjs`) and tests on a core from before the kit (bc0ee1ad).
 
 ## The parts
 
@@ -120,15 +163,17 @@ All on `document.body.ui` (`app.ui`), from the parts PR (`ui.version` 2). Apps w
 | `ui.state(el, {kind, text, help, action, details, peer, app, retry})` | How a part of the page is doing, in place of its content: one line, one help line, one button, on the content's left edge. `kind`: `loading`, `slow`, `empty`, `nomatch`, `error`, `peer`, `noaccess`. `action` is `{label, onClick}`; slow and error default to Try again (`retry`, or a reload), nomatch to Clear search (the page's own search). `details` (`[{title, value}]`, an error's command, answer and time) goes in an ⓘ with Copy. `peer` names the device that didn't answer. `ui.state(el, null)` takes it away | §X.19 |
 | `ui.loading(el, text, {retry, slow})` | Nothing for 0.4 s, then the loading state, then "Still loading" with Try again at 10 s. Returns `{done()}` | §X.19 |
 | `ui.toast(text, {action, onAction})` | A confirmation at the bottom, 4 s (6 s with its one quiet button), paused while pointed at; one at a time; read out politely. Not for errors, decisions or background news | §X.21 |
-| `ui.banner(el, {text, actions})` | A banner at the top of `el`, under the header, pushing the content down. Returns `{el, set(text), close()}` | §X.12 |
-| `ui.table(el, {columns, rows, sort, select, actions, open, empty, name})` | A table: 32 px header, 40 px rows, sortable headers (the order kept per browser under `name`), a ⋯ menu per row, checkboxes with a bar only when `select` has actions, Show more past 200 rows, a list on phones. Columns: `{id, label, num, sort, width, text(row), value(row), pill(row) → {dot, text}, date, mono, details}`. Returns `{setRows(rows), state(o), selected(), draw()}` | §X.22 |
+| `ui.banner(el, {text, title, dot, actions, dismiss, onDismiss})` | A banner at the top of `el`, under the header, pushing the content down. `title`: its first words in 500; `dot`: a status dot; `dismiss`: a ✕ at its end. Returns `{el, set(text, dot), actions(list), close()}` | §X.12 |
+| `ui.topBanner({…ui.banner's options})` | A banner in the spot under the header (above): one at a time, the newest; the one it replaced comes back when it closes. Returns the same as `ui.banner` | §X.12 |
+| `ui.slot.add(el)`, `ui.slot.mount(after)` | Any element in that spot (`app.alerts`' ask), `{el, close()}`; the spot under a title bar that isn't `app:header` | §X.12 |
+| `ui.table(el, {columns, rows, sort, select, actions, open, empty, name, icon})` | A table: 32 px header, 40 px rows, sortable headers (the order kept per browser under `name`), a ⋯ menu per row, checkboxes with a bar only when `select` has actions, Show more past 200 rows, a list on phones. Columns: `{id, label, num, sort, width, text(row), value(row), pill(row) → {dot, text}, date, mono, details, sub}`. `sub` is a second line under the cell's words, 12 px `--text-dim` (`{text(row), label, mono, sort}` or `function(row)`): Security's ID under the name, in mono. Rows grow to 56 px only when a column has one; with `label` and `sort` the header gets a second sort button ("Name · ID"), and the phone list's Sorted by menu has it too. On phones the second line comes first in the row's line under the title. `icon(row)` gives a kit icon's name (`'folder'`) or an image's address, 16 px, 12 px before the first column's words, also in the phone list: only when rows are different kinds (Files' folders and files), never the same icon on every row. Returns `{setRows(rows), state(o), selected(), draw()}` | §X.22 |
 | `ui.pagefind(el, {placeholder, onInput, value})` | The app's own search: on top of the side list, or 240 px right of the page heading (in a `.nb-pagetop` row). `/` goes there; Escape empties it. Returns `{input, value(), set(v, fire), clear(fire), focus()}` | §X.4, §X.5 |
 | `ui.confirmDelete(button, {name, onDelete, label})` | Swaps the danger button for "Type “name” to delete it.", a field, Delete and Cancel. `onDelete(done)`: call `done()` or `done(message)` | §X.12 |
 | `ui.find.open(words)`, `ui.find.provide(fn)` | Newbound search, the launcher. `provide` adds a group for this page (Development's jump) | §X.18 |
 | `ui.fit(el, {row, watch, measure})` | Compact or full for a title bar that isn't `app:header` (§X.2 v1.14): `el` gets `nb-compact` (and `nb-fit` {compact}) when the full bar doesn't fit, so the title would shorten, and loses it as soon as it fits. `watch`: what must not be cut (the row's h1 if not given); `measure()`: how many px short, for a bar whose right side isn't in its row. Returns `{check(fresh)}` | §X.2 |
 | `ui.connbar.mount(after)`, `ui.connbar.restarting()` | The connection bar under a title bar that isn't `app:header`; the restart words after Restart now. Back online, it sends `nb-refresh` on `document` | §X.19 |
 | `ui.noAccess(app)` | The whole page becomes No access, with its own slim header | §X.19 |
-| `ui.when(time)` | A time as words: "Dec 27, 10:02" | §X.22 |
+| `ui.when(time)` | A time as words: "Dec 27, 10:02"; in another year it keeps the year, "Jun 3, 2024, 09:05" | §X.22 |
 
 Markup classes the parts use, and an app may write too: `nb-btn` + `main`, `secondary`, `quiet`, `danger`; `nb-ib`; `nb-dot` + `ok`, `run`, `bad`, `off`, `wait`; `nb-pill`; `nb-count` (+ `red`); `nb-check` (a native checkbox); `nb-mlabel` (a small UPPERCASE mono label); `nb-ph` (a page heading: `<div class="nb-ph"><h2>…</h2><p>…</p></div>`); `nb-pagetop` (the heading with the page's search at its right). A state brings 24 px above itself; leave the §X.5 20 px after a page heading for other content.
 
@@ -166,7 +211,7 @@ From `ui.version` 4 (kit-parts-2). The look is §X.4, §X.11, §X.12 and §X.14,
 | `ui.rowMenu(button, items)` | A row's or card's ⋯ menu (the table's and the side list's): `[{label, danger, onClick}]` at the button's end, `--panel-2` with `--panel-3` under the pointer (the Design System page's Menu card), a sheet on phones; arrow keys move, Escape closes and goes back | §X.12 |
 | `ui.closePop()` | Closes the open popover or drawer | |
 
-Only one popover, drawer, menu, ⓘ or You menu is open at a time. On phones (under 760 px) a popover or a drawer is a full-width sheet from the bottom, the title and ✕ on top, 80 % high at most, with `--scrim` behind it.
+Only one popover, drawer, menu, ⓘ or You menu is open at a time (enforced since `ui.version` 5): opening a popover closes the You menu, an ⓘ, a ⋯ menu, the bell's panel and Newbound search; the You menu and the bell's panel close a popover or drawer; an ⓘ or a ⋯ menu in the page closes a popover, while a drawer stays (the page beside it still works); Newbound search closes a popover. What opens from inside a popover or drawer (a field's ⓘ, a row's ⋯, a `ui.confirm`) sits on it, and Escape closes only the top one. A flow inside a drawer (a new credential, a log) opens in place, in the drawer. On phones (under 760 px) a popover or a drawer is a full-width sheet from the bottom, the title and ✕ on top, 80 % high at most, with `--scrim` behind it.
 
 **The class names** (final; a theme styles these, and an app may write the markup itself):
 
@@ -179,6 +224,9 @@ Only one popover, drawer, menu, ⓘ or You menu is open at a time. On phones (un
 | Popover, drawer, sheet | `nb-pop`, `nb-pop-h`, `nb-pop-b`; `nb-drawer`, `nb-drawer-h`, `nb-drawer-b`; `nb-foot`; `nb-sheet` (added on phones); `nb-pop-scrim` |
 | Row menu | `nb-tmenu`, `nb-tmenu-i`, `nb-tmenu-danger`, `nb-tmenu-scrim` |
 | Count | `nb-count` (+ `red`) |
+| Table cell (v5) | `nb-cell` (a cell with an icon or a second line), `nb-cell-ic` (the row's icon), `nb-cell-w`, `nb-cell-t` (the words), `nb-cell-s` (+ `nb-cell-mono`; the second line), `nb-table-two` (on the table: 56 px rows), `nb-table-subsep` |
+| Banner, spot (v5) | `nb-banner-x` (its ✕), `nb-slot` (the spot under the header) |
+| Page action (v5) | `nb-hdr-busy` (on `.nb-hdr-action` while busy), `nb-hdr-action-busy` (the ring), `nb-hdr-tabrow-tight` (the phone tab row with 8 px tabs) |
 
 The older `.switch`, `.plaincheckbox` and `.textinput` stay until the last app has moved; the header's switch (`nb-hdr-sw`) and the You menu's (`nb-you-sw2`) are drawn by the header and the menu.
 
