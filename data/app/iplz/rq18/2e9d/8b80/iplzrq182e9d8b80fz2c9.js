@@ -26,9 +26,14 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 // (--room, ui.room) and the keyboard and touch pass (the kit-finish PR).
 // 4: fields, checkbox rows, switches, side lists, popovers, drawers and
 // sheets, counts: ui.field, ui.check, ui.sw, ui.side, ui.pop, ui.drawer,
-// ui.rowMenu (the kit-parts-2 PR). An app on the kit (kit v1, frozen) checks
-// ui.version >= 4.
-me.version = 4;
+// ui.rowMenu (the kit-parts-2 PR).
+// 5: the kit gaps PR: the page action an app changes after load (app:header's
+// setAction and setBusy), a table cell's second line and a row's icon
+// (ui.table's sub and icon), the spot under the header (ui.slot,
+// ui.topBanner), ui.when's year, one floating piece at a time, the [hidden]
+// rule, and uiReady once the header is in. An app checks the version it
+// needs: >= 4 for the parts of 4, >= 5 for these.
+me.version = 5;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
 // Show details is one setting for all of Newbound, saved per browser in
@@ -314,6 +319,9 @@ function youOpen(btn) {
   youClose(false);
   if (window.NBAlerts && NBAlerts.closePanel) try { NBAlerts.closePanel(); } catch (x) {}
   closeInfo(false);
+  // one at a time, like the bell: a popover or drawer closes (it sits where the menu opens)
+  if (typeof popClose == 'function') popClose(false);
+  if (typeof tableMenuClose == 'function') tableMenuClose(false);
   var w = YOU.who;
   YOU.rows = null;
   var m = document.createElement('div');
@@ -519,6 +527,12 @@ function placeInfo() {
 }
 function openInfo(btn) {
   closeInfo(false);
+  // one at a time: an ⓘ in the page closes a popover, the You menu and a ⋯
+  // menu; an ⓘ inside one of them (a field's in a drawer, the theme's in the
+  // You menu) sits on it
+  if (POP && POP.kind === 'pop' && !POP.el.contains(btn)) popClose(false);
+  if (YOU.menu && !YOU.menu.contains(btn)) youClose(false);
+  if (TMENU && !TMENU.el.contains(btn)) tableMenuClose(false);
   var d = infoData(btn);
   var pop = document.createElement('div');
   pop.className = 'nb-info-pop';
@@ -660,11 +674,14 @@ function kitTyping(t) {
 }
 var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 function two(n) { return (n < 10 ? '0' : '') + n; }
-// a date as words, §X.22: "Dec 27, 10:02"
+// a date as words, §X.22: "Dec 27, 10:02"; a time in another year keeps
+// its year, "Jun 3, 2024, 09:05" (a file can be years old, a schedule can be
+// next year)
 function kitWhen(t) {
   var d = new Date(t);
   if (isNaN(d.getTime())) return '';
-  return MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + two(d.getHours()) + ':' + two(d.getMinutes());
+  var y = d.getFullYear() !== new Date().getFullYear() ? ', ' + d.getFullYear() : '';
+  return MONTHS[d.getMonth()] + ' ' + d.getDate() + y + ', ' + two(d.getHours()) + ':' + two(d.getMinutes());
 }
 me.when = kitWhen;
 // A command over a plain request, for routes the websocket doesn't carry
@@ -913,13 +930,14 @@ me.toast = function(text, o) {
 };
 
 // --- Banners (§X.12) ---
-// ui.banner(el, {text, actions}) puts a banner at the top of el, in the page
-// under the header: it pushes the content down and never covers a control.
-// actions: [{label, kind, onClick}] at its right (quiet or secondary). Returns
-// {el, set(text), close()}.
-me.banner = function(el, o) {
-  o = o || {};
-  if (typeof el == 'string') el = document.querySelector(el);
+// ui.banner(el, {text, title, dot, actions, dismiss, onDismiss}) puts a
+// banner at the top of el, in the page under the header: it pushes the
+// content down and never covers a control. title: words in 500 before the
+// text ("Missed video call from eyevea · 11:40"); dot: a status dot (§X.14)
+// before them; actions: [{label, kind, onClick}] at its right (quiet or
+// secondary); dismiss: a ✕ at its end ("Dismiss"), which closes it and calls
+// onDismiss. Returns {el, set(text, dot), actions(list), close()}.
+function bannerMake(o, close) {
   var b = document.createElement('div');
   b.className = 'nb-banner';
   b.setAttribute('role', 'status');
@@ -930,27 +948,116 @@ me.banner = function(el, o) {
   if (o.dot) dot.classList.add(o.dot);
   var t = document.createElement('span');
   t.className = 'nb-banner-t';
-  t.textContent = o.text || '';
+  function words(text) {
+    t.replaceChildren();
+    if (o.title) {
+      var s = document.createElement('b');
+      s.textContent = o.title;
+      t.appendChild(s);
+      if (text) t.appendChild(document.createTextNode(' · ' + text));
+    }
+    else t.textContent = text || '';
+  }
+  words(o.text);
   b.appendChild(dot);
   b.appendChild(t);
   var acts = document.createElement('span');
   acts.className = 'nb-banner-acts';
-  (o.actions || []).forEach(function(a) { acts.appendChild(kitButton(a.label, a.kind || 'secondary', a.onClick)); });
+  function fill(list) {
+    acts.replaceChildren();
+    (list || []).forEach(function(a) { acts.appendChild(kitButton(a.label, a.kind || 'secondary', a.onClick)); });
+  }
+  fill(o.actions);
   b.appendChild(acts);
-  if (el) el.insertBefore(b, el.firstChild);
+  if (o.dismiss) {
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'nb-ib nb-banner-x';
+    x.setAttribute('aria-label', 'Dismiss');
+    x.title = 'Dismiss';
+    x.innerHTML = kitIcon('close');
+    x.addEventListener('click', function() { close(); if (o.onDismiss) o.onDismiss(); });
+    b.appendChild(x);
+  }
   return {
     el: b,
     set: function(text, dotKind) {
-      t.textContent = text;
+      words(text);
       dot.className = 'nb-dot' + (dotKind ? ' ' + dotKind : '');
       dot.hidden = !dotKind;
     },
-    actions: function(list) {
-      acts.replaceChildren();
-      (list || []).forEach(function(a) { acts.appendChild(kitButton(a.label, a.kind || 'secondary', a.onClick)); });
-    },
-    close: function() { b.remove(); }
+    actions: fill
   };
+}
+me.banner = function(el, o) {
+  o = o || {};
+  if (typeof el == 'string') el = document.querySelector(el);
+  var m = bannerMake(o, function() { m.el.remove(); });
+  if (el) el.insertBefore(m.el, el.firstChild);
+  return { el: m.el, set: m.set, actions: m.actions, close: function() { m.el.remove(); } };
+};
+
+// --- The spot under the header (§X.12, v1.15) ---
+// app:header gives every page one spot right under itself (under its phone
+// tab row and the connection bar) for banners: the app's own, one another
+// app brings (Calls' missed call), and the alerts ask. One shows at a time:
+// the newest. When it closes, the one it replaced comes back. Empty, it takes
+// no room. A page with its own title bar mounts it with ui.slot.mount(after).
+//   ui.topBanner({text, title, dot, actions, dismiss, onDismiss}): a banner
+//     (ui.banner's options) in the spot. Returns {el, set, actions, close()}.
+//   ui.slot.add(el): any element in the spot (app.alerts' ask). Returns
+//     {el, close()}.
+var SLOT = { el: null, items: [] };
+function slotDraw() {
+  var top = SLOT.items[SLOT.items.length - 1];
+  SLOT.items.forEach(function(it) {
+    if (SLOT.el && it.el.parentNode !== SLOT.el) SLOT.el.appendChild(it.el);
+    it.el.hidden = it !== top;
+  });
+  if (SLOT.el) SLOT.el.hidden = !top;
+}
+me.slot = {
+  mount: function(after) {
+    if (!after) return null;
+    if (!SLOT.el) {
+      SLOT.el = document.createElement('div');
+      SLOT.el.className = 'nb-slot';
+    }
+    if (after.nextElementSibling !== SLOT.el) after.insertAdjacentElement('afterend', SLOT.el);
+    slotDraw();
+    return SLOT.el;
+  },
+  add: function(el) {
+    var it = { el: el };
+    SLOT.items.push(it);
+    slotDraw();
+    return {
+      el: el,
+      close: function() {
+        var i = SLOT.items.indexOf(it);
+        if (i < 0) return;
+        var had = el.contains(document.activeElement);
+        SLOT.items.splice(i, 1);
+        el.remove();
+        slotDraw();
+        // the keyboard goes to the banner that came back
+        var top = SLOT.items[SLOT.items.length - 1];
+        if (had && top) {
+          if (!top.el.hasAttribute('tabindex')) top.el.tabIndex = -1;
+          top.el.focus();
+        }
+      }
+    };
+  },
+  el: function() { return SLOT.el; }
+};
+me.topBanner = function(o) {
+  o = o || {};
+  var s = null;
+  var m = bannerMake(o, function() { if (s) s.close(); });
+  s = me.slot.add(m.el);
+  m.el.nbClose = s.close;
+  return { el: m.el, set: m.set, actions: m.actions, close: s.close };
 };
 
 // --- The connection bar (§X.19 "Lost connection") ---
@@ -1141,6 +1248,15 @@ me.confirmDelete = function(btn, o) {
 //            the row), so a near miss checks it instead of opening the row
 //   actions  [{label, danger, onClick(row)}] or function(row) → that list: the
 //            row's ⋯ menu, shown when pointing or focused (always on touch)
+//            sub: a second line under the cell's words (v1.15), {text(row),
+//            label, mono, sort} or function(row): Security's ID under the
+//            name, in mono. Rows grow to 56 px only when a column has one.
+//            With label and sort the header gets a second sort button
+//            ("Name · ID"), so the table can be sorted by it too
+//   icon     function(row) → a kit icon's name ('folder') or an image's
+//            address, 16 px before the first column's words. Only when rows
+//            are different kinds (Files: folders and files), never the same
+//            icon on every row
 //   open     function(row): a row is a thing; a click or Enter opens it
 //   empty    {text, help, action}: the state when there are no rows
 // Up to 200 rows, then Show more. Returns {setRows(rows), state(o), selected(),
@@ -1154,7 +1270,8 @@ me.table = function(el, o) {
   var key = o.key || 'id';
   var store = 'nb-table-sort:' + (o.name || (location.pathname + '#' + (el.id || '')));
   var sort = o.sort ? { id: o.sort.id, dir: o.sort.dir === 'desc' ? 'desc' : 'asc' } : null;
-  try { var saved = JSON.parse(localStorage.getItem(store) || 'null'); if (saved && saved.id && cols.some(function(c) { return c.id === saved.id && c.sort; })) sort = saved; } catch (x) {}
+  var savedSort = null;
+  try { savedSort = JSON.parse(localStorage.getItem(store) || 'null'); } catch (x) {}
   var rows = (o.rows || []).slice();
   var picked = {};
   var shown = TABLE_PAGE;
@@ -1172,14 +1289,42 @@ me.table = function(el, o) {
     return v == null ? '' : String(v);
   }
   function valueOf(c, r) { return c.value ? c.value(r) : (c.date || c.num) ? Number(r[c.id]) || 0 : textOf(c, r).toLowerCase(); }
+  // a column's second line (sub): {text(row), label, mono, sort}, or a
+  // function(row) for its words alone
+  function subOf(c) { return !c || !c.sub ? null : typeof c.sub == 'function' ? { text: c.sub } : c.sub; }
+  function subText(c, r) { var s = subOf(c); if (!s || !s.text) return ''; var v = s.text(r); return v == null ? '' : String(v); }
+  // a sort id is a column's id, or "<id>:sub" for its second line
+  function sortKey(id) {
+    if (!id) return null;
+    var sub = /:sub$/.test(id), cid = sub ? id.slice(0, -4) : id;
+    var c = cols.filter(function(x) { return x.id === cid; })[0];
+    if (!c || (sub ? !(subOf(c) && subOf(c).sort) : !c.sort)) return null;
+    return { c: c, sub: sub };
+  }
+  function sortValue(k, r) { return k.sub ? subText(k.c, r).toLowerCase() : valueOf(k.c, r); }
+  // the sort choices, in the header's order: a column, then its second line
+  function sortChoices() {
+    var out = [];
+    cols.forEach(function(c) {
+      if (c.sort) out.push({ id: c.id, label: c.label || '' });
+      var s = subOf(c);
+      if (s && s.sort && s.label) out.push({ id: c.id + ':sub', label: s.label });
+    });
+    return out;
+  }
+  function iconImg(ic) {
+    if (!ic) return '';
+    var src = /^[\w-]+$/.test(ic) ? KIT_ICONS + ic + '.svg' : ic;
+    return '<img class="nb-cell-ic" src="' + escHTML(src) + '" alt="">';
+  }
   function visibleCols() { return cols.filter(function(c) { return !c.details || me.details.on(); }); }
   function ordered() {
     var list = rows.slice();
     if (!sort) return list;
-    var c = cols.filter(function(x) { return x.id === sort.id; })[0];
-    if (!c) return list;
+    var k = sortKey(sort.id);
+    if (!k) return list;
     var m = sort.dir === 'desc' ? -1 : 1;
-    list.sort(function(a, b) { var x = valueOf(c, a), y = valueOf(c, b); return (x < y ? -1 : x > y ? 1 : 0) * m; });
+    list.sort(function(a, b) { var x = sortValue(k, a), y = sortValue(k, b); return (x < y ? -1 : x > y ? 1 : 0) * m; });
     return list;
   }
   function setSort(id) {
@@ -1188,16 +1333,22 @@ me.table = function(el, o) {
     try { localStorage.setItem(store, JSON.stringify(sort)); } catch (x) {}
     draw();
   }
+  if (savedSort && savedSort.id && sortKey(savedSort.id)) sort = { id: savedSort.id, dir: savedSort.dir === 'desc' ? 'desc' : 'asc' };
   function itemsFor(r) { return typeof o.actions == 'function' ? o.actions(r) || [] : o.actions || []; }
   function pickedRows() { return rows.filter(function(r) { return picked[idOf(r)]; }); }
-  function cellHTML(c, r) {
+  // first: the row's first column, where its icon goes (o.icon(row): a kit
+  // icon's name or an image's address; only when rows are different kinds)
+  function cellHTML(c, r, first) {
     if (c.pill) {
       var p = c.pill(r);
       if (!p) return '';
       return '<span class="nb-pill"><span class="nb-dot ' + escHTML(p.dot || 'ok') + '" aria-hidden="true"></span>' + escHTML(p.text) + '</span>';
     }
-    var t = textOf(c, r);
-    return '<span title="' + escHTML(t) + '">' + escHTML(t) + '</span>';
+    var t = textOf(c, r), s = subOf(c), ic = first && o.icon ? o.icon(r) : null;
+    if (!s && !ic) return '<span title="' + escHTML(t) + '">' + escHTML(t) + '</span>';
+    var h = '<div class="nb-cell">' + iconImg(ic) + '<div class="nb-cell-w"><div class="nb-cell-t" title="' + escHTML(t) + '">' + escHTML(t) + '</div>';
+    if (s) { var st = subText(c, r); h += '<div class="nb-cell-s' + (s.mono ? ' nb-cell-mono' : '') + '" title="' + escHTML(st) + '">' + escHTML(st) + '</div>'; }
+    return h + '</div></div>';
   }
   function bar() {
     if (!o.select) return null;
@@ -1238,7 +1389,8 @@ me.table = function(el, o) {
   function drawTable(list) {
     var vc = visibleCols();
     var t = document.createElement('table');
-    t.className = 'nb-table-t';
+    // rows grow to 56 px only when a column has a second line
+    t.className = 'nb-table-t' + (vc.some(function(c) { return !!subOf(c); }) ? ' nb-table-two' : '');
     var head = '<thead><tr>';
     if (o.select) {
       var all = rows.length && pickedRows().length === rows.length, some = pickedRows().length > 0;
@@ -1246,12 +1398,16 @@ me.table = function(el, o) {
       t.dataset.mixed = some && !all ? '1' : '';
     }
     vc.forEach(function(c) {
-      var on = sort && sort.id === c.id;
+      var on = sort && sort.id === c.id, s = subOf(c), subOn = sort && sort.id === c.id + ':sub';
+      var arr = sort ? '<span class="nb-table-arr" aria-hidden="true">' + (sort.dir === 'asc' ? '↑' : '↓') + '</span>' : '';
       head += '<th class="' + (c.num ? 'nb-num' : '') + '"' + (c.width ? ' style="width:' + escHTML(c.width) + '"' : '')
-        + (on ? ' aria-sort="' + (sort.dir === 'asc' ? 'ascending' : 'descending') + '"' : '') + '>'
+        + (on || subOn ? ' aria-sort="' + (sort.dir === 'asc' ? 'ascending' : 'descending') + '"' : '') + '>'
         + (c.sort ? '<button type="button" data-sort="' + escHTML(c.id) + '" data-nb-focus="sort-' + escHTML(c.id) + '">' + escHTML(c.label || '')
-          + (on ? '<span class="nb-table-arr" aria-hidden="true">' + (sort.dir === 'asc' ? '↑' : '↓') + '</span>' : '') + '</button>'
+          + (on ? arr : '') + '</button>'
           : escHTML(c.label || ''))
+        // a second line you can sort by: its own word after the column's ("Name · ID")
+        + (s && s.sort && s.label ? '<span class="nb-table-subsep" aria-hidden="true">·</span><button type="button" data-sort="' + escHTML(c.id) + ':sub" data-nb-focus="sort-'
+          + escHTML(c.id) + '-sub">' + escHTML(s.label) + (subOn ? arr : '') + '</button>' : '')
         + '</th>';
     });
     if (o.actions) head += '<th class="nb-table-act"><span class="nb-sr-only">Actions</span></th>';
@@ -1265,7 +1421,7 @@ me.table = function(el, o) {
       if (o.open) { tr.tabIndex = 0; tr.dataset.nbFocus = 'row-' + id; }
       var h = '';
       if (o.select) h += '<td class="nb-table-ck"><label class="nb-table-ckl"><input type="checkbox" class="nb-check" aria-label="Select ' + escHTML(textOf(cols[0], r)) + '"' + (picked[id] ? ' checked' : '') + ' data-nb-focus="ck-' + escHTML(id) + '"></label></td>';
-      vc.forEach(function(c) { h += '<td class="' + (c.num ? 'nb-num' : '') + (c.mono || c.details ? ' nb-mono' : '') + '">' + cellHTML(c, r) + '</td>'; });
+      vc.forEach(function(c, i) { h += '<td class="' + (c.num ? 'nb-num' : '') + (c.mono || c.details ? ' nb-mono' : '') + '">' + cellHTML(c, r, i === 0) + '</td>'; });
       if (o.actions) h += '<td class="nb-table-act"><button type="button" class="nb-ib" aria-label="More for ' + escHTML(textOf(cols[0], r)) + '" aria-haspopup="menu" data-nb-focus="more-' + escHTML(id) + '">' + kitIcon('more') + '</button></td>';
       tr.innerHTML = h;
       tr.nbRow = r;
@@ -1277,13 +1433,13 @@ me.table = function(el, o) {
     wrap.appendChild(under);
   }
   function drawList(list) {
-    var sortable = cols.filter(function(c) { return c.sort; });
+    var sortable = sortChoices();
     if (sortable.length) {
       var sr = document.createElement('div');
       sr.className = 'nb-table-sortrow';
-      var cur = cols.filter(function(c) { return sort && c.id === sort.id; })[0] || sortable[0];
+      var cur = sortable.filter(function(c) { return sort && c.id === sort.id; })[0] || sortable[0];
       sr.innerHTML = '<span>Sorted by</span>';
-      var sb = kitButton(cur.label + (sort ? ' ' + (sort.dir === 'asc' ? '↑' : '↓') : ''), 'quiet');
+      var sb = kitButton(cur.label + (sort && sort.id === cur.id ? ' ' + (sort.dir === 'asc' ? '↑' : '↓') : ''), 'quiet');
       sb.dataset.nbFocus = 'sortrow';
       sb.setAttribute('aria-haspopup', 'menu');
       sb.addEventListener('click', function() {
@@ -1303,14 +1459,25 @@ me.table = function(el, o) {
       li.setAttribute('role', 'listitem');
       li.nbRow = r;
       var vc = visibleCols();
+      var c0 = vc[0] || cols[0], s0 = subOf(c0);
       var rest = vc.slice(1).map(function(c) { return textOf(c, r); }).filter(function(x) { return x && x !== '—'; }).join(' · ');
       var h = '';
       if (o.select) h += '<label class="nb-table-ckl"><input type="checkbox" class="nb-check" aria-label="Select ' + escHTML(textOf(cols[0], r)) + '"' + (picked[id] ? ' checked' : '') + ' data-nb-focus="ck-' + escHTML(id) + '"></label>';
+      if (o.icon) h += iconImg(o.icon(r));
       h += '<div class="nb-table-w"' + (o.open ? ' tabindex="0" role="button" data-nb-focus="row-' + escHTML(id) + '"' : '') + '><div class="nb-table-t1"></div><div class="nb-table-t2"></div></div>';
       if (o.actions) h += '<button type="button" class="nb-ib" aria-label="More for ' + escHTML(textOf(cols[0], r)) + '" aria-haspopup="menu" data-nb-focus="more-' + escHTML(id) + '">' + kitIcon('more') + '</button>';
       li.innerHTML = h;
-      li.querySelector('.nb-table-t1').textContent = textOf(vc[0] || cols[0], r);
-      li.querySelector('.nb-table-t2').textContent = rest;
+      li.querySelector('.nb-table-t1').textContent = textOf(c0, r);
+      // the second line: the first column's own second line first (the ID), then the rest
+      var t2 = li.querySelector('.nb-table-t2'), st = s0 ? subText(c0, r) : '';
+      if (st) {
+        var sp = document.createElement('span');
+        sp.className = 'nb-cell-s' + (s0.mono ? ' nb-cell-mono' : '');
+        sp.textContent = st;
+        t2.appendChild(sp);
+        if (rest) t2.appendChild(document.createTextNode(' · ' + rest));
+      }
+      else t2.textContent = rest;
       ul.appendChild(li);
     });
     wrap.appendChild(ul);
@@ -1380,6 +1547,11 @@ function tableMenu(btn, items) {
   var again = TMENU && TMENU.btn === btn;
   tableMenuClose(false);
   if (again || !items.length) return;
+  // one at a time: a ⋯ menu in the page closes a popover, an ⓘ and the You
+  // menu; one inside a popover or drawer sits on it
+  if (POP && POP.kind === 'pop' && !POP.el.contains(btn)) popClose(false);
+  if (INFO && !INFO.pop.contains(btn)) closeInfo(false);
+  if (YOU.menu && !YOU.menu.contains(btn)) youClose(false);
   var m = document.createElement('div');
   m.className = 'nb-tmenu';
   m.setAttribute('role', 'menu');
@@ -1454,7 +1626,9 @@ me.fit = function(el, o) {
     if (o.measure) return Math.max(0, o.measure());
     var w = typeof o.watch == 'function' ? o.watch() : (o.watch || [row.querySelector('h1')]);
     var short = Math.max(0, row.scrollWidth - row.clientWidth);
-    w.forEach(function(e) { if (e && e.clientWidth) short += Math.max(0, e.scrollWidth - e.clientWidth); });
+    // a title squeezed to 0 px is cut too: count everything on screen, not
+    // only what still has a width (Automations' four tabs at 1024)
+    w.forEach(function(e) { if (e && e.getClientRects().length) short += Math.max(0, e.scrollWidth - e.clientWidth); });
     return short;
   }
   var compact = false;
@@ -1714,6 +1888,8 @@ function findOpen(words) {
   tableMenuClose(false);
   youClose(false);
   closeInfo(false);
+  // a popover closes; a drawer stays under the search, as part of the page
+  if (POP && POP.kind === 'pop') popClose(false);
   if (window.NBAlerts && NBAlerts.closePanel) try { NBAlerts.closePanel(); } catch (x) {}
   FIND.back = document.activeElement;
   FIND.q = words || '';
@@ -2441,7 +2617,13 @@ me.rowMenu = function(btn, items) {
 // the right, full height below the header, the page beside it still usable.
 // On phones both open as a sheet from the bottom (.nb-sheet), with the scrim
 // behind. Only one is open at a time; Escape or ✕ closes it and focus goes
-// back to what opened it.
+// back to what opened it. One floating piece at a time (kit gaps): opening a
+// popover closes the You menu, an ⓘ, a ⋯ menu, the bell's panel and
+// Newbound search; the You menu and the bell's panel close a popover or
+// drawer; an ⓘ or a ⋯ menu in the page closes a popover (a drawer stays: the
+// page beside it still works). What opens from inside a popover or drawer (a
+// field's ⓘ, a row's ⋯, a ui.confirm) sits on it, and Escape closes only the
+// top one. A flow inside a drawer (a new credential, a log) opens in place.
 //   var p = ui.pop(button, { title, body, foot, onClose })
 //   var d = ui.drawer({ title, body, foot, from, onClose })
 // title is sentence case. body is an element (or text, one paragraph). foot
@@ -2494,6 +2676,8 @@ function popOpen(kind, btn, o) {
   youClose(false);
   closeInfo(false);
   tableMenuClose(false);
+  if (FIND.el) findClose(false);
+  if (window.NBAlerts && NBAlerts.closePanel) try { NBAlerts.closePanel(); } catch (x) {}
   var el = document.createElement('div');
   el.className = kind === 'drawer' ? 'nb-drawer' : 'nb-pop';
   el.setAttribute('role', 'dialog');
@@ -2542,7 +2726,9 @@ me.drawer = function(o) { return popOpen('drawer', null, o); };
 me.closePop = function() { popClose(true); };
 document.addEventListener('keydown', function(e) {
   if (!POP) return;
-  if (e.key === 'Escape' && !INFO && !TMENU) { e.preventDefault(); popClose(true); return; }
+  // Escape closes only the top one: an ⓘ, a ⋯ menu, Newbound search or a
+  // dialog (ui.confirm) opened over the popover or drawer closes first
+  if (e.key === 'Escape' && !INFO && !TMENU && !FIND.el && !(me.modals && me.modals.length)) { e.preventDefault(); popClose(true); return; }
   if (e.key !== 'Tab' || !POP.el.contains(document.activeElement)) return;
   var f = focusables(POP.el), i = f.indexOf(document.activeElement);
   if (e.shiftKey ? i > 0 : (i < 0 || i < f.length - 1)) return;
@@ -2628,14 +2814,36 @@ me.pressable = function(el, label) {
   });
 };
 
+// uiReady waits for the header (kit gaps): on a page with app:header the app
+// draws its page once the header is in, and the alerts ask under it decided,
+// so nothing jumps while the page loads and a click aimed at the page can't
+// land in the header. 3 s at most: then it starts anyway. A page without
+// app:header starts at once.
+var HEADER_WAIT = 3000;
+function afterHeader(fn) {
+  if (!document.querySelector('[data-control^="app:header"]') && !document.querySelector('.nb-hdr')) { fn(); return; }
+  var done = false, to = setTimeout(go, HEADER_WAIT);
+  function go() { if (done) return; done = true; clearTimeout(to); fn(); }
+  function alertsIn() {
+    if (window.__nbAlertsNone) go();
+    else if (window.NBAlerts) { if (NBAlerts.settled) NBAlerts.settled(go); else go(); }
+    else {
+      document.addEventListener('nb-alerts-ready', alertsIn, { once: true });
+      document.addEventListener('nb-alerts-none', go, { once: true });
+    }
+  }
+  if (window.NBHeaderReady) alertsIn();
+  else document.addEventListener('nb-header-ready', alertsIn, { once: true });
+}
 me.ready = function() {
   var el = ME.parentElement;
   me.snacks = [];
   // When the core UI is ready, it looks for a uiReady function on its parent control's API and calls it.
   // This is how ui_reference.js gets its 'ui' object.
-  // on a page on the kit that names who may use it, only once they may (above)
+  // on a page on the kit that names who may use it, only once they may (above),
+  // and once the header is in (above)
   if (el.api && el.api.uiReady)
-    whenAllowed(function() { el.api.uiReady(me); });
+    whenAllowed(function() { afterHeader(function() { el.api.uiReady(me); }); });
 };
 
 document.addEventListener('click', function(event) {

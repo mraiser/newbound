@@ -167,6 +167,12 @@
   --shadow-lg: none;
 }
 
+/* The `hidden` attribute always wins (kit v1: part of the contract), on a
+   page that loads only app:ui too, as app.tokens has it: the kit's own
+   display rules (.nb-btn, .nb-banner) would otherwise outrank the browser's
+   [hidden], and ui.confirmDelete's hidden button stayed on screen. */
+[hidden] { display: none !important; }
+
 /* --- Base Styles --- */
 /* Every page has a doctype (standards mode). Quirks mode drew text fields and
    text areas border-box; keep that, so width: 100% stays inside the box. */
@@ -1385,6 +1391,13 @@ body.nb-details .nb-info { display: inline-grid; }
 .nb-banner-t { flex: 1; min-width: 0; }
 .nb-banner-acts { display: flex; gap: var(--space-8); flex: none; }
 .nb-banner-acts:empty { display: none; }
+/* a banner's title (v1.15): its first words in 500, "Missed video call from eyevea · 11:40" */
+.nb-banner-t b { font-weight: 500; }
+/* its ✕: 8 px after the buttons, the icon's own edge on the banner's 16 px side */
+.nb-banner-acts + .nb-banner-x { margin-left: -4px; } /* design-ok: 8 px between the buttons and the ✕, the banner's 12 px gap less 4 */
+.nb-banner-x { margin-right: -7px; } /* design-ok: the ✕ icon's own edge lines up with the banner's 16 px side (32 px button, 18 px icon) */
+/* the spot under the header (v1.15): one banner at a time; empty, it takes no room */
+.nb-slot { flex: none; }
 
 /* toasts (§X.21): bottom center, 24 px up, 320 to 560 px; phones: 16 px from each side */
 .nb-toast {
@@ -1479,6 +1492,18 @@ body.nb-details .nb-info { display: inline-grid; }
 .nb-table-t .nb-num { text-align: right; font-variant-numeric: tabular-nums; }
 .nb-table-t th.nb-num button { width: 100%; justify-content: flex-end; }
 .nb-table-t td.nb-mono { font: 400 13px/16px var(--mono); color: var(--text-dim); }
+/* a cell's second line and a row's icon (v1.15): the name, its ID under it;
+   rows grow to 56 px only when a column has a second line. The icon is
+   16 px, 12 px before the words, only when rows are different kinds. */
+.nb-table-t.nb-table-two td { height: 56px; }
+.nb-cell { display: flex; align-items: center; gap: var(--space-12); min-width: 0; }
+.nb-cell-w { flex: 1; min-width: 0; }
+.nb-cell-t, .nb-cell-s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nb-cell-s { font: 400 12px/16px var(--sans); color: var(--text-dim); } /* design-ok: §X.13, 12 px for a technical detail under its name, as the ⓘ's details */
+.nb-cell-s.nb-cell-mono { font-family: var(--mono); }
+.nb-cell-ic { width: 16px; height: 16px; flex: none; display: block; opacity: .8; }
+.nb-table-t th .nb-table-subsep { padding: 0 var(--space-4); }
+.nb-table-li > .nb-cell-ic { align-self: center; }
 .nb-table-t tbody tr:hover { background: var(--panel-2); }
 .nb-table-t tbody tr[tabindex] { cursor: pointer; }
 .nb-table-t tbody tr:focus:not(:focus-visible) { outline: none; }
@@ -1530,6 +1555,7 @@ body.nb-details .nb-info { display: inline-grid; }
 .nb-table-w:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; } /* design-ok: §X.14, the ring's corners on a list row */
 .nb-table-t1 { font: 400 14px/20px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nb-table-t2 { font: 400 13px/16px var(--sans); color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nb-table-t2 .nb-cell-s { font-size: 12px; line-height: inherit; } /* design-ok: §X.13, the ID in 12 px mono, as in the table */
 .nb-table-li > .nb-ib { margin-right: -8px; } /* design-ok: the ⋯ icon's own edge lines up with the content's edge */
 
 /* a row's ⋯ menu: a small popover at the button's end; a sheet on phones */

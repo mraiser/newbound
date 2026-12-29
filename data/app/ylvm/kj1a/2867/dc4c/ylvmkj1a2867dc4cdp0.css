@@ -209,6 +209,13 @@
 .nb-hdr-action:hover { background: var(--accent-tint); }
 .nb-hdr-action-ic:empty { display: none; }
 .nb-hdr-action-ic svg, .nb-hdr-action-ic img { width: 14px; height: 14px; display: block; }
+/* busy (v1.15, setBusy): its words ("Saving…") in --text-dim with a --line
+   edge, and the loading ring in its icon's place; it can't be pressed again.
+   Not a disabled look: the page action never has one. Nothing moves (§X.14). */
+.nb-hdr-action.nb-hdr-busy { color: var(--text-dim); border-color: var(--line); cursor: default; }
+.nb-hdr-action.nb-hdr-busy:hover { background: transparent; }
+.nb-hdr-action.nb-hdr-busy:focus-visible { background: transparent; color: var(--text-dim); }
+.nb-hdr-action-busy { display: block; width: 12px; height: 12px; border: 2px solid var(--line); border-top-color: var(--text-dim); border-radius: var(--radius-round); }
 
 /* Keyboard focus (§X.10): a 2 px amber ring on :focus-visible only, 2 px
    outside buttons and the switch, inside tabs; a mouse click shows none.
@@ -249,4 +256,7 @@
   .nb-hdr.nb-hdr-has-you .nb-hdr-sw { display: none; }
   .nb-hdr-tabrow { align-items: stretch; }
   .nb-hdr-tabrow .nb-hdr-action { align-self: center; margin-left: auto; flex: none; }
+  /* when the tabs and the action's icon don't fit the row, the tabs' sides
+     go from 12 to 8 px (v1.15) */
+  .nb-hdr-tabrow.nb-hdr-tabrow-tight .nb-hdr-tab { padding: 0 var(--space-8); }
 }
