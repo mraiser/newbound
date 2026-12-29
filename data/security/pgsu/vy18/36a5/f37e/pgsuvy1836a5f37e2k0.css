@@ -134,7 +134,7 @@
 .sec-user .nb-field { margin: 0; }
 .sec-user.sec-device .sec-u-pw { display: none; }
 .sec-user:not(.sec-device) .sec-devnote { display: none; }
-.sec-groups { margin: 0 0 var(--space-16); }
+.sec-user .sec-groups { margin: 0 0 var(--space-16); } /* over the kit's fieldset.nb-checks { margin: 0 } */
 .sec-grouplist .nb-check-l span { overflow-wrap: anywhere; }
 .sec-grouplist .sec-new .nb-help { color: var(--text); }
 .sec-devnote, .sec-del-text {
