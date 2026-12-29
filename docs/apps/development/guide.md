@@ -33,9 +33,9 @@ Everything happens on this device. There is no build server, and no AI is needed
 2. Type in **Find a library…** to filter by name, or choose a root in **All roots**.
 3. Click a library card. Its controls appear as cards. Click a control card to open it.
 
-To return, click **shelf** or the library name in the bar at the top, or press **All libraries**.
+To return, click **Development** or the library name in the header, or press **All libraries**.
 
-To open any library or control directly, click **jump to anything** at the top (or press Ctrl+K, ⌘K on macOS) and type. Library and control names match as you type. When you type three characters or more, Development also searches the text of commands, facets and assets, and lists those matches under **in content**. Use the arrow keys and Enter, or click a row. A content match opens the control on the right tab.
+To open any library or control directly, click **Search Newbound** in the header (or press Ctrl K, ⌘K on macOS) and type. In Development, Newbound search also lists libraries and controls under **Libraries and controls**, matching names as you type. When you type three characters or more, it also searches the text of commands, facets and assets, and lists those matches under **In the code**. Use the arrow keys and Enter, or click a row. A code match opens the control on the right tab.
 
 ### Create a library
 
@@ -122,7 +122,7 @@ A control's or command's change applies at once. A library's change is saved at 
 
 ### Run a command by hand
 
-1. Press **▤ session** at the top.
+1. Press **Session** in the header.
 2. Type the command as `lib.control.command`, and its arguments as JSON (for example `{"lib":"app"}`).
 3. Press **run ▸**, or Enter in the arguments box.
 
@@ -162,7 +162,7 @@ Deleting a control or a library, and other delete buttons on the shelf, ask "rea
 
 ### Work with git
 
-Press **⎇ git** at the top. Each repository on this device has one row with its branch and state: uncommitted changes, commits to push, commits that master doesn't have yet, and whether master moved.
+Press **Git** in the header. Each repository on this device has one row with its branch and state: uncommitted changes, commits to push, commits that master doesn't have yet, and whether master moved.
 
 The normal way to work: press **start branch…**, make changes, and let the sweeper commit and push them every five minutes (when **⟳ auto** is on for that repository). When the work is good, press **merge → master**. When it isn't, press **abandon…** and start the next branch. **update from master** brings new commits from master into your branch.
 
@@ -170,7 +170,7 @@ The normal way to work: press **start branch…**, make changes, and let the swe
 
 ### Install a library from git
 
-1. Press **⎇ git**, then **⇩ import from git**.
+1. Press **Git** in the header, then **⇩ import from git**.
 2. Paste the repository's URL and press **import**.
 3. Wait while Newbound downloads and builds it, then reload the page.
 
@@ -186,9 +186,9 @@ AI features, such as a chat in the workbench or the session, come only from the 
 
 Getting around
 
-- `DEV-01` Development opens on **The shelf**. The bar at the top shows **shelf**, the library and the control, and clicking **shelf** or the library returns there. The chip at the right shows the signed-in user's ID.
+- `DEV-01` Development opens on **The shelf**. The header shows **Development**, then the library and the control, and clicking **Development** or the library returns there. **You**, at the right, is the signed-in person's menu.
 - `DEV-02` Only admins can open Development. Anyone else is sent to the sign-in page, and almost every Development command refuses them.
-- `DEV-03` **jump to anything** (Ctrl+K or ⌘K) matches library and control names, and from three characters also searches commands, facets and assets. A content match opens its control on the right tab or command.
+- `DEV-03` In Development, **Newbound search** (Ctrl K or ⌘K) also matches library and control names, and from three characters also searches commands, facets and assets. A code match opens its control on the right tab or command.
 - `DEV-04` An address ending in `#/bench/<lib>/<control id>` opens that control, and `/cmd/<name>` or `/facet/<name>` after it opens that command or facet. **Edit** in Applications uses it.
 
 The shelf
@@ -242,11 +242,11 @@ Flows
 
 Session
 
-- `DEV-42` **▤ session** runs `lib.control.command` with JSON arguments and keeps each call as a cell. Commands whose names begin with a read word run at once, and others ask you to type the name. This browser keeps the last 40 cells.
+- `DEV-42` **Session** runs `lib.control.command` with JSON arguments and keeps each call as a cell. Commands whose names begin with a read word run at once, and others ask you to type the name. This browser keeps the last 40 cells.
 
 Git
 
-- `DEV-43` **⎇ git** lists each repository on this device with its branch and state. Clicking a commit count lists those commits.
+- `DEV-43` **Git** lists each repository on this device with its branch and state. Clicking a commit count lists those commits.
 - `DEV-44` **start branch…** asks for the new branch's name, **merge → master** and **abandon…** ask you to confirm, and **update from master** runs at once. Each is disabled when it doesn't apply.
 - `DEV-45` **⟳ auto** turns automatic commits on or off for a repository. The sweeper fetches every repository every five minutes and commits and pushes branches that have it on, never master or main. **⟳ sweep now** runs it at once.
 - `DEV-46` **+ register repo** adds a repository by name and path. **⇩ import from git** turns a repository URL into a library on this device.
