@@ -182,6 +182,9 @@ me.openSettings = function() {
   });
   settingsHash(true);
   settingsOpeners.forEach(function(fn) { fn(); });
+  // This app (§X.12, v1.17) ends the drawer: Applications' version and author
+  // (it can't turn itself off: it is where apps are turned back on)
+  if (me.ui.thisApp && !SS.querySelector('.nb-this')) me.ui.thisApp(SS, { id: 'app' });
 };
 me.closeSettings = function() { if (me.ssDrawer) me.ssDrawer.close(); };
 me.toggleSettings = function() { if (me.ssDrawer) me.closeSettings(); else me.openSettings(); };

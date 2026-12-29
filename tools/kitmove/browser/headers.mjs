@@ -87,6 +87,8 @@ const SKIP = { action: ['label', 'w'], settings: [], help: [], find: [], details
 function rules(app, r) {
   const bad = [];
   const g = r.parts.settings;
+  // ⚙ is in every app (v1.17)
+  if (!g) bad.push('⚙ is missing');
   if (g) {
     if (!g.icon || !g.icon.img || !/(^|\/)ui\/[^/]+\/settings\.svg$/.test(g.icon.img)) bad.push(`⚙ is ${JSON.stringify(g.icon)}, not the kit's settings.svg icon`);
     if (g.label !== 'Settings') bad.push(`⚙ is named “${g.label}”, not “Settings”`);

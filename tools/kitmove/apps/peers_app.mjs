@@ -219,6 +219,11 @@ const ALL = [
       await t.click('button', (await t.has('button', 'Settings')) ? 'Settings' : 'Peers settings', { settle: 1000 });
       await t.find('dialog', 'Peers settings');
       await seeRe(t, /Moons/);
+      // v1.17: it ends with This app (the kit's ui.thisApp), on a kit that has it
+      if (await t.eval(`!!(document.body.ui && document.body.ui.thisApp)`)) {
+        await t.until(() => t.eval(`!!document.querySelector('.moonset .nb-this .nb-this-kv')`), 'This app in Peers settings', 10000);
+        t.expect(await t.eval(`(() => { const s = document.querySelector('.moonset .nb-this'); return s && !s.nextElementSibling && /Version/.test(s.textContent); })()`), 'Peers settings doesn\'t end with This app');
+      }
       await t.find('combobox', /^Show alerts for peers in/);
       await t.shot('settings', { keepFocus: true });
       await t.press('Escape');
