@@ -30,8 +30,9 @@ function setPower(b) {
 me.newgroups = [];
 
 me.uiReady = function(ui) {
-  // kit v1: an older Newbound's app.ui lacks the parts this page uses
-  if (!(ui.version >= 4)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
+  // ui.version 5: the table's second line, the [hidden] rule and Escape
+  // closing only the top piece. An older Newbound's app.ui lacks them.
+  if (!(ui.version >= 5)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
   me.ui = ui;
   ME.querySelector('.wrap').style.display = 'flex'; // a column: the header, then the scrolling page
   // After the connection bar's "Back online." (app:header, §X.19) the page
@@ -134,9 +135,11 @@ function drawPage(ui) {
     var el = ME.querySelector('.sec-table[data-list="' + which + '"]');
     me.tables[which] = ui.table(el, {
       name: 'security-' + which,
+      // The name, with its ID under it in mono (§X.22): the header sorts by
+      // either ("Name · ID").
       columns: [
-        { id: 'displayname', label: 'Name', sort: true, width: '32%' },
-        { id: 'id', label: which == 'people' ? 'ID' : 'Device ID', sort: true, mono: true, width: '34%' },
+        { id: 'displayname', label: 'Name', sort: true, width: '50%',
+          sub: { text: function(r) { return r.id; }, label: which == 'people' ? 'ID' : 'Device ID', mono: true, sort: true } },
         { id: 'groups', label: 'Groups', text: function(r) { return r.groups.length ? r.groups.join(', ') : 'no groups'; } }
       ],
       sort: { id: 'displayname', dir: 'asc' },
@@ -317,19 +320,6 @@ function drawUserForm(ui) {
 }
 
 function closeUser() { if (me.userDrawer) me.userDrawer.close(); }
-
-// Escape on "Remove admin access?" answers that question only: the kit's
-// drawer would also take that Escape and close Edit user with its edits.
-window.addEventListener('keydown', function(e) {
-  if (e.key != 'Escape' || !me.userDrawer) return;
-  var c = document.querySelector('[role=alertdialog]');
-  if (!c || !c.getClientRects().length) return;
-  var no = [].filter.call(c.querySelectorAll('button'), function(b) { return b.textContent.trim() == 'Cancel'; })[0];
-  if (!no) return;
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  no.click();
-}, true);
 
 function openUser(id) {
   var ui = me.ui;
