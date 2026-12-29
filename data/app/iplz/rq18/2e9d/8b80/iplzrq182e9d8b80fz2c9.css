@@ -2011,9 +2011,6 @@ fieldset.nb-checks legend { padding: 0; margin: 0 0 var(--space-4); font: 400 13
    says where the help comes from. */
 /* the frame draws no box (display: contents), so its regions make the room */
 html.nb-beside :is(.nb-frame > [data-region], .nb-slot, .nb-connbar) { margin-right: var(--drawer-width); }
-/* where the panel's left edge is, from the right of the window, for a page's
-   own fixed pieces outside the frame (Peers' plates) */
-html.nb-beside { --beside-edge: var(--drawer-width); }
 .nb-helppanel .nb-help-top { flex: none; padding: var(--space-12) var(--space-16) 0; border-bottom: 1px solid var(--line-soft); }
 .nb-help-find {
   display: flex;

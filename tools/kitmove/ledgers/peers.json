@@ -664,8 +664,10 @@
     "code"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/peers_app.mjs › help"
+    ],
     "note": "the panel is the kit's (ui.help)"
    },
    "code": [

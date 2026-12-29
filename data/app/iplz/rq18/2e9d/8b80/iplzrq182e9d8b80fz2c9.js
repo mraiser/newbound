@@ -2645,13 +2645,25 @@ me.rowMenu = function(btn, items) {
 // first goes back to the button.
 var POP = null;
 var POP_ICONS = '../app/asset/app/icons/ui/dark/';
+// --beside-edge: where a beside drawer's edge is, from the right of the
+// window, for a page's own fixed pieces outside the frame (Peers' plates).
+// Measured, so a theme's float (Half-Light's 12 px margin) counts without the
+// theme knowing; again when the window or the theme changes.
+function besideEdge() {
+  var d = document.documentElement;
+  if (!POP || !POP.o.beside || POP.kind !== 'drawer') { d.style.removeProperty('--beside-edge'); return; }
+  var m = parseFloat(getComputedStyle(POP.el).marginRight) || 0;
+  d.style.setProperty('--beside-edge', 'calc(var(--drawer-width) + ' + m + 'px)');
+}
+window.addEventListener('resize', function() { if (POP && POP.o.beside) besideEdge(); });
+document.addEventListener('nb-theme', function() { if (POP && POP.o.beside) besideEdge(); });
 function popClose(back) {
   if (!POP) return;
   var p = POP;
   POP = null;
   p.el.remove();
   if (p.scrim) p.scrim.remove();
-  if (p.o.beside) document.documentElement.classList.remove('nb-beside');
+  if (p.o.beside) { document.documentElement.classList.remove('nb-beside'); besideEdge(); }
   if (p.btn && p.btn.getAttribute('aria-haspopup')) p.btn.setAttribute('aria-expanded', 'false');
   if (back && p.from && p.from.isConnected) p.from.focus();
   if (p.o.onClose) p.o.onClose();
@@ -2725,7 +2737,7 @@ function popOpen(kind, btn, o) {
   POP = { kind: kind, el: el, btn: btn, from: from, scrim: scrim, o: o, foot: !!(o.foot && o.foot.length) };
   // beside (ui.version 6): the page frame makes room for the drawer, so
   // nothing on the page is under it (help's Show me)
-  if (o.beside && kind === 'drawer') document.documentElement.classList.add('nb-beside');
+  if (o.beside && kind === 'drawer') { document.documentElement.classList.add('nb-beside'); besideEdge(); }
   if (btn) { btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'true'); }
   el.querySelector('.' + pre + '-h .nb-ib').addEventListener('click', handle.close);
   popPlace();
