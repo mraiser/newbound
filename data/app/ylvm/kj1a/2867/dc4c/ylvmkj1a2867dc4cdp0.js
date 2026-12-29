@@ -7,7 +7,14 @@ var ME = document.getElementById(me.UUID);
 // and listens on this element for nb-header-tab, nb-header-step, nb-header-title,
 // nb-header-action, nb-header-settings, nb-header-details and
 // nb-header-alerts {open} (they bubble). ME.api: setTitle, setActive, setPath,
-// setDetails, focusSearch, openAlerts(page).
+// setDetails, focusSearch, openAlerts(page), setAction(action), setBusy(words).
+// The page action (v1.15) never looks disabled: an app changes it after load
+// with setAction({label, icon}) (null hides it), and setBusy('Saving…') shows
+// those words and the loading ring dot until setBusy(false); while busy a
+// press does nothing. An action that needs input marks the blank fields when
+// pressed (§X.11).
+// Under the header (and its phone tab row and the connection bar) is the
+// spot for banners, app.ui's ui.slot (ui.topBanner): nothing to pass.
 // Newbound search (§X.18) isn't passed either: app.ui (ui.find) draws its box
 // before Show details, with Ctrl K / ⌘K. An app's own
 // search is on its page (ui.pagefind), not here; the old "search" key is
@@ -45,6 +52,8 @@ function compact() { return ME.classList.contains('nb-compact'); }
 var tabs = Array.isArray(D.tabs) ? D.tabs : [];
 var active = D.active || (tabs[0] && tabs[0].id);
 var path = Array.isArray(D.path) ? D.path : [];
+// the tabs in their own row in a wide window (v1.15, Alex's pick A, fitTabs below)
+var tabsOwn = false, tabsNeed = 0;
 
 function send(name, detail) {
   ME.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: detail || {} }));
@@ -118,8 +127,9 @@ function renderPath() {
 function layout() {
   var hasTabs = tabs.length > 0 && path.length === 0;
   var hasPath = path.length > 0;
-  // under 760 px the tabs get their own row under the header
-  var own = hasTabs && phone.matches;
+  // under 760 px the tabs get their own row under the header, and wider
+  // when even the compact header would cut the title (fitTabs)
+  var own = hasTabs && (phone.matches || tabsOwn);
   if (own && tabsEl.parentNode !== tabrow) {
     while (tabsEl.firstChild) tabrow.appendChild(tabsEl.firstChild);
   }
@@ -139,9 +149,44 @@ function layout() {
   // (v1.14): their names stay, as a tooltip and for screen readers
   if (compact()) { sw.title = sw.classList.contains('nb-hdr-sw-dim') ? why.textContent : 'Show details'; }
   else if (!sw.classList.contains('nb-hdr-sw-dim')) sw.removeAttribute('title');
-  if (actionEl.classList.contains('nb-hdr-has-ic') && (compact() || inRow)) actionEl.title = D.action.label;
+  if (actionEl.classList.contains('nb-hdr-has-ic') && (compact() || inRow)) actionEl.title = actionEl.getAttribute('aria-label') || '';
   else actionEl.removeAttribute('title');
+  fitRow();
 }
+// Alex's pick A (v1.15): when even the compact header would cut the title
+// (Automations' four tabs between 760 and about 840 px), the tabs get their
+// own row under the header, as on phones, with the page action at its end
+// as its icon, and the header stays compact. By fit, not by a width: the
+// width the compact header needs with its tabs is remembered, and they come
+// back into the header as soon as that fits.
+function fitTabs() {
+  var hasTabs = tabs.length > 0 && path.length === 0;
+  if (!hasTabs || phone.matches) { if (tabsOwn) { tabsOwn = false; tabsNeed = 0; layout(); } return; }
+  var w = hdr.clientWidth;
+  if (!w) return;
+  if (tabsOwn) {
+    if (w < tabsNeed) return;
+    tabsOwn = false;      // try them in the header again (it is still compact)
+    layout();
+  }
+  if (!compact()) return;
+  var short = Math.max(0, hdr.scrollWidth - hdr.clientWidth) + Math.max(0, titleEl.scrollWidth - titleEl.clientWidth);
+  if (short > 0) { tabsOwn = true; tabsNeed = w + short; layout(); }
+}
+if (window.ResizeObserver) new ResizeObserver(function() { fitTabs(); }).observe(hdr);
+// and when what's in it changes (the bell, You and the search box come
+// after the first look) or the fonts are in; moving the tabs is a change
+// too, but then it's already decided, so it can't loop
+new MutationObserver(function() { fitTabs(); })
+  .observe(hdr, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(function() { fitTabs(); });
+// The phone tab row (v1.15): when the tabs and the action's icon don't fit
+// (Automations' four tabs at 390 px), the tabs' sides go from 12 to 8 px.
+function fitRow() {
+  tabrow.classList.remove('nb-hdr-tabrow-tight');
+  if (!tabrow.hidden && tabrow.scrollWidth > tabrow.clientWidth) tabrow.classList.add('nb-hdr-tabrow-tight');
+}
+if (window.ResizeObserver) new ResizeObserver(function() { fitRow(); }).observe(tabrow);
 
 me.api = {
   setTitle: function(t) { D.title = t; renderTitle(); },
@@ -152,9 +197,13 @@ me.api = {
       else b.removeAttribute('aria-current');
     });
   },
-  setPath: function(steps) { path = Array.isArray(steps) ? steps : []; renderTitle(); renderPath(); layout(); },
+  setPath: function(steps) { path = Array.isArray(steps) ? steps : []; renderTitle(); renderPath(); layout(); fitTabs(); },
   setDetails: function(on) { setDetails(!!on); },
   focusSearch: function() { if (document.body.ui && document.body.ui.find) document.body.ui.find.open(); },
+  // the page action, after load (v1.15): {label, icon}, or null for none
+  setAction: function(a) { act = a && a.label ? { label: String(a.label), icon: a.icon || '' } : null; D.action = act; busy = null; drawAction(); },
+  // busy: setBusy('Saving…') (true says "Saving…"), setBusy(false) to end it
+  setBusy: function(words) { busy = act && words ? (words === true ? 'Saving…' : String(words)) : null; drawAction(); },
   // page: "list" or "settings". False when this session gets no alerts.
   openAlerts: function(page) {
     if (!window.NBAlerts || !NBAlerts.panel || !bell || bell.hidden) return false;
@@ -201,18 +250,40 @@ renderTitle();
 renderTabs();
 renderPath();
 
-if (D.action && D.action.label) {
-  actionEl.hidden = false;
-  actionEl.querySelector('.nb-hdr-action-label').textContent = D.action.label;
-  if (D.action.icon) {
-    var ic = actionEl.querySelector('.nb-hdr-action-ic');
-    if (/^\s*</.test(D.action.icon)) ic.innerHTML = D.action.icon;
-    else { var im = document.createElement('img'); im.src = D.action.icon; im.alt = ''; ic.appendChild(im); }
-    actionEl.classList.add('nb-hdr-has-ic');
-    actionEl.setAttribute('aria-label', D.action.label);
+// The page action (§X.2, §X.10): one main button. It never looks disabled
+// (v1.15). Busy: its words ("Saving…") and the loading ring dot in its
+// icon's place, aria-busy; a press then does nothing.
+var act = D.action && D.action.label ? D.action : null, busy = null;
+function drawAction() {
+  var lbl = actionEl.querySelector('.nb-hdr-action-label'), ic = actionEl.querySelector('.nb-hdr-action-ic');
+  ic.replaceChildren();
+  actionEl.classList.remove('nb-hdr-has-ic', 'nb-hdr-busy');
+  actionEl.removeAttribute('aria-label');
+  actionEl.removeAttribute('aria-busy');
+  actionEl.hidden = !act;
+  if (act) {
+    var words = busy || act.label;
+    lbl.textContent = words;
+    if (busy) {
+      var ring = document.createElement('span');
+      ring.className = 'nb-hdr-action-busy';
+      ic.appendChild(ring);
+      actionEl.classList.add('nb-hdr-busy');
+      actionEl.setAttribute('aria-busy', 'true');
+    }
+    else if (act.icon) {
+      if (/^\s*</.test(act.icon)) ic.innerHTML = act.icon;
+      else { var im = document.createElement('img'); im.src = act.icon; im.alt = ''; ic.appendChild(im); }
+    }
+    if (busy || act.icon) {
+      actionEl.classList.add('nb-hdr-has-ic');
+      actionEl.setAttribute('aria-label', words);
+    }
   }
-  actionEl.addEventListener('click', function() { send('nb-header-action', {}); });
+  layout();
 }
+actionEl.addEventListener('click', function() { if (act && !busy) send('nb-header-action', {}); });
+drawAction();
 
 sw.addEventListener('click', function() { setDetails(sw.getAttribute('aria-checked') !== 'true'); });
 document.addEventListener('nb-details', function(e) {
@@ -270,11 +341,14 @@ function hookKit() {
   if (kitHooked || !ui || !ui.find || !ui.connbar) return;
   kitHooked = true;
   ui.find.mount(right, { before: sw });
-  ui.connbar.mount(tabrow);
+  var bar = ui.connbar.mount(tabrow);
+  // the spot for banners, under the connection bar (v1.15)
+  if (ui.slot) ui.slot.mount(bar || tabrow);
   // the title, an opened item's last step and the tabs must not be cut
   if (ui.fit) {
-    ME.addEventListener('nb-fit', layout);
-    ui.fit(ME, { row: hdr, watch: function() { return [titleEl, stepsEl.lastElementChild]; } });
+    ME.addEventListener('nb-fit', function() { layout(); fitTabs(); });
+    // compact while the tabs have their own row (A), as on phones
+    ui.fit(ME, { row: hdr, watch: function() { return [titleEl, stepsEl.lastElementChild]; }, force: function() { return tabsOwn; } });
   }
 }
 hookKit();
@@ -286,8 +360,13 @@ layout();
 function hookPhone() {
   if (!document.body.ui || !document.body.ui.phone || phone === document.body.ui.phone) return;
   phone = document.body.ui.phone;
-  phone.addEventListener('change', layout);
+  phone.addEventListener('change', function() { layout(); fitTabs(); });
   layout();
+  fitTabs();
 }
 if (document.body.ui && document.body.ui.phone) hookPhone();
 else document.addEventListener('nb-ui-ready', hookPhone);
+
+// The header is in: app.ui starts the app's page now (uiReady), under it.
+window.NBHeaderReady = true;
+try { document.dispatchEvent(new CustomEvent('nb-header-ready')); } catch (x) {}
