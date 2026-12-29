@@ -181,4 +181,66 @@ export const v16Tasks = [
       t.expect(!bad.length, bad.join(' | '));
     },
   },
+
+  // ---------------------------------------------------------------- ‹ in a list-and-detail app
+  {
+    id: 'kit-phone-back', group: 'parts', features: [], timeout: 300,
+    title: 'Option A in a Peerchat/Calls-style app (v1.16, §X.4): on a phone a chat opens full screen as "‹ Marc"; ‹ ("Back to Automations", the title) goes back to the list, by touch and by keyboard, where ⌂ is back; a long name ends with "…"; Graphite and Half-Light at 390 and 375; a wide window keeps ⌂ and the whole path',
+    run: async (t) => {
+      const bad = [];
+      const theme = (id) => t.eval(`new Promise((ok) => document.body.ui.theme.set(${JSON.stringify(id)}, ok))`);
+      const listShown = () => t.eval(`(() => { const n = document.querySelector('.km-chats .nb-side'); return !!n && n.getClientRects().length > 0; })()`);
+      try {
+        for (const look of ['graphite', 'half-light']) {
+          for (const w of [390, 375]) {
+            await t.viewport(w, 812, true);
+            await fresh(t, 'part=chats');
+            await theme(look);
+            await t.sleep(300);
+            const tag = look + ' ' + w;
+            let l = await t.eval(LEFT);
+            if (!(l.shown.join('|') === '⌂|Automations' && (await listShown()))) bad.push(tag + ' list: ' + JSON.stringify(l));
+            await t.click('button', /^Marc/);
+            await t.sleep(400);
+            l = await t.eval(LEFT);
+            if (!(l.shown.join('|') === '‹|Marc' && !l.cut && l.back === 'Back to Automations' && l.firstLeft === 16 && !(await listShown()))) bad.push(tag + ' Marc: ' + JSON.stringify(l));
+            await t.shot('back-marc-' + look + '-' + w);
+            // ‹ by touch: back to the list, ⌂ again
+            await t.click('button', 'Back to Automations');
+            await t.sleep(400);
+            l = await t.eval(LEFT);
+            if (!(l.shown.join('|') === '⌂|Automations' && (await listShown()) && (await t.eval('window.kmParts.backs')) === 1)) bad.push(tag + ' after ‹: ' + JSON.stringify(l));
+            // a long name: "…" before the header's right side
+            await t.click('button', /^Family photos/);
+            await t.sleep(400);
+            l = await t.eval(LEFT);
+            if (!(l.shown[0] === '‹' && l.cut && l.lastRight <= l.rightStart - 12)) bad.push(tag + ' long: ' + JSON.stringify(l));
+            await t.shot('back-long-' + look + '-' + w);
+            // ‹ by keyboard: it's in the tab order, with a focus ring, and Enter works
+            await t.eval(`document.querySelector('.nb-hdr-back').focus()`);
+            await t.press('Shift');
+            const ring = await t.eval(`(() => { const b = document.querySelector('.nb-hdr-back'), c = getComputedStyle(b); return { focused: document.activeElement === b, ring: c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2 || c.boxShadow !== 'none', tab: b.tabIndex }; })()`);
+            if (!(ring.focused && ring.ring && ring.tab === 0)) bad.push(tag + ' ‹ focus: ' + JSON.stringify(ring));
+            await t.shot('back-focus-' + look + '-' + w, { keepFocus: true });
+            await t.press('Enter');
+            await t.sleep(400);
+            if (!((await listShown()) && (await t.eval('window.kmParts.backs')) === 2)) bad.push(tag + ' Enter on ‹ didn\'t go back');
+          }
+        }
+        // a wide window: ⌂, the title, ▸ and the chat, no ‹
+        await t.viewport(1440, 900, false);
+        await fresh(t, 'part=chats');
+        await t.click('button', /^Marc/);
+        await t.sleep(400);
+        const wide = await t.eval(LEFT);
+        if (!(wide.shown.join('|') === '⌂|Automations|▸|Marc' && !wide.back)) bad.push('1440: ' + JSON.stringify(wide));
+        await t.shot('back-marc-1440');
+      } finally {
+        await t.viewport(1440, 900, false);
+        await fresh(t, 'part=count');
+        await theme('graphite');
+      }
+      t.expect(!bad.length, bad.join(' | '));
+    },
+  },
 ];

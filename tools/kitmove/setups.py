@@ -113,7 +113,7 @@ PARTS_CSS = """.km-page { padding: var(--space-24); }
 .km-counts { display: flex; flex-wrap: wrap; gap: var(--space-24); }
 .km-ct { display: inline-flex; align-items: center; gap: var(--space-8); font-size: 13px; color: var(--text); }
 .km-line { margin-top: var(--space-24); font-size: 13px; color: var(--text-dim); }
-@media (max-width: 759px) { .km-page { padding: var(--space-16); } .km-sideh { flex: 1; min-width: 0; } .km-sideh + .km-page { display: none; } }"""
+@media (max-width: 759px) { .km-page { padding: var(--space-16); } .km-sideh { flex: 1; min-width: 0; } .km-sideh + .km-page { display: none; } .km-chats.km-open .km-sideh { display: none; } .km-chats.km-open .km-sideh + .km-page { display: block; flex: 1; } }"""
 PARTS_JS = r"""var me = this;
 var ME = document.getElementById(me.UUID);
 var N = Date.parse('2026-12-28T10:00:00Z'), DAY = 86400000;
@@ -412,6 +412,40 @@ var GAP_PARTS = {
     bar.querySelector('.km-cam').addEventListener('click', camera);
     if (kind === 'drawer') edit();
     if (kind === 'pop') camera();
+  },
+  // v1.16: a Peerchat/Calls-style list and its item. On phones the list is
+  // the first page; a chat opens full screen with its name as the header's
+  // path, and ‹ ("Back to <title>") comes back to the list
+  chats: function(ui, page) {
+    page.className = 'km-side km-chats';
+    var holder = document.createElement('div');
+    holder.className = 'km-sideh';
+    page.appendChild(holder);
+    var right = document.createElement('div');
+    right.className = 'km-page km-chat';
+    page.appendChild(right);
+    window.kmParts.opened = null;
+    function show(r) {
+      window.kmParts.opened = r ? r.id : null;
+      page.classList.toggle('km-open', !!r);
+      right.replaceChildren();
+      if (r) kmHead(right, r.title, r.meta || 'Online');
+      if (kmHdr()) kmHdr().setPath(r ? [{ label: r.title }] : []);
+      window.kmParts.pathSet = !!r;
+    }
+    window.kmParts.side = ui.side(holder, {
+      label: 'Chats', find: { placeholder: 'Search chats' },
+      sections: [{ label: 'Today', rows: [{ id: 'marc', title: 'Marc', time: '10:02', dot: 'ok' }, { id: 'kp', title: 'Kitchen Pi', meta: 'offline', time: '09:40', dot: 'off' },
+        { id: 'fam', title: 'Family photos from the summer trip', time: '08:15' }] }],
+      onSelect: function(r) { show(r); }
+    });
+    window.kmParts.backs = 0;
+    document.querySelector('.nb-hdr').parentElement.addEventListener('nb-header-title', function() {
+      if (!document.querySelector('.km-chats')) return;
+      window.kmParts.backs++;
+      show(null);
+      var b = holder.querySelector('.nb-row.on .nb-row-b, .nb-row-b'); if (b) b.focus();
+    });
   },
   // v1.16: on phones an opened item shows only its last step. The header
   // gets a path: kind 'one' Files' "My share", 'two' two steps (a short last
