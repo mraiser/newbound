@@ -92,7 +92,7 @@ before the move and compares after it:
 - **browser tasks** that click through the real page on disposable instances
   (headless Chrome), record its calls and take a picture of every state;
 - **multi-peer scenarios**: install from a peer, a peer going offline, Update
-  All, an update by a different author;
+  All, an update from a different publisher;
 - **theme rules**: the theme follows the person to any browser, peers and
   the user records in security are left alone, and an app that skips the kit
   looks the same with a theme on;
@@ -135,8 +135,8 @@ directory, opens the store at `./data`, loads the apps listed in
 `newbound_core/src/app/service/init.rs`). With `http_port=0` it binds a
 free port and prints `HTTP TCP listening on port N`.
 
-Each request goes through `prep_request` (session from the `sessionid`
-cookie or `session_id` parameter; unknown ids get a fresh *anonymous*
+Each request goes through `prep_request` (session from this instance's
+`sessionid_<port>` cookie or `session_id` parameter; unknown ids get a fresh *anonymous*
 session) and then `do_get`:
 
 1. A file under `html/` is served as-is (a directory serves its
@@ -181,7 +181,7 @@ shape only — never on timing, ports, or anything that changes between runs.
 | `root_redirects_to_the_default_app` | `GET /` is a 302 to `/app/index.html` |
 | `app_pages_are_served` | `/app/` and `/app/index.html` are the same 200 HTML page; `dev` and `security` index pages are 200 HTML; `/favicon.ico` comes from `html/` |
 | `app_apps_lists_the_loaded_apps` | anonymous `app/apps` is `status=ok` with exactly the configured apps, each with `id`, `name`, `active` |
-| `a_new_visitor_is_anonymous_and_gets_a_session_cookie` | first request sets `sessionid`; `security/current_user` is anonymous with no groups |
+| `a_new_visitor_is_anonymous_and_gets_a_session_cookie` | first request sets `sessionid_<port>`; `security/current_user` is anonymous with no groups |
 | `login_with_the_right_password` | `app/login` succeeds for the fixture user and admin; `current_user` then shows the user and their groups |
 | `login_with_a_wrong_password_or_unknown_user_fails` | wrong password, empty password, unknown user: `status=err`, `msg` starts `UNAUTHORIZED`, session stays anonymous |
 | `a_session_ends_with_its_cookie` | a client without the cookie is anonymous; the logged-in session is unaffected |
@@ -241,6 +241,20 @@ shape only — never on timing, ports, or anything that changes between runs.
 | `only_this_session_ends` | the same person's other session and another user stay signed in |
 | `signing_out_with_nobody_signed_in_is_fine` | anonymous, or twice in a row: `status=ok`, `signed_out=false` |
 | `sign_out_over_the_websocket` | a socket opened on the session signs out; afterwards it is nobody whatever id a frame names, and admin-only commands are refused on it |
+
+### `tests/session_cookie.rs` — one session cookie per instance
+
+| Test | Asserts |
+|---|---|
+| `the_cookie_is_named_by_the_port` | a response sets `sessionid_<port>` and never the old shared `sessionid` |
+| `another_instances_id_is_not_adopted` | an unknown id in `sessionid`, or in another port's cookie, does not become this server's session |
+| `the_own_cookie_wins_wherever_it_stands` | the instance's own cookie is used first, last or in the middle of the Cookie header |
+| `the_old_name_counts_only_for_a_session_held_here` | `sessionid` carrying a live session is accepted and answered with the per-port cookie; the own cookie wins when both are sent |
+| `two_instances_in_one_browser_keep_their_own_sign_ins` | two instances sharing one cookie jar: a login or sign out on one leaves the other's session as it was |
+| `api_js_is_served_with_the_cookie_name` | `/app/asset/app/api.js` is the stored file with `var NB_SESSION_COOKIE='sessionid_<port>';` in front of its first line; other assets are unchanged |
+
+The page side (the login page, "keep me signed in", Sign out, the launch
+link) needs a browser and is not covered here.
 
 ### `tests/themes.rs` — the person's theme
 
@@ -318,7 +332,7 @@ Integration tests live in `tests/*.rs` in the root crate and start with
 - **Client.** `inst.client()` is an anonymous visitor; `inst.login_admin()`
   and `inst.login_user()` return clients already logged in. A client is a
   minimal HTTP/1.1 client on `std::net::TcpStream` that keeps the
-  `sessionid` cookie like a browser: `get`, `request`, the `post_*`
+  session cookie (`sessionid_<port>`) like a browser: `get`, `request`, the `post_*`
   helpers, `raw`, and `exec(lib, id, args)` for `app.exec`. `Response`
   has `status`, `header()`, `cookie()`, `text()` and `json()` (an ndata
   `DataObject`). `client.websocket()` performs the handshake on the

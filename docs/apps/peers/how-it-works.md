@@ -25,6 +25,8 @@ Commands are listed in [peer.md](../../reference/peer.md). A few newer ones (`pe
 
 Dots: 3 if `last_contact` is within 30 s, 2 within 5 min, 1 otherwise, 0 when `down`. The page rereads `peer.peers` every 10 s.
 
+Help (`?`) is the kit's help panel (`ui.help`), reading this guide and this page from the `peer` library's `_ASSETS/help/`, where they're copies of `docs/apps/peers/`. Peers mounts it with `onOpen`, which closes a peer's panel and the moon settings first, and moves its right plate clear of the panel with the kit's `--beside-edge`.
+
 ## Adding a connection
 
 1. **LAN** reads `peer.discovery`: entries heard in the last 30 s, minus existing peers and this device. Loopback addresses are other instances on this computer and get the **this machine** chip.
@@ -141,8 +143,9 @@ Setup for every check unless it says otherwise: two Newbound instances, A and B,
 | `PEERS-27` | ⋮ → **Refresh** | The panel reloads | *none* |
 | `PEERS-28` | Open **Update peers** with B behind | B listed with its libraries; **Update Selected Peers** updates them | *none* |
 | `PEERS-29` | Make a library newer on A without a package | **not packaged here**; never sent | *none* |
-| `PEERS-30` | Give the two copies different authors | Starts unselected with a warning; click includes it | *none* |
+| `PEERS-30` | Give the two copies different publishers; open the peer's panel and Update all | Starts unticked, names both publishers; ticking asks; **Yes, include it** includes it | `tools/kitmove/apps/peers_app.mjs` › update-choose, `peers.mjs` › update-different-author |
 | `PEERS-31` | Run an update with one failing library | ✓ on the others; the error with **Retry** on the failing one | *none* |
 | `PEERS-32` | Open **Update peers** with everything current | "All connected peers are up to date" | *none* |
+| `PEERS-33` | Press `?`; press it again; open it and press Escape; press the `?` key twice; open a peer's panel and press the `?` key; switch to Half-Light and open it; open `/peer/index.html#help` | Peers help opens on the right with this guide, the right plate 12 px from it in both looks, and closes; the peer's panel closes when help opens | `tools/kitmove/apps/peers_app.mjs` › help |
 
 The link layer has good unit tests (framing, encryption rounds, connection selection, address filtering). The page and the panel have none. The table above is the list for a browser test.

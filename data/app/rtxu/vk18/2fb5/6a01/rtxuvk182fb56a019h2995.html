@@ -1,42 +1,37 @@
-<table border='0' cellpadding='0' cellspacing='0'>
-  <tr>
-    <td>
-      <img class='appinfo-image'>
-    </td>
-    <td width='20px'></td>
-    <td>
-      App ID: <span class='appinfo-id'></span><br>
-      Version: <span class='appinfo-version'></span><br>
-      Libraries: <span class='appinfo-libraries'></span><br>
-      Author: <span class='appinfo-author-name'></span> (<span class='appinfo-author-id'></span>)<br>
-      <br>
-      <div class="appactions">
-        <button class="app-update-button appbutton coloredbutton">Update</button>
-        <button class="app-install-button appbutton coloredbutton">Install</button>
-        <button class="app-run-button appbutton coloredbutton">Run</button>
-        <button class="app-edit-button appbutton accentbutton">Edit</button>        
-        <button class="app-activate-button appbutton accentbutton">activate</button>        
-        <button class="app-deactivate-button appbutton accentbutton">deactivate</button>        
-        <button type="button" class="app-uninstall-button appbutton ai-btn ai-btn-danger" aria-expanded="false">Uninstall…</button>
-      </div>
-      <!-- Uninstall asks for the app's ID first, inline (no browser confirm()). -->
-      <div class='ai-un-confirm' hidden>
-        <div class='ai-un-msg'>Type <b class='ai-un-want'></b> to uninstall it. Its libraries stay on this device.</div>
-        <input type='text' class='textinput ai-un-name' autocomplete='off' autocapitalize='off' autocorrect='off' spellcheck='false'>
-        <div class='ai-un-err' role='alert' hidden></div>
-        <div class='ai-un-row'>
-          <button type='button' class='ai-btn ai-btn-secondary ai-un-cancel'>Cancel</button>
-          <button type='button' class='ai-btn ai-btn-danger ai-un-go' disabled>Uninstall <span class='ai-un-want'></span></button>
-        </div>
-      </div>
-      <div class='prog-info hideme'>
-        <div class='prog-info-text'>&nbsp;</div>
-        <div class='progressbar installprogress'></div>
-      </div>
-      <br>
-      <div class='appinfo-desc'></div>
-    </td>
-  </tr>
-</table>
-<br>
-<div class='appinfo-api'></div>
+<div class='ai-top'>
+  <img class='appinfo-image' alt=''>
+  <p class='appinfo-desc'></p>
+</div>
+<dl class='ai-facts'>
+  <div><dt>Version</dt><dd class='appinfo-version'></dd></div>
+  <div class='ai-author'><dt>Author</dt><dd class='appinfo-author-name'></dd></div>
+</dl>
+<div class='appactions'>
+  <button type='button' class='app-install-button appbutton nb-btn main'>Install</button>
+  <button type='button' class='app-deactivate-button appbutton nb-btn secondary'>Turn off</button>
+  <button type='button' class='app-edit-button appbutton nb-btn secondary'>Edit in Development</button>
+  <button type='button' class='app-activate-button appbutton nb-btn main'>Turn on</button>
+  <button type='button' class='app-run-button appbutton nb-btn main'>Open</button>
+</div>
+<div class='ai-err' role='alert' hidden></div>
+<div class='prog-info hideme'>
+  <div class='prog-info-text'>&nbsp;</div>
+  <div class='progressbar installprogress'></div>
+</div>
+<div class='ai-uninstall'>
+  <button type='button' class='app-uninstall-button appbutton nb-btn danger' aria-expanded='false'>Uninstall…</button>
+  <!-- Uninstall asks for the app's ID first, inline (no browser confirm()). -->
+  <div class='ai-un-confirm' hidden>
+    <div class='ai-un-msg'>Type <b class='ai-un-want'></b> to uninstall it. Its libraries stay on this device.</div>
+    <input type='text' class='nb-input ai-un-name' autocomplete='off' autocapitalize='off' autocorrect='off' spellcheck='false'>
+    <div class='ai-un-err' role='alert' hidden></div>
+    <div class='ai-un-row'>
+      <button type='button' class='nb-btn secondary ai-un-cancel'>Cancel</button>
+      <button type='button' class='nb-btn danger ai-un-go' disabled>Uninstall <span class='ai-un-want'></span></button>
+    </div>
+  </div>
+</div>
+<section class='ai-cmds'>
+  <h3 class='nb-mlabel ai-cmds-h'>Commands</h3>
+  <div class='appinfo-api'></div>
+</section>

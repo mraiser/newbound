@@ -573,7 +573,7 @@ function subscribe_event(app, event, cb) {
 function wsSub(app, event) {
   // The cookie, read at send time (as json() does): only an admin session may
   // subscribe, and a login moves the session to a fresh id.
-  var d = { app: app, event: event, sessionid: getCookie('sessionid') || sessionid }
+  var d = { app: app, event: event, sessionid: getSessionId() }
   try { SOCK.send("sub "+JSON.stringify(d)); } catch (x) {}
 }
 
@@ -587,7 +587,7 @@ function json(cmd, vars, cb) {
     // The cookie, read at send time: a login (here or in another tab) moves
     // the session to a fresh id, and the id captured at page load goes stale.
     var params = {
-      "sessionid": getCookie('sessionid') || sessionid
+      "sessionid": getSessionId()
     };
 
     if (vars) {
@@ -690,6 +690,43 @@ function getCookie(c_name) {
   return null;
 }
 
+// The session cookie has one name per instance, sessionid_<the server's http
+// port>, so two instances on one host keep separate cookies (browsers do not
+// separate cookies by port). The server puts the name in front of this file
+// when it serves it (NB_SESSION_COOKIE) - the page cannot work it out, since
+// behind a proxy location.port is not the server's port. A server from before
+// the per-port name sends no name, and the old shared one is used.
+// Everything that reads or stores the session id goes through these.
+function sessionCookieName() {
+  return typeof NB_SESSION_COOKIE == 'string' && NB_SESSION_COOKIE ? NB_SESSION_COOKIE : 'sessionid';
+}
+
+// The session id now: the cookie, read at call time (a login, here or in
+// another tab, moves the session to a fresh id), else the id from page load.
+function getSessionId() {
+  return getCookie(sessionCookieName()) || sessionid;
+}
+
+// Stores a new session id (after a websocket login or sign out, where no
+// Set-Cookie carries it) the way the server does: Path=/, a year, SameSite=Lax.
+function setSessionId(id) {
+  if (typeof id != 'string' || !/^[A-Za-z0-9_-]{16,128}$/.test(id)) return;
+  var exdate = new Date();
+  exdate.setDate(exdate.getDate() + 365);
+  document.cookie = sessionCookieName() + '=' + id + '; path=/; expires=' + exdate.toUTCString() + '; SameSite=Lax' + (location.protocol == 'https:' ? '; Secure' : '');
+  sessionid = id;
+}
+
+// "Keep me signed in" (the login page) has one cookie per instance too, or a
+// second instance's login page would try this one's name and password.
+function savedLoginCookieName() {
+  return 'obj_placeholder' + sessionCookieName().substring('sessionid'.length);
+}
+
+function clearSavedLogin() {
+  document.cookie = savedLoginCookieName() + '=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+}
+
 function dget(id) {
   return document.getElementById(id);
 }
@@ -712,9 +749,12 @@ function getQueryParameter(parameterName) {
 }
 
 var sessionid = getQueryParameter("sessionid");
-if (sessionid == 'null') sessionid = getCookie('sessionid');
+if (sessionid == 'null') sessionid = getCookie(sessionCookieName());
 else {
-  setCookie('sessionid', sessionid);
+  // ?sessionid= in the address (the desktop launch link) signs this browser in
+  var launchid = sessionid;
+  sessionid = getCookie(sessionCookieName());
+  setSessionId(launchid);
 }
 
 function padZero(i) {

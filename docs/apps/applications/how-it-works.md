@@ -2,27 +2,28 @@
 
 Applications is the `app` library's own app, served at `/app/`. An app is installed when `runtime/<id>/app.properties` exists. It's active when its ID is in `apps` in `config.properties`. On boot, and again whenever `app.settings` saves, flowlang loads the libraries of every active app. An inactive app's libraries aren't loaded, so its `/<app>/<cmd>` commands don't answer.
 
-The page is three controls. Most of the work is in the commands of the `app`, `dev` and `peer` libraries. See [app.md](../../reference/app.md) and [dev.md](../../reference/dev.md) for each command.
+The page is four controls, on the shared kit (`app:header`, `app.ui`'s parts and drawers; [kit.md](../../kit.md)). Most of the work is in the commands of the `app`, `dev` and `peer` libraries. See [app.md](../../reference/app.md) and [dev.md](../../reference/dev.md) for each command.
 
 ## Parts
 
 | Control | What it is |
 |---|---|
-| `app.app` | The page: the grid, the two filter switches and the **Settings** dialog |
+| `app.app` | The page: the header, the gallery, the two filter switches and **Device settings** (in the kit's drawer, `ui.drawer`) |
 | `app.appcard` | One tile. Its state classes (`active` / `inactive`, `local` / `remote`) drive the gray look and the dashed ring |
-| `app.appinfo` | The details panel and its buttons |
-| `app.api` | The commands table inside the details |
+| `app.appinfo` | **Details** (in the kit's drawer) and its buttons |
+| `app.api` | The commands list inside Details, shown with **Show details** |
 
 | The page does | With |
 |---|---|
 | List this device's apps | `app.apps` (anonymous): every `runtime/*/app.properties`, with `active` and each command's readers, parameters and description |
 | List a peer's apps | `app.apps` on each connected peer from `peer.peers`, over the peer link. Apps this device already has are skipped |
 | Remember the filter switches | `app.read` / `app.write`, record `metabot_applist_filters` in the `runtime` library |
-| **activate** / **deactivate** | `app.settings` with a new `apps` list |
+| **Turn on** / **Turn off** | `app.settings` with a new `apps` list |
 | **uninstall** | `app.uninstall(app)`: deletes `runtime/<app>/` |
 | **Install** | `app.libs`, then per library `dev.install_lib(lib, uuid)` or `dev.materialize_apps(lib)`, then `app.apps` to confirm |
-| **Edit** | Opens `/dev/index.html#/bench/<ctldb>/<ctlid>` |
-| Read and save **Settings** | `app.settings(settings)`: merges the keys into `config.properties` and reruns `init_globals` |
+| **Edit in Development** | Opens `/dev/index.html#/bench/<ctldb>/<ctlid>` |
+| Help (`?`) | The kit's help panel (`ui.help`), reading this guide and this page from the `app` library's `_ASSETS/help/`, where they're copies of `docs/apps/applications/` |
+| Read and save **Device settings** | `app.settings(settings)`: merges the keys into `config.properties` and reruns `init_globals` |
 | Restart | `dev.restart_instance`, then polling `app.deviceid` |
 | Engine versions | `dev.crate_versions`, `dev.update_crates(flowlang, ndata)`, `dev.hard_reset(url)`, `dev.update_crates_status` |
 
@@ -42,11 +43,11 @@ Install never adds the app to `apps`, so a new app is inactive.
 
 **Save** sends only the four keys the form owns: `machineid`, `default_app`, `http_address` and `http_port`. Name and start page apply at once. Address and port take effect on the next start, so the page offers **Save and restart**.
 
-**Save and restart** saves, then calls `dev.restart_instance`. If the address and port stay the same, the page waits 4 s, then asks `app.deviceid` every 2 s and reloads when it answers. If they change, it links to the new origin instead. When the restart call fails after a good save, the dialog keeps a "restart pending" state and offers **Restart now**.
+**Save and restart** saves, then calls `dev.restart_instance`. If the address and port stay the same, the page waits 4 s, then asks `app.deviceid` every 2 s and reloads when it answers. If they change, it links to the new origin instead. When the restart call fails after a good save, Device settings keeps a "restart pending" state and offers **Restart now**.
 
 The address lines pick the LAN address like this: the page's own hostname when it was opened from another device, otherwise the first private IPv4 of this computer (skipping Docker's `172.17.0.1`), otherwise the first IPv4 that isn't loopback.
 
-Escape closes the dialog and discards edits, except while the restart overlay shows or a `<select>` has focus.
+Escape closes Device settings and discards edits, except while the restart overlay shows or a `<select>` has focus. `#settings` in the address opens it, and the address says `#settings` while it's open.
 
 ## Engine runs
 
@@ -63,7 +64,7 @@ At the end the status carries a verdict. If the binary didn't change, no restart
 
 ## Alerts
 
-Alert settings live in the bell's panel, page 2, drawn by the `app.alerts` control (`window.NBAlerts`). Settings keeps one line for them, **Open alert settings**, hidden when `NBAlerts` is missing or the session gets no alerts. It closes Settings, then calls `NBAlerts.settings(gear)`: the panel opens on the page's bell if there is one, else under the ⚙. The kind switches go to the server and apply to every browser on this device. Sound and volume stay in this browser. `/app/index.html#settings-alerts` opens Alert settings the same way.
+Alert settings live in the bell's panel, page 2, drawn by the `app.alerts` control (`window.NBAlerts`). Device settings keeps one line for them, **Open alert settings**, hidden when `NBAlerts` is missing or the session gets no alerts. It closes Device settings, then calls `NBAlerts.settings(gear)`: the panel opens on the page's bell if there is one, else under the header's ⚙. The kind switches go to the server and apply to every browser on this device. Sound and volume stay in this browser. `/app/index.html#settings-alerts` opens Alert settings the same way.
 
 ## Data
 
@@ -72,14 +73,14 @@ Alert settings live in the bell's panel, page 2, drawn by the `app.alerts` contr
 | Installed apps | `runtime/<id>/app.properties` |
 | Active apps, device name, start page, address, port | `config.properties`: `apps`, `machineid`, `default_app`, `http_address`, `http_port` |
 | Filter switches | `runtime` library, record `metabot_applist_filters`: `{inactive, remote}` |
-| **Show help** | Browser local storage, `app-settings-showhelp` |
+| **Show details** | Browser local storage, `nb-showdetails` (one setting for all of Newbound; the old `app-settings-showhelp` is removed on load) |
 | Engine run status and log | `runtime/dev/update_crates/status.json` and `run.log` |
 
 Defaults from `config.properties_example`: `default_app=app`, `http_port=8080`, `http_address=0.0.0.0`, `apps=app,dev,security,peer`.
 
 ## Over the network
 
-- **Available** asks each connected peer for its `app.apps`. Command names and descriptions from a peer are shown as text, never as HTML.
+- **Show available** asks each connected peer for its `app.apps`. Command names and descriptions from a peer are shown as text, never as HTML.
 - **Install** downloads libraries from one peer with `dev.install_lib`.
 - Only the advanced runs leave your own network: crates.io for the engine update, GitHub for the reinstall.
 
@@ -93,9 +94,8 @@ Defaults from `config.properties_example`: `default_app=app`, `http_port=8080`, 
 ## Limits and edge cases
 
 - The page asks for the app's ID before it calls `app.uninstall`. The command itself has no confirmation step and deletes only `runtime/<app>/`. The libraries stay in `data/`.
-- The details panel has an **Update** button in its HTML that nothing ever shows. A newer version of an app on a peer isn't offered.
+- A newer version of an app on a peer isn't offered.
 - An install uses `peers[0]`, the first connected peer that listed the app.
-- The **activate** and **deactivate** labels are lowercase, unlike the other buttons.
 - A start page that isn't active stays in the list as "*name* (inactive)", so saving without touching it doesn't change it.
 
 ## Feature checks
@@ -106,27 +106,27 @@ Setup for every check unless it says otherwise: a Newbound instance, A, signed i
 |---|---|---|---|
 | `APPS-01` | Open Applications | One tile per installed app, sorted by name | S `app_apps_lists_the_loaded_apps`; K `grid` |
 | `APPS-02` | Click an active tile | The app opens | K `open-app` |
-| `APPS-03` | Deactivate an app; turn on **Inactive** | Its tile shows in gray, in color on hover | K `deactivate-activate` |
-| `APPS-04` | On A turn on **Available** | B's app shows with a dashed ring and badge | K `install-from-peer` |
-| `APPS-05` | Turn on **Inactive**; open Applications in another browser | **Inactive** is on there too | K `filters-remembered` |
-| `APPS-06` | Click ⋮ on a tile; click an inactive tile | Details open both times | K `details`, `deactivate-activate` |
+| `APPS-03` | Turn an app off; turn on **Show inactive** | Its tile shows in gray, in color on hover | K `deactivate-activate` |
+| `APPS-04` | On A turn on **Show available** | B's app shows with a dashed ring and badge | K `install-from-peer` |
+| `APPS-05` | Turn on **Show inactive**; open Applications in another browser | **Show inactive** is on there too | K `filters-remembered` |
+| `APPS-06` | Click ⋯ on a tile; click an inactive tile | Details open both times | K `details`, `deactivate-activate` |
 | `APPS-07` | Open an app's details | ID, version, libraries, author, description and the commands table | K `details` |
-| `APPS-08` | Open an active app's details | **Run**, **Edit**, **deactivate** | K `details`, `details-run` |
-| `APPS-09` | Open an inactive app's details | **Edit**, **activate**, **Uninstall…** | K `deactivate-activate` |
+| `APPS-08` | Open an active app's details | **Open**, **Edit in Development**, **Turn off** | K `details`, `details-run` |
+| `APPS-09` | Open an inactive app's details | **Edit in Development**, **Turn on**, **Uninstall…** | K `deactivate-activate` |
 | `APPS-10` | Press **Edit** | Development opens on the app's control | K `details` |
-| `APPS-11` | Press **deactivate**, then **activate** | Each applies at once; the page reloads; `apps` in `config.properties` changes | K `deactivate-activate` |
+| `APPS-11` | Press **Turn off**, then **Turn on** | Each applies at once; the page reloads; `apps` in `config.properties` changes | K `deactivate-activate` |
 | `APPS-12` | Press **Uninstall…** on an inactive app; type its ID; confirm | `runtime/<app>/` is gone; the library is still in `data/` | K `uninstall` |
 | `APPS-13` | On A, **Install** B's app | Progress names each library; the libraries arrive on A | K `install-from-peer` |
 | `APPS-14` | Finish an install | Restart message if new Rust was built, else reload; the app is inactive | K `install-from-peer`; partly: the no-restart path is tested, where the app arrives turned off. The restart-needed path needs an app with Rust that changes the host |
 | `APPS-15` | Disconnect B mid-install | "Could not install …" with the reason; buttons return | K `install-peer-goes-offline` |
-| `APPS-16` | Open Settings; press the gear, then ✕, then Escape | Each closes it; nothing is saved | K `settings-open-close` |
-| `APPS-17` | Turn on **Show help**; reload | Help text shows under each setting, still on after reload | K `settings-help` |
+| `APPS-16` | Open Device settings; press ⚙, then ✕, then **Cancel**, then Escape | Each closes it; nothing is saved | K `settings-open-close` |
+| `APPS-17` | Turn on **Show details**; open Device settings; press the ⓘ by **Device name**; reload | The ⓘ holds the explanation and the key `machineid`; still on after reload | K `settings-help` |
 | `APPS-18` | Clear **Device name** | "Give the device a name."; **Save** is off | K `settings-validate` |
 | `APPS-19` | Set **Start page** to another app; save; open `/` | Redirects to that app | S `root_redirects_to_the_default_app`; K `settings-start-page`, `settings-save` |
 | `APPS-20` | Choose **One specific address**; type `1.2.3` | "That doesn't look like an IP address." | K `settings-validate` |
 | `APPS-21` | Set **Port** to 70000, then 0 | Error for 70000; the port-0 note for 0 | K `settings-validate` |
 | `APPS-22` | Change the port | Both address lines update as you type | K `settings-validate`, `settings-other-device` |
-| `APPS-23` | Open Settings from another device; choose **Only this computer** | The remote warning shows | K `settings-other-device` |
+| `APPS-23` | Open Device settings from another device; choose **Only this computer** | The remote warning shows | K `settings-other-device` |
 | `APPS-24` | Change the name and the port | "2 changes · restart needed"; **Save and restart** and **Save only** | K `settings-validate`, `settings-save`, `settings-restart` |
 | `APPS-25` | **Save and restart** with the same port; then with a new port | Page reloads by itself; then a link to the new address | K `settings-restart` |
 | `APPS-26` | Make `dev.restart_instance` fail after a save | Footer error; button reads **Restart now** | K `settings-restart` |
@@ -135,18 +135,18 @@ Setup for every check unless it says otherwise: a Newbound instance, A, signed i
 | `APPS-29` | Turn a kind off; open Alert settings in another browser | That kind is off there too | AL `kinds_come_from_installed_libraries`, `the_switch_is_kept_for_this_device`; by hand in the browser: the core declares no alert kinds. The kinds list itself is covered by AL |
 | `APPS-30` | Change **Sound** in one browser; open another | The other browser keeps its own sound | K `alert-settings` |
 | `APPS-31` | Open `/app/index.html#settings-alerts` | Alert settings opens, under the ⚙ | K `alert-settings` |
-| `APPS-32` | Open Settings with Development active, then inactive | Advanced shows, then doesn't | K `settings-engine` |
+| `APPS-32` | Open Device settings with Development active, then inactive | Advanced shows, then doesn't | K `settings-engine` |
 | `APPS-33` | Change a version; **Update and rebuild** → **Start rebuild** | Checklist runs to a verdict; build log available | K `settings-engine` |
 | `APPS-34` | Press **Reinstall…**; type a wrong name, then the right one | **Reinstall now** turns on only for the right name | K `settings-reinstall` |
 | `APPS-35` | Start a rebuild; start a reinstall while it runs | The second is refused | by hand: needs a real rebuild running, and the suite never starts one |
 | `APPS-36` | Sign out; open `/app/index.html` | The sign-in page opens | K `signed-out` |
 | `APPS-37` | Open an app; press ⌂ | Applications opens | K `open-app` |
-| `APPS-38` | Settings › **Secure address**: turn on, then off; make it fail | The steps, each address with **Copy** and QR code, renew; the failure is shown | K `secure-address` |
+| `APPS-38` | Device settings › **Secure address**: turn on, then off; make it fail | The steps, each address with **Copy** and QR code, renew; the failure is shown | K `secure-address` |
 | `APPS-39` | Open a page by its plain address on a device with a secure address | The secure address is offered; the browser remembers the answer | by hand: needs a real certificate and Newbound's name server. `tests/contracts.rs` checks the lookup command |
 | `APPS-40` | Open Applications in a new browser; press **Not now**; reload | The alerts banner shows, then stays away | K `alert-banner` |
 | `APPS-41` | Press Tab through the grid; Enter on an active tile | Each tile is reached in order; the app opens | K `grid` |
 | `APPS-42` | Open Applications on a new device with no `runtime` library | The library is made; switches save | K `new-device` |
-| `APPS-43` | Open Settings; press the gear again | Settings closes | K `settings-open-close` |
+| `APPS-43` | Open Device settings; press ⚙ again | Device settings closes | K `settings-open-close` |
 | `APPS-44` | **Uninstall…**: type a wrong ID and press Enter; type the right one; press Escape | Nothing happens with the wrong ID; the button turns on with the right one; Escape closes | K `uninstall` |
 
 Three checks still need a person: `APPS-29` and `APPS-35` (see the Test column) and `APPS-39`. `APPS-14` and `APPS-28` are covered in part.

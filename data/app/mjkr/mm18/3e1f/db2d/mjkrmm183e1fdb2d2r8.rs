@@ -1003,7 +1003,9 @@ pub fn http_listen() {
               // callback path included) and sends it only on a top-level
               // link. Secure when this request came over TLS, so the cookie
               // never rides a plain-http request to this address.
-              let mut cookie = "sessionid=".to_string() + &session_id_cookie + "; Path=/; Expires=" + &RFC2822Date::new(later).to_string() + "; SameSite=Lax";
+              // The name is this instance's own (session_cookie_name), so a
+              // second instance on the same host keeps its own cookie.
+              let mut cookie = session_cookie_name() + "=" + &session_id_cookie + "; Path=/; Expires=" + &RFC2822Date::new(later).to_string() + "; SameSite=Lax";
               if request.has("tls") && request.get_boolean("tls") { cookie += "; Secure"; }
               response_headers.put_string("Set-Cookie", &cookie);
             }
@@ -1365,6 +1367,63 @@ pub fn valid_session_id(id: &str) -> bool {
   n >= 16 && n <= 128 && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
+// The session cookie's name, one per instance: sessionid_<http port>.
+// Browsers keep cookies per host, not per port, so two instances on one
+// machine shared a cookie named plainly `sessionid`; each kept overwriting
+// the other's id, and a login (which moves the session to a fresh id) signed
+// the other instance's tab out. The port is the one this server listens on
+// (config http_port, set by http_listen), not the one a proxy shows the
+// browser - so pages get the name from the server (session_cookie_js at the
+// top of api.js), never from location.port. The old name is never written
+// or deleted: an instance that has not been updated still uses it.
+pub const LEGACY_SESSION_COOKIE: &str = "sessionid";
+
+pub fn session_cookie_name() -> String {
+  let config = DataStore::globals().get_object("system").get_object("config");
+  let port = if config.has("http_port") { Data::as_string(config.get_property("http_port")) } else { "".to_string() };
+  session_cookie_name_for(&port)
+}
+
+pub fn session_cookie_name_for(port: &str) -> String {
+  let digits: String = port.chars().filter(|c| c.is_ascii_digit()).collect();
+  if digits.is_empty() || digits == "0" { LEGACY_SESSION_COOKIE.to_string() }
+  else { format!("{}_{}", LEGACY_SESSION_COOKIE, digits) }
+}
+
+// The session ids a Cookie header carries: (this instance's own cookie, the
+// old shared `sessionid`), each empty when absent. Every cookie is looked at,
+// so the answer does not depend on the order the browser sent them in.
+pub fn session_cookie_ids(cookies: &str, own_name: &str) -> (String, String) {
+  let own = own_name.to_string() + "=";
+  let old = LEGACY_SESSION_COOKIE.to_string() + "=";
+  let mut mine = String::new();
+  let mut legacy = String::new();
+  for cookie in cookies.split(';') {
+    let c = cookie.trim();
+    if c.starts_with(&own) { if mine.is_empty() { mine = c[own.len()..].to_string(); } }
+    else if c.starts_with(&old) { if legacy.is_empty() { legacy = c[old.len()..].to_string(); } }
+  }
+  (mine, legacy)
+}
+
+// One line of JavaScript that tells a page this instance's cookie name.
+pub fn session_cookie_js() -> String {
+  format!("var NB_SESSION_COOKIE='{}';", session_cookie_name())
+}
+
+// api.js (the app library's asset every page loads) with session_cookie_js
+// in front of its first line - no newline, so its line numbers stay as they
+// are in the store. None for any other file.
+pub fn api_js_with_cookie_name(file: &str) -> Option<String> {
+  if !file.ends_with("api.js") { return None; }
+  let own = DataStore::new().root.join("app").join("_ASSETS").join("api.js");
+  let a = fs::canonicalize(file).ok()?;
+  let b = fs::canonicalize(&own).ok()?;
+  if a != b { return None; }
+  let src = fs::read_to_string(&a).ok()?;
+  Some(session_cookie_js() + &src)
+}
+
 pub fn prep_request(mut request: DataObject) -> String {
   let system = DataStore::globals().get_object("system");
 
@@ -1376,14 +1435,14 @@ pub fn prep_request(mut request: DataObject) -> String {
   else {
     if headers.has("COOKIE") {
       let cookies = headers.get_string("COOKIE");
-      let sa = cookies.split(";");
-      for cookie in sa {
-        let cookie_trimmed = cookie.trim(); // Renamed cookie to cookie_trimmed
-        if cookie_trimmed.starts_with("sessionid="){
-          session_id = cookie_trimmed[10..].to_string();
-          break;
-        }
-      }
+      // This instance's own cookie, wherever it stands in the header. The
+      // old shared `sessionid` counts only when this server already holds
+      // that session (a client from before the per-port name): on a shared
+      // host it usually carries ANOTHER instance's id, and adopting that
+      // would put both instances back on one id.
+      let (mine, legacy) = session_cookie_ids(&cookies, &session_cookie_name());
+      if mine != "" { session_id = mine; }
+      else if legacy != "" && valid_session_id(&legacy) && system.get_object("sessions").has(&legacy) { session_id = legacy; }
     }
   }
   // audit C4: a client may bring its own session id, but only one in the
@@ -1910,7 +1969,14 @@ pub fn do_get(mut request:DataObject, session_id:String) -> DataObject {
                   }
                 }
                 else if r_type == "File" {
-                  res.put_string("file", &d_result.get_string("data"));
+                  // api.js goes out with this instance's session cookie name
+                  // in front (api_js_with_cookie_name); every other file as is.
+                  let f = d_result.get_string("data");
+                  let named = if appname == "app" && cmd == "asset" { api_js_with_cookie_name(&f) } else { None };
+                  match named {
+                    Some(js) => res.put_string("body", &js),
+                    None => res.put_string("file", &f),
+                  }
                   res.put_string("mimetype", &mime_type(p_app_src.clone())); // Or appropriate path
                 }
                 else if r_type == "InputStream" {

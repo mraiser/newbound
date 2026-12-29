@@ -13,10 +13,15 @@ if (ME.DATA && ME.DATA.cls) {
   if (home) home.classList.add(ME.DATA.cls);
 }
 
-// Login check (moved here from app:app): the probe is admin-gated, so an
-// expired or absent session answers UNAUTHORIZED and we go to the login page.
-json('../app/newlib', 'lib=runtime&readers=[]&writers=[]', function(result) {
-  if (result.status != 'ok' && result.msg.indexOf("UNAUTHORIZED") != -1) {
-    window.location.href = '../app/login.html';
+// Everyone can read this control (like app:header and app:tokens), so it
+// never sends anyone to the sign-in page: each page checks who may use it
+// (app.ui's "needs" on a page on the kit, the page's own control otherwise).
+// On a new device it makes the runtime library, where pages keep their saved
+// settings (Applications' filters, Peers' moons), the first time an admin
+// opens a page with it. Only when the library is missing: app.newlib resets
+// the library's settings and lists each time it runs.
+json('../app/read', 'lib=runtime&id=tasklists', function(result) {
+  if (result && result.status != 'ok' && String(result.msg || '').indexOf('NO SUCH LIBRARY') == 0) {
+    json('../app/newlib', 'lib=runtime&readers=[]&writers=[]', function() {});
   }
 });

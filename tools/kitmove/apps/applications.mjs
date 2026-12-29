@@ -7,6 +7,11 @@
 import { groups as peerGroups, tasks as peerTasks } from './peers.mjs';
 import { themeGroups, themeTasks } from './themes.mjs';
 import { partsGroups, partsTasks } from './parts.mjs';
+import { gapsTasks } from './gaps.mjs';
+import { alignTasks } from './gaps_align.mjs';
+import { helpGroups, helpTasks } from './help.mjs';
+import { v16Tasks } from './v16.mjs';
+import { v16AlignTasks } from './v16_align.mjs';
 
 const CORE = ['app', 'dev', 'security'];
 
@@ -27,6 +32,8 @@ export const groups = {
   ...themeGroups,
   // the kit's parts (parts.mjs)
   ...partsGroups,
+  // the help panel (help.mjs)
+  ...helpGroups,
 };
 
 // Open Applications and put away the first-visit alerts banner, which
@@ -36,14 +43,36 @@ async function home(t, opts = {}) {
   if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
 }
 
+// Names that changed in the move onto the kit (DESIGN.md §X.9, the
+// Applications rollout design): each task takes both, so it runs unchanged
+// before and after.
+const SETTINGS = /^(Device )?settings$/i;          // the dialog, then the drawer
+const RUN = /^(Run|Open)$/;
+const EDIT = /^Edit( in Development)?$/;
+const OFF = /^(deactivate|Turn off)$/;
+const ON = /^(activate|Turn on)$/;
+const INACTIVE = /^(Show )?inactive$/i;
+const AVAILABLE = /^(Show )?available$/i;
+
+// Show details (the header's switch, §X.13): on the kit, explanations and
+// technical details are in ⓘ buttons it shows. Before the move the page had
+// no such switch; then this does nothing.
+async function details(t, on) {
+  if (!(await t.has('switch', 'Show details'))) return false;
+  if ((await t.state('switch', 'Show details')).checked !== on) await t.click('switch', 'Show details');
+  return true;
+}
+
 async function openSettings(t) {
   await t.click('button', 'Settings');
-  await t.find('dialog', 'Settings');
+  await t.find('dialog', SETTINGS);
   await t.find('textbox', 'Device name');
   await t.sleep(400);
 }
 
-const tileNames = (t) => t.eval(`__km.all('link').map(a=>__km.name(a)).filter(n=>n!=='All apps')`);
+// the tiles' links: every link but the header's ⌂ (All apps) and ? (Help)
+const NOT_TILES = `n=>n!=='All apps'&&n!=='Help'`;
+const tileNames = (t) => t.eval(`__km.all('link').map(a=>__km.name(a)).filter(${NOT_TILES})`);
 
 export const tasks = [
   // ---------------------------------------------------------------- the grid
@@ -57,12 +86,12 @@ export const tasks = [
       const names = await tileNames(t);
       t.expect(JSON.stringify(names) === JSON.stringify(['Applications', 'Development', 'Security']), 'tiles are ' + JSON.stringify(names));
       for (const n of names) await t.find('button', 'Details for ' + n);
-      const hrefs = await t.eval(`__km.all('link').filter(a=>__km.name(a)!=='All apps').map(a=>a.getAttribute('href'))`);
+      const hrefs = await t.eval(`__km.all('link').filter(a=>(${NOT_TILES})(__km.name(a))).map(a=>a.getAttribute('href'))`);
       t.expect(hrefs.every((h) => /^\.\.\/\w+\/index\.html$/.test(h)), 'tile links: ' + hrefs);
       // keyboard: Tab walks the header, the switches, then each tile
       const order = [];
       await t.eval('document.activeElement && document.activeElement.blur(), document.body.focus()');
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < 20; i++) {
         await t.press('Tab');
         order.push(await t.eval(`(()=>{const e=document.activeElement; return e ? (__km.role(e)+':'+__km.name(e)) : ''})()`));
       }
@@ -102,27 +131,41 @@ export const tasks = [
   },
   {
     id: 'details', group: 'main', features: ['APPS-06', 'APPS-07', 'APPS-08', 'APPS-10'],
-    title: 'Details: what the app is, its commands, and Run / Edit / deactivate',
+    title: 'Details: what the app is, its commands, and Open / Edit in Development / Turn off',
     run: async (t) => {
       await home(t);
+      // on the kit the commands and the technical facts show with Show details
+      const kit = await details(t, true);
       await t.click('button', 'Details for Development');
       await t.find('dialog', 'Development');
-      await t.see('dev');                       // the app's ID
-      await t.find('button', 'Run');
-      await t.find('button', 'Edit');
-      await t.find('button', 'deactivate');
+      await t.find('button', RUN);
+      await t.find('button', EDIT);
+      await t.find('button', OFF);
       t.expect(!(await t.has('button', 'Install')), 'an installed app offers Install');
       t.expect(!(await t.has('button', 'Update')), 'the dead Update button is showing');
-      // the commands table: names, who may use them, what they take
-      const rows = await t.eval(`[...document.querySelectorAll('table tr')].filter(r=>__km.visible(r)).length`);
-      t.expect(rows > 5, 'the commands table has ' + rows + ' rows');
-      for (const w of ['Version', 'Libraries', 'Author']) await t.see(w);
+      // the commands: names, who may use them, what they take
+      const rows = await t.eval(`[...document.querySelectorAll('table tr, .api-list li')].filter(r=>__km.visible(r)).length`);
+      t.expect(rows > 5, 'the commands list has ' + rows + ' rows');
+      for (const w of ['Version', 'Author']) await t.see(w);
       await t.shot('details-active', { full: true });
+      if (kit) {
+        // the app's ID and its libraries are in the ⓘ next to its name
+        await t.click('button', 'About Development');
+        await t.see('App ID');
+        await t.see('Libraries');
+        await t.see('dev');
+        await t.shot('details-info');
+        await t.press('Escape');
+      } else {
+        await t.see('dev');                     // the app's ID
+        await t.see('Libraries');
+      }
       await t.click('button', 'Close');
       await t.gone('dialog', 'Development');
+      if (kit) await details(t, false);
       // ⋮ again, then Edit opens the app's control in Development
       await t.click('button', 'Details for Development');
-      await t.click('button', 'Edit');
+      await t.click('button', EDIT);
       await t.until(() => t.eval(`location.pathname.startsWith('/dev/')`), 'Edit opens Development', 15000);
       const url = await t.eval('location.href');
       t.expect(/dev/.test(url), 'Edit went to ' + url);
@@ -134,7 +177,7 @@ export const tasks = [
     run: async (t) => {
       await home(t);
       await t.click('button', 'Details for Security');
-      await t.click('button', 'Run');
+      await t.click('button', RUN);
       await t.until(() => t.eval(`location.pathname.startsWith('/security/')`), 'Run opens Security');
     },
   },
@@ -145,23 +188,23 @@ export const tasks = [
     title: 'Inactive and Available are remembered for the device, in every browser',
     run: async (t) => {
       await home(t);
-      t.expect((await t.state('switch', 'Inactive')).checked === false, 'Inactive starts on');
-      await t.click('switch', 'Inactive');
-      await t.until(async () => (await t.state('switch', 'Inactive')).checked, 'Inactive turns on');
+      t.expect((await t.state('switch', INACTIVE)).checked === false, 'Inactive starts on');
+      await t.click('switch', INACTIVE);
+      await t.until(async () => (await t.state('switch', INACTIVE)).checked, 'Inactive turns on');
       await t.sleep(800);
       await home(t);
-      t.expect((await t.state('switch', 'Inactive')).checked === true, 'Inactive was not remembered after a reload');
+      t.expect((await t.state('switch', INACTIVE)).checked === true, 'Inactive was not remembered after a reload');
       // another browser: a new profile, same device
       const t2 = await t.tab();
       await t2.open('/app/index.html');
       await t2.sleep(600);
-      const st = await t2.eval(`__km.state(__km.one('switch','Inactive'))`);
+      const st = await t2.eval(`__km.state(__km.one('switch',/^(Show )?inactive$/i))`);
       t.expect(st && st.checked === true, 'Inactive is not on in another tab');
-      await t.click('switch', 'Inactive');
-      await t.click('switch', 'Available');
+      await t.click('switch', INACTIVE);
+      await t.click('switch', AVAILABLE);
       await t.sleep(800);
       await home(t);
-      t.expect((await t.state('switch', 'Inactive')).checked === false && (await t.state('switch', 'Available')).checked === true, 'switches not remembered');
+      t.expect((await t.state('switch', INACTIVE)).checked === false && (await t.state('switch', AVAILABLE)).checked === true, 'switches not remembered');
     },
   },
   {
@@ -170,22 +213,22 @@ export const tasks = [
     run: async (t) => {
       await home(t);
       await t.click('button', 'Details for Security');
-      await t.click('button', 'deactivate', { settle: 1500 });
+      await t.click('button', OFF, { settle: 1500 });
       await t.until(async () => !(await t.has('link', 'Security')), 'Security leaves the grid', 15000);
       t.expect(!(await t.has('button', /^Security/)), 'an inactive tile shows with Inactive off');
-      await t.click('switch', 'Inactive');
+      await t.click('switch', INACTIVE);
       await t.find('button', 'Security, inactive');
       await t.shot('inactive-on');
       const gray = await t.eval(`(()=>{const b=__km.one('button','Security, inactive'); const card=b.closest('[class*=appcard]')||b; const f=getComputedStyle(card.closest('.appcard')||card).filter; return f;})()`);
       t.expect(/grayscale|saturate/.test(gray || ''), 'an inactive tile is not gray (filter: ' + gray + ')');
       await t.click('button', 'Security, inactive');
       await t.find('dialog', 'Security');
-      await t.find('button', 'Edit');
-      await t.find('button', 'activate');
+      await t.find('button', EDIT);
+      await t.find('button', ON);
       await t.find('button', 'Uninstall…');
-      t.expect(!(await t.has('button', 'Run')), 'an inactive app offers Run');
+      t.expect(!(await t.has('button', RUN)), 'an inactive app offers Run');
       await t.shot('details-inactive');
-      await t.click('button', 'activate', { settle: 1500 });
+      await t.click('button', ON, { settle: 1500 });
       await t.until(() => t.has('link', 'Security'), 'Security is back in the grid', 15000);
     },
   },
@@ -195,9 +238,9 @@ export const tasks = [
     run: async (t) => {
       await home(t);
       await t.click('button', 'Details for Security');
-      await t.click('button', 'deactivate', { settle: 1500 });
+      await t.click('button', OFF, { settle: 1500 });
       await t.until(async () => !(await t.has('link', 'Security')), 'Security leaves the grid', 15000);
-      await t.click('switch', 'Inactive');
+      await t.click('switch', INACTIVE);
       await t.click('button', 'Security, inactive');
       await t.click('button', 'Uninstall…');
       const GO = /^Uninstall(?!…)/;
@@ -232,21 +275,21 @@ export const tasks = [
       await openSettings(t);
       await t.shot('settings', { full: true });
       await t.click('button', 'Close');
-      await t.gone('dialog', 'Settings');
+      await t.gone('dialog', SETTINGS);
       await openSettings(t);
       await t.press('Escape');
-      await t.gone('dialog', 'Settings');
+      await t.gone('dialog', SETTINGS);
       await openSettings(t);
       await t.click('button', 'Cancel');
-      await t.gone('dialog', 'Settings');
+      await t.gone('dialog', SETTINGS);
       await openSettings(t);
       await t.click('button', 'Settings', { force: true });
-      await t.gone('dialog', 'Settings');
+      await t.gone('dialog', SETTINGS);
       // an unsaved edit is gone after closing
       await openSettings(t);
       await t.fill('textbox', 'Device name', 'Changed');
       await t.press('Escape');
-      await t.gone('dialog', 'Settings');
+      await t.gone('dialog', SETTINGS);
       await openSettings(t);
       const v = await t.eval(`__km.one('textbox','Device name').value`);
       t.expect(v === 'A', 'an unsaved name survived closing: ' + v);
@@ -254,23 +297,46 @@ export const tasks = [
   },
   {
     id: 'settings-help', group: 'main', features: ['APPS-17'],
-    title: 'Show help adds an explanation under each setting; each browser remembers it',
+    title: 'Explanations: Show help (before), Show details and the ⓘ (on the kit); each browser remembers it',
     run: async (t) => {
+      const HELP = 'How this device shows up to your other Newbound devices';
       await home(t);
       await openSettings(t);
-      await t.notSee('How this device shows up to your other Newbound devices');
-      await t.click('checkbox', 'Show help');
-      await t.see('How this device shows up to your other Newbound devices');
+      await t.notSee(HELP);
+      if (await t.has('checkbox', 'Show help')) {
+        await t.click('checkbox', 'Show help');
+        await t.see(HELP);
+        await t.shot('help-on', { full: true });
+        await t.press('Escape');
+        await home(t);
+        await openSettings(t);
+        await t.see(HELP);
+        const t2 = await t.tab(); // same browser profile: remembered here
+        await t2.open('/app/index.html');
+        await t2.click('button', 'Settings');
+        await t2.find('textbox', 'Device name');
+        await t2.see(HELP);
+        return;
+      }
+      // on the kit: Show details shows an ⓘ by the setting; it holds the
+      // explanation and the setting's key (§X.13)
+      t.expect(!(await t.has('button', 'About Device name')), 'an ⓘ shows with Show details off');
+      await details(t, true);
+      await t.click('button', 'About Device name');
+      await t.see(HELP);
+      await t.see('machineid');
       await t.shot('help-on', { full: true });
+      await t.press('Escape');
       await t.press('Escape');
       await home(t);
       await openSettings(t);
-      await t.see('How this device shows up to your other Newbound devices');
-      const t2 = await t.tab(); // same browser profile: remembered here
+      await t.find('button', 'About Device name');
+      const t2 = await t.tab(); // same browser profile: Show details is remembered here
       await t2.open('/app/index.html');
       await t2.click('button', 'Settings');
       await t2.find('textbox', 'Device name');
-      await t2.see('How this device shows up to your other Newbound devices');
+      await t2.find('button', 'About Device name');
+      await details(t, false);
     },
   },
   {
@@ -328,7 +394,7 @@ export const tasks = [
       await t.choose('Start page', 'Security');
       await t.see('2 changes');
       await t.click('button', 'Save', { settle: 1500 });
-      await t.gone('dialog', 'Settings', { timeout: 15000 });
+      await t.gone('dialog', SETTINGS, { timeout: 15000 });
       const s = await t.http('A', '/app/settings?settings=%7B%7D');
       t.expect(s.data && s.data.machineid === 'Kitchen' && s.data.default_app === 'security', 'settings not saved: ' + JSON.stringify(s.data || s).slice(0, 300));
       // going to the device's address without an app opens the start page
@@ -383,7 +449,7 @@ export const tasks = [
     run: async (t) => {
       const i = t.instance('A');
       const url = i.url.replace('127.0.0.1', t.otherAddress);
-      await t.page.setCookie(url, 'sessionid', i.sessions.admin);
+      await t.page.setCookie(url, 'sessionid_' + new URL(url).port, i.sessions.admin);
       await t.page.goto(url + '/app/index.html');
       if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
       await openSettings(t);
@@ -478,14 +544,17 @@ export const tasks = [
     id: 'alert-banner', group: 'main', features: ['APPS-40'],
     title: 'The alerts banner: Not now puts it away for this browser',
     run: async (t) => {
+      // a floating card on a page without app:header, a banner in the page under it (§X.12)
+      const ask = async () => (await t.has('dialog', 'Turn on alerts')) || (await t.has('region', 'Alerts'));
       await t.open('/app/index.html');
-      await t.find('dialog', 'Turn on alerts');
+      await t.until(ask, 'the alerts ask shows', 8000);
       await t.find('button', 'Turn on');
+      await t.shot('alert-ask');
       await t.click('button', 'Not now');
-      await t.gone('dialog', 'Turn on alerts');
+      await t.until(async () => !(await ask()), 'Not now puts the ask away', 8000);
       await t.open('/app/index.html');
       await t.sleep(800);
-      t.expect(!(await t.has('dialog', 'Turn on alerts')), 'the banner came back after Not now');
+      t.expect(!(await ask()), 'the banner came back after Not now');
     },
   },
   {
@@ -495,7 +564,7 @@ export const tasks = [
       await home(t);
       await openSettings(t);
       await t.click('button', 'Open alert settings', { settle: 1200 });
-      await t.gone('dialog', 'Settings');
+      await t.gone('dialog', SETTINGS);
       await t.find('dialog', /Alert/i, { exact: false });
       await t.find('switch', 'Notifications in this browser');
       await t.find('combobox', 'Alert sound');
@@ -523,6 +592,9 @@ export const tasks = [
     },
   },
 
+  // ---------------------------------------------------------------- help (help.mjs)
+  ...helpTasks,
+
   // ---------------------------------------------------------------- You (kit v1, DESIGN.md §X.17)
   {
     id: 'you-menu', group: 'main', features: [],
@@ -534,7 +606,8 @@ export const tasks = [
       const rows = await t.eval(`__km.all('radio').map(r=>__km.name(r)+':'+r.getAttribute('aria-checked'))`);
       t.expect(JSON.stringify(rows) === JSON.stringify(['Graphite Default:true', 'Half-Light:false']), 'theme rows: ' + JSON.stringify(rows));
       await t.find('button', 'Sign out');
-      t.expect(!(await t.has('switch', 'Show details')), 'Show details is in the menu on a wide window');
+      // (the header has its own Show details on a wide window; the menu doesn't)
+      t.expect(!(await t.eval(`[...__km.one('dialog',/^Test Admin/).querySelectorAll('[role=switch]')].some(__km.visible)`)), 'Show details is in the menu on a wide window');
       await t.shot('open');
       await t.press('Escape');
       await t.gone('dialog', /^Test Admin/);
@@ -554,11 +627,11 @@ export const tasks = [
     run: async (t) => {
       await home(t);
       // a "keep me signed in" cookie (a stand-in value): Sign out must clear it
-      await t.eval(`document.cookie = 'obj_placeholder=' + btoa('["nobody","stand-in"]') + '; path=/'`);
+      await t.eval(`document.cookie = savedLoginCookieName() + '=' + btoa('["nobody","stand-in"]') + '; path=/'`);
       await t.click('button', 'You: Test Admin');
       await t.click('button', 'Sign out');
       await t.until(() => t.eval(`/login/.test(location.pathname)`), 'the sign-in page after Sign out', 10000);
-      t.expect(!(await t.eval(`document.cookie.indexOf('obj_placeholder=')>-1`)), 'the keep-me-signed-in cookie is still set');
+      t.expect(!(await t.eval(`document.cookie.indexOf(savedLoginCookieName() + '=')>-1`)), 'the keep-me-signed-in cookie is still set');
       const who = await t.http('A', '/security/current_user');
       t.expect(who.status !== 'ok' || !(who.data || {}).id, 'the old session is still someone: ' + JSON.stringify(who).slice(0, 200));
       await t.shot('signed-out');
@@ -640,7 +713,7 @@ export const tasks = [
       await openSettings(t);
       await t.shot('phone-settings', { full: true });
       await t.press('Escape');
-      await t.gone('dialog', 'Settings');
+      await t.gone('dialog', SETTINGS);
       await t.sleep(600);
       await t.click('button', 'Details for Development');
       await t.sleep(800);
@@ -659,4 +732,10 @@ export const tasks = [
   // the system pages and No access live in parts.mjs; Applications is the app
   // on the kit, so they run here.
   ...partsTasks,
+  // the kit gaps PR (ui.version 5): gaps.mjs, on the same KM Parts page
+  ...gapsTasks,
+  ...alignTasks,
+  // DESIGN.md v1.16 (one Cancel while deleting, the phone path): v16.mjs
+  ...v16Tasks,
+  ...v16AlignTasks,
 ];

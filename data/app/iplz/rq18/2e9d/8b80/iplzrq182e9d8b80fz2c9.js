@@ -16,13 +16,27 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 // the app uses. The app checks this once, first thing in its uiReady, before
 // it touches anything new, and says so in its own words instead of breaking:
 //   me.uiReady = function(ui) {
-//     if (!(ui.version >= 1)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
+//     if (!(ui.version >= 4)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
 //     ...
 // 1: ui.theme, ui.route, ui.go, ui.you (DESIGN.md v1.13, the plumbing PR).
 // 2: the parts: ui.state, ui.loading, ui.toast, ui.banner, ui.table,
 // ui.pagefind, ui.confirmDelete, ui.connbar, ui.find, ui.system, ui.noAccess
-// (the parts PR). An app that uses them checks ui.version >= 2.
-me.version = 2;
+// (the parts PR).
+// 3: the page frame's regions (.nb-frame, ui.regions), the room color
+// (--room, ui.room) and the keyboard and touch pass (the kit-finish PR).
+// 4: fields, checkbox rows, switches, side lists, popovers, drawers and
+// sheets, counts: ui.field, ui.check, ui.sw, ui.side, ui.pop, ui.drawer,
+// ui.rowMenu (the kit-parts-2 PR).
+// 5: the kit gaps PR: the page action an app changes after load (app:header's
+// setAction and setBusy), a table cell's second line and a row's icon
+// (ui.table's sub and icon), the spot under the header (ui.slot,
+// ui.topBanner), ui.when's year, one floating piece at a time, the [hidden]
+// rule, and uiReady once the header is in. An app checks the version it
+// needs: >= 4 for the parts of 4, >= 5 for these.
+// 6: help (§X.13): ui.help, the one help panel ? opens, with the app's own
+// guide from its library; ui.md, the Markdown the guides are written in; a
+// drawer beside the page (ui.drawer's beside).
+me.version = 6;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
 // Show details is one setting for all of Newbound, saved per browser in
@@ -308,6 +322,9 @@ function youOpen(btn) {
   youClose(false);
   if (window.NBAlerts && NBAlerts.closePanel) try { NBAlerts.closePanel(); } catch (x) {}
   closeInfo(false);
+  // one at a time, like the bell: a popover or drawer closes (it sits where the menu opens)
+  if (typeof popClose == 'function') popClose(false);
+  if (typeof tableMenuClose == 'function') tableMenuClose(false);
   var w = YOU.who;
   YOU.rows = null;
   var m = document.createElement('div');
@@ -397,9 +414,9 @@ function youSignOut() {
     }
     // this browser's "keep me signed in" goes too, and the page moves to the
     // new, anonymous session before it leaves
-    document.cookie = 'obj_placeholder=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    clearSavedLogin();
     var sid = r.data && r.data.sessionid;
-    if (sid) { try { setCookie('sessionid', sid, 365); sessionid = sid; } catch (x) {} }
+    if (sid) { try { setSessionId(sid); } catch (x) {} }
     location.href = '../app/login.html';
   });
 }
@@ -410,7 +427,20 @@ document.addEventListener('pointerdown', function(e) {
 }, true);
 document.addEventListener('keydown', function(e) {
   // Escape: the ⓘ popover closes first (its own handler), then the menu
-  if (YOU.menu && e.key === 'Escape' && !INFO) { e.preventDefault(); youClose(true); }
+  if (YOU.menu && e.key === 'Escape' && !INFO) { e.preventDefault(); youClose(true); return; }
+  // Tab past either end closes it, as the ⓘ's popover and the bell's panel
+  // do: Shift+Tab before the first control goes back to You, Tab after the
+  // last goes on from You as if the menu weren't there (it isn't next to You
+  // in the page, so the browser's own Tab would jump to the page's end)
+  if (!YOU.menu || e.key !== 'Tab' || !YOU.menu.contains(document.activeElement)) return;
+  var f = focusables(YOU.menu), i = f.indexOf(document.activeElement);
+  if (e.shiftKey ? i > 0 : (i < 0 || i < f.length - 1)) return;
+  e.preventDefault();
+  var btn = YOU.btn;
+  youClose(true);
+  if (e.shiftKey || !btn) return;
+  var all = focusables(document.body), j = all.indexOf(btn);
+  if (j > -1 && all[j + 1]) all[j + 1].focus();
 });
 document.addEventListener('nb-header-alerts', function(e) { if (e.detail && e.detail.open) youClose(false); });
 document.addEventListener('nb-theme', function() { youDrawRows(); });
@@ -500,6 +530,12 @@ function placeInfo() {
 }
 function openInfo(btn) {
   closeInfo(false);
+  // one at a time: an ⓘ in the page closes a popover, the You menu and a ⋯
+  // menu; an ⓘ inside one of them (a field's in a drawer, the theme's in the
+  // You menu) sits on it
+  if (POP && POP.kind === 'pop' && !POP.el.contains(btn)) popClose(false);
+  if (YOU.menu && !YOU.menu.contains(btn)) youClose(false);
+  if (TMENU && !TMENU.el.contains(btn)) tableMenuClose(false);
   var d = infoData(btn);
   var pop = document.createElement('div');
   pop.className = 'nb-info-pop';
@@ -641,11 +677,14 @@ function kitTyping(t) {
 }
 var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 function two(n) { return (n < 10 ? '0' : '') + n; }
-// a date as words, §X.22: "Dec 27, 10:02"
+// a date as words, §X.22: "Dec 27, 10:02"; a time in another year keeps
+// its year, "Jun 3, 2024, 09:05" (a file can be years old, a schedule can be
+// next year)
 function kitWhen(t) {
   var d = new Date(t);
   if (isNaN(d.getTime())) return '';
-  return MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + two(d.getHours()) + ':' + two(d.getMinutes());
+  var y = d.getFullYear() !== new Date().getFullYear() ? ', ' + d.getFullYear() : '';
+  return MONTHS[d.getMonth()] + ' ' + d.getDate() + y + ', ' + two(d.getHours()) + ':' + two(d.getMinutes());
 }
 me.when = kitWhen;
 // A command over a plain request, for routes the websocket doesn't carry
@@ -666,9 +705,9 @@ function kitGet(url, cb, ms) {
 function kitSignOut(cb) {
   json('../app/logout', '', function(r) {
     if (!r || r.status != 'ok') { if (cb) cb((r && r.msg) || 'Could not sign out. Try again.'); return; }
-    document.cookie = 'obj_placeholder=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    clearSavedLogin();
     var sid = r.data && r.data.sessionid;
-    if (sid) { try { setCookie('sessionid', sid, 365); sessionid = sid; } catch (x) {} }
+    if (sid) { try { setSessionId(sid); } catch (x) {} }
     location.href = '../app/login.html';
   });
 }
@@ -834,14 +873,16 @@ function pagefindHere() { return PAGEFIND && PAGEFIND.input.isConnected && PAGEF
 var TOAST = null;
 me.toast = function(text, o) {
   o = o || {};
-  if (TOAST) TOAST.close(true);
+  if (TOAST) TOAST.close();
   var el = document.createElement('div');
   el.className = 'nb-toast';
   var msg = document.createElement('span');
   msg.className = 'nb-toast-msg';
   msg.textContent = text;
   el.appendChild(msg);
-  var t = { el: el, timer: null, left: o.action ? 6000 : 4000, started: 0, held: 0 };
+  // from: where the keyboard was before it came into the toast; focus goes
+  // back there when the toast closes with focus in it (Undo, ✕, Escape, time)
+  var t = { el: el, timer: null, left: o.action ? 6000 : 4000, started: 0, held: 0, from: null };
   if (o.action) {
     el.appendChild(kitButton(o.action, 'quiet', function(e) {
       close();
@@ -858,34 +899,48 @@ me.toast = function(text, o) {
   function run() { t.started = Date.now(); t.timer = setTimeout(close, Math.max(t.left, 1500)); }
   function hold() { if (t.held++ === 0 && t.timer) { clearTimeout(t.timer); t.timer = null; t.left -= Date.now() - t.started; } }
   function release() { if (t.held > 0 && --t.held === 0 && el.isConnected) run(); }
-  function close(quiet) {
+  function close() {
     if (t.timer) clearTimeout(t.timer);
     t.timer = null;
     var back = el.contains(document.activeElement);
     el.remove();
     if (TOAST === api) TOAST = null;
-    if (back && !quiet) try { document.body.focus(); } catch (e) {}
+    if (back) {
+      var to = t.from;
+      if (to && to.isConnected && shown(to) && !(to.closest && to.closest('[inert]'))) to.focus();
+      else try { document.body.focus(); } catch (e) {}
+    }
   }
   el.addEventListener('mouseenter', hold);
   el.addEventListener('mouseleave', release);
-  el.addEventListener('focusin', hold);
+  el.addEventListener('focusin', function(e) {
+    if (e.relatedTarget && !el.contains(e.relatedTarget)) t.from = e.relatedTarget;
+    hold();
+  });
   el.addEventListener('focusout', function(e) { if (!el.contains(e.relatedTarget)) release(); });
+  el.addEventListener('keydown', function(e) {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopPropagation();
+    close();
+  });
   document.body.appendChild(el);
   me.announce(text);
   run();
-  var api = { close: function(quiet) { close(quiet); } };
+  var api = { close: function() { close(); } };
   TOAST = api;
   return api;
 };
 
 // --- Banners (§X.12) ---
-// ui.banner(el, {text, actions}) puts a banner at the top of el, in the page
-// under the header: it pushes the content down and never covers a control.
-// actions: [{label, kind, onClick}] at its right (quiet or secondary). Returns
-// {el, set(text), close()}.
-me.banner = function(el, o) {
-  o = o || {};
-  if (typeof el == 'string') el = document.querySelector(el);
+// ui.banner(el, {text, title, dot, actions, dismiss, onDismiss}) puts a
+// banner at the top of el, in the page under the header: it pushes the
+// content down and never covers a control. title: words in 500 before the
+// text ("Missed video call from eyevea · 11:40"); dot: a status dot (§X.14)
+// before them; actions: [{label, kind, onClick}] at its right (quiet or
+// secondary); dismiss: a ✕ at its end ("Dismiss"), which closes it and calls
+// onDismiss. Returns {el, set(text, dot), actions(list), close()}.
+function bannerMake(o, close) {
   var b = document.createElement('div');
   b.className = 'nb-banner';
   b.setAttribute('role', 'status');
@@ -896,27 +951,117 @@ me.banner = function(el, o) {
   if (o.dot) dot.classList.add(o.dot);
   var t = document.createElement('span');
   t.className = 'nb-banner-t';
-  t.textContent = o.text || '';
+  function words(text) {
+    t.replaceChildren();
+    if (o.title) {
+      var s = document.createElement('b');
+      s.textContent = o.title;
+      t.appendChild(s);
+      if (text) t.appendChild(document.createTextNode(' · ' + text));
+    }
+    else t.textContent = text || '';
+  }
+  words(o.text);
   b.appendChild(dot);
   b.appendChild(t);
   var acts = document.createElement('span');
   acts.className = 'nb-banner-acts';
-  (o.actions || []).forEach(function(a) { acts.appendChild(kitButton(a.label, a.kind || 'secondary', a.onClick)); });
+  function fill(list) {
+    acts.replaceChildren();
+    (list || []).forEach(function(a) { acts.appendChild(kitButton(a.label, a.kind || 'secondary', a.onClick)); });
+  }
+  fill(o.actions);
   b.appendChild(acts);
-  if (el) el.insertBefore(b, el.firstChild);
+  if (o.dismiss) {
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'nb-ib nb-banner-x';
+    x.setAttribute('aria-label', 'Dismiss');
+    x.title = 'Dismiss';
+    x.innerHTML = kitIcon('close');
+    x.addEventListener('click', function() { close(); if (o.onDismiss) o.onDismiss(); });
+    b.appendChild(x);
+  }
   return {
     el: b,
     set: function(text, dotKind) {
-      t.textContent = text;
+      words(text);
       dot.className = 'nb-dot' + (dotKind ? ' ' + dotKind : '');
       dot.hidden = !dotKind;
     },
-    actions: function(list) {
-      acts.replaceChildren();
-      (list || []).forEach(function(a) { acts.appendChild(kitButton(a.label, a.kind || 'secondary', a.onClick)); });
-    },
-    close: function() { b.remove(); }
+    actions: fill
   };
+}
+me.banner = function(el, o) {
+  o = o || {};
+  if (typeof el == 'string') el = document.querySelector(el);
+  var m = bannerMake(o, function() { m.el.remove(); });
+  if (el) el.insertBefore(m.el, el.firstChild);
+  return { el: m.el, set: m.set, actions: m.actions, close: function() { m.el.remove(); } };
+};
+
+// --- The spot under the header (§X.12, v1.15) ---
+// app:header gives every page one spot right under itself (under its phone
+// tab row and the connection bar) for banners: the app's own, one another
+// app brings (Calls' missed call), and the alerts ask. One shows at a time:
+// the newest. When it closes, the one it replaced comes back. Empty, it takes
+// no room. A page with its own title bar mounts it with ui.slot.mount(after).
+//   ui.topBanner({text, title, dot, actions, dismiss, onDismiss}): a banner
+//     (ui.banner's options) in the spot. Returns {el, set, actions, close()}.
+//   ui.slot.add(el): any element in the spot (app.alerts' ask). Returns
+//     {el, close()}.
+var SLOT = { el: null, items: [] };
+function slotDraw() {
+  var top = SLOT.items[SLOT.items.length - 1];
+  SLOT.items.forEach(function(it) {
+    if (SLOT.el && it.el.parentNode !== SLOT.el) SLOT.el.appendChild(it.el);
+    it.el.hidden = it !== top;
+  });
+  if (SLOT.el) SLOT.el.hidden = !top;
+}
+me.slot = {
+  mount: function(after) {
+    if (!after) return null;
+    if (!SLOT.el) {
+      SLOT.el = document.createElement('div');
+      SLOT.el.className = 'nb-slot';
+    }
+    if (after.nextElementSibling !== SLOT.el) after.insertAdjacentElement('afterend', SLOT.el);
+    slotDraw();
+    try { document.dispatchEvent(new CustomEvent('nb-slot')); } catch (x) {}
+    return SLOT.el;
+  },
+  add: function(el) {
+    var it = { el: el };
+    SLOT.items.push(it);
+    slotDraw();
+    return {
+      el: el,
+      close: function() {
+        var i = SLOT.items.indexOf(it);
+        if (i < 0) return;
+        var had = el.contains(document.activeElement);
+        SLOT.items.splice(i, 1);
+        el.remove();
+        slotDraw();
+        // the keyboard goes to the banner that came back
+        var top = SLOT.items[SLOT.items.length - 1];
+        if (had && top) {
+          if (!top.el.hasAttribute('tabindex')) top.el.tabIndex = -1;
+          top.el.focus();
+        }
+      }
+    };
+  },
+  el: function() { return SLOT.el; }
+};
+me.topBanner = function(o) {
+  o = o || {};
+  var s = null;
+  var m = bannerMake(o, function() { if (s) s.close(); });
+  s = me.slot.add(m.el);
+  m.el.nbClose = s.close;
+  return { el: m.el, set: m.set, actions: m.actions, close: s.close };
 };
 
 // --- The connection bar (§X.19 "Lost connection") ---
@@ -1031,7 +1176,8 @@ me.connbar = {
 // Escape or Cancel puts the button back. onDelete(done) runs the delete: call
 // done() when it worked, done(message) when it didn't (the message shows under
 // the field and the box stays). A handler that takes no argument closes the box
-// at once.
+// at once. In a drawer or popover, its footer (Cancel, Save) hides while the
+// confirm is open, so there is one Cancel (v1.16); it comes back with it.
 me.confirmDelete = function(btn, o) {
   o = o || {};
   if (typeof btn == 'string') btn = document.querySelector(btn);
@@ -1102,9 +1248,20 @@ me.confirmDelete = function(btn, o) {
 //   sort     {id, dir: 'asc' | 'desc'}: the first order; a person's choice is
 //            kept per browser (under `name`)
 //   select   {actions: [{label, danger, onClick(rows)}]}: a checkbox column
-//            and, while rows are checked, a bar above: "3 selected" + actions
+//            and, while rows are checked, a bar above: "3 selected" + actions.
+//            A checkbox's target is its whole cell (on phones, its column of
+//            the row), so a near miss checks it instead of opening the row
 //   actions  [{label, danger, onClick(row)}] or function(row) → that list: the
 //            row's ⋯ menu, shown when pointing or focused (always on touch)
+//            sub: a second line under the cell's words (v1.15), {text(row),
+//            label, mono, sort} or function(row): Security's ID under the
+//            name, in mono. Rows grow to 56 px only when a column has one.
+//            With label and sort the header gets a second sort button
+//            ("Name · ID"), so the table can be sorted by it too
+//   icon     function(row) → a kit icon's name ('folder') or an image's
+//            address, 16 px before the first column's words. Only when rows
+//            are different kinds (Files: folders and files), never the same
+//            icon on every row
 //   open     function(row): a row is a thing; a click or Enter opens it
 //   empty    {text, help, action}: the state when there are no rows
 // Up to 200 rows, then Show more. Returns {setRows(rows), state(o), selected(),
@@ -1118,7 +1275,8 @@ me.table = function(el, o) {
   var key = o.key || 'id';
   var store = 'nb-table-sort:' + (o.name || (location.pathname + '#' + (el.id || '')));
   var sort = o.sort ? { id: o.sort.id, dir: o.sort.dir === 'desc' ? 'desc' : 'asc' } : null;
-  try { var saved = JSON.parse(localStorage.getItem(store) || 'null'); if (saved && saved.id && cols.some(function(c) { return c.id === saved.id && c.sort; })) sort = saved; } catch (x) {}
+  var savedSort = null;
+  try { savedSort = JSON.parse(localStorage.getItem(store) || 'null'); } catch (x) {}
   var rows = (o.rows || []).slice();
   var picked = {};
   var shown = TABLE_PAGE;
@@ -1136,14 +1294,42 @@ me.table = function(el, o) {
     return v == null ? '' : String(v);
   }
   function valueOf(c, r) { return c.value ? c.value(r) : (c.date || c.num) ? Number(r[c.id]) || 0 : textOf(c, r).toLowerCase(); }
+  // a column's second line (sub): {text(row), label, mono, sort}, or a
+  // function(row) for its words alone
+  function subOf(c) { return !c || !c.sub ? null : typeof c.sub == 'function' ? { text: c.sub } : c.sub; }
+  function subText(c, r) { var s = subOf(c); if (!s || !s.text) return ''; var v = s.text(r); return v == null ? '' : String(v); }
+  // a sort id is a column's id, or "<id>:sub" for its second line
+  function sortKey(id) {
+    if (!id) return null;
+    var sub = /:sub$/.test(id), cid = sub ? id.slice(0, -4) : id;
+    var c = cols.filter(function(x) { return x.id === cid; })[0];
+    if (!c || (sub ? !(subOf(c) && subOf(c).sort) : !c.sort)) return null;
+    return { c: c, sub: sub };
+  }
+  function sortValue(k, r) { return k.sub ? subText(k.c, r).toLowerCase() : valueOf(k.c, r); }
+  // the sort choices, in the header's order: a column, then its second line
+  function sortChoices() {
+    var out = [];
+    cols.forEach(function(c) {
+      if (c.sort) out.push({ id: c.id, label: c.label || '' });
+      var s = subOf(c);
+      if (s && s.sort && s.label) out.push({ id: c.id + ':sub', label: s.label });
+    });
+    return out;
+  }
+  function iconImg(ic) {
+    if (!ic) return '';
+    var src = /^[\w-]+$/.test(ic) ? KIT_ICONS + ic + '.svg' : ic;
+    return '<img class="nb-cell-ic" src="' + escHTML(src) + '" alt="">';
+  }
   function visibleCols() { return cols.filter(function(c) { return !c.details || me.details.on(); }); }
   function ordered() {
     var list = rows.slice();
     if (!sort) return list;
-    var c = cols.filter(function(x) { return x.id === sort.id; })[0];
-    if (!c) return list;
+    var k = sortKey(sort.id);
+    if (!k) return list;
     var m = sort.dir === 'desc' ? -1 : 1;
-    list.sort(function(a, b) { var x = valueOf(c, a), y = valueOf(c, b); return (x < y ? -1 : x > y ? 1 : 0) * m; });
+    list.sort(function(a, b) { var x = sortValue(k, a), y = sortValue(k, b); return (x < y ? -1 : x > y ? 1 : 0) * m; });
     return list;
   }
   function setSort(id) {
@@ -1152,16 +1338,22 @@ me.table = function(el, o) {
     try { localStorage.setItem(store, JSON.stringify(sort)); } catch (x) {}
     draw();
   }
+  if (savedSort && savedSort.id && sortKey(savedSort.id)) sort = { id: savedSort.id, dir: savedSort.dir === 'desc' ? 'desc' : 'asc' };
   function itemsFor(r) { return typeof o.actions == 'function' ? o.actions(r) || [] : o.actions || []; }
   function pickedRows() { return rows.filter(function(r) { return picked[idOf(r)]; }); }
-  function cellHTML(c, r) {
+  // first: the row's first column, where its icon goes (o.icon(row): a kit
+  // icon's name or an image's address; only when rows are different kinds)
+  function cellHTML(c, r, first) {
     if (c.pill) {
       var p = c.pill(r);
       if (!p) return '';
       return '<span class="nb-pill"><span class="nb-dot ' + escHTML(p.dot || 'ok') + '" aria-hidden="true"></span>' + escHTML(p.text) + '</span>';
     }
-    var t = textOf(c, r);
-    return '<span title="' + escHTML(t) + '">' + escHTML(t) + '</span>';
+    var t = textOf(c, r), s = subOf(c), ic = first && o.icon ? o.icon(r) : null;
+    if (!s && !ic) return '<span title="' + escHTML(t) + '">' + escHTML(t) + '</span>';
+    var h = '<div class="nb-cell">' + iconImg(ic) + '<div class="nb-cell-w"><div class="nb-cell-t" title="' + escHTML(t) + '">' + escHTML(t) + '</div>';
+    if (s) { var st = subText(c, r); h += '<div class="nb-cell-s' + (s.mono ? ' nb-cell-mono' : '') + '" title="' + escHTML(st) + '">' + escHTML(st) + '</div>'; }
+    return h + '</div></div>';
   }
   function bar() {
     if (!o.select) return null;
@@ -1202,20 +1394,25 @@ me.table = function(el, o) {
   function drawTable(list) {
     var vc = visibleCols();
     var t = document.createElement('table');
-    t.className = 'nb-table-t';
+    // rows grow to 56 px only when a column has a second line
+    t.className = 'nb-table-t' + (vc.some(function(c) { return !!subOf(c); }) ? ' nb-table-two' : '');
     var head = '<thead><tr>';
     if (o.select) {
       var all = rows.length && pickedRows().length === rows.length, some = pickedRows().length > 0;
-      head += '<th class="nb-table-ck"><input type="checkbox" class="nb-check" aria-label="Select all"' + (all ? ' checked' : '') + ' data-nb-focus="all"></th>';
+      head += '<th class="nb-table-ck"><label class="nb-table-ckl"><input type="checkbox" class="nb-check" aria-label="Select all"' + (all ? ' checked' : '') + ' data-nb-focus="all"></label></th>';
       t.dataset.mixed = some && !all ? '1' : '';
     }
     vc.forEach(function(c) {
-      var on = sort && sort.id === c.id;
+      var on = sort && sort.id === c.id, s = subOf(c), subOn = sort && sort.id === c.id + ':sub';
+      var arr = sort ? '<span class="nb-table-arr" aria-hidden="true">' + (sort.dir === 'asc' ? '↑' : '↓') + '</span>' : '';
       head += '<th class="' + (c.num ? 'nb-num' : '') + '"' + (c.width ? ' style="width:' + escHTML(c.width) + '"' : '')
-        + (on ? ' aria-sort="' + (sort.dir === 'asc' ? 'ascending' : 'descending') + '"' : '') + '>'
+        + (on || subOn ? ' aria-sort="' + (sort.dir === 'asc' ? 'ascending' : 'descending') + '"' : '') + '>'
         + (c.sort ? '<button type="button" data-sort="' + escHTML(c.id) + '" data-nb-focus="sort-' + escHTML(c.id) + '">' + escHTML(c.label || '')
-          + (on ? '<span class="nb-table-arr" aria-hidden="true">' + (sort.dir === 'asc' ? '↑' : '↓') + '</span>' : '') + '</button>'
+          + (on ? arr : '') + '</button>'
           : escHTML(c.label || ''))
+        // a second line you can sort by: its own word after the column's ("Name · ID")
+        + (s && s.sort && s.label ? '<span class="nb-table-subsep" aria-hidden="true">·</span><button type="button" data-sort="' + escHTML(c.id) + ':sub" data-nb-focus="sort-'
+          + escHTML(c.id) + '-sub">' + escHTML(s.label) + (subOn ? arr : '') + '</button>' : '')
         + '</th>';
     });
     if (o.actions) head += '<th class="nb-table-act"><span class="nb-sr-only">Actions</span></th>';
@@ -1228,8 +1425,8 @@ me.table = function(el, o) {
       if (picked[id]) tr.className = 'nb-table-sel';
       if (o.open) { tr.tabIndex = 0; tr.dataset.nbFocus = 'row-' + id; }
       var h = '';
-      if (o.select) h += '<td class="nb-table-ck"><input type="checkbox" class="nb-check" aria-label="Select ' + escHTML(textOf(cols[0], r)) + '"' + (picked[id] ? ' checked' : '') + ' data-nb-focus="ck-' + escHTML(id) + '"></td>';
-      vc.forEach(function(c) { h += '<td class="' + (c.num ? 'nb-num' : '') + (c.mono || c.details ? ' nb-mono' : '') + '">' + cellHTML(c, r) + '</td>'; });
+      if (o.select) h += '<td class="nb-table-ck"><label class="nb-table-ckl"><input type="checkbox" class="nb-check" aria-label="Select ' + escHTML(textOf(cols[0], r)) + '"' + (picked[id] ? ' checked' : '') + ' data-nb-focus="ck-' + escHTML(id) + '"></label></td>';
+      vc.forEach(function(c, i) { h += '<td class="' + (c.num ? 'nb-num' : '') + (c.mono || c.details ? ' nb-mono' : '') + '">' + cellHTML(c, r, i === 0) + '</td>'; });
       if (o.actions) h += '<td class="nb-table-act"><button type="button" class="nb-ib" aria-label="More for ' + escHTML(textOf(cols[0], r)) + '" aria-haspopup="menu" data-nb-focus="more-' + escHTML(id) + '">' + kitIcon('more') + '</button></td>';
       tr.innerHTML = h;
       tr.nbRow = r;
@@ -1241,13 +1438,13 @@ me.table = function(el, o) {
     wrap.appendChild(under);
   }
   function drawList(list) {
-    var sortable = cols.filter(function(c) { return c.sort; });
+    var sortable = sortChoices();
     if (sortable.length) {
       var sr = document.createElement('div');
       sr.className = 'nb-table-sortrow';
-      var cur = cols.filter(function(c) { return sort && c.id === sort.id; })[0] || sortable[0];
+      var cur = sortable.filter(function(c) { return sort && c.id === sort.id; })[0] || sortable[0];
       sr.innerHTML = '<span>Sorted by</span>';
-      var sb = kitButton(cur.label + (sort ? ' ' + (sort.dir === 'asc' ? '↑' : '↓') : ''), 'quiet');
+      var sb = kitButton(cur.label + (sort && sort.id === cur.id ? ' ' + (sort.dir === 'asc' ? '↑' : '↓') : ''), 'quiet');
       sb.dataset.nbFocus = 'sortrow';
       sb.setAttribute('aria-haspopup', 'menu');
       sb.addEventListener('click', function() {
@@ -1267,14 +1464,25 @@ me.table = function(el, o) {
       li.setAttribute('role', 'listitem');
       li.nbRow = r;
       var vc = visibleCols();
+      var c0 = vc[0] || cols[0], s0 = subOf(c0);
       var rest = vc.slice(1).map(function(c) { return textOf(c, r); }).filter(function(x) { return x && x !== '—'; }).join(' · ');
       var h = '';
-      if (o.select) h += '<input type="checkbox" class="nb-check" aria-label="Select ' + escHTML(textOf(cols[0], r)) + '"' + (picked[id] ? ' checked' : '') + ' data-nb-focus="ck-' + escHTML(id) + '">';
+      if (o.select) h += '<label class="nb-table-ckl"><input type="checkbox" class="nb-check" aria-label="Select ' + escHTML(textOf(cols[0], r)) + '"' + (picked[id] ? ' checked' : '') + ' data-nb-focus="ck-' + escHTML(id) + '"></label>';
+      if (o.icon) h += iconImg(o.icon(r));
       h += '<div class="nb-table-w"' + (o.open ? ' tabindex="0" role="button" data-nb-focus="row-' + escHTML(id) + '"' : '') + '><div class="nb-table-t1"></div><div class="nb-table-t2"></div></div>';
       if (o.actions) h += '<button type="button" class="nb-ib" aria-label="More for ' + escHTML(textOf(cols[0], r)) + '" aria-haspopup="menu" data-nb-focus="more-' + escHTML(id) + '">' + kitIcon('more') + '</button>';
       li.innerHTML = h;
-      li.querySelector('.nb-table-t1').textContent = textOf(vc[0] || cols[0], r);
-      li.querySelector('.nb-table-t2').textContent = rest;
+      li.querySelector('.nb-table-t1').textContent = textOf(c0, r);
+      // the second line: the first column's own second line first (the ID), then the rest
+      var t2 = li.querySelector('.nb-table-t2'), st = s0 ? subText(c0, r) : '';
+      if (st) {
+        var sp = document.createElement('span');
+        sp.className = 'nb-cell-s' + (s0.mono ? ' nb-cell-mono' : '');
+        sp.textContent = st;
+        t2.appendChild(sp);
+        if (rest) t2.appendChild(document.createTextNode(' · ' + rest));
+      }
+      else t2.textContent = rest;
       ul.appendChild(li);
     });
     wrap.appendChild(ul);
@@ -1300,7 +1508,8 @@ me.table = function(el, o) {
       tableMenu(more, itemsFor(row).map(function(a) { return { label: a.label, danger: a.danger, onClick: function() { a.onClick(row); } }; }));
       return;
     }
-    if (e.target.closest('button, a, input, .nb-table-bar')) return;
+    // a tap on a checkbox's cell (its label) checks it; it never opens the row
+    if (e.target.closest('button, a, input, label, .nb-table-bar')) return;
     var rr = rowOf(e.target);
     if (rr && o.open) o.open(rr);
   });
@@ -1343,6 +1552,11 @@ function tableMenu(btn, items) {
   var again = TMENU && TMENU.btn === btn;
   tableMenuClose(false);
   if (again || !items.length) return;
+  // one at a time: a ⋯ menu in the page closes a popover, an ⓘ and the You
+  // menu; one inside a popover or drawer sits on it
+  if (POP && POP.kind === 'pop' && !POP.el.contains(btn)) popClose(false);
+  if (INFO && !INFO.pop.contains(btn)) closeInfo(false);
+  if (YOU.menu && !YOU.menu.contains(btn)) youClose(false);
   var m = document.createElement('div');
   m.className = 'nb-tmenu';
   m.setAttribute('role', 'menu');
@@ -1404,6 +1618,8 @@ window.addEventListener('resize', function() { if (!me.phone.matches) tableMenuC
 // (elements, or a function returning them) are what must not be cut (the
 // row's h1 if not given). `measure`, if given, returns how many px the full
 // header is short instead (a header whose right side isn't in its row).
+// `force`, if given, keeps it compact while it returns true (app:header
+// while its tabs have their own row, v1.15).
 // It checks again when the row's width changes, when what's in the row
 // changes and once the fonts are in; f.check(true) checks again from the
 // start (a new title, other tabs).
@@ -1417,7 +1633,9 @@ me.fit = function(el, o) {
     if (o.measure) return Math.max(0, o.measure());
     var w = typeof o.watch == 'function' ? o.watch() : (o.watch || [row.querySelector('h1')]);
     var short = Math.max(0, row.scrollWidth - row.clientWidth);
-    w.forEach(function(e) { if (e && e.clientWidth) short += Math.max(0, e.scrollWidth - e.clientWidth); });
+    // a title squeezed to 0 px is cut too: count everything on screen, not
+    // only what still has a width (Automations' four tabs at 1024)
+    w.forEach(function(e) { if (e && e.getClientRects().length) short += Math.max(0, e.scrollWidth - e.clientWidth); });
     return short;
   }
   var compact = false;
@@ -1429,7 +1647,7 @@ me.fit = function(el, o) {
   }
   function check(fresh) {
     if (fresh) need = 0;
-    if (me.phone.matches) { set(true); return; }
+    if (me.phone.matches || (o.force && o.force())) { set(true); return; }
     var w = row.clientWidth;
     if (!w) return;
     if (compact && need && w < need) return;
@@ -1677,6 +1895,8 @@ function findOpen(words) {
   tableMenuClose(false);
   youClose(false);
   closeInfo(false);
+  // a popover closes; a drawer stays under the search, as part of the page
+  if (POP && POP.kind === 'pop') popClose(false);
   if (window.NBAlerts && NBAlerts.closePanel) try { NBAlerts.closePanel(); } catch (x) {}
   FIND.back = document.activeElement;
   FIND.q = words || '';
@@ -1786,9 +2006,8 @@ me.find = {
 
 // --- The pages outside any app (§X.20) and No access (§X.19) ---
 // A slim header: ⌂ and a title, plus the bell (admins) and You when someone
-// is signed in; no search, ⚙ or ?. app:home isn't used here: its check sends
-// anyone who isn't an admin to the sign-in page, and these pages are for
-// everyone.
+// is signed in; no search, ⚙ or ?. app:home isn't used here: this bar draws
+// its own ⌂.
 // It is a header to app.alerts too (.nb-hdr in a box of its own), so the
 // first-visit alerts ask is a banner under it, not the floating card.
 function sysBar(title) {
@@ -1823,7 +2042,8 @@ function sysBar(title) {
     }
     else you();
   });
-  me.connbar.mount(h);
+  // the spot for banners (the alerts ask, a missed call) under it, as under app:header
+  me.slot.mount(me.connbar.mount(h) || h);
   me.fit(h);
   return box;
 }
@@ -1962,9 +2182,8 @@ function sysInstall(app, peer, col, nm) {
 }
 // ui.noAccess(app): the whole page becomes the No access page (§X.19, APP-4)
 // for someone signed in who may not use this app: the slim header and the
-// state, in place of the app (which stays hidden under it). app:home calls it
-// on a page on the kit instead of sending a signed-in person to the sign-in
-// page.
+// state, in place of the app (which stays hidden under it). The "needs" check
+// below calls it instead of sending a signed-in person to the sign-in page.
 me.noAccess = function(app) {
   if (document.querySelector('.nb-noaccess')) return;
   app = app || (document.title || '').trim() || 'this app';
@@ -1993,9 +2212,10 @@ me.noAccess = function(app) {
 // load: nobody signed in goes to the sign-in page (what api.js's
 // require_groups did); someone signed in without one of the groups gets the
 // No access page. It's how the page looks to people; the server still checks
-// every command. app.ui is the one part every page can read: app:home,
-// app:header and app:tokens are readable only by admins. Until the check is
-// done the app's uiReady waits, so a page someone can't use never starts.
+// every command. app.ui, app:home, app:header and app:tokens are readable by
+// everyone, so each page draws its full header for whoever it lets in. Until
+// the check is done the app's uiReady waits, so a page someone can't use never
+// starts.
 var ACCESS = { done: true, ok: true, waiting: [] };
 function whenAllowed(fn) {
   if (!ACCESS.done) ACCESS.waiting.push(fn);
@@ -2019,6 +2239,1208 @@ function whenAllowed(fn) {
   });
 })();
 
+// --- The room (kit v1; a theme's hook) ---
+// Every app is a room with its own color, --room, for a theme to use
+// (Half-Light lights each app's room with it). Graphite doesn't use it: in
+// Graphite nothing is set and nothing is asked. In any other theme app.ui
+// sets --room on the page from the app's kit metadata (`kit.room` in its
+// library's meta.json, passed on by app.apps), or else from the color of the
+// app's own icon (the one ink of its glyph, icons.md), or else leaves the
+// token's default, the neutral icon ink. A color is used only when it is
+// #rrggbb. This browser keeps a copy per app (localStorage 'nb-rooms'), so the
+// next page has it at once. ui.room: current() → this page's --room,
+// of(app, cb) → cb(color or null) for an app (its id, or its app.apps
+// record); the document gets 'nb-room' {color} when it changes.
+var ROOM_KEY = 'nb-rooms', ROOM_HEX = /^#[0-9a-f]{6}$/i;
+// the tile's own colors (outline, plate, paper) are not the glyph's ink
+var ROOM_NOT_INK = ['#1f242a', '#3b4550', '#f6f4ee', '#d9d2c4'];
+function roomCache(app, color) {
+  var all = {};
+  try { all = JSON.parse(localStorage.getItem(ROOM_KEY) || '{}') || {}; } catch (x) {}
+  if (color === undefined) return ROOM_HEX.test(all[app] || '') ? all[app] : null;
+  if (color) all[app] = color; else delete all[app];
+  try { localStorage.setItem(ROOM_KEY, JSON.stringify(all)); } catch (x) {}
+}
+// the glyph's ink: the color its strokes and fills use most, outline and
+// plate aside
+function roomInk(svg) {
+  var n = {}, best = null;
+  String(svg || '').replace(/(?:fill|stroke|stop-color|color)\s*[:=]\s*["']?\s*(#[0-9a-f]{6}|#[0-9a-f]{3})\b/gi, function(m, c) {
+    c = c.toLowerCase();
+    if (c.length === 4) c = '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
+    if (ROOM_NOT_INK.indexOf(c) < 0) { n[c] = (n[c] || 0) + 1; if (!best || n[c] > n[best]) best = c; }
+    return m;
+  });
+  return best;
+}
+function roomOfRecord(a, cb) {
+  if (!a) return cb(null);
+  var k = a.kit && typeof a.kit == 'object' ? a.kit : null;
+  if (k && ROOM_HEX.test(String(k.room || ''))) return cb(String(k.room).toLowerCase());
+  // only this device's own icons: a path on this server, an svg
+  var img = String(a.img || '');
+  if (!/^\/[A-Za-z0-9_\/.-]+\.svg$/.test(img) || img.indexOf('..') > -1) return cb(null);
+  try {
+    fetch(img, { credentials: 'same-origin' }).then(function(r) { return r.ok ? r.text() : ''; })
+      .then(function(t) { cb(roomInk(t)); }, function() { cb(null); });
+  } catch (x) { cb(null); }
+}
+var ROOM_APP = (location.pathname.split('/')[1] || '').toLowerCase();
+function roomApply(color) {
+  var s = document.documentElement.style, was = s.getPropertyValue('--room');
+  if (color) s.setProperty('--room', color); else s.removeProperty('--room');
+  if (was !== (color || '')) document.dispatchEvent(new CustomEvent('nb-room', { detail: { color: me.room.current() } }));
+}
+function roomFor(app, cb) {
+  json('../app/apps', '', function(r) {
+    var list = r && r.status == 'ok' && Array.isArray(r.data) ? r.data : [];
+    roomOfRecord(list.filter(function(x) { return x && x.id === app; })[0], function(c) {
+      if (app) roomCache(app, c);
+      cb(c);
+    });
+  });
+}
+function roomSync() {
+  // Graphite: nothing set, nothing asked (the page is as it always was)
+  if (themeNow() === THEME_DEFAULT || !ROOM_APP) { roomApply(null); return; }
+  roomApply(roomCache(ROOM_APP));
+  roomFor(ROOM_APP, function(c) { if (themeNow() !== THEME_DEFAULT) roomApply(c); });
+}
+me.room = {
+  current: function() { return getComputedStyle(document.documentElement).getPropertyValue('--room').trim().toLowerCase(); },
+  of: function(app, cb) {
+    cb = cb || function() {};
+    if (app && typeof app == 'object') return roomOfRecord(app, cb);
+    roomFor(String(app || ''), cb);
+  }
+};
+document.addEventListener('nb-theme', roomSync);
+roomSync();
+
+// --- The page frame's regions (kit v1; three parts, later) ---
+// A page on the kit puts its content in a frame with three named regions, so
+// a later "three parts" feature (a left side, the page, a right side) arrives
+// without moving any app again:
+//   <div class="nb-frame"><main data-region="center">…the page…</main></div>
+// app.ui adds the two sides, <aside data-region="left" hidden> before the
+// center and <aside data-region="right" hidden> after it. Today they stay
+// empty and hidden and take no space, and the frame draws no box of its own
+// (display: contents), so the center is the page exactly as it was. Apps put
+// nothing in the sides: they are the kit's. ui.regions() → {left, center,
+// right} (the page's first frame), or null on a page without one.
+function regionsOf(f) {
+  if (!f) return null;
+  var kids = Array.prototype.slice.call(f.children);
+  var center = kids.filter(function(c) { return c.getAttribute('data-region') === 'center'; })[0]
+    || kids.filter(function(c) { return !c.hasAttribute('data-region') && c.tagName !== 'SCRIPT'; })[0] || null;
+  function side(name, before) {
+    var s = kids.filter(function(c) { return c.getAttribute('data-region') === name; })[0];
+    if (!s) {
+      s = document.createElement('aside');
+      s.className = 'nb-region';
+      s.setAttribute('data-region', name);
+      s.hidden = true;
+      if (before) f.insertBefore(s, center || f.firstChild); else f.appendChild(s);
+    }
+    return s;
+  }
+  if (center && !center.hasAttribute('data-region')) center.setAttribute('data-region', 'center');
+  return { left: side('left', true), center: center, right: side('right', false) };
+}
+me.regions = function() { return regionsOf(document.querySelector('.nb-frame')); };
+document.querySelectorAll('.nb-frame').forEach(regionsOf);
+
+// --- Fields, checkbox rows, switches, side lists, popovers, drawers (kit v1) ---
+// The parts the kit still needed before wave 1 (kit-parts-2). The look is
+// DESIGN.md §X.4, §X.11, §X.12 and §X.14 and the Design System page's Field,
+// Checkbox, Switch, SideList, Popover, Drawer and Badge cards; the class names
+// are final (docs/kit.md). Apps pass words and data; the kit draws.
+
+// A field: the label above, the control, the rule under it (§X.11).
+//   var f = ui.field({ label, type, value, placeholder, help, info, options,
+//                      rows, name, autocomplete, required, disabled })
+// type is 'text' (the default), 'password', 'number', 'email', 'select' or
+// 'textarea'; options ([{value, label}] or strings) for a select. help is the
+// rule the value must follow or what a change does, always shown and linked
+// with aria-describedby; info is what its ⓘ says (ui.info's {text, more,
+// details}), shown with Show details. Returns the .nb-field; f.input is the
+// control. Errors: ui.fieldError(f.input, msg), ui.clearFieldError(f.input).
+me.field = function(o) {
+  o = o || {};
+  var id = uid('field'), f = document.createElement('div');
+  f.className = 'nb-field';
+  var lab = document.createElement('label');
+  lab.className = 'nb-label';
+  lab.htmlFor = id;
+  lab.textContent = o.label || '';
+  if (o.info) {
+    var row = document.createElement('div');
+    row.className = 'nb-lrow';
+    row.appendChild(lab);
+    row.appendChild(me.infoButton(Object.assign({ name: o.label }, o.info)));
+    f.appendChild(row);
+  } else f.appendChild(lab);
+  var type = o.type || 'text', input;
+  if (type === 'select') {
+    input = document.createElement('select');
+    (o.options || []).forEach(function(x) {
+      var op = document.createElement('option');
+      op.value = typeof x === 'object' ? x.value : x;
+      op.textContent = typeof x === 'object' ? (x.label != null ? x.label : x.value) : x;
+      input.appendChild(op);
+    });
+  } else if (type === 'textarea') {
+    input = document.createElement('textarea');
+    input.rows = o.rows || 3;
+  } else {
+    input = document.createElement('input');
+    input.type = type;
+  }
+  input.id = id;
+  input.className = 'nb-input';
+  if (o.name) input.name = o.name;
+  if (o.placeholder) input.placeholder = o.placeholder;
+  if (o.autocomplete) input.autocomplete = o.autocomplete;
+  if (o.required) input.required = true;
+  if (o.disabled) input.disabled = true;
+  if (o.value != null) input.value = o.value;
+  f.appendChild(input);
+  if (o.help) {
+    var h = document.createElement('p');
+    h.className = 'nb-help';
+    h.id = id + '-help';
+    h.textContent = o.help;
+    f.appendChild(h);
+    describedBy(input, h.id, true);
+  }
+  f.input = input;
+  return f;
+};
+
+// A checkbox with its words (§X.11): one <label> around the native box, so a
+// click on the words checks it too.
+//   var c = ui.check({ label, checked, help, name, value, disabled })
+// Returns the label (.nb-check-l), or the label and its help line in a
+// fragment-like holder when help is given; c.input is the checkbox.
+// A group: <fieldset class="nb-checks"><legend>…</legend> + rows.
+me.check = function(o) {
+  o = o || {};
+  var l = document.createElement('label');
+  l.className = 'nb-check-l';
+  var c = document.createElement('input');
+  c.type = 'checkbox';
+  c.className = 'nb-check';
+  if (o.name) c.name = o.name;
+  if (o.value != null) c.value = o.value;
+  if (o.checked) c.checked = true;
+  if (o.disabled) c.disabled = true;
+  var t = document.createElement('span');
+  t.textContent = o.label || '';
+  l.appendChild(c);
+  l.appendChild(t);
+  l.input = c;
+  if (!o.help) return l;
+  var box = document.createElement('div');
+  box.className = 'nb-check-w';
+  var h = document.createElement('p');
+  h.className = 'nb-help';
+  h.id = uid('check') + '-help';
+  h.textContent = o.help;
+  box.appendChild(l);
+  box.appendChild(h);
+  describedBy(c, h.id, true);
+  box.input = c;
+  return box;
+};
+
+// A switch (§X.11): it acts at once, no Save. Its words say what it turns on
+// and never change; the knob shows the state.
+//   var s = ui.sw({ label, on, row, name, disabled, reason, onChange })
+// On its own: the switch, then its words (label). row: true draws a settings
+// row instead (.nb-setrow: the words start the row, the switch ends it). With
+// no words (a table cell), name is its aria-label. disabled shows the reason
+// (always say why) under it. onChange(on, fail) runs on each flip; call
+// fail(message) if saving failed: it flips back and says why under it.
+// Returns the button, or the row (with a reason: both in a .nb-sw-w); s.sw
+// is the button, s.swSet(on) sets it without onChange, s.swOn() reads it.
+me.sw = function(o) {
+  o = o || {};
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'nb-sw';
+  b.setAttribute('role', 'switch');
+  b.innerHTML = '<i aria-hidden="true"></i>';
+  var out = b;
+  if (o.row) {
+    out = document.createElement('div');
+    out.className = 'nb-setrow';
+    var t = document.createElement('span');
+    t.className = 'nb-setrow-t';
+    t.id = uid('sw');
+    t.textContent = o.label || '';
+    out.appendChild(t);
+    out.appendChild(b);
+    b.setAttribute('aria-labelledby', t.id);
+  } else if (o.label) {
+    var w = document.createElement('span');
+    w.textContent = o.label;
+    b.appendChild(w);
+  } else if (o.name) b.setAttribute('aria-label', o.name);
+  var err = null;
+  function line(cls, text, role) {
+    var p = document.createElement('p');
+    p.className = cls;
+    p.id = uid('sw') + '-line';
+    if (role) p.setAttribute('role', role);
+    p.textContent = text;
+    out.insertAdjacentElement('afterend', p);
+    describedBy(b, p.id, true);
+    return p;
+  }
+  function set(on) { b.setAttribute('aria-checked', on ? 'true' : 'false'); }
+  set(!!o.on);
+  if (o.disabled) b.setAttribute('aria-disabled', 'true');
+  b.addEventListener('click', function() {
+    if (b.getAttribute('aria-disabled') === 'true') return;
+    var on = b.getAttribute('aria-checked') !== 'true';
+    set(on);
+    if (err) { describedBy(b, err.id, false); err.remove(); err = null; }
+    if (o.onChange) o.onChange(on, function(msg) {
+      set(!on);
+      if (msg) err = line('nb-sw-err', msg, 'alert');
+    });
+  });
+  var ret = out;
+  if (o.disabled && o.reason) {
+    // the reason, right under it (§X.11: a disabled switch says why)
+    ret = document.createElement('div');
+    ret.className = 'nb-sw-w';
+    ret.appendChild(out);
+    line('nb-help', o.reason);
+  }
+  ret.sw = b;
+  ret.swSet = set;
+  ret.swOn = function() { return b.getAttribute('aria-checked') === 'true'; };
+  return ret;
+};
+
+// A side list (§X.4): rows you pick, under small labels, with the app's own
+// search on top when the list can grow long.
+//   var s = ui.side(el, { label, find, sections, selected, onSelect, actions })
+// label names the list for screen readers; find, if given, is ui.pagefind's
+// options for its search (s.find is it). sections: [{label, rows: [{id,
+// title, time, meta, dot}]}] (a section's label may be left out). dot is one
+// of the five (ok, run, bad, off, wait). selected is a row's id. onSelect(row)
+// runs on a click, Enter or Space; actions(row) returns the ⋯ menu's items
+// ([{label, danger, onClick}]); with them each row gets a ⋯ that replaces its
+// time when you point at the row or the keyboard is in it, and always on a
+// touch screen. s.set(sections), s.select(id), s.list (the rows' box).
+// On phones (under 760 px) the list takes the whole width: it's the app's
+// first page.
+me.side = function(el, o) {
+  o = o || {};
+  var nav = document.createElement('nav');
+  nav.className = 'nb-side';
+  if (o.label) nav.setAttribute('aria-label', o.label);
+  var api = { el: nav, find: null, selected: o.selected == null ? null : String(o.selected) };
+  if (o.find) {
+    var fw = document.createElement('div');
+    fw.className = 'nb-side-find';
+    nav.appendChild(fw);
+    api.find = me.pagefind(fw, o.find);
+  }
+  var list = document.createElement('div');
+  list.className = 'nb-side-list';
+  nav.appendChild(list);
+  api.list = list;
+  var rows = {};
+  function draw(sections) {
+    rows = {};
+    list.replaceChildren();
+    (sections || []).forEach(function(s) {
+      if (s.label) {
+        var h = document.createElement('h3');
+        h.className = 'nb-mlabel';
+        h.textContent = s.label;
+        list.appendChild(h);
+      }
+      var ul = document.createElement('ul');
+      ul.className = 'nb-side-rows';
+      (s.rows || []).forEach(function(r) {
+        var li = document.createElement('li');
+        li.className = 'nb-row' + (o.actions ? ' nb-row-acts' : '') + (String(r.id) === api.selected ? ' on' : '');
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'nb-row-b';
+        if (String(r.id) === api.selected) b.setAttribute('aria-current', 'true');
+        b.innerHTML = (r.dot ? '<span class="nb-dot ' + escHTML(r.dot) + '" aria-hidden="true"></span>' : '')
+          + '<span class="nb-row-t">' + escHTML(r.title) + '</span>'
+          + (r.meta ? '<span class="nb-row-m">' + escHTML(r.meta) + '</span>' : '')
+          + (r.time ? '<span class="nb-row-tm">' + escHTML(r.time) + '</span>' : '');
+        b.addEventListener('click', function() { api.select(r.id); if (o.onSelect) o.onSelect(r); });
+        li.appendChild(b);
+        if (o.actions) {
+          var m = document.createElement('button');
+          m.type = 'button';
+          m.className = 'nb-ib nb-row-more';
+          m.setAttribute('aria-label', 'More for ' + r.title);
+          m.setAttribute('aria-haspopup', 'menu');
+          m.setAttribute('aria-expanded', 'false');
+          m.innerHTML = kitIcon('more');
+          m.addEventListener('click', function() { tableMenu(m, o.actions(r) || []); });
+          li.appendChild(m);
+        }
+        rows[String(r.id)] = li;
+        ul.appendChild(li);
+      });
+      list.appendChild(ul);
+    });
+  }
+  api.set = function(sections) { draw(sections); };
+  api.select = function(id) {
+    api.selected = id == null ? null : String(id);
+    Object.keys(rows).forEach(function(k) {
+      var on = k === api.selected;
+      rows[k].classList.toggle('on', on);
+      var b = rows[k].querySelector('.nb-row-b');
+      if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    });
+  };
+  draw(o.sections);
+  el.appendChild(nav);
+  return api;
+};
+
+// A row's ⋯ menu for an app's own rows and cards (the table's and the side
+// list's): ui.rowMenu(button, [{label, danger, onClick}]). It opens at the
+// button's end (a sheet on phones), arrow keys move, Escape closes and goes
+// back to the button; a click on the button again closes it.
+me.rowMenu = function(btn, items) {
+  if (!btn.hasAttribute('aria-haspopup')) btn.setAttribute('aria-haspopup', 'menu');
+  tableMenu(btn, items || []);
+};
+
+// Popovers and drawers (§X.12). Up to ~4 fields or one choice: a popover
+// under the button you clicked. A longer form or a whole record: a drawer on
+// the right, full height below the header, the page beside it still usable.
+// On phones both open as a sheet from the bottom (.nb-sheet), with the scrim
+// behind. Only one is open at a time; Escape or ✕ closes it and focus goes
+// back to what opened it. One floating piece at a time (kit gaps): opening a
+// popover closes the You menu, an ⓘ, a ⋯ menu, the bell's panel and
+// Newbound search; the You menu and the bell's panel close a popover or
+// drawer; an ⓘ or a ⋯ menu in the page closes a popover (a drawer stays: the
+// page beside it still works). What opens from inside a popover or drawer (a
+// field's ⓘ, a row's ⋯, a ui.confirm) sits on it, and Escape closes only the
+// top one. A flow inside a drawer (a new credential, a log) opens in place.
+//   var p = ui.pop(button, { title, body, foot, onClose })
+//   var d = ui.drawer({ title, body, foot, from, onClose })
+// title is sentence case. body is an element (or text, one paragraph). foot
+// is the footer's buttons, right-aligned in the order given (Cancel, then the
+// main one): [{label, kind: 'main' | 'secondary' | 'quiet' | 'danger',
+// onClick(close)}]; one with no onClick just closes. Settings that apply at
+// once have no foot. A popover with no foot also closes on a click outside
+// it; the same button again closes it. Returns { el, body, close() }.
+// Tab: from the last control on goes on from the button as if the popover
+// were next to it (a popover closes, a drawer stays open); Shift+Tab from the
+// first goes back to the button.
+var POP = null;
+var POP_ICONS = '../app/asset/app/icons/ui/dark/';
+// --beside-edge: where a beside drawer's edge is, from the right of the
+// window, for a page's own fixed pieces outside the frame (Peers' plates).
+// Measured, so a theme's float (Half-Light's 12 px margin) counts without the
+// theme knowing; again when the window or the theme changes.
+function besideEdge() {
+  var d = document.documentElement;
+  if (!POP || !POP.o.beside || POP.kind !== 'drawer') { d.style.removeProperty('--beside-edge'); return; }
+  var m = parseFloat(getComputedStyle(POP.el).marginRight) || 0;
+  d.style.setProperty('--beside-edge', 'calc(var(--drawer-width) + ' + m + 'px)');
+}
+window.addEventListener('resize', function() { if (POP && POP.o.beside) besideEdge(); });
+document.addEventListener('nb-theme', function() { if (POP && POP.o.beside) besideEdge(); });
+function popClose(back) {
+  if (!POP) return;
+  var p = POP;
+  POP = null;
+  p.el.remove();
+  if (p.scrim) p.scrim.remove();
+  if (p.o.beside) { document.documentElement.classList.remove('nb-beside'); besideEdge(); }
+  if (p.btn && p.btn.getAttribute('aria-haspopup')) p.btn.setAttribute('aria-expanded', 'false');
+  if (back && p.from && p.from.isConnected) p.from.focus();
+  if (p.o.onClose) p.o.onClose();
+}
+function popPlace() {
+  if (!POP) return;
+  var el = POP.el, s = el.style, sheet = me.phone.matches;
+  el.classList.toggle('nb-sheet', sheet);
+  if (POP.scrim) POP.scrim.hidden = !sheet;
+  if (sheet) { s.top = s.left = ''; return; }
+  if (POP.kind === 'drawer') {
+    var bar = document.querySelector('.nb-hdr, .nb-sysbar, .titlebar');
+    s.top = Math.round(bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0) + 'px';
+    return;
+  }
+  // under the button, its left edge on the button's; above it when there's
+  // no room under, and never off the screen
+  var a = POP.btn.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+  var vw = document.documentElement.clientWidth, vh = window.innerHeight;
+  var top = a.bottom + 4;
+  if (top + h > vh - 8 && a.top - h - 4 >= 8) top = a.top - h - 4;
+  var left = Math.min(Math.max(8, a.left), vw - w - 8);
+  s.top = Math.round(Math.max(8, top)) + 'px';
+  s.left = Math.round(Math.max(8, left)) + 'px';
+}
+function popOpen(kind, btn, o) {
+  o = o || {};
+  var again = POP && POP.kind === kind && btn && POP.btn === btn;
+  popClose(false);
+  if (again) return null;
+  youClose(false);
+  closeInfo(false);
+  tableMenuClose(false);
+  if (FIND.el) findClose(false);
+  if (window.NBAlerts && NBAlerts.closePanel) try { NBAlerts.closePanel(); } catch (x) {}
+  var el = document.createElement('div');
+  el.className = kind === 'drawer' ? 'nb-drawer' : 'nb-pop';
+  el.setAttribute('role', 'dialog');
+  var hid = uid('pop');
+  el.setAttribute('aria-labelledby', hid);
+  var pre = kind === 'drawer' ? 'nb-drawer' : 'nb-pop';
+  el.innerHTML = '<div class="' + pre + '-h"><h2 id="' + hid + '"></h2>'
+    + '<button type="button" class="nb-ib" aria-label="Close"><img src="' + POP_ICONS + 'close.svg" alt=""></button></div>'
+    + '<div class="' + pre + '-b"></div>';
+  el.querySelector('h2').textContent = o.title || '';
+  var body = el.querySelector('.' + pre + '-b');
+  if (o.body instanceof Node) body.appendChild(o.body);
+  else if (o.body != null) { var p = document.createElement('p'); p.textContent = o.body; body.appendChild(p); }
+  var handle = { el: el, body: body, close: function() { if (POP && POP.el === el) popClose(true); } };
+  if (o.foot && o.foot.length) {
+    var ft = document.createElement('div');
+    ft.className = 'nb-foot';
+    o.foot.forEach(function(x) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'nb-btn ' + (x.kind || 'secondary');
+      b.textContent = x.label;
+      b.addEventListener('click', function() { if (x.onClick) x.onClick(handle.close); else handle.close(); });
+      ft.appendChild(b);
+    });
+    el.appendChild(ft);
+  }
+  var scrim = document.createElement('div');
+  scrim.className = 'nb-pop-scrim';
+  scrim.hidden = true;
+  scrim.addEventListener('mousedown', function(e) { e.preventDefault(); });
+  scrim.addEventListener('click', function() { popClose(true); });
+  document.body.appendChild(scrim);
+  document.body.appendChild(el);
+  var from = btn || o.from || (document.activeElement !== document.body ? document.activeElement : null);
+  POP = { kind: kind, el: el, btn: btn, from: from, scrim: scrim, o: o, foot: !!(o.foot && o.foot.length) };
+  // beside (ui.version 6): the page frame makes room for the drawer, so
+  // nothing on the page is under it (help's Show me)
+  if (o.beside && kind === 'drawer') { document.documentElement.classList.add('nb-beside'); besideEdge(); }
+  if (btn) { btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'true'); }
+  el.querySelector('.' + pre + '-h .nb-ib').addEventListener('click', handle.close);
+  popPlace();
+  var f = focusables(body);
+  (f[0] || el.querySelector('.' + pre + '-h .nb-ib')).focus();
+  return handle;
+}
+me.pop = function(btn, o) { return popOpen('pop', btn, o); };
+me.drawer = function(o) { return popOpen('drawer', null, o); };
+me.closePop = function() { popClose(true); };
+document.addEventListener('keydown', function(e) {
+  if (!POP) return;
+  // Escape closes only the top one: an ⓘ, a ⋯ menu, Newbound search or a
+  // dialog (ui.confirm) opened over the popover or drawer closes first
+  if (e.key === 'Escape' && !INFO && !TMENU && !FIND.el && !(me.modals && me.modals.length)) { e.preventDefault(); popClose(true); return; }
+  if (e.key !== 'Tab' || !POP.el.contains(document.activeElement)) return;
+  var f = focusables(POP.el), i = f.indexOf(document.activeElement);
+  if (e.shiftKey ? i > 0 : (i < 0 || i < f.length - 1)) return;
+  e.preventDefault();
+  var from = POP.from, keep = POP.kind === 'drawer';
+  if (!keep) popClose(false);
+  if (!from || !from.isConnected) return;
+  if (e.shiftKey) { from.focus(); return; }
+  var all = focusables(document.body).filter(function(x) { return !(POP && POP.el.contains(x)); });
+  var j = all.indexOf(from);
+  if (j > -1 && all[j + 1]) all[j + 1].focus(); else from.focus();
+});
+document.addEventListener('pointerdown', function(e) {
+  if (!POP || POP.kind !== 'pop' || POP.foot || POP.el.contains(e.target) || (POP.btn && POP.btn.contains(e.target))) return;
+  if (INFO && INFO.pop.contains(e.target)) return;
+  if (TMENU && TMENU.el.contains(e.target)) return;
+  popClose(false);
+}, true);
+window.addEventListener('resize', popPlace);
+me.phone.addEventListener('change', popPlace);
+document.addEventListener('nb-header-alerts', function(e) { if (e.detail && e.detail.open) popClose(false); });
+
+
+// --- Help: ? (DESIGN.md §X.13), ui.version 6 ---
+// One help panel for all of Newbound. ? in the header (app:header with
+// "help": true) opens it: a kit drawer beside the page with the app's own
+// guide, read from its library (data/<lib>/_ASSETS/help/guide.md and
+// how-it-works.md, copies of docs/apps/<app>/), so it works offline and
+// matches the version on this device. It opens at the section for what's on
+// screen: the app says which with ui.help.here(section); otherwise the first
+// step of "How to use it". Its address is #help (#help=<section>), so back,
+// forward and Newbound search reach it.
+//   ui.help.mount({btn})   the header's ? (app:header calls it)
+//   ui.help.open(section)  ui.help.close()  ui.help.toggle()  ui.help.isOpen()
+//   ui.help.here(section)  the section for what's on screen now (a heading's
+//                          words or its id: "Turn an app on or off" or
+//                          "turn-an-app-on-or-off")
+//   ui.md(text, {link})    the Markdown the guides are written in, as DOM
+// The panel: search over every active app's guide on this device; Guide and
+// How it works; Contents; the section; Show me on a step whose bold words
+// name a button, link, tab or switch on the page (a ring on it, and on a
+// phone the sheet steps aside); Related (the section's links to other help);
+// feature IDs (APPS-01) only with Show details. An app with no guide yet
+// shows its own description, and says so.
+var HELP = { mounted: false, btn: null, app: '', drawer: null, top: null, foot: null, here: null, sec: null, tab: 'guide', toc: false, q: '', apps: null, docs: {}, idx: null, ring: null, away: null, routing: false, onOpen: null };
+var HELP_DIRS = { applications: 'app', development: 'dev', peers: 'peer', security: 'security' };
+function helpHere() { return (location.pathname.split('/')[1] || '').toLowerCase(); }
+function helpSlug(t) {
+  return String(t || '').toLowerCase().replace(/[`*_]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+function helpText(url, cb) {
+  var done = false, ctl = window.AbortController ? new AbortController() : null;
+  var to = setTimeout(function() { if (ctl) ctl.abort(); end(null); }, 8000);
+  function end(t) { if (done) return; done = true; clearTimeout(to); cb(t); }
+  try {
+    fetch(url, { credentials: 'same-origin', signal: ctl ? ctl.signal : undefined })
+      .then(function(r) { return r.ok ? r.text() : null; })
+      .then(function(t) { end(t && t.trim() ? t : null); }, function() { end(null); });
+  } catch (x) { end(null); }
+}
+// the apps on this device (app.apps answers anyone), once per page
+function helpApps(cb) {
+  if (HELP.apps) return cb(HELP.apps);
+  json('../app/apps', '', function(r) {
+    HELP.apps = r && r.status == 'ok' && Array.isArray(r.data) ? r.data : [];
+    cb(HELP.apps);
+  });
+}
+function helpAppOf(id, cb) {
+  helpApps(function(list) { cb(list.filter(function(a) { return a && String(a.id).toLowerCase() === id; })[0] || null); });
+}
+function helpLib(a) { return (a && (a.ctldb || (String(a.libraries || '').split(',')[0]) || a.id)) || ''; }
+// a guide, split into its sections: {title, sections: [{id, level, title, lines, kids}]}
+function helpParse(text) {
+  var doc = { title: '', sections: [] }, cur = null, lines = String(text).replace(/\r\n?/g, '\n').split('\n'), fence = false;
+  lines.forEach(function(ln) {
+    if (/^\s*```/.test(ln)) fence = !fence;
+    var m = !fence && /^(#{1,3})\s+(.*)$/.exec(ln);
+    if (m && m[1].length === 1 && !doc.title) { doc.title = m[2].trim(); cur = { id: 'top', level: 1, title: doc.title, lines: [], kids: [] }; doc.sections.push(cur); return; }
+    if (m && m[1].length > 1) {
+      var t = m[2].trim(), id = helpSlug(t) || 'section', n = 2;
+      while (doc.sections.some(function(s) { return s.id === id; })) id = helpSlug(t) + '-' + (n++);
+      cur = { id: id, level: m[1].length, title: t.replace(/[`*]/g, ''), lines: [], kids: [] };
+      if (cur.level === 3) {
+        for (var i = doc.sections.length - 1; i >= 0; i--) if (doc.sections[i].level === 2) { doc.sections[i].kids.push(cur); cur.parent = doc.sections[i]; break; }
+      }
+      doc.sections.push(cur);
+      return;
+    }
+    if (!cur) { cur = { id: 'top', level: 1, title: '', lines: [], kids: [] }; doc.sections.push(cur); }
+    cur.lines.push(ln);
+  });
+  return doc;
+}
+function helpDoc(lib, kind, cb) {
+  var k = lib + '/' + kind;
+  if (k in HELP.docs) return cb(HELP.docs[k]);
+  if (!/^[A-Za-z0-9_.-]+$/.test(lib)) return cb(null);
+  helpText('../app/asset/' + lib + '/help/' + kind + '.md', function(t) {
+    HELP.docs[k] = t ? helpParse(t) : null;
+    cb(HELP.docs[k]);
+  });
+}
+function helpFind(doc, s) {
+  if (!doc || !s) return null;
+  var id = helpSlug(s);
+  return doc.sections.filter(function(x) { return x.id === id; })[0] || null;
+}
+// where ? opens when the app hasn't said: the first step of "How to use it"
+function helpDefault(doc) {
+  var how = doc.sections.filter(function(s) { return s.level === 2 && /^how to use it$/i.test(s.title); })[0];
+  if (how && how.kids.length) return how.kids[0];
+  return doc.sections.filter(function(s) { return s.id !== 'top' || s.lines.some(function(l) { return l.trim(); }); })[0] || doc.sections[0];
+}
+
+// --- Markdown (only what the guides use), built as DOM: no HTML from the text ---
+var MD_FID = /^[A-Z][A-Z0-9]*-L?\d+[a-z]?$/;
+function mdInline(s, box, o) {
+  var re = /(`+)([\s\S]*?)\1|\*\*([\s\S]+?)\*\*|(^|[^\w*])\*([^*\s](?:[\s\S]*?[^*\s])?)\*(?!\w)|\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, last = 0, m;
+  function text(t) { if (t) box.appendChild(document.createTextNode(t)); }
+  while ((m = re.exec(s))) {
+    var at = m.index;
+    if (m[5] != null) at += m[4].length;
+    text(s.substring(last, at));
+    var el;
+    if (m[1]) {
+      el = document.createElement('code');
+      el.textContent = m[2];
+      if (MD_FID.test(m[2].trim())) el.className = 'nb-help-fid';
+    } else if (m[3] != null) { el = document.createElement('strong'); mdInline(m[3], el, o); }
+    else if (m[5] != null) { el = document.createElement('em'); mdInline(m[5], el, o); }
+    else {
+      el = (o && o.link && o.link(m[7], m[6])) || null;
+      if (!el) { el = document.createElement('span'); mdInline(m[6], el, o); }
+      else if (!el.childNodes.length) mdInline(m[6], el, o);
+    }
+    box.appendChild(el);
+    last = re.lastIndex;
+  }
+  text(s.substring(last));
+  return box;
+}
+function mdCells(ln) {
+  return ln.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map(function(c) { return c.trim().replace(/\\\|/g, '|'); });
+}
+me.md = function(text, o) {
+  o = o || {};
+  var out = document.createDocumentFragment(), lines = String(text || '').replace(/\r\n?/g, '\n').split('\n'), i = 0;
+  function blank(l) { return !l || !l.trim(); }
+  function isList(l) { return /^\s*([-*+]|\d+[.)])\s+/.test(l); }
+  function isTable(k) { return /^\s*\|/.test(lines[k] || '') && /^\s*\|?\s*:?-{2,}/.test(lines[k + 1] || ''); }
+  function special(l, k) { return /^\s*```/.test(l) || /^\s*!\[[^\]]*\]\([^)\s]+\)\s*$/.test(l) || /^#{1,6}\s/.test(l) || isList(l) || /^\s*>/.test(l) || /^\s*(---|\*\*\*)\s*$/.test(l) || isTable(k); }
+  function list(indent) {
+    var m0 = /^(\s*)([-*+]|\d+[.)])\s+/.exec(lines[i]), ol = /\d/.test(m0[2]);
+    var el = document.createElement(ol ? 'ol' : 'ul');
+    if (ol && parseInt(m0[2], 10) !== 1) el.start = parseInt(m0[2], 10);
+    var li = null, buf = [];
+    function flush() { if (li && buf.length) { mdInline(buf.join(' '), li, o); buf = []; } }
+    while (i < lines.length) {
+      var l = lines[i], m = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec(l);
+      if (m && m[1].length === indent && /\d/.test(m[2]) === ol) { flush(); li = document.createElement('li'); el.appendChild(li); buf = [m[3]]; i++; continue; }
+      if (m && m[1].length > indent && li) { flush(); li.appendChild(list(m[1].length)); continue; }
+      if (!blank(l) && li && !m && /^\s+/.test(l) && !special(l.trim(), i)) { buf.push(l.trim()); i++; continue; }
+      if (blank(l) && li && isList(lines[i + 1] || '') && /^(\s*)/.exec(lines[i + 1])[1].length >= indent) { i++; continue; }
+      break;
+    }
+    flush();
+    return el;
+  }
+  while (i < lines.length) {
+    var l = lines[i];
+    if (blank(l)) { i++; continue; }
+    if (/^\s*```/.test(l)) {
+      var pre = document.createElement('pre'), code = document.createElement('code'), body = [];
+      i++;
+      while (i < lines.length && !/^\s*```/.test(lines[i])) body.push(lines[i++]);
+      i++;
+      code.textContent = body.join('\n');
+      pre.appendChild(code);
+      out.appendChild(pre);
+      continue;
+    }
+    var h = /^(#{1,6})\s+(.*)$/.exec(l);
+    if (h) { var hx = document.createElement('h' + Math.min(6, h[1].length)); mdInline(h[2].trim(), hx, o); out.appendChild(hx); i++; continue; }
+    if (/^\s*(---|\*\*\*)\s*$/.test(l)) { out.appendChild(document.createElement('hr')); i++; continue; }
+    // a line that is only ![words](file): a picture or a video (o.media draws it)
+    var mm = /^\s*!\[([^\]]*)\]\(([^)\s]+)\)\s*$/.exec(l);
+    if (mm) {
+      var media = (o.media && o.media(mm[2], mm[1])) || null;
+      if (!media) { media = document.createElement('p'); media.textContent = mm[1]; }
+      out.appendChild(media);
+      i++;
+      continue;
+    }
+    if (isTable(i)) {
+      var tw = document.createElement('div'), t = document.createElement('table'), th = document.createElement('thead'), tb = document.createElement('tbody'), tr = document.createElement('tr');
+      tw.className = 'nb-help-tw';
+      mdCells(l).forEach(function(c) { var x = document.createElement('th'); mdInline(c, x, o); tr.appendChild(x); });
+      th.appendChild(tr);
+      i += 2;
+      while (i < lines.length && /^\s*\|/.test(lines[i])) {
+        var r = document.createElement('tr');
+        mdCells(lines[i++]).forEach(function(c) { var x = document.createElement('td'); mdInline(c, x, o); r.appendChild(x); });
+        tb.appendChild(r);
+      }
+      t.appendChild(th); t.appendChild(tb); tw.appendChild(t);
+      out.appendChild(tw);
+      continue;
+    }
+    if (isList(l)) { out.appendChild(list(/^(\s*)/.exec(l)[1].length)); continue; }
+    if (/^\s*>/.test(l)) {
+      var q = [], bq = document.createElement('blockquote');
+      while (i < lines.length && /^\s*>/.test(lines[i])) q.push(lines[i++].replace(/^\s*>\s?/, ''));
+      bq.appendChild(me.md(q.join('\n'), o));
+      out.appendChild(bq);
+      continue;
+    }
+    var p = [];
+    while (i < lines.length && !blank(lines[i]) && !(p.length && special(lines[i], i))) p.push(lines[i++].trim());
+    var pe = document.createElement('p');
+    mdInline(p.join(' '), pe, o);
+    out.appendChild(pe);
+  }
+  return out;
+};
+
+// --- the panel ---
+function helpTab() { return HELP.tab === 'how' ? 'how-it-works' : 'guide'; }
+function helpEl(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+// the address: #help, #help=<section>, next to what the app keeps there
+function helpAddress(sec) {
+  var a = parseAddress(location.hash);
+  if (sec === false) delete a.help; else a.help = sec || true;
+  var h = writeAddress(a);
+  try { history.replaceState(history.state, '', location.pathname + location.search + (h ? '#' + h : '')); } catch (x) {}
+}
+// a link in a guide: another section, the other tab, another app's guide; a
+// page that isn't in Newbound (the reference, kit.md) stays words only
+function helpLink(url, label) {
+  var m, a;
+  if (/^https?:\/\//i.test(url)) {
+    a = helpEl('a', 'nb-help-out');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    return a;
+  }
+  var to = null;
+  if ((m = /^#(.+)$/.exec(url))) to = { tab: HELP.tab, sec: m[1] };
+  else if ((m = /^(?:\.\/)?(guide|how-it-works)\.md(?:#(.*))?$/.exec(url))) to = { tab: m[1] === 'guide' ? 'guide' : 'how', sec: m[2] || null };
+  else if ((m = /^\.\.\/([a-z0-9_-]+)\/(guide|how-it-works)\.md(?:#(.*))?$/.exec(url))) to = { app: HELP_DIRS[m[1]] || m[1], tab: m[2] === 'guide' ? 'guide' : 'how', sec: m[3] || null };
+  if (!to) return null;
+  a = helpEl('a', 'nb-help-link');
+  a.href = to.app ? '../' + to.app + '/index.html#help' + (to.sec ? '=' + encodeURIComponent(to.sec) : '') : '#help' + (to.sec ? '=' + encodeURIComponent(to.sec) : '');
+  a.addEventListener('click', function(e) {
+    if (to.app && to.app !== HELP.app) return;    // another app's help: its page, at #help=…
+    e.preventDefault();
+    HELP.tab = to.tab; HELP.sec = to.sec ? helpSlug(to.sec) : null; HELP.toc = false;
+    helpDraw(true);
+  });
+  a._helpTo = to;
+  return a;
+}
+// Pictures and videos in a guide: ![words](videos/read-a-run.mp4) on a line of
+// its own, the file beside the guide in the library (_ASSETS/help/…), so it
+// plays offline. A video's captions are the .vtt of the same name, shown by
+// default and read out as its transcript.
+function helpTime(s) { s = Math.floor(s || 0); return Math.floor(s / 60) + ':' + two(s % 60); }
+function helpCues(vtt) {
+  var out = [], blocks = String(vtt || '').replace(/\r\n?/g, '\n').split(/\n\n+/);
+  blocks.forEach(function(b) {
+    var ls = b.split('\n'), k = 0;
+    while (k < ls.length && ls[k].indexOf('-->') < 0) k++;
+    if (k >= ls.length) return;
+    var t = /^\s*(?:(\d+):)?(\d+):(\d+)/.exec(ls[k]);
+    var at = t ? (parseInt(t[1] || '0', 10) * 3600 + parseInt(t[2], 10) * 60 + parseInt(t[3], 10)) : 0;
+    var words = ls.slice(k + 1).join(' ').replace(/<[^>]*>/g, '').trim();
+    if (words) out.push({ at: at, text: words });
+  });
+  return out;
+}
+function helpMedia(url, words) {
+  var m = /^(?:\.\/)?((?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+)\.(mp4|webm|png|jpe?g|webp|svg)$/i.exec(url);
+  if (!m || !HELP.lib) return null;
+  var base = '../app/asset/' + HELP.lib + '/help/' + m[1], kind = m[2].toLowerCase();
+  if (kind !== 'mp4' && kind !== 'webm') {
+    var pic = helpEl('img', 'nb-help-pic');
+    pic.src = base + '.' + kind;
+    pic.alt = words || '';
+    pic.loading = 'lazy';
+    return pic;
+  }
+  var fig = helpEl('figure', 'nb-help-video'), v = document.createElement('video');
+  v.controls = true;
+  v.preload = 'metadata';
+  v.setAttribute('playsinline', '');
+  v.src = base + '.' + kind;
+  v.setAttribute('aria-label', words || 'Video');
+  var tr = document.createElement('track');
+  tr.kind = 'captions'; tr.srclang = 'en'; tr.label = 'English'; tr.src = base + '.vtt'; tr.default = true;
+  v.appendChild(tr);
+  fig.appendChild(v);
+  var cap = helpEl('figcaption'), title = helpEl('span', 'nb-help-vt', words || ''), meta = helpEl('span', 'nb-help-vm');
+  cap.appendChild(title); cap.appendChild(meta);
+  var tbtn = kitButton('Transcript', 'quiet', function() {
+    var open = tbtn.getAttribute('aria-expanded') === 'true';
+    tbtn.setAttribute('aria-expanded', String(!open));
+    trn.hidden = open;
+  });
+  tbtn.setAttribute('aria-expanded', 'false');
+  tbtn.hidden = true;
+  cap.appendChild(tbtn);
+  fig.appendChild(cap);
+  var trn = helpEl('div', 'nb-help-trn');
+  trn.hidden = true;
+  fig.appendChild(trn);
+  var len = '';
+  v.addEventListener('loadedmetadata', function() { if (isFinite(v.duration)) { len = helpTime(v.duration); meta.textContent = len + (tbtn.hidden ? '' : ' · Captions'); } });
+  helpText(base + '.vtt', function(vtt) {
+    var cues = vtt ? helpCues(vtt) : [];
+    if (!cues.length) return;
+    tbtn.hidden = false;
+    if (len) meta.textContent = len + ' · Captions';
+    cues.forEach(function(c) {
+      var p = helpEl('p'), b = helpEl('button', 'nb-help-at', helpTime(c.at));
+      b.type = 'button';
+      b.setAttribute('aria-label', 'Play from ' + helpTime(c.at));
+      b.addEventListener('click', function() { try { v.currentTime = c.at; v.play(); } catch (x) {} });
+      p.appendChild(b);
+      p.appendChild(document.createTextNode(c.text));
+      trn.appendChild(p);
+    });
+  });
+  return fig;
+}
+
+// what a step's bold words could be on the page: a visible control with that name
+function helpControl(name) {
+  name = String(name || '').trim().toLowerCase().replace(/…$/, '');
+  if (!name || name.length > 40) return null;
+  var els = document.querySelectorAll('button, a[href], [role="tab"], [role="switch"], [role="button"], summary, .nb-hdr-tab');
+  for (var i = 0; i < els.length; i++) {
+    var e = els[i];
+    if (e.closest('.nb-drawer, .nb-pop, .nb-help-bar') || !e.getClientRects().length) continue;
+    var cs = getComputedStyle(e);
+    if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+    var n = (e.getAttribute('aria-label') || e.textContent || '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/…$/, '');
+    if (n === name) return e;
+  }
+  return null;
+}
+// the ring sits on the control, wherever the page scrolls it
+function helpPlaceRing() {
+  if (!HELP.ring || !HELP.target) return;
+  if (!HELP.target.isConnected) { helpUnring(); return; }
+  var r = HELP.target.getBoundingClientRect(), ring = HELP.ring[0], tip = HELP.ring[1], vw = document.documentElement.clientWidth;
+  ring.style.left = Math.round(r.left - 6) + 'px'; ring.style.top = Math.round(r.top - 6) + 'px';
+  ring.style.width = Math.round(r.width + 12) + 'px'; ring.style.height = Math.round(r.height + 12) + 'px';
+  tip.style.left = Math.round(Math.max(8, Math.min(r.left - 6, vw - tip.offsetWidth - 8))) + 'px';
+  tip.style.top = Math.round(r.bottom + 12) + 'px';
+}
+function helpUnring() {
+  HELP.target = null;
+  if (HELP.ring) { HELP.ring.forEach(function(x) { x.remove(); }); HELP.ring = null; }
+  if (HELP.away) { HELP.away.remove(); HELP.away = null; if (HELP.drawer) HELP.drawer.el.classList.remove('nb-help-aside'); if (POP && POP.scrim && POP.el === (HELP.drawer && HELP.drawer.el)) POP.scrim.hidden = !me.phone.matches; }
+  document.querySelectorAll('.nb-help-show[aria-pressed="true"]').forEach(function(b) { b.setAttribute('aria-pressed', 'false'); b.textContent = 'Show me'; });
+}
+function helpRing(target, label, btn) {
+  helpUnring();
+  if (!target || !target.isConnected) return;
+  try { target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (x) {}
+  var ring = helpEl('div', 'nb-help-ring'), tip = helpEl('div', 'nb-help-tip', label);
+  ring.setAttribute('aria-hidden', 'true');
+  tip.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(ring); document.body.appendChild(tip);
+  HELP.ring = [ring, tip];
+  HELP.target = target;
+  helpPlaceRing();
+  if (btn) { btn.setAttribute('aria-pressed', 'true'); btn.textContent = 'Showing'; }
+  // on a phone the sheet covers the page: it steps aside, with a bar back
+  if (me.phone.matches && HELP.drawer) {
+    HELP.drawer.el.classList.add('nb-help-aside');
+    if (POP && POP.scrim) POP.scrim.hidden = true;
+    var bar = helpEl('div', 'nb-help-bar');
+    bar.setAttribute('role', 'status');
+    bar.appendChild(helpEl('span', null, 'Showing: ' + label));
+    var back = kitButton('Back to help', 'secondary', function() { helpUnring(); var b = HELP.drawer && HELP.drawer.el.querySelector('.nb-help-show'); if (b) b.focus(); });
+    bar.appendChild(back);
+    document.body.appendChild(bar);
+    HELP.away = bar;
+    back.focus();
+  }
+}
+// Show me: a step (a list item) whose bold words name a control on the page
+// (not the app's own name: "Open **Applications**" while you're in it)
+function helpShowMe(box, own) {
+  box.querySelectorAll('li').forEach(function(li) {
+    if (li.querySelector(':scope > .nb-help-show')) return;
+    var strongs = li.querySelectorAll(':scope > strong'), target = null, label = '';
+    for (var i = 0; i < strongs.length && !target; i++) {
+      label = strongs[i].textContent;
+      if (own && label.trim().toLowerCase() === own) continue;
+      target = helpControl(label);
+    }
+    if (!target) return;
+    var b = kitButton('Show me', 'secondary', function() {
+      if (b.getAttribute('aria-pressed') === 'true') { helpUnring(); return; }
+      helpRing(helpControl(label) || target, label, b);
+    });
+    b.classList.add('nb-help-show');
+    b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-label', 'Show me ' + label);
+    li.appendChild(b);
+  });
+}
+function helpSection(doc, s, box) {
+  var sec = helpEl('section', 'nb-help-sec');
+  sec.setAttribute('aria-labelledby', uid('help-h'));
+  var h = helpEl('h3', null);
+  h.id = sec.getAttribute('aria-labelledby');
+  mdInline(s.title, h, {});
+  sec.appendChild(h);
+  var links = [];
+  var body = me.md(s.lines.join('\n'), { media: helpMedia, link: function(url, label) { var a = helpLink(url, label); if (a && a._helpTo) links.push({ url: url, label: label, to: a._helpTo }); return a; } });
+  sec.appendChild(body);
+  // a part with its own steps under it lists them
+  if (s.kids.length) {
+    var ul = helpEl('ul', 'nb-help-kids');
+    s.kids.forEach(function(k) {
+      var li = helpEl('li'), a = helpEl('a', 'nb-help-link', k.title);
+      a.href = '#help=' + k.id;
+      a.addEventListener('click', function(e) { e.preventDefault(); HELP.sec = k.id; helpDraw(true); });
+      li.appendChild(a); ul.appendChild(li);
+    });
+    sec.appendChild(ul);
+  }
+  box.appendChild(sec);
+  helpShowMe(sec, String(doc.title || '').trim().toLowerCase());
+  // Related: where this section's links go, once each
+  var seen = {}, rel = links.filter(function(x) { if (seen[x.url]) return false; seen[x.url] = 1; return true; });
+  if (rel.length) {
+    var rb = helpEl('div', 'nb-help-rel');
+    rb.appendChild(helpEl('div', 'nb-mlabel', 'Related'));
+    rel.forEach(function(x) {
+      var to = x.to, a = helpLink(x.url, x.label), other = to.app && to.app !== HELP.app;
+      var app = other && (HELP.apps || []).filter(function(p) { return String(p.id).toLowerCase() === to.app; })[0];
+      a.className = 'nb-help-relrow';
+      a.appendChild(helpEl('span', 'nb-help-relt', x.label.replace(/[`*]/g, '')));
+      a.appendChild(helpEl('span', 'nb-help-relwhere', other ? 'Help · ' + ((app && app.name) || to.app) : (to.tab === 'how' ? 'How it works' : 'This guide')));
+      rb.appendChild(a);
+    });
+    box.appendChild(rb);
+  }
+}
+function helpDrawDoc(doc, box, moved) {
+  var here = helpFind(doc, HELP.here) || helpDefault(doc), s = helpFind(doc, HELP.sec) || here;
+  // How it works opens at its top: the page's own first words, then its parts
+  if (HELP.tab === 'how') s = helpFind(doc, HELP.sec) || doc.sections.filter(function(x) { return x.id !== 'top' || x.lines.some(function(l) { return l.trim(); }); })[0] || doc.sections[0];
+  var where = helpEl('div', 'nb-help-where');
+  var toc = kitButton('Contents', 'quiet', function() { HELP.toc = !HELP.toc; helpDraw(); });
+  toc.setAttribute('aria-expanded', String(HELP.toc));
+  toc.insertAdjacentHTML('beforeend', kitIcon(HELP.toc ? 'chevron-up' : 'chevron-down'));
+  where.appendChild(toc);
+  if (HELP.tab === 'guide' && s === here) where.appendChild(helpEl('span', 'nb-help-hereis', 'For this page'));
+  else if (HELP.tab === 'guide') where.appendChild(kitButton('Back to this page', 'quiet', function() { HELP.sec = null; HELP.toc = false; helpDraw(true); }));
+  box.appendChild(where);
+  if (HELP.toc) {
+    var nav = helpEl('nav', 'nb-help-toc');
+    nav.setAttribute('aria-label', 'Contents');
+    doc.sections.forEach(function(x) {
+      if (x.id === 'top' && !x.lines.some(function(l) { return l.trim(); })) return;
+      var b = helpEl('button', 'nb-help-tocrow' + (x.level === 3 ? ' sub' : ''), x.id === 'top' ? doc.title : x.title);
+      b.type = 'button';
+      if (x === s) b.setAttribute('aria-current', 'true');
+      b.addEventListener('click', function() { HELP.sec = x.id; HELP.toc = false; helpDraw(true); });
+      nav.appendChild(b);
+    });
+    box.appendChild(nav);
+  }
+  helpSection(doc, s, box);
+  if (moved !== false) helpAddress(HELP.tab === 'guide' && s === here ? true : s.id);
+}
+function helpNoGuide(box, a) {
+  var d = helpEl('div', 'nb-help-none');
+  if (a && a.desc) d.appendChild(helpEl('p', null, a.desc));
+  d.appendChild(helpEl('p', 'nb-help', (a && a.name ? a.name + '’s' : 'This app’s') + ' guide isn’t in this version yet, so there’s nothing more to show here.'));
+  box.appendChild(d);
+}
+// search: every active app's guide on this device, this app first
+function helpIndex(cb) {
+  if (HELP.idx) return cb(HELP.idx);
+  helpApps(function(list) {
+    var apps = list.filter(function(a) { return a && a.active !== false && a.id; }), left = apps.length, idx = [];
+    if (!left) { HELP.idx = idx; return cb(idx); }
+    apps.forEach(function(a) {
+      helpDoc(helpLib(a), 'guide', function(doc) {
+        if (doc) doc.sections.forEach(function(s) {
+          if (s.id === 'top' && !s.lines.length) return;
+          idx.push({ app: String(a.id).toLowerCase(), name: a.name || a.id, sec: s.id, title: s.id === 'top' ? doc.title : s.title, text: helpPlain(s.lines) });
+        });
+        if (--left === 0) { HELP.idx = idx; cb(idx); }
+      });
+    });
+  });
+}
+// a section's words for search: no Markdown marks, no feature IDs
+function helpPlain(lines) {
+  return lines.map(function(l) {
+    return l.replace(/^\s*([-*+]|\d+[.)])\s+/, '').replace(/^\s*>\s?/, '').replace(/^\s*\|?\s*:?-{2,}.*$/, '');
+  }).join(' ')
+    .replace(/`[A-Z][A-Z0-9]*-L?\d+[a-z]?`\s*/g, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/[`*]/g, '')
+    .replace(/\s*\|\s*/g, ' · ').replace(/^ · | · $/g, '')
+    .replace(/\s+/g, ' ').trim();
+}
+function helpMark(el, t, q) {
+  var i = t.toLowerCase().indexOf(q);
+  if (i < 0 || !q) { el.textContent = t; return el; }
+  el.appendChild(document.createTextNode(t.substring(0, i)));
+  el.appendChild(helpEl('mark', null, t.substring(i, i + q.length)));
+  el.appendChild(document.createTextNode(t.substring(i + q.length)));
+  return el;
+}
+function helpResults(box) {
+  var q = HELP.q.trim().toLowerCase();
+  box.appendChild(helpEl('div', 'nb-help-wait', 'Looking…'));
+  helpIndex(function(idx) {
+    if (!HELP.drawer || HELP.q.trim().toLowerCase() !== q) return;
+    box.textContent = '';
+    var hits = idx.filter(function(e) { return e.title.toLowerCase().indexOf(q) > -1 || e.text.toLowerCase().indexOf(q) > -1; });
+    hits.sort(function(a, b) { return (b.title.toLowerCase().indexOf(q) > -1) - (a.title.toLowerCase().indexOf(q) > -1); });
+    if (!hits.length) {
+      var n = helpEl('div', 'nb-help-none');
+      n.appendChild(helpEl('p', null, 'No help matches “' + HELP.q.trim() + '”.'));
+      n.appendChild(helpEl('p', 'nb-help', 'Try a word you see on the screen.'));
+      box.appendChild(n);
+      return;
+    }
+    var order = [], by = {};
+    hits.forEach(function(e) { if (!by[e.app]) { by[e.app] = []; order.push(e.app); } if (by[e.app].length < 5) by[e.app].push(e); });
+    order.sort(function(a, b) { return (b === HELP.app) - (a === HELP.app); });
+    order.forEach(function(app) {
+      box.appendChild(helpEl('div', 'nb-mlabel nb-help-grp', by[app][0].name + (app === HELP.app ? ' · this app' : '')));
+      by[app].forEach(function(e) {
+        var a = helpEl('a', 'nb-help-hit');
+        a.href = app === HELP.app ? '#help=' + e.sec : '../' + app + '/index.html#help=' + e.sec;
+        a.appendChild(helpMark(helpEl('span', 'nb-help-hit-t'), e.title, q));
+        var i = e.text.toLowerCase().indexOf(q), from = i < 0 ? 0 : Math.max(0, i - 40);
+        if (from) { var sp = e.text.indexOf(' ', from); if (sp > -1 && sp < i) from = sp + 1; }
+        var snip = (from ? '…' : '') + e.text.substring(from, from + 110) + (from + 110 < e.text.length ? '…' : '');
+        a.appendChild(helpMark(helpEl('span', 'nb-help-hit-s'), snip, q));
+        if (app === HELP.app) a.addEventListener('click', function(ev) { ev.preventDefault(); HELP.q = ''; HELP.tab = 'guide'; HELP.sec = e.sec; helpDraw(true); });
+        box.appendChild(a);
+      });
+    });
+  });
+}
+function helpDraw(moved) {
+  if (!HELP.drawer) return;
+  helpUnring();
+  var el = HELP.drawer.el, body = HELP.drawer.body, top = HELP.top;
+  body.textContent = '';
+  body.scrollTop = 0;
+  helpAppOf(HELP.app, function(a) {
+    var name = (a && a.name) || HELP.app;
+    el.querySelector('h2').textContent = name + ' help';
+    HELP.lib = helpLib(a) || HELP.app;
+    helpDoc(HELP.lib, 'guide', function(doc) {
+      if (!HELP.drawer || HELP.drawer.body !== body) return;
+      top.hidden = !doc;
+      if (!doc) { helpNoGuide(body, a); helpFoot(a, false); return; }
+      helpDoc(helpLib(a) || HELP.app, 'how-it-works', function(how) {
+        if (!HELP.drawer || HELP.drawer.body !== body) return;
+        HELP.tabsEl.hidden = !!HELP.q || !how;
+        HELP.tabsEl.querySelectorAll('[role="tab"]').forEach(function(t) {
+          var on = t.dataset.tab === HELP.tab;
+          t.setAttribute('aria-selected', String(on));
+          t.tabIndex = on ? 0 : -1;
+        });
+        if (HELP.q.trim()) helpResults(body);
+        else helpDrawDoc(HELP.tab === 'how' && how ? how : doc, body, moved);
+        helpFoot(a, true);
+      });
+    });
+  });
+}
+function helpFoot(a, has) {
+  var f = HELP.foot;
+  f.textContent = '';
+  f.appendChild(helpEl('span', 'nb-dot'));
+  f.appendChild(helpEl('span', null, has ? 'On this device, works offline' : 'On this device'));
+  if (a && a.version != null && a.version !== '') f.appendChild(helpEl('span', 'nb-help-ver', (a.name || a.id) + ' ' + a.version));
+}
+function helpOpen(sec) {
+  if (HELP.drawer) { if (sec !== undefined) { HELP.sec = sec ? helpSlug(sec) : null; HELP.tab = 'guide'; HELP.q = ''; if (HELP.input) HELP.input.value = ''; helpDraw(); } return; }
+  if (HELP.onOpen) { try { HELP.onOpen(); } catch (x) {} }
+  HELP.app = helpHere();
+  HELP.sec = sec ? helpSlug(sec) : null;
+  HELP.tab = 'guide'; HELP.toc = false; HELP.q = '';
+  var d = me.drawer({ title: 'Help', body: helpEl('div', 'nb-help-body'), from: HELP.btn, beside: true, onClose: function() {
+    if (HELP.drawer !== d) return;
+    HELP.drawer = null;
+    helpUnring();
+    if (HELP.btn) HELP.btn.setAttribute('aria-expanded', 'false');
+    helpAddress(false);
+  } });
+  if (!d) return;
+  HELP.drawer = d;
+  d.el.classList.add('nb-helppanel');
+  // the search and the tabs stay put while the section scrolls
+  var top = helpEl('div', 'nb-help-top'), find = helpEl('label', 'nb-help-find'), input = helpEl('input');
+  find.insertAdjacentHTML('beforeend', kitIcon('search'));
+  input.type = 'search';
+  input.placeholder = 'Search all help on this device';
+  input.setAttribute('aria-label', 'Search help');
+  input.autocomplete = 'off';
+  find.appendChild(input);
+  var t = null;
+  input.addEventListener('input', function() {
+    clearTimeout(t);
+    t = setTimeout(function() { HELP.q = input.value; helpDraw(false); }, 120);
+  });
+  input.addEventListener('keydown', function(e) { if (e.key === 'Escape' && input.value) { e.preventDefault(); e.stopPropagation(); input.value = ''; HELP.q = ''; helpDraw(false); } });
+  top.appendChild(find);
+  var tabs = helpEl('div', 'nb-help-tabs');
+  tabs.setAttribute('role', 'tablist');
+  tabs.setAttribute('aria-label', 'Help');
+  [['guide', 'Guide'], ['how', 'How it works']].forEach(function(x) {
+    var b = helpEl('button', 'nb-help-tab', x[1]);
+    b.type = 'button';
+    b.setAttribute('role', 'tab');
+    b.dataset.tab = x[0];
+    b.addEventListener('click', function() { HELP.tab = x[0]; HELP.sec = null; HELP.toc = false; helpDraw(true); });
+    b.addEventListener('keydown', function(e) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      var o = tabs.querySelector('[data-tab="' + (x[0] === 'guide' ? 'how' : 'guide') + '"]');
+      o.click(); o.focus();
+    });
+    tabs.appendChild(b);
+  });
+  top.appendChild(tabs);
+  d.el.insertBefore(top, d.body);
+  var foot = helpEl('div', 'nb-help-foot');
+  d.el.appendChild(foot);
+  HELP.top = top; HELP.tabsEl = tabs; HELP.input = input; HELP.foot = foot;
+  if (HELP.btn) HELP.btn.setAttribute('aria-expanded', 'true');
+  helpDraw(true);
+  input.focus();
+}
+function helpClose() { if (HELP.drawer) HELP.drawer.close(); }
+me.help = {
+  mount: function(o) {
+    o = o || {};
+    if (o.btn) { HELP.btn = o.btn; HELP.btn.setAttribute('aria-expanded', String(!!HELP.drawer)); }
+    // a page's own panel that isn't a kit piece (Peers' HUD) closes first,
+    // whichever way help opens: ?, the key or #help
+    if (o.onOpen) HELP.onOpen = o.onOpen;
+    if (HELP.mounted) return;
+    HELP.mounted = true;
+    me.route(function(a) {
+      if (a.help) { var s = a.help === true ? null : a.help; if (!HELP.drawer) helpOpen(s); else if (s && helpSlug(s) !== HELP.sec) helpOpen(s); }
+      else if (HELP.drawer) helpClose();
+    });
+    // ? opens and closes it when nothing is being typed (/ stays the page's
+    // own search, or Newbound search, §X.18)
+    document.addEventListener('keydown', function(e) {
+      if (e.ctrlKey || e.metaKey || e.altKey || kitTyping(e.target)) return;
+      if (e.key === '?') { e.preventDefault(); me.help.toggle(); }
+    });
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && HELP.away) { e.preventDefault(); e.stopImmediatePropagation(); helpUnring(); } }, true);
+    document.addEventListener('pointerdown', function(e) { if (HELP.ring && !HELP.away && !(e.target.closest && e.target.closest('.nb-help-show'))) helpUnring(); }, true);
+    window.addEventListener('resize', helpPlaceRing);
+    document.addEventListener('scroll', helpPlaceRing, true);
+  },
+  open: function(sec) { helpOpen(sec == null ? null : sec); },
+  close: helpClose,
+  toggle: function() { if (HELP.drawer) helpClose(); else helpOpen(null); },
+  isOpen: function() { return !!HELP.drawer; },
+  here: function(sec) {
+    HELP.here = sec ? helpSlug(sec) : null;
+    if (HELP.drawer && !HELP.sec && HELP.tab === 'guide' && !HELP.q) helpDraw(true);
+  }
+};
 
 try { document.dispatchEvent(new CustomEvent('nb-ui-ready')); } catch (x) {}
 
@@ -2083,14 +3505,36 @@ me.pressable = function(el, label) {
   });
 };
 
+// uiReady waits for the header (kit gaps): on a page with app:header the app
+// draws its page once the header is in, and the alerts ask under it decided,
+// so nothing jumps while the page loads and a click aimed at the page can't
+// land in the header. 3 s at most: then it starts anyway. A page without
+// app:header starts at once.
+var HEADER_WAIT = 3000;
+function afterHeader(fn) {
+  if (!document.querySelector('[data-control^="app:header"]') && !document.querySelector('.nb-hdr')) { fn(); return; }
+  var done = false, to = setTimeout(go, HEADER_WAIT);
+  function go() { if (done) return; done = true; clearTimeout(to); fn(); }
+  function alertsIn() {
+    if (window.__nbAlertsNone) go();
+    else if (window.NBAlerts) { if (NBAlerts.settled) NBAlerts.settled(go); else go(); }
+    else {
+      document.addEventListener('nb-alerts-ready', alertsIn, { once: true });
+      document.addEventListener('nb-alerts-none', go, { once: true });
+    }
+  }
+  if (window.NBHeaderReady) alertsIn();
+  else document.addEventListener('nb-header-ready', alertsIn, { once: true });
+}
 me.ready = function() {
   var el = ME.parentElement;
   me.snacks = [];
   // When the core UI is ready, it looks for a uiReady function on its parent control's API and calls it.
   // This is how ui_reference.js gets its 'ui' object.
-  // on a page on the kit that names who may use it, only once they may (above)
+  // on a page on the kit that names who may use it, only once they may (above),
+  // and once the header is in (above)
   if (el.api && el.api.uiReady)
-    whenAllowed(function() { el.api.uiReady(me); });
+    whenAllowed(function() { afterHeader(function() { el.api.uiReady(me); }); });
 };
 
 document.addEventListener('click', function(event) {
@@ -2214,6 +3658,7 @@ me.fieldError = function(input, msg, opts) {
     err.className = 'nb-field-err' + (opts.className ? ' ' + opts.className : '');
     err.setAttribute('role', 'alert');
     if (opts.into) resolveEl(opts.into).appendChild(err);
+    else if (!opts.after && input.closest && input.closest('.nb-field')) input.closest('.nb-field').appendChild(err);   // under its rule
     else (opts.after ? resolveEl(opts.after) : input).insertAdjacentElement('afterend', err);
   }
   err.innerHTML = ERR_ICON;

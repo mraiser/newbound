@@ -38,7 +38,7 @@
    "kind": "command",
    "key": "security.groups",
    "where": "security.security",
-   "line": 63,
+   "line": 188,
    "file": "js",
    "near": "loadGroups",
    "lib": "security",
@@ -57,7 +57,7 @@
    "kind": "command",
    "key": "security.users",
    "where": "security.security",
-   "line": 176,
+   "line": 257,
    "file": "js",
    "near": "buildUsers",
    "lib": "security",
@@ -76,9 +76,9 @@
    "kind": "command",
    "key": "security.setuser",
    "where": "security.security",
-   "line": 265,
+   "line": 425,
    "file": "js",
-   "near": "leaveIfSignedOut",
+   "near": "saveUser",
    "lib": "security",
    "cmd": "setuser",
    "via": "send_",
@@ -100,15 +100,15 @@
    "returntype": "JSONObject",
    "count": 2,
    "lines": [
-    265,
-    338
+    425,
+    511
    ]
   },
   "security.security command security.deleteuser(dynamic)": {
    "kind": "command",
    "key": "security.deleteuser",
    "where": "security.security",
-   "line": 306,
+   "line": 481,
    "file": "js",
    "near": "deleteUser",
    "lib": "security",
@@ -125,13 +125,38 @@
    "groups": "",
    "returntype": "String"
   },
+  "security.security command security.current_user()": {
+   "kind": "command",
+   "key": "security.current_user",
+   "where": "security.security",
+   "line": 46,
+   "file": "js",
+   "near": "uiReady",
+   "lib": "security",
+   "cmd": "current_user",
+   "via": "json",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "ctl": "security",
+   "declared_params": [
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "returntype": "JSONObject",
+   "count": 2,
+   "lines": [
+    46,
+    394
+   ]
+  },
   "security.security command app.settings()": {
    "kind": "command",
    "key": "app.settings",
    "where": "security.security",
-   "line": 30,
+   "line": 137,
    "file": "js",
-   "near": "uiReady",
+   "near": "loadSettings",
    "lib": "app",
    "cmd": "settings",
    "via": "json",
@@ -152,9 +177,9 @@
    "kind": "command",
    "key": "app.settings",
    "where": "security.security",
-   "line": 40,
+   "line": 160,
    "file": "js",
-   "near": "uiReady",
+   "near": "setSecurity",
    "lib": "app",
    "cmd": "settings",
    "via": "json",
@@ -170,540 +195,381 @@
    "groups": "",
    "returntype": "JSONObject"
   },
-  "security.security command security.current_user()": {
-   "kind": "command",
-   "key": "security.current_user",
+  "security.security link ../app/asset/app/icons/ui/dark/add.svg": {
+   "kind": "link",
+   "key": "../app/asset/app/icons/ui/dark/add.svg",
    "where": "security.security",
-   "line": 54,
+   "line": 60,
    "file": "js",
-   "near": "uiReady",
-   "lib": "security",
-   "cmd": "current_user",
-   "via": "json",
-   "sent_params": [],
-   "shared": false,
-   "resolved": true,
-   "ctl": "security",
-   "declared_params": [
-    "nn_sessionid"
-   ],
-   "groups": "anonymous",
-   "returntype": "JSONObject",
-   "count": 2,
-   "lines": [
-    54,
-    244
-   ]
+   "near": "addButton",
+   "shared": false
   },
   "security.security link ../app/login.html": {
    "kind": "link",
    "key": "../app/login.html",
    "where": "security.security",
-   "line": 245,
+   "line": 395,
    "file": "js",
    "near": "leaveIfSignedOut",
    "shared": false,
    "count": 2,
    "lines": [
-    245,
-    269
+    395,
+    429
    ]
   },
-  "security.security link ../app/asset/app/icons/ui/dark/add.svg": {
-   "kind": "link",
-   "key": "../app/asset/app/icons/ui/dark/add.svg",
-   "where": "security.security",
-   "line": 28,
-   "file": "html",
-   "shared": false,
-   "count": 2,
-   "lines": [
-    28,
-    79
-   ]
-  },
-  "security.security link ../app/asset/app/icons/ui/dark/close.svg": {
-   "kind": "link",
-   "key": "../app/asset/app/icons/ui/dark/close.svg",
-   "where": "security.security",
-   "line": 59,
-   "file": "html",
-   "shared": false
-  },
-  "security.security handler click .usercard-cancel (closed by ui.popup)": {
+  "security.security handler nb-refresh (document)": {
    "kind": "handler",
-   "key": "click .usercard-cancel (closed by ui.popup)",
+   "key": "nb-refresh (document)",
    "where": "security.security",
-   "line": 170,
-   "file": "js",
-   "near": "openUser",
-   "event": "click",
-   "target": ".usercard-cancel",
-   "by_kit": true,
-   "shared": false
-  },
-  "security.security handler change #security-power-switch": {
-   "kind": "handler",
-   "key": "change #security-power-switch",
-   "where": "security.security",
-   "line": 37,
+   "line": 40,
    "file": "js",
    "near": "uiReady",
+   "event": "nb-refresh",
+   "target": "(document)",
+   "shared": false
+  },
+  "security.security handler click (b)": {
+   "kind": "handler",
+   "key": "click (b)",
+   "where": "security.security",
+   "line": 61,
+   "file": "js",
+   "near": "addButton",
+   "event": "click",
+   "target": "(b)",
+   "shared": false
+  },
+  "security.security handler click .sec-power-text": {
+   "kind": "handler",
+   "key": "click .sec-power-text",
+   "where": "security.security",
+   "line": 82,
+   "file": "js",
+   "near": "drawPage",
+   "event": "click",
+   "target": ".sec-power-text",
+   "shared": false
+  },
+  "security.security handler change (me.filterF.input)": {
+   "kind": "handler",
+   "key": "change (me.filterF.input)",
+   "where": "security.security",
+   "line": 95,
+   "file": "js",
+   "near": "drawPage",
    "event": "change",
-   "target": "#security-power-switch",
+   "target": "(me.filterF.input)",
    "shared": false
   },
-  "security.security handler change #userfilterselect": {
+  "security.security handler keydown (me.addF.input)": {
    "kind": "handler",
-   "key": "change #userfilterselect",
+   "key": "keydown (me.addF.input)",
    "where": "security.security",
-   "line": 58,
+   "line": 100,
    "file": "js",
-   "near": "uiReady",
-   "event": "change",
-   "target": "#userfilterselect",
-   "shared": false
-  },
-  "security.security handler keydown .userlist .userrow": {
-   "kind": "handler",
-   "key": "keydown .userlist .userrow",
-   "where": "security.security",
-   "line": 135,
-   "file": "js",
-   "near": "applyFilter",
+   "near": "drawPage",
    "event": "keydown",
-   "target": ".userlist .userrow",
+   "target": "(me.addF.input)",
    "shared": false
   },
-  "security.security handler click .userlist .userrow": {
+  "security.security handler input (me.addF.input)": {
    "kind": "handler",
-   "key": "click .userlist .userrow",
+   "key": "input (me.addF.input)",
    "where": "security.security",
-   "line": 138,
+   "line": 102,
    "file": "js",
-   "near": "applyFilter",
-   "event": "click",
-   "target": ".userlist .userrow",
-   "shared": false
-  },
-  "security.security handler click .usercard-save": {
-   "kind": "handler",
-   "key": "click .usercard-save",
-   "where": "security.security",
-   "line": 250,
-   "file": "js",
-   "near": "leaveIfSignedOut",
-   "event": "click",
-   "target": ".usercard-save",
-   "shared": false
-  },
-  "security.security handler click .usercard-delete": {
-   "kind": "handler",
-   "key": "click .usercard-delete",
-   "where": "security.security",
-   "line": 287,
-   "file": "js",
-   "near": "leaveIfSignedOut",
-   "event": "click",
-   "target": ".usercard-delete",
-   "shared": false
-  },
-  "security.security handler click .adduserbutton": {
-   "kind": "handler",
-   "key": "click .adduserbutton",
-   "where": "security.security",
-   "line": 351,
-   "file": "js",
-   "near": "addUser",
-   "event": "click",
-   "target": ".adduserbutton",
-   "shared": false
-  },
-  "security.security handler keydown .newusername": {
-   "kind": "handler",
-   "key": "keydown .newusername",
-   "where": "security.security",
-   "line": 352,
-   "file": "js",
-   "near": "addUser",
-   "event": "keydown",
-   "target": ".newusername",
-   "shared": false
-  },
-  "security.security handler input (?)": {
-   "kind": "handler",
-   "key": "input (?)",
-   "where": "security.security",
-   "line": 357,
-   "file": "js",
-   "near": "addUser",
+   "near": "drawPage",
    "event": "input",
-   "target": "(?)",
+   "target": "(me.addF.input)",
    "shared": false
   },
-  "security.security handler click .addgroupbutton": {
+  "security.security handler keydown .sec-table[data-list=\"": {
    "kind": "handler",
-   "key": "click .addgroupbutton",
+   "key": "keydown .sec-table[data-list=\"",
    "where": "security.security",
-   "line": 385,
+   "line": 121,
    "file": "js",
-   "near": "addGroup",
-   "event": "click",
-   "target": ".addgroupbutton",
-   "shared": false
-  },
-  "security.security handler keydown .usercard-newgroupname": {
-   "kind": "handler",
-   "key": "keydown .usercard-newgroupname",
-   "where": "security.security",
-   "line": 386,
-   "file": "js",
-   "near": "addGroup",
+   "near": "drawPage",
    "event": "keydown",
-   "target": ".usercard-newgroupname",
+   "target": ".sec-table[data-list=\"",
+   "shared": false
+  },
+  "security.security handler keydown (me.groupF.input)": {
+   "kind": "handler",
+   "key": "keydown (me.groupF.input)",
+   "where": "security.security",
+   "line": 289,
+   "file": "js",
+   "near": "drawUserForm",
+   "event": "keydown",
+   "target": "(me.groupF.input)",
+   "shared": false
+  },
+  "security.security handler input (me.groupF.input)": {
+   "kind": "handler",
+   "key": "input (me.groupF.input)",
+   "where": "security.security",
+   "line": 290,
+   "file": "js",
+   "near": "drawUserForm",
+   "event": "input",
+   "target": "(me.groupF.input)",
+   "shared": false
+  },
+  "security.security handler click .sec-delete": {
+   "kind": "handler",
+   "key": "click .sec-delete",
+   "where": "security.security",
+   "line": 464,
+   "file": "js",
+   "near": "deleteReset",
+   "event": "click",
+   "target": ".sec-delete",
    "shared": false
   },
   "security.security shortcut Enter": {
    "kind": "shortcut",
    "key": "Enter",
    "where": "security.security",
-   "line": 136,
+   "line": 100,
    "file": "js",
-   "near": "applyFilter",
+   "near": "drawPage",
    "keyname": "Enter",
    "shared": false,
-   "count": 3,
+   "count": 2,
    "lines": [
-    136,
-    353,
-    387
+    100,
+    289
    ]
   },
   "security.security shortcut  ": {
    "kind": "shortcut",
    "key": " ",
    "where": "security.security",
-   "line": 136,
+   "line": 122,
    "file": "js",
-   "near": "applyFilter",
+   "near": "drawPage",
    "keyname": " ",
    "shared": false
   },
-  "security.security kit_api ui.announce": {
+  "security.security kit_api ui.sw": {
    "kind": "kit_api",
-   "key": "ui.announce",
+   "key": "ui.sw",
    "where": "security.security",
-   "line": 44,
+   "line": 77,
    "file": "js",
-   "near": "uiReady",
+   "near": "drawPage",
    "shared": false
+  },
+  "security.security kit_api ui.infoButton": {
+   "kind": "kit_api",
+   "key": "ui.infoButton",
+   "where": "security.security",
+   "line": 85,
+   "file": "js",
+   "near": "drawPage",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    85,
+    89
+   ]
+  },
+  "security.security kit_api ui.field": {
+   "kind": "kit_api",
+   "key": "ui.field",
+   "where": "security.security",
+   "line": 93,
+   "file": "js",
+   "near": "drawPage",
+   "shared": false,
+   "count": 5,
+   "lines": [
+    93,
+    97,
+    278,
+    283,
+    287
+   ]
   },
   "security.security kit_api ui.clearFieldError": {
    "kind": "kit_api",
    "key": "ui.clearFieldError",
    "where": "security.security",
-   "line": 161,
+   "line": 102,
    "file": "js",
-   "near": "openUser",
+   "near": "drawPage",
    "shared": false,
-   "count": 4,
+   "count": 5,
    "lines": [
-    161,
-    335,
-    357,
-    372
+    102,
+    290,
+    314,
+    508,
+    536
    ]
   },
-  "security.security kit_api ui.popup": {
+  "security.security kit_api ui.table": {
    "kind": "kit_api",
-   "key": "ui.popup",
+   "key": "ui.table",
    "where": "security.security",
-   "line": 166,
+   "line": 108,
+   "file": "js",
+   "near": "drawPage",
+   "shared": false
+  },
+  "security.security kit_api ui.loading": {
+   "kind": "kit_api",
+   "key": "ui.loading",
+   "where": "security.security",
+   "line": 136,
+   "file": "js",
+   "near": "loadSettings",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    136,
+    255
+   ]
+  },
+  "security.security kit_api ui.state": {
+   "kind": "kit_api",
+   "key": "ui.state",
+   "where": "security.security",
+   "line": 140,
+   "file": "js",
+   "near": "loadSettings",
+   "shared": false,
+   "count": 5,
+   "lines": [
+    140,
+    145,
+    181,
+    183,
+    261
+   ]
+  },
+  "security.security kit_api ui.announce": {
+   "kind": "kit_api",
+   "key": "ui.announce",
+   "where": "security.security",
+   "line": 167,
+   "file": "js",
+   "near": "setSecurity",
+   "shared": false
+  },
+  "security.security kit_api ui.when": {
+   "kind": "kit_api",
+   "key": "ui.when",
+   "where": "security.security",
+   "line": 174,
+   "file": "js",
+   "near": "failDetails",
+   "shared": false
+  },
+  "security.security kit_api ui.drawer": {
+   "kind": "kit_api",
+   "key": "ui.drawer",
+   "where": "security.security",
+   "line": 322,
    "file": "js",
    "near": "openUser",
    "shared": false
+  },
+  "security.security kit_api ui.check": {
+   "kind": "kit_api",
+   "key": "ui.check",
+   "where": "security.security",
+   "line": 349,
+   "file": "js",
+   "near": "buildGroupList",
+   "shared": false
+  },
+  "security.security kit_api ui.toast": {
+   "kind": "kit_api",
+   "key": "ui.toast",
+   "where": "security.security",
+   "line": 431,
+   "file": "js",
+   "near": "saveUser",
+   "shared": false,
+   "count": 3,
+   "lines": [
+    431,
+    491,
+    518
+   ]
   },
   "security.security kit_api ui.confirm": {
    "kind": "kit_api",
    "key": "ui.confirm",
    "where": "security.security",
-   "line": 278,
+   "line": 441,
    "file": "js",
-   "near": "leaveIfSignedOut",
-   "shared": false,
-   "count": 2,
-   "lines": [
-    278,
-    297
-   ]
+   "near": "saveUser",
+   "shared": false
   },
-  "security.security kit_api ui.snackbar": {
+  "security.security kit_api ui.confirmDelete": {
    "kind": "kit_api",
-   "key": "ui.snackbar",
+   "key": "ui.confirmDelete",
    "where": "security.security",
-   "line": 310,
+   "line": 477,
    "file": "js",
-   "near": "deleteUser",
+   "near": "deleteReset",
    "shared": false
   },
   "security.security kit_api ui.fieldError": {
    "kind": "kit_api",
    "key": "ui.fieldError",
    "where": "security.security",
-   "line": 329,
+   "line": 502,
    "file": "js",
    "near": "addUser",
    "shared": false,
-   "count": 4,
+   "count": 5,
    "lines": [
-    329,
-    332,
-    366,
-    369
+    502,
+    505,
+    513,
+    530,
+    533
    ]
   },
-  "security.security message alert(dynamic text)": {
+  "security.security message Saved.": {
    "kind": "message",
-   "key": "alert(dynamic text)",
+   "key": "Saved.",
    "where": "security.security",
-   "line": 31,
+   "line": 431,
    "file": "js",
-   "near": "uiReady",
-   "via": "alert",
-   "shared": false,
-   "count": 7,
-   "lines": [
-    31,
-    41,
-    64,
-    177,
-    266,
-    307,
-    340
-   ]
+   "near": "saveUser",
+   "via": "toast",
+   "shared": false
   },
   "security.security message confirm(dynamic text)": {
    "kind": "message",
    "key": "confirm(dynamic text)",
    "where": "security.security",
-   "line": 278,
+   "line": 441,
    "file": "js",
-   "near": "leaveIfSignedOut",
+   "near": "saveUser",
    "via": "confirm",
-   "shared": false,
-   "count": 2,
-   "lines": [
-    278,
-    297
-   ]
-  },
-  "security.security element input#security-power-switch “Security”": {
-   "kind": "element",
-   "key": "input#security-power-switch “Security”",
-   "where": "security.security",
-   "file": "html",
-   "line": 8,
-   "tag": "input",
-   "elid": "security-power-switch",
-   "class": "switch-input",
-   "role": "switch",
-   "name": "Security",
-   "has_name": true,
-   "handlers": [
-    "change #security-power-switch"
-   ],
-   "status": "handled",
    "shared": false
   },
-  "security.security element select#userfilterselect": {
+  "security.security element button.nb-btn “Delete”": {
    "kind": "element",
-   "key": "select#userfilterselect",
+   "key": "button.nb-btn “Delete”",
    "where": "security.security",
    "file": "html",
-   "line": 22,
-   "tag": "select",
-   "elid": "userfilterselect",
-   "class": "textinput sec-ctl",
-   "role": "",
-   "name": "",
-   "has_name": false,
-   "handlers": [
-    "change #userfilterselect"
-   ],
-   "status": "handled",
-   "shared": false
-  },
-  "security.security element input#sec-newusername “Add user”": {
-   "kind": "element",
-   "key": "input#sec-newusername “Add user”",
-   "where": "security.security",
-   "file": "html",
-   "line": 27,
-   "tag": "input",
-   "elid": "sec-newusername",
-   "class": "textinput sec-ctl newusername",
-   "role": "",
-   "name": "Add user",
-   "has_name": true,
-   "handlers": [
-    "keydown .newusername"
-   ],
-   "status": "handled",
-   "shared": false
-  },
-  "security.security element button.sec-addbtn “Add user”": {
-   "kind": "element",
-   "key": "button.sec-addbtn “Add user”",
-   "where": "security.security",
-   "file": "html",
-   "line": 28,
+   "line": 52,
    "tag": "button",
    "elid": "",
-   "class": "sec-addbtn adduserbutton",
-   "role": "",
-   "name": "Add user",
-   "has_name": true,
-   "handlers": [
-    "click .adduserbutton"
-   ],
-   "status": "handled",
-   "shared": false
-  },
-  "security.security element button.roundbutton-small “Close”": {
-   "kind": "element",
-   "key": "button.roundbutton-small “Close”",
-   "where": "security.security",
-   "file": "html",
-   "line": 59,
-   "tag": "button",
-   "elid": "",
-   "class": "roundbutton-small usercard-closebutton usercard-cancel",
-   "role": "",
-   "name": "Close",
-   "has_name": true,
-   "handlers": [
-    "click .usercard-cancel (closed by ui.popup)"
-   ],
-   "status": "handled",
-   "shared": false
-  },
-  "security.security element input.textinput": {
-   "kind": "element",
-   "key": "input.textinput",
-   "where": "security.security",
-   "file": "html",
-   "line": 64,
-   "tag": "input",
-   "elid": "",
-   "class": "textinput sec-ctl usercard-displayname",
-   "role": "",
-   "name": "",
-   "has_name": false,
-   "handlers": [],
-   "status": "field",
-   "shared": false
-  },
-  "security.security element button.nb-info “About New password”": {
-   "kind": "element",
-   "key": "button.nb-info “About New password”",
-   "where": "security.security",
-   "file": "html",
-   "line": 67,
-   "tag": "button",
-   "elid": "",
-   "class": "nb-info usercard-pwinfo",
-   "role": "",
-   "name": "About New password",
-   "has_name": true,
-   "handlers": [],
-   "status": "no handler found",
-   "shared": false
-  },
-  "security.security element input#sec-password “New password”": {
-   "kind": "element",
-   "key": "input#sec-password “New password”",
-   "where": "security.security",
-   "file": "html",
-   "line": 68,
-   "tag": "input",
-   "elid": "sec-password",
-   "class": "textinput sec-ctl usercard-password",
-   "role": "",
-   "name": "New password",
-   "has_name": true,
-   "handlers": [],
-   "status": "field",
-   "shared": false
-  },
-  "security.security element input#sec-newgroupname “New group”": {
-   "kind": "element",
-   "key": "input#sec-newgroupname “New group”",
-   "where": "security.security",
-   "file": "html",
-   "line": 78,
-   "tag": "input",
-   "elid": "sec-newgroupname",
-   "class": "textinput sec-ctl usercard-newgroupname",
-   "role": "",
-   "name": "New group",
-   "has_name": true,
-   "handlers": [
-    "keydown .usercard-newgroupname"
-   ],
-   "status": "handled",
-   "shared": false
-  },
-  "security.security element button.sec-addbtn “Add group”": {
-   "kind": "element",
-   "key": "button.sec-addbtn “Add group”",
-   "where": "security.security",
-   "file": "html",
-   "line": 79,
-   "tag": "button",
-   "elid": "",
-   "class": "sec-addbtn addgroupbutton",
-   "role": "",
-   "name": "Add group",
-   "has_name": true,
-   "handlers": [
-    "click .addgroupbutton"
-   ],
-   "status": "handled",
-   "shared": false
-  },
-  "security.security element button.clearbutton “Delete”": {
-   "kind": "element",
-   "key": "button.clearbutton “Delete”",
-   "where": "security.security",
-   "file": "html",
-   "line": 85,
-   "tag": "button",
-   "elid": "",
-   "class": "clearbutton sec-danger usercard-delete",
+   "class": "nb-btn danger sec-delete",
    "role": "",
    "name": "Delete",
    "has_name": true,
    "handlers": [
-    "click .usercard-delete"
-   ],
-   "status": "handled",
-   "shared": false
-  },
-  "security.security element button.coloredbutton “Save”": {
-   "kind": "element",
-   "key": "button.coloredbutton “Save”",
-   "where": "security.security",
-   "file": "html",
-   "line": 86,
-   "tag": "button",
-   "elid": "",
-   "class": "coloredbutton usercard-save usercard-cancel",
-   "role": "",
-   "name": "Save",
-   "has_name": true,
-   "handlers": [
-    "click .usercard-cancel (closed by ui.popup)",
-    "click .usercard-save"
+    "click .sec-delete"
    ],
    "status": "handled",
    "shared": false

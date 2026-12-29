@@ -39,7 +39,7 @@ curl -c nb.cookies -b nb.cookies -G "http://localhost:8080/app/login" \
   --data-urlencode 'user=admin' --data-urlencode 'pass=<password>'
 ```
 
-Every response sets the `sessionid` cookie; the examples send it back with `-b nb.cookies`. They use POSIX shell quoting; in PowerShell call `curl.exe` and adjust the quotes.
+Every response sets the session cookie (`sessionid_<http port>`, one name per instance); the examples send it back with `-b nb.cookies`. They use POSIX shell quoting; in PowerShell call `curl.exe` and adjust the quotes.
 
 **HTTP.** The commands of an app's boot control answer at `/<app>/<command>`, with parameters in the query string (JSON values as JSON text). Every other command runs through `app.app.exec`: `/app/exec?lib=<library>&id=<command id>&args=<JSON object>`. The command id is shown in each example; `exec` passes `nn_sessionid` but no other `nn_` parameter.
 

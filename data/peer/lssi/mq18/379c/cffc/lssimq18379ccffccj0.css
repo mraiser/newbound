@@ -33,6 +33,12 @@
 }
 .topleftcorner{ left:12px; padding-right:var(--space-12); }
 .toprightcorner{ right:12px; gap:var(--space-4); }
+/* help sits beside the page (ui.help, ui.version 6): the right plate keeps its
+   12 px from the panel's edge, so ? stays where it can close it. Phones: help
+   covers the screen. */
+@media (min-width:760px){
+  html.nb-beside .toprightcorner{ right:calc(var(--beside-edge, 0px) + 12px); }
+}
 /* the bell (app.alerts draws it, admins only): 8 px each side of its line,
    as in the header; its panel opens 4 px under this plate, right edges lined up */
 .toprightcorner .nb-hdr-vsep{ margin:0 var(--space-4); }
@@ -80,38 +86,38 @@
 .peers-online-dot{ width:8px; height:8px; flex:none; border-radius:var(--radius-round); background:var(--good); }
 .peers-online.none .peers-online-dot{ background:var(--text-dim); }
 
-/* Show details (§X.13) and ? */
-.peers-sw{
-  display:inline-flex;
-  align-items:center;
+/* the right plate: Newbound search (its icon: the plate is .nb-compact),
+   Show details (the kit's switch, §X.11), ⚙ and ? (the kit's icon buttons) */
+.toprightcorner .nb-find{ margin-right:var(--space-4); }
+.toprightcorner .nb-sw{ height:32px; padding:0 var(--space-8); border-radius:var(--radius-control); color:var(--text-dim); font-size:13px; }
+.toprightcorner .nb-sw:hover{ background:var(--panel-2); color:var(--text); }
+.toprightcorner .peers-help{ font:500 16px/1 var(--sans); color:var(--text-dim); }
+.toprightcorner .peers-help:hover{ color:var(--text); }
+/* open, as the header's ? (§X.2) */
+.toprightcorner .peers-help[aria-expanded='true']{ background:var(--panel-2); color:var(--text); }
+
+/* the connection bar and the spot for banners (§X.12, §X.19), under the
+   plates, the width of the page less the plates' edges */
+.peers-under{
+  position:fixed;
+  top:56px;
+  left:12px;
+  right:12px;
+  z-index:5;
+  display:flex;
+  flex-direction:column;
   gap:var(--space-8);
-  height:32px;
-  padding:0 var(--space-8);
-  border:0;
-  border-radius:var(--radius-control);
-  background:none;
-  color:var(--text-dim);
-  font:400 13px/16px var(--sans);
-  white-space:nowrap;
-  cursor:pointer;
+  pointer-events:none;
 }
-.peers-sw:hover{ background:var(--panel-2); color:var(--text); }
-.peers-sw i{ position:relative; flex:none; width:28px; height:16px; border-radius:var(--radius-round); background:var(--panel-3); border:1px solid var(--line); }
-.peers-sw i::after{ content:""; position:absolute; left:2px; top:2px; width:10px; height:10px; border-radius:50%; background:var(--text-dim); }
-.peers-sw[aria-checked='true'] i{ background:var(--accent-dim); border-color:var(--accent-dim); }
-.peers-sw[aria-checked='true'] i::after{ left:14px; background:var(--text); }
-.peers-ib{
-  width:32px;
-  height:32px;
-  flex:none;
-  display:inline-grid;
-  place-items:center;
-  border-radius:var(--radius-control);
-  color:var(--text-dim);
-  font:500 16px/1 var(--sans);
-  text-decoration:none;
-}
-.peers-ib:hover{ background:var(--panel-2); color:var(--text); }
+.peers-under > *{ pointer-events:auto; }
+.peers-under-at{ display:none; }
+.peers-under .nb-banner{ border-radius:var(--radius-card); }
+
+/* an older Newbound: the page says so (docs/kit.md) */
+.peers-old{ position:fixed; inset:0; z-index:20; padding:24px; box-sizing:border-box; background:var(--ground); color:var(--text); font-family:var(--sans); }
+.peers-old h1{ margin:0 0 8px; font-size:20px; font-weight:500; }
+.peers-old p{ margin:0 0 8px; max-width:860px; font-size:14px; line-height:1.5; color:var(--text-dim); }
+.peers-old a{ color:var(--accent); }
 
 /* This device (§X.6): bottom-left on the glass, 380 px in both states.
    By default values only; with Show details the titles and button words. */
@@ -210,565 +216,272 @@
 
 /* Keyboard focus (§X.10): a 2 px amber ring on :focus-visible only */
 .peers-plate :focus:not(:focus-visible), .thisdev :focus:not(:focus-visible){ outline:none; }
-.peers-plate .nb-home:focus-visible, .peers-sw:focus-visible, .peers-ib:focus-visible,
+.peers-plate .nb-home:focus-visible,
 .thisdev-copy:focus-visible, .localdevbtn:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
 
 /* no backdrop-filter: solid plates */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .peers-plate, .bottomleftcorner{ background:var(--panel); }
 }
-/* phones: Show details keeps only its switch */
+/* phones: Show details lives in the You menu (§X.2); Newbound search,
+   ⚙, ?, the bell and You stay */
 @media (max-width: 759px){
-  .peers-sw{ padding:0 var(--space-4); }
-  .peers-sw-label{ display:none; }
+  .toprightcorner .peers-swbox{ display:none; }
+  .peers-online-w{ display:none; }
+  .topleftcorner{ left:8px; padding-right:var(--space-8); gap:var(--space-4); }
+  .toprightcorner{ right:8px; gap:0; }
+  .toprightcorner .nb-find{ margin-right:0; }
+  .toprightcorner .nb-hdr-vsep{ margin:0 var(--space-4); }
+  .peers-under{ top:56px; left:8px; right:8px; }
 }
 
+/* The peer panel's frame: the kit drawer's look (§X.12) — --panel, the
+   drawer shadow, a line on its left — full height on the right, over the
+   scene, non-modal. Absolute, not fixed: a fixed box makes a stacking
+   context that traps a tile's own dialogs (the camera tile's settings)
+   under the page's dialog backdrop. Its width is the viewer's (7b drag). */
 #headsupdisplay{
-  max-width: 90%;
+  max-width:90%;
   width:0px;
-  /* D3: solid — the old #202020D0 (82%) let the 3D view's labels, orbs
-     and grid show through. --panel is the kit's raised-surface ground
-     (cards, popups); the panel is a surface floating over the scene, not
-     the page itself (--ground). The panel's pinned header (peer.headsup
-     .hudtop, D1) uses the same token. */
   background-color:var(--panel);
-  /* absolute, not fixed: position:fixed creates a stacking context in
-     Blink, so any modal opened from a control hosted in the HUD (e.g.
-     the camera tile's settings) gets its z-index trapped below the
-     body-level popup backdrop and cannot be clicked. The peer page is
-     full-viewport and unscrolled - absolute anchors identically. */
+  box-shadow:var(--shadow-drawer);
+  border-left:1px solid var(--line);
   position:absolute;
-  top:0px;
-  right:0px;
+  top:0;
+  right:0;
   height:100%;
   overflow-y:auto;
-  color:white;
+  color:var(--text);
   display:none;
+  box-sizing:border-box;
 }
-
-.addusercard {
-  width:600px;
-  max-height: calc(100vh - 80px);
-}
-
-/* F2: below 640px the card hugs the viewport */
-@media (max-width: 640px) {
-  .addusercard {
-    width: calc(100vw - 32px);
+/* phones: the panel is a sheet from the bottom, title and ✕ on top, 80 %
+   high at most (§X.12) */
+@media (max-width: 759px){
+  #headsupdisplay{
+    top:auto;
+    bottom:0;
+    left:0;
+    width:100% !important;
+    max-width:none;
+    height:auto;
+    max-height:80vh;
+    max-height:80dvh;
+    border-left:0;
+    border-top:1px solid var(--line);
+    border-radius:var(--radius-card) var(--radius-card) 0 0;
+    z-index:30;
   }
+  #hudresizer{ display:none !important; }
 }
 
-/* F2: the card sizes to its content and the TAB BODY scrolls instead of
-   the card clipping (.card is overflow:hidden). The popup machinery
-   centers the card at its open-time height, so the body's cap stays
-   near half the viewport: a LAN list that grows after the open can
-   never push the card's bottom off the screen. */
-.addusercard .tab-content {
-  overflow: auto;
-  max-height: calc(50vh + 40px);
+/* Add connection and Update peers: their bodies sit in the kit's drawer
+   and popover while open (.peers-park keeps them otherwise). */
+.peers-park .hideme, .addusercard .hideme, .updateallpeerscard .hideme{ display:none !important; }
+.addusercard{ margin:calc(-1 * var(--space-16)) 0 0; }
+.addusercard .peers-tabs{
+  display:flex;
+  gap:var(--space-4);
+  height:40px;
+  margin:0 0 var(--space-16);
+  border-bottom:1px solid var(--line);
 }
-
-/* D8: the CONNECT tab is a two-column grid — Device Name | IP Address,
-   Device UUID | Port Number, Select Group | Keep Connection Alive — with
-   uniform cells (label over field), so each row's fields share a top
-   edge. The old <table> spaced its two columns with different <br>
-   patterns, so nothing lined up. */
-.addusercard .adduserform {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px 20px;
-  align-items: start;
-}
-
-/* width:100% + the kit's 12px padding must not spill into the next column */
-.addusercard .adduserform .textinput {
-  box-sizing: border-box;
-}
-
-/* The checkbox has no label line above it: give its row the select box's
-   own height (the kit's 10px padding + 1px border around 1rem text) and
-   bottom-align the cell, so the checkbox centres on the Select Group box
-   beside it and its left edge sits on the column's field edge, under the
-   IP and Port boxes. */
-.addusercard .aufield-check {
-  align-self: end;
-}
-
-.addusercard .aufield-check .plaincheckbox {
-  /* measured 2026-12-16: 11/11 left the box 3.7px above the select's
-     centre; 14/8 puts box and label within 1px of it (both tabs) */
-  padding: 14px 0 8px;
-}
-
-/* D8: the select's arrow sat against the box's right edge — draw the
-   kit's chevron inside instead, its GLYPH inset 12px like the text's
-   left inset. The chevron's stroke spans x 5..19 of its 24-unit box, so
-   the 16px icon carries a ~3px built-in right inset — the background
-   sits at 9px so the visible glyph edge lands on 12 (the D2 rule:
-   measure glyph pixels, not element boxes). */
-.addusercard select.addusergroup {
-  appearance: none;
-  background-image: url(../app/asset/app/icons/ui/dark/chevron-down.svg);
-  background-repeat: no-repeat;
-  background-position: right 9px center;
-  background-size: 16px 16px;
-  padding-right: 40px;
-}
-
-/* D8: one title style for every dialog the Peers page opens, copied from
-   the app's Settings dialog (app.app .ss-title: 18px, 500, --text). The
-   panel's Add Control title (peer.headsup .hud-dlg-title) carries the
-   same numbers. */
-.addusercard .peer-dlg-title,
-.updateallpeerscard .peer-dlg-title {
-  font-size: 18px;
-  font-weight: 500;
-  color: var(--text);
-}
-
-/* F2/D8: under 640px the grid is one column; nothing sits beside the
-   checkbox to centre on, so its row sits in flow like the rest. */
-@media (max-width: 640px) {
-  .addusercard .adduserform {
-    grid-template-columns: 1fr;
-  }
-  .addusercard .aufield-check {
-    align-self: start;
-  }
-}
-
-/* P-2: the paste box and the public key span both columns; the no-key
-   warning is amber text under the key field, hidden once a key is typed. */
-.addusercard .aufield-full {
-  grid-column: 1 / -1;
-}
-
-.addusercard .adduserkey {
-  font-family: var(--mono);
-  font-size: 12px;
-}
-
-.addusercard .adduserkeywarn {
-  margin-top: 6px;
-  font-size: 12px;
-  line-height: 1.4;
-  color: #ffe08a;
-}
-
-.addusercard .adduserkeywarn.hideme {
-  display: none;
-}
-
-.localcopystatus {
-  min-height: 16px;
-  margin-bottom: 4px;
-  font-size: 12px;
-  color: var(--text-dim);
-}
-
-.bottomhugger{
-  position:absolute !important;
-  bottom:0px;
-}
-
-.autab {
-  padding-top:0px !important;
-}
-
-.lantable {
-  border: thin solid #0002;
-  border-collapse: collapse;
-  white-space: nowrap;
-  width:100%;
-}
-
-.lantable tr {
-  border: thin solid #0002;
-}
-
-.lantable td {
+.addusercard .peers-tab, .hudtabs .peers-tab{
+  position:relative;
+  height:40px;
+  padding:0 var(--space-12);
+  border:0;
+  background:none;
+  color:var(--text-dim);
+  font:500 14px/20px var(--sans);
+  white-space:nowrap;
   cursor:pointer;
-  padding-left:24px;
-  padding-right:24px;
-  padding-top:12px;
-  padding-bottom:12px;
+}
+.addusercard .peers-tab:first-child{ margin-left:calc(-1 * var(--space-12)); }
+.addusercard .peers-tab:hover{ color:var(--text); }
+.addusercard .peers-tab[aria-selected='true']{ color:var(--text); }
+.addusercard .peers-tab[aria-selected='true']::after{
+  content:"";
+  position:absolute;
+  left:var(--space-12);
+  right:var(--space-12);
+  bottom:-1px;
+  height:2px;
+  background:var(--accent);
+}
+.addusercard .peers-tab:focus:not(:focus-visible){ outline:none; }
+.addusercard .peers-tab:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+.addusercard .peers-tabpanel{ display:block; }
+.addusercard .peers-tabpanel[hidden]{ display:none; }
+.addusercard .peers-lead{ margin:0 0 var(--space-12); color:var(--text-dim); font-size:13px; line-height:20px; }
+.addusercard .nb-field{ margin:0 0 var(--space-16); }
+.addusercard .aufield-check{ margin:0 0 var(--space-16); }
+.addusercard .adduserform{ display:block; }
+.addusercard .adduserkeywarn{ color:var(--text); }
+.addusercard .adduserkeywarn[hidden]{ display:none; }
+/* a footer inside the drawer's body: its line and its 12 px, on the body's own sides */
+.addusercard .nb-foot{ display:flex; justify-content:flex-end; gap:var(--space-8); margin-top:var(--space-8); padding:var(--space-12) 0 0; }
+
+/* On this network: one 40 px row per device (§X.4), the address in mono */
+.addusercard .lanlist{ display:flex; flex-direction:column; margin:0 calc(-1 * var(--space-8)); }
+.addusercard .lanrow{
+  display:flex;
+  align-items:center;
+  gap:var(--space-12);
+  min-height:40px;
+  padding:0 var(--space-8);
+  border:0;
+  border-radius:var(--radius-control);
+  background:none;
+  color:var(--text);
+  font:400 14px/20px var(--sans);
   text-align:left;
+  cursor:pointer;
 }
+.addusercard .lanrow:hover{ background:var(--panel-2); }
+.addusercard .lanrow:focus:not(:focus-visible){ outline:none; }
+.addusercard .lanrow:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+.addusercard .lannamewrap{ flex:1; min-width:0; display:flex; align-items:center; gap:var(--space-8); }
+.addusercard .lanname{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.addusercard .lanlocalchip{ flex:none; }
+.addusercard .lanaddr{ flex:none; font:400 13px/20px var(--mono); color:var(--text-dim); }
 
-.lantable tr:hover {
-  background-color: #0002;
+/* Code: your code (QR + the code + Copy code), a pill with the state,
+   their code, then one state in place of the form after Connect */
+.addusercard .codelbl{ display:block; margin-bottom:var(--space-8); }
+.addusercard .codemine{ display:flex; gap:var(--space-16); align-items:flex-start; }
+.addusercard .codeqr{ flex:none; width:128px; height:128px; padding:var(--space-8); box-sizing:border-box; background:var(--paper); border-radius:var(--radius-control); }
+.addusercard .codeqr svg{ display:block; width:100%; height:100%; }
+.addusercard .codemine-text{ flex:1; min-width:0; display:flex; flex-direction:column; gap:var(--space-8); align-items:flex-start; }
+.addusercard .codebox{
+  width:100%;
+  max-height:84px;
+  overflow:auto;
+  box-sizing:border-box;
+  padding:var(--space-8);
+  border:1px solid var(--line);
+  border-radius:var(--radius-control);
+  background:var(--ground);
+  font:400 13px/20px var(--mono);
+  color:var(--text);
+  overflow-wrap:anywhere;
 }
-.lantable tr:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
+.addusercard .codebox:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.addusercard .codestatus{ margin:var(--space-12) 0 var(--space-4); }
+.addusercard .codestatus[data-net="normal"] .codedot{ background:var(--good); }
+.addusercard .codesummary .codeok{ color:var(--good); }
+.addusercard .codehint{ font-size:13px; line-height:20px; color:var(--text-dim); }
+.addusercard .codehint:empty{ display:none; }
+.addusercard .codesep{ height:1px; margin:var(--space-16) 0; background:var(--line-soft); }
+.addusercard .codepaste{ min-height:64px; font-family:var(--mono); font-size:13px; resize:vertical; }
+.addusercard .codesummary{ margin:0 0 var(--space-16); font-size:13px; line-height:20px; color:var(--text); }
+.addusercard .codesummary.bad{ color:var(--danger-text); }
+.addusercard .codestate{ display:flex; gap:var(--space-12); align-items:flex-start; padding:var(--space-8) 0 var(--space-16); }
+.addusercard .codestate-ic{ flex:none; width:12px; height:12px; margin-top:var(--space-4); border-radius:var(--radius-round); background:var(--text-dim); }
+.addusercard .codestate[data-state="wait"] .codestate-ic{ background:var(--accent-dim); }
+.addusercard .codestate[data-state="done"] .codestate-ic{ background:var(--good); }
+.addusercard .codestate[data-state="no"] .codestate-ic{ background:var(--danger); }
+.addusercard .codestate-title{ font:500 16px/24px var(--sans); color:var(--text); }
+.addusercard .codestate-text{ font-size:14px; line-height:20px; color:var(--text-dim); }
 
-.smalltext{
-  font-size:x-small;
-}
+/* Update peers (a popover over Update all; the list scrolls past ~5 peers) */
+.updateallpeerscard .pu-all{ margin-bottom:var(--space-4); }
+/* a height from the start: the kit places a popover once, by the height it opens with */
+.updateallpeerscard .updateablepeers{ min-height:min(240px, 40vh); max-height:min(360px, 50vh); overflow:auto; margin:0 calc(-1 * var(--space-4)); padding:0 var(--space-4); }
+.updateallpeerscard .uprow{ display:flex; flex-wrap:wrap; align-items:center; gap:0 var(--space-4); padding:var(--space-8) 0; border-top:1px solid var(--line-soft); }
+.updateallpeerscard .uprow .pu-peer{ flex:1; min-width:0; }
+.updateallpeerscard .pu-peername{ font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.updateallpeerscard .rowstatus{ flex-basis:100%; padding-left:24px; font-size:13px; line-height:20px; color:var(--text-dim); }
+.updateallpeerscard .rowsummary{ margin:var(--space-4) 0 0; color:var(--text); }
+.updateallpeerscard .rowerror{ margin:0; }
+.updateallpeerscard .pu-uptodate{ margin:0; color:var(--text); }
+.updateallpeerscard .pu-foot{ display:flex; justify-content:flex-end; gap:var(--space-8); margin-top:var(--space-12); padding:var(--space-12) 0 0; }
 
-.discovered{
-  /* F2: natural height — the tab body above does the scrolling. The
-     min-height keeps the empty LAN tab near the Connect tab's height so
-     the popup's open-time centering measurement is honest. */
-  min-height: 280px;
-}
+/* One update (shared by the panel and Update peers): a checkbox row, the
+   version at its end; a different publisher's says whose copy is where
+   and asks once, in place (Alex, Dec 29: A + B) */
+.pu-list{ list-style:none; margin:0; padding:0; }
+.pu-row{ display:block; padding:0; margin:0; border-top:1px solid var(--line-soft); }
+.pu-row:first-child{ border-top:0; }
+.pu-row .pu-l{ display:flex; align-items:flex-start; gap:var(--space-8); width:100%; min-height:32px; padding:var(--space-4) 0; box-sizing:border-box; }
+.pu-row .pu-l{ align-items:center; }
+.pu-row .pu-words{ flex:1; min-width:0; display:flex; align-items:baseline; gap:var(--space-8); flex-wrap:wrap; }
+.pu-row .pu-name{ color:var(--text); overflow-wrap:anywhere; }
+.pu-row .pu-v{ margin-left:auto; font:400 13px/20px var(--mono); color:var(--text-dim); white-space:nowrap; }
+.pu-row .pu-st{ flex:none; font-size:13px; line-height:20px; color:var(--text-dim); }
+.pu-row.pu-done .pu-v{ display:none; }
+.pu-row.pu-done .pu-st{ color:var(--text); }
+.pu-row.pu-err .pu-st{ color:var(--danger-text); }
+.pu-row.nopkg .pu-name, .pu-row.nopkg .pu-v{ color:var(--text-dim); }
+.pu-row .pu-more{ padding-left:24px; }
+.pu-row .pu-more:empty{ display:none; }
+.pu-row .pu-why{ margin:0 0 var(--space-8); font-size:13px; line-height:20px; color:var(--text-dim); }
+.pu-row .pu-why b{ font-weight:500; color:var(--text); }
+.pu-row .pu-ask{ margin:0 0 var(--space-8); padding:var(--space-12); border:1px solid var(--line); border-radius:var(--radius-control); background:var(--panel-2); }
+.pu-row .pu-q{ margin:0 0 var(--space-8); font-size:14px; line-height:20px; color:var(--text); }
+.pu-row .pu-acts{ display:flex; flex-wrap:wrap; gap:var(--space-8); }
+.pu-row .chiperrline{ display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-8); margin:0 0 var(--space-8); }
+.pu-row .chipretry{ height:24px; padding:0 var(--space-8); }
 
-.peerupdatelist{
-  width:600px;
-  height:300px;
-  overflow-y:scroll;
-  padding:10px;
+/* the plain list (no WebGL, or ?view=list): the side list's rows on the
+   glass, words with every dot */
+.peerlistwrap{
+  position:fixed;
+  top:64px;
+  left:12px;
+  width:min(480px, calc(100% - 24px));
+  max-height:calc(100vh - 220px);
+  overflow:auto;
+  box-sizing:border-box;
+  padding:var(--space-8);
+  background:var(--glass);
+  border:1px solid var(--glass-edge);
+  border-radius:var(--radius-card);
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
+  color:var(--text);
+  font-family:var(--sans);
 }
-
-/* F5: a row that ended in an error — dim red (its checkbox is disabled) */
-.rowerror{
-  color: rgba(255, 0, 0, 0.6);
+.peerlistwrap[hidden]{ display:none; }
+.peerlistnote{ padding:0 var(--space-8) var(--space-8); font-size:13px; line-height:20px; color:var(--text-dim); }
+.peerlistrow{
+  display:flex;
+  align-items:center;
+  gap:var(--space-8);
+  width:100%;
+  min-height:40px;
+  padding:0 var(--space-8);
+  box-sizing:border-box;
+  border:0;
+  border-radius:var(--radius-control);
+  background:none;
+  color:var(--text);
+  font:400 14px/20px var(--sans);
+  text-align:left;
+  cursor:pointer;
 }
-
-/* 3b: a failed chip grows an error line. .chip (app.ui) is a nowrap flex
-   row, so the chip must wrap for the error to land on its own line, and
-   the red is picked to read on the graphite chip (#b00020 didn't). The
-   headsup panel's chips live on this page too, so these cover both flows. */
-.chip.chiperrored {
-  height: auto;
-  flex-wrap: wrap;
-  white-space: normal;
-  line-height: 1.5;
-  padding-top: 5px;
-  padding-bottom: 5px;
-}
-.chiperrline {
-  flex-basis: 100%;
-  display: block;
-}
-.chiperrline .chiperr {
-  color: #ff8a80;
-}
-.chiperrline .chipretry {
-  margin-left: 8px;
-}
-
-/* F17: both dialogs' ✕ hung mid-right over the body — .upper-right
-   (app.ui) is absolute at top:50%, and with nothing positioned between
-   it and the card it centered on the whole card. Anchor it to the
-   header's title row instead. And .dialog-header (app.ui) is a flex
-   ROW, which sat the Add Connection title BESIDE the tabs and wrapped
-   it — stack the header's rows instead. */
-.addusercard .dialog-header,
-.updateallpeerscard .dialog-header {
-  display: block;
-}
-.addusercard .dialog-header > .padme,
-.updateallpeerscard .dialog-header > .padme {
-  position: relative;
-  white-space: nowrap;
-}
-
-/* F17: long names and UUIDs stay inside the card — fixed table layout,
-   each cell ellipsizes and carries the full value in its title. */
-.lantable {
-  table-layout: fixed;
-}
-.lantable td {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* F17: 'this machine' — another Newbound instance on this host, not a
-   LAN device */
-.lanlocalchip {
-  display: inline-block;
-  margin-left: 8px;
-  padding: 0 8px;
-  border-radius: 9px;
-  background: var(--panel-3);
-  color: var(--text-dim);
-  font-size: x-small;
-  line-height: 18px;
-  vertical-align: middle;
-  white-space: nowrap;
-}
-
-/* 1b: the name cell is a flex row — the name shrinks and ellipsizes in
-   its own slot, the chip keeps its full size whatever the name's length. */
-.lannamewrap {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-.lannamewrap .lanname {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.lannamewrap .lanlocalchip {
-  flex: none;
-}
-
-/* F18a: the plain peer list — shown in place of the 3D view when WebGL is
-   unavailable (or forced with ?view=list). The .viewer stays visible as the
-   black backdrop the corner overlays rely on; the list floats over it like
-   they do. The dots keep the panel's .connectionindicator metrics and share
-   peerstatus's colours, so list, orbs and panel all read as one verdict. */
-.peerlistwrap {
-  position: fixed;
-  top: 70px;
-  left: 20px;
-  right: 20px;
-  bottom: 220px;
-  max-width: 860px;
-  overflow-y: auto;
-  color: white;
-  /* the list floats on the raw page, outside any .wrap — give it the
-     app font or it falls back to the browser serif */
-  font-family: var(--font-family);
-}
-
-.peerlistnote {
-  color: #ffffff73;
-  font-size: 13px;
-  margin-bottom: 10px;
-}
-
-.peerlistrow {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 14px;
-  margin-bottom: 8px;
-  border: thin solid #ffffff22;
-  border-radius: 6px;
-  background: #ffffff0a;
-  cursor: pointer;
-  /* a <button>: fill the list like the old div, in the page's type */
-  width: 100%;
-  box-sizing: border-box;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-}
-
-.peerlistrow:hover {
-  background: #ffffff1d;
-}
-
-.pl-dots {
-  flex: none;
-  line-height: 0;
-}
-
-.pl-dot {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 10px;
-  margin-right: 3px;
-}
-
-.pl-name {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 15px;
-}
-
-.pl-kind {
-  flex: none;
-  font-size: 13px;
-  color: #ffffffb3;
-}
-
-.pl-last {
-  flex: none;
-  margin-left: auto;
-  font-size: 13px;
-  color: #ffffff73;
-}
-
-.peerlistempty {
-  color: #ffffff73;
-  font-style: italic;
-}
+.peerlistrow:hover{ background:var(--panel-2); }
+.peerlistrow:focus:not(:focus-visible){ outline:none; }
+.peerlistrow:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+.pl-dots{ display:inline-flex; gap:var(--space-4); flex:none; }
+.pl-dot{ width:7px; height:7px; border-radius:var(--radius-round); box-sizing:border-box; }
+.pl-name{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; }
+.pl-kind{ flex:none; font-size:13px; color:var(--text-dim); }
+.pl-last{ flex:none; font:400 13px/20px var(--mono); color:var(--text-dim); }
+.peerlistempty{ padding:var(--space-8); color:var(--text-dim); }
 
 /* 7b: the panel's width is adjustable — #hudresizer is a thin strip on
-   the panel's left edge (a sibling; see the html note), invisible until
-   hovered, straddling the edge 3px either side so the edge itself is
-   grabbable. The js clamps the width to [360px, 90vw] (the panel's own
-   max-width) and persists it per viewer in localStorage. */
+   its left edge (a sibling, so it doesn't scroll with the panel) */
 .hudresizer{
   position:absolute;
   top:0;
-  width:6px;
   height:100%;
-  cursor:col-resize;
-  background-color:transparent;
-  transition:background-color 0.15s ease;
+  width:6px;
+  cursor:ew-resize;
+  z-index:2;
+  touch-action:none;
 }
-
-.hudresizer:hover, .hudresizer.dragging{
-  background-color:var(--accent-dim);
-}
-
-/* FC5: the CODE tab (approved mockup 2026-12-16). Your code: QR + text +
-   Copy; their code: paste box, summary, name/group/keep-alive; after
-   Connect: one big state (Waiting / Connected / Not connected yet). */
-.addusercard .codetab .hideme,
-.addusercard .codefoot .hideme { display: none; }
-.addusercard .codelbl { display: block; margin: 0 0 6px; }
-.addusercard .codemine {
-  display: grid;
-  grid-template-columns: 132px 1fr;
-  gap: 16px;
-  align-items: start;
-}
-.addusercard .codeqr {
-  width: 132px;
-  height: 132px;
-  background: #fff;
-  border-radius: 3px;
-}
-.addusercard .codeqr svg { display: block; width: 100%; height: 100%; }
-.addusercard .codeqr.codeqr-empty { background: var(--panel-2); border: 1px dashed var(--line); box-sizing: border-box; }
-.addusercard .codebox {
-  font-family: var(--mono);
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--text);
-  background: var(--ground);
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  padding: 8px 10px;
-  height: 84px;
-  box-sizing: border-box;
-  overflow: hidden;
-  word-break: break-all;
-  -webkit-mask-image: linear-gradient(#000 70%, transparent);
-  mask-image: linear-gradient(#000 70%, transparent);
-}
-.addusercard .codebox:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.addusercard .codecopy {
-  margin-top: 8px;
-  padding: 6px 12px;
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  color: var(--accent);
-  background: transparent;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  cursor: pointer;
-}
-.addusercard .codecopy:hover { background-color: rgba(240, 166, 60, 0.12); }
-.addusercard .codecopy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.addusercard .codestatus {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-top: 12px;
-  font-size: 14px;
-}
-.addusercard .codedot {
-  flex: 0 0 8px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--text-dim);
-  transform: translateY(-1px);
-}
-.addusercard .codestatus[data-net="normal"] .codedot { background: #83bc00; }
-.addusercard .codestatus[data-net="strict"] .codedot { background: var(--accent); }
-.addusercard .codestatus[data-net="strict"] .codestatustext { color: var(--accent); }
-.addusercard .codehint {
-  margin-top: 6px;
-  font-size: 13.5px;
-  line-height: 1.45;
-  color: var(--text-dim);
-}
-.addusercard .codesep { height: 1px; background: var(--line-soft); margin: 18px 0; }
-.addusercard .codepaste {
-  display: block;
-  width: 100%;
-  height: 64px;
-  box-sizing: border-box;
-  resize: none;
-}
-.addusercard .codesummary {
-  margin-top: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  background: var(--panel-2);
-  font-size: 14px;
-  line-height: 1.6;
-}
-.addusercard .codesummary .codeok { color: #83bc00; }
-.addusercard .codesummary .codewarn { color: var(--accent); }
-.addusercard .codesummary .codeid { font-family: var(--mono); font-size: 12px; color: var(--text-dim); }
-.addusercard .codegrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px 20px;
-  align-items: start;
-  margin-top: 14px;
-}
-.addusercard .codegrid .textinput { box-sizing: border-box; width: 100%; }
-.addusercard .codestate {
-  display: flex;
-  gap: 14px;
-  align-items: flex-start;
-  padding: 8px 0 4px;
-}
-.addusercard .codestate-ic {
-  flex: 0 0 40px;
-  width: 40px;
-  height: 40px;
-  box-sizing: border-box;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 20px;
-  font-weight: 700;
-}
-.addusercard .codestate[data-state="wait"] .codestate-ic {
-  border: 2.5px solid var(--line);
-  border-top-color: var(--accent);
-  animation: codespin 1s linear infinite;
-}
-.addusercard .codestate[data-state="done"] .codestate-ic { background: #83bc00; color: var(--panel); }
-.addusercard .codestate[data-state="no"] .codestate-ic { background: #3a2f22; color: var(--accent); border: 1.5px solid var(--accent); }
-@keyframes codespin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) {
-  .addusercard .codestate[data-state="wait"] .codestate-ic { animation: none; }
-}
-.addusercard .codestate-title { margin: 2px 0 4px; font-size: 18px; font-weight: 500; }
-.addusercard .codestate-text p { margin: 0 0 6px; font-size: 14.5px; line-height: 1.45; }
-.addusercard .codestate-text ul { margin: 6px 0 0; padding-left: 18px; font-size: 14.5px; line-height: 1.45; }
-.addusercard .codestate-text .codetries { color: var(--text-dim); font-size: 13.5px; }
-/* The CODE tab is taller than the LAN/MANUAL ones: let it use the card's
-   height (card max-height minus its ~110px header), and keep Connect in
-   view when it does scroll. */
-.addusercard .tab-content.autab3 { max-height: calc(100vh - 200px); }
-.addusercard .codefoot {
-  display: flex;
-  justify-content: flex-end;
-  gap: 6px;
-  position: sticky;
-  bottom: 0;
-  background: var(--panel);
-}
-.addusercard .codefoot .coderemove { color: var(--text-dim); }
-.addusercard .codeconnect[disabled] { color: var(--text-faint); cursor: default; background: transparent; }
-@media (max-width: 640px) {
-  .addusercard .codemine { grid-template-columns: 1fr; }
-  .addusercard .codeqr { width: 160px; height: 160px; }
-  .addusercard .codegrid { grid-template-columns: 1fr; }
-  .addusercard .codegrid .aufield-check { align-self: start; }
-}
+.hudresizer:hover, .hudresizer.dragging{ background:var(--accent-dim); }
 
 /* FC5: a peer added by code or address that has never connected yet */
 .pl-kind.pl-waiting { color: var(--accent); }

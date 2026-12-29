@@ -86,6 +86,23 @@
   white-space: nowrap;
 }
 .nb-hdr-steps > :last-child { color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+/* phones (v1.16): an opened item shows only its last step, whole where it
+   fits, "…" when even that doesn't; the title and the ▸ go (the title stays
+   the page's heading for screen readers). ⌂ still goes to all apps */
+.nb-hdr-last .nb-hdr-path > .nb-hdr-sep, .nb-hdr-last .nb-hdr-steps > :not(:last-child) { display: none; }
+/* and ⌂ makes way for ‹ ("Back to Files"), in the same 32 px spot */
+.nb-hdr-back[hidden], .nb-hdr-last .nb-home { display: none; }
+.nb-hdr-last .nb-hdr-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px; /* design-ok: visually hidden words, as app.ui's .nb-sr-only: the heading stays for screen readers */
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 
 /* tabs (§X.3): 14/500, sentence case; the active one is white with a 2 px
    amber line on the header's bottom edge */
@@ -142,6 +159,8 @@
 }
 .nb-hdr-ib img { width: 18px; height: 18px; opacity: .6; display: block; }
 .nb-hdr-ib:hover { background: var(--panel-2); color: var(--text); }
+/* ? while its help panel is open (§X.13), like the bell while its panel is */
+.nb-hdr-help[aria-expanded='true'] { background: var(--panel-2); color: var(--text); }
 .nb-hdr-ib:hover img, .nb-hdr-ib:focus-visible img { opacity: 1; }
 .nb-hdr-gear { font: 19px/1 var(--mono); }
 
@@ -184,7 +203,8 @@
   background: var(--text-dim);
 }
 .nb-hdr-sw[aria-checked='true'] i { background: var(--accent-dim); border-color: var(--accent-dim); }
-.nb-hdr-sw[aria-checked='true'] i::after { left: 14px; background: var(--text); }
+/* §X.11: one look for every switch, the dark --on-accent knob when on (4.6:1) */
+.nb-hdr-sw[aria-checked='true'] i::after { left: 14px; background: var(--on-accent); }
 /* dimmed on a page with nothing to explain (no ⓘ): the §X.10 faded look;
    it still works, since the setting is Newbound's */
 .nb-hdr-sw.nb-hdr-sw-dim { opacity: .45; }
@@ -208,6 +228,13 @@
 .nb-hdr-action:hover { background: var(--accent-tint); }
 .nb-hdr-action-ic:empty { display: none; }
 .nb-hdr-action-ic svg, .nb-hdr-action-ic img { width: 14px; height: 14px; display: block; }
+/* busy (v1.15, setBusy): its words ("Saving…") in --text-dim with a --line
+   edge, and the loading ring in its icon's place; it can't be pressed again.
+   Not a disabled look: the page action never has one. Nothing moves (§X.14). */
+.nb-hdr-action.nb-hdr-busy { color: var(--text-dim); border-color: var(--line); cursor: default; }
+.nb-hdr-action.nb-hdr-busy:hover { background: transparent; }
+.nb-hdr-action.nb-hdr-busy:focus-visible { background: transparent; color: var(--text-dim); }
+.nb-hdr-action-busy { display: block; width: 12px; height: 12px; border: 2px solid var(--line); border-top-color: var(--text-dim); border-radius: var(--radius-round); }
 
 /* Keyboard focus (§X.10): a 2 px amber ring on :focus-visible only, 2 px
    outside buttons and the switch, inside tabs; a mouse click shows none.
@@ -246,6 +273,11 @@
 @media (max-width: 759px) {
   /* with You, Show details is in its menu instead (§X.2, §X.17) */
   .nb-hdr.nb-hdr-has-you .nb-hdr-sw { display: none; }
-  .nb-hdr-tabrow { align-items: stretch; }
-  .nb-hdr-tabrow .nb-hdr-action { align-self: center; margin-left: auto; flex: none; }
 }
+/* the tab row under the header: on phones, and wider when even the compact
+   header would cut the title (v1.15, pick A); the page action at its end */
+.nb-hdr-tabrow { align-items: stretch; }
+.nb-hdr-tabrow .nb-hdr-action { align-self: center; margin-left: auto; flex: none; }
+/* when the tabs and the action's icon don't fit the row, the tabs' sides
+   go from 12 to 8 px (v1.15) */
+.nb-hdr-tabrow.nb-hdr-tabrow-tight .nb-hdr-tab { padding: 0 var(--space-8); }
