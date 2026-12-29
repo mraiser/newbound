@@ -366,14 +366,14 @@ export const gapsTasks = [
         const a = document.querySelector('.nb-hdr-action').getBoundingClientRect(), last = tabs.length ? tabs[tabs.length - 1].getBoundingClientRect() : null;
         return { titleW: Math.round(tl.getBoundingClientRect().width), cut: tl.scrollWidth > tl.clientWidth, over: h.scrollWidth > h.clientWidth, compact: !!document.querySelector('.nb-compact .nb-hdr'),
           tabsUnder: last ? Math.round(last.right - a.left) : 0 }; })()`;
-      const seen = [];
+      const seen = [], bad = [];
       // down to 900 px; under that Automations' compact header doesn't fit either (a question for Alex, below)
       for (const w of [1440, 1300, 1200, 1100, 1060, 1024, 1000, 950, 900]) {
         await t.viewport(w, 900, false);
         await t.sleep(300);
         const x = await t.eval(H);
         seen.push(w + ':' + x.titleW + (x.compact ? 'c' : 'f'));
-        t.expect(x.titleW > 0 && !x.cut && !x.over && x.tabsUnder <= 0, w + ': the title is squeezed or the tabs run under the action: ' + JSON.stringify(x));
+        if (!(x.titleW > 0 && !x.cut && !x.over && x.tabsUnder <= 0)) bad.push(w + ': ' + JSON.stringify(x));
         if (w === 1024) await t.shot('fit-automations-1024');
       }
       // where even the compact header doesn't fit: recorded, not checked
@@ -387,12 +387,14 @@ export const gapsTasks = [
       }
       t.ctx.note = seen.join(' ') + ' | under 900: ' + under.join(' ');
       await t.viewport(1440, 900, false);
+      t.expect(!bad.length, 'the title is squeezed or the tabs run under the action: ' + bad.join(' | '));
     },
   },
   {
     id: 'kit-tabrow', group: 'parts', features: [], timeout: 180,
     title: 'Phone tab row: Automations\' four tabs and the action\'s icon fit at 390 and 375 px (they ran 2 and 17 px over), nothing cut, the action on the row\'s right edge',
     run: async (t) => {
+      const bad = [];
       for (const w of [390, 375]) {
         await t.viewport(w, 812, true);
         await fresh(t, 'part=state&kind=empty');
@@ -401,9 +403,10 @@ export const gapsTasks = [
           const R = (e) => e.getBoundingClientRect();
           return { over: row.scrollWidth - row.clientWidth, right: Math.round(innerWidth - R(a).right), cut: tabs.filter((x) => x.scrollWidth > x.clientWidth || R(x).right > R(a).left).map((x) => x.textContent),
             n: tabs.length, pad: getComputedStyle(tabs[0]).paddingLeft }; })()`);
-        t.expect(r.n === 4 && r.over <= 0 && r.right === 16 && !r.cut.length, w + ': ' + JSON.stringify(r));
+        if (!(r.n === 4 && r.over <= 0 && r.right === 16 && !r.cut.length)) bad.push(w + ': ' + JSON.stringify(r));
         await t.shot('tabrow-' + w);
       }
+      t.expect(!bad.length, bad.join(' | '));
       // a row with room keeps its 12 px sides
       await t.viewport(390, 844, true);
       await fresh(t, 'part=state&kind=empty');
@@ -420,20 +423,23 @@ export const gapsTasks = [
       // every frame: where the first piece of the page's own content is
       await t.beforeLoad(`window.__kmJump = []; (function f() {
         const c = document.querySelector('.km-page .nb-ph, .km-page .nb-pagetop, .apps-main .nb-ph');
-        if (c && c.getClientRects().length) window.__kmJump.push(Math.round(c.getBoundingClientRect().top));
+        if (c && c.getClientRects().length) { window.__kmJump.push(Math.round(c.getBoundingClientRect().top)); (window.__kmJumpT = window.__kmJumpT || []).push(Math.round(performance.now())); }
         if (window.__kmJump.length < 600 && performance.now() < 12000) requestAnimationFrame(f); })();
         try { localStorage.removeItem('nb.alerts.welcomed'); } catch (e) {}`);
-      const runs = [];
+      const runs = [], bad = [];
       for (const [path, what] of [[PAGE + '?jump=1#part=table', 'KM Parts'], ['/app/index.html?jump=1', 'Applications']]) {
         await t.open(path, { settle: 4000 });
         await t.sleep(2500);
-        const f = await t.eval('window.__kmJump || []');
+        const f = await t.eval('window.__kmJump || []'), ft = await t.eval('window.__kmJumpT || []');
         const moves = f.filter((y, i) => i && y !== f[i - 1]).length;
-        runs.push(what + ': ' + (f.length ? f[0] + '→' + f[f.length - 1] : 'none') + ' (' + moves + ' moves in ' + f.length + ' frames)');
-        t.expect(f.length > 0, what + ': no content found');
-        t.expect(f.length && f[0] === f[f.length - 1] && moves === 0, what + ' jumped: ' + runs[runs.length - 1]);
+        // when the content first showed, and when it was last moved (where it stays): ms after navigation
+        let last = 0; f.forEach((y, i) => { if (i && y !== f[i - 1]) last = i; });
+        runs.push(what + ': ' + (f.length ? f[0] + '→' + f[f.length - 1] : 'none') + ' (' + moves + ' moves in ' + f.length + ' frames; first shown at ' + ft[0] + ' ms, in place from ' + ft[last] + ' ms)');
+        if (!f.length) bad.push(what + ': no content found');
+        else if (!(f[0] === f[f.length - 1] && moves === 0)) bad.push(what + ' jumped: ' + runs[runs.length - 1]);
       }
       t.ctx.note = runs.join('; ');
+      t.expect(!bad.length, bad.join(' | '));
     },
   },
 
