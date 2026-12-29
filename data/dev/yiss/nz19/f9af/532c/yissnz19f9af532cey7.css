@@ -1,227 +1,45 @@
-.nb-frame {
+/* frame: Development's page on the kit (DESIGN.md §X.2, §X.15). The shared
+   header sits on top, the spot under it (banners, the connection bar) next,
+   and each screen fills the rest of the window. */
+.fr-page {
   display: flex;
-  align-items: center;
-  gap: 18px;
-  height: 52px;
-  padding: 0 18px;
-  flex: none;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
-  position: relative;
-  z-index: 40;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--ground);
 }
-.nb-frame .fr-wordmark {
-  color: var(--text-dim);
-  text-decoration: none;
-  font-size: 18px;
-}
-.nb-frame .fr-wordmark:hover { color: var(--accent); }
-.nb-frame .fr-appname {
-  font-family: var(--disp);
-  font-size: 16px;
-  letter-spacing: 0.06em;
-}
-/* The bar has one centre line. Every boxed item — the crumb pill, the
-   jump field, git, session, the user chip — is 28px tall and centred on
-   it; the unboxed text (home mark, app name, caption) sits on the pill's
-   text baseline, so the left group and the right group read as one row. */
-.nb-frame .fr-title {
-  display: flex;
-  align-items: baseline;
-  gap: 18px;
-  flex: none;
-}
-.nb-frame .fr-crumb {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font: 13px var(--mono);
-}
-.nb-frame .seg {
-  display: inline-flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 6px;
-  color: var(--text-dim);
-}
-.nb-frame button.seg:hover { color: var(--accent); }
-.nb-frame .seg.on { color: var(--text); background: var(--panel-2); }
-.nb-frame .sep { color: var(--text-faint); }
-/* the caption stays one line; where the bar gets tight it steps aside
-   rather than wrapping into a column that drags the shared baseline */
-@media (max-width: 1200px) {
-  .nb-frame .fr-cap { display: none; }
-}
-.nb-frame .fr-cap {
-  white-space: nowrap;
-  font: 10px var(--mono);
-  color: var(--text-faint);
-  letter-spacing: 0.06em;
-  margin-left: 4px;
-}
-.nb-frame .fr-spacer { flex: 1; }
-.nb-frame .fr-git {
-  padding: 7px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  font: 11px var(--mono);
-  letter-spacing: 0.05em;
-  color: var(--text-dim);
-}
-.nb-frame .fr-git:hover { color: var(--text); border-color: var(--text-faint); }
-.nb-frame .fr-session {
-  padding: 7px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  font: 11px var(--mono);
-  letter-spacing: 0.05em;
-  color: var(--text-dim);
-}
-.nb-frame .fr-session:hover { color: var(--text); border-color: var(--text-faint); }
-.nb-frame .fr-session.on {
-  color: var(--accent);
-  border-color: var(--accent-dim);
-  background: rgba(240, 166, 60, 0.07);
-}
-.nb-frame .fr-conn {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  font: 11px var(--mono);
-  letter-spacing: 0.05em;
-  color: var(--text-dim);
-}
-.nb-frame .fr-conn:hover { color: var(--text); border-color: var(--text-faint); }
-.nb-frame .conn-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--text-faint);
-}
-.nb-frame .fr-conn.ok .conn-dot { background: var(--good); }
-.nb-frame .fr-git,
-.nb-frame .fr-session,
-.nb-frame .fr-conn {
-  display: inline-flex;
-  align-items: center;
-  height: 28px;
-  padding-top: 0;
-  padding-bottom: 0;
-}
-.nb-frame .fr-jump-slot .j-input { height: 28px; padding-top: 0; padding-bottom: 0; }
-/* when the bar tightens, the labels stay one line and the jump field gives up width */
-.nb-frame .fr-git,
-.nb-frame .fr-session,
-.nb-frame .fr-conn { flex: none; white-space: nowrap; }
-.nb-frame .fr-jump-slot { flex: 0 1 220px; min-width: 96px; }
-/* deploy: the git button's twin */
-.nb-frame .fr-deploy {
-  display: inline-flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  font: 11px var(--mono);
-  letter-spacing: 0.05em;
-  color: var(--text-dim);
-  flex: none;
-  white-space: nowrap;
-}
-.nb-frame .fr-deploy:hover { color: var(--text); border-color: var(--text-faint); }
-.nb-frame .fr-jump-slot .j-input { width: 100%; }
-
 .fr-stage {
-  position: fixed;
-  inset: 52px 0 0 0;
+  flex: 1;
+  min-height: 0;
+  position: relative;
   overflow: hidden;
 }
 
-/* connect dialog — the one blocking overlay (DESIGN §5.7) */
-.fr-connect {
-  margin: auto;
-  background: var(--panel);
+/* Development's own tools in the header (§X.2 item 7): Git, Deploy, Session
+   and Agent, quiet buttons between Newbound search and Show details,
+   highlighted while their page or drawer is open. */
+.nb-hdr-right .fr-tool { flex: none; white-space: nowrap; }
+/* open: the quiet button's own hover fill, kept, with the active tab's amber
+   line under it (§X.3), so it never reads as the page action */
+.nb-hdr-right .fr-tool[aria-pressed="true"] {
   color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 0;
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+  background: var(--panel-2);
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
-.fr-connect::backdrop { background: rgba(13, 15, 18, 0.7); }
-.fr-connect .cn-form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 24px 26px;
-  min-width: 420px;
-}
-.fr-connect .cn-modes { display: flex; gap: 8px; }
-.fr-connect .cn-mode {
-  flex: 1;
-  padding: 9px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  font: 12px var(--mono);
-  color: var(--text-dim);
-  text-align: left;
-}
-.fr-connect .cn-mode.on {
-  color: var(--accent);
-  border-color: var(--accent-dim);
-  background: rgba(240, 166, 60, 0.07);
-}
-.fr-connect .cn-live { display: flex; flex-direction: column; gap: 8px; }
-.fr-connect input {
-  background: var(--ground);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 8px 10px;
-  font: 12px var(--mono);
-  color: var(--text);
-}
-.fr-connect input::placeholder { color: var(--text-faint); }
-.fr-connect .cn-writable {
-  text-align: left;
-  padding: 9px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  font: 12px var(--mono);
-  color: var(--text-dim);
-}
-.fr-connect .cn-writable.on {
-  color: var(--danger);
-  border-color: var(--danger);
-  background: rgba(193, 90, 90, 0.08);
-}
-.fr-connect .cn-warn {
-  font-size: 11.5px;
-  color: var(--danger);
-  line-height: 1.5;
-  max-width: 48ch;
-}
-.fr-connect .cn-warn b { font-weight: 700; }
-.fr-connect .cn-actions { display: flex; gap: 9px; }
-.fr-connect .cn-go {
-  background: var(--accent);
-  color: #241a08;
-  font-weight: 600;
-  font-size: 13px;
-  border-radius: 8px;
-  padding: 8px 18px;
-}
-.fr-connect .cn-cancel {
-  font-size: 13px;
-  color: var(--text-dim);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 8px 14px;
-}
-.fr-connect .cn-err { color: var(--danger); font-size: 12px; max-width: 46ch; }
+/* the path is the bench breadcrumb, in mono (§X.2, opened item) */
+.fr-hdr .nb-hdr-steps { font-family: var(--mono); }
 
-/* the hidden attribute must always win (see tokens.css) */
-.nb-frame [hidden],
-.fr-connect [hidden] { display: none !important; }
+/* "This app needs a newer Newbound" (docs/kit.md): an app.ui older than
+   what the page uses */
+.fr-page[hidden], .fr-page [hidden] { display: none !important; }
+.fr-old {
+  min-height: 100vh;
+  padding: 24px;
+  box-sizing: border-box;
+  background: var(--ground);
+  color: var(--text);
+  font-family: var(--sans);
+}
+.fr-old h1 { margin: 0 0 8px; font-size: 20px; font-weight: 500; }
+.fr-old p { margin: 0 0 8px; max-width: 860px; font-size: 14px; line-height: 1.5; color: var(--text-dim); }
+.fr-old a { color: var(--accent); }

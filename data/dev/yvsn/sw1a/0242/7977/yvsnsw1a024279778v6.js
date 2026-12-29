@@ -13,6 +13,14 @@ var ME = document.getElementById(me.UUID);
 var readyP = (async () => {
   const invokeP = (l2, c2, m2, a2) => new Promise((res2) => invokeCommand(l2, c2, m2, a2, res2));
   const git = (m2, a2) => invokeP("dev", "git", m2, a2);
+  // the kit's dialogs (app.ui's prompt and confirm), not the browser's own;
+  // they take HTML, so the words are escaped and each line kept. A prompt
+  // closed with ✕ never answers, which leaves the action undone, as Cancel did.
+  const kitText = (t2) => document.body.ui.escHTML(String(t2)).replace(/\n/g, "<br>");
+  const kitAsk = (t2, v2) => new Promise((res2) => document.body.ui.prompt({
+    title: "Git", text: kitText(t2), value: v2 || "", ok: "OK", cb: res2 }));
+  const kitConfirm = (t2) => new Promise((res2) => document.body.ui.confirm({
+    title: "Git", text: kitText(t2), ok: "Continue", cancel: "Cancel", cb: res2 }));
   // dev.git commands return FLAT ({status,...} IS the envelope); tolerate a
   // `data` ride anyway so a return-type change can't blank the UI
   const unwrap = (env2) => (env2 && env2.data && typeof env2.data === "object") ? env2.data : (env2 ?? {});
@@ -322,15 +330,15 @@ async function init(host, props) {
       const s = row.state || {};
       if (s.on_default && s.ahead_base > 0) {
         // carry: the commits on the default move onto the new branch, the default resets to origin's
-        const name = prompt([`${s.ahead_base} commit(s) on ${s.default} that ${s.base} lacks.`, `Move them onto a new branch (published) and reset ${s.default} to ${s.base} — nothing is rewritten.`, "", "branch name:"].join("\n"));
+        const name = await kitAsk([`${s.ahead_base} commit(s) on ${s.default} that ${s.base} lacks.`, `Move them onto a new branch (published) and reset ${s.default} to ${s.base} — nothing is rewritten.`, "", "branch name:"].join("\n"));
         if (!name || !name.trim()) return;
         const r = await compound(e.target, "carry_branch", { repo: repo.name, branch: name.trim() }, `carry ${s.default} → ${name.trim()}`);
         if (r.ok) toast.show(r.d.msg || `on ${name.trim()}`);
         return;
       }
-      const name = prompt(`new working branch for ${repo.name} — cut from origin/${s.default || "master"} and published:`);
+      const name = await kitAsk(`new working branch for ${repo.name} — cut from origin/${s.default || "master"} and published:`);
       if (!name || !name.trim()) return;
-      if (s.dirty > 0 && !confirm([`${s.dirty} uncommitted change(s) in ${repo.name} ride into ${name.trim()} untouched (git refuses if the switch would overwrite one):`, ...fileLines(s), "", "Continue?"].join("\n"))) return;
+      if (s.dirty > 0 && !await kitConfirm([`${s.dirty} uncommitted change(s) in ${repo.name} ride into ${name.trim()} untouched (git refuses if the switch would overwrite one):`, ...fileLines(s), "", "Continue?"].join("\n"))) return;
       const r = await compound(e.target, "start_branch", { repo: repo.name, branch: name.trim() }, `start branch ${name.trim()}`);
       if (r.ok) toast.show(r.d.msg || `on ${name.trim()}`);
     };
@@ -346,7 +354,7 @@ async function init(host, props) {
       const s = row.state || {};
       const ask = [`Merge ${cur} into ${s.default || "master"} and push it to origin?`, "", `${s.ahead_base ?? "?"} commit(s) not yet in ${s.default || "master"}.`];
       if (s.dirty > 0) ask.push("", `${s.dirty} uncommitted change(s) stay in the working tree, untouched (git refuses if the merge would overwrite one):`, ...fileLines(s));
-      if (!confirm(ask.join("\n"))) return;
+      if (!await kitConfirm(ask.join("\n"))) return;
       const r = await compound(e.target, "merge_to_master", { repo: repo.name, branch: cur }, `merge ${cur} → ${s.default || "master"}`);
       if (r.ok) toast.show(r.d.msg || `merged ${cur}`);
     };
@@ -359,8 +367,8 @@ async function init(host, props) {
       if (dirty) what.push(`${s.dirty || 0} uncommitted change(s)${s.op ? ` and the ${s.op} in progress` : ""} will be THROWN AWAY (reset --hard + clean -fd — new files and store records are deleted).`);
       if (s.ahead_base > 0) what.push(`${s.ahead_base} commit(s) never merged to ${s.default || "master"} stay only on origin/${cur}${s.published ? "" : " — which does not exist: they will be gone"}.`);
       what.push(`The branch label is deleted here; origin's copy is kept as a safety net.`);
-      if (!confirm(what.join("\n"))) return;
-      const next = prompt(`next working branch (cut from origin/${s.default || "master"}) — empty to just go back to ${s.default || "master"}:`);
+      if (!await kitConfirm(what.join("\n"))) return;
+      const next = await kitAsk(`next working branch (cut from origin/${s.default || "master"}) — empty to just go back to ${s.default || "master"}:`);
       if (next === null) return;
       const r = await compound(e.target, "abandon_branch", {
         repo: repo.name, branch: cur, discard: dirty, delete_remote: false, next_branch: next.trim(),
@@ -384,7 +392,7 @@ async function init(host, props) {
     row.querySelector(".r-diff").onclick = (e) => act(e.target, "read", "diff", ["--stat"]);
     row.querySelector(".r-checkout").onclick = async (e) => {
       const s = row.state || {};
-      const name = prompt(`switch ${repo.name} to an existing local branch (currently ${s.branch || "unknown"}):`);
+      const name = await kitAsk(`switch ${repo.name} to an existing local branch (currently ${s.branch || "unknown"}):`);
       if (!name || !name.trim()) return;
       if (name.trim() === s.branch) { toast.show(`already on ${s.branch}`); return; }
       if (await act(e.target, "write", "checkout", [name.trim()])) {
@@ -400,7 +408,7 @@ async function init(host, props) {
     };
     row.querySelector(".r-untrack").onclick = async (e) => {
       const s = row.state || {};
-      if (!confirm([`Stop tracking builder-generated files in ${repo.name}?`, "", "Every tracked Cargo.lock and src/api.rs leaves the index (the files stay on disk), each crate's pair is added to .gitignore, and the change is committed on " + (s.branch || "the current branch") + " and pushed.", "Refused on master/main and on canon."].join("\n"))) return;
+      if (!await kitConfirm([`Stop tracking builder-generated files in ${repo.name}?`, "", "Every tracked Cargo.lock and src/api.rs leaves the index (the files stay on disk), each crate's pair is added to .gitignore, and the change is committed on " + (s.branch || "the current branch") + " and pushed.", "Refused on master/main and on canon."].join("\n"))) return;
       const r = await compound(e.target, "untrack_generated", { repo: repo.name, message: "" }, "untrack generated");
       if (r.ok) toast.show(r.d.msg || "done");
     };
@@ -410,7 +418,7 @@ async function init(host, props) {
       if (await act(e.target, "remote_op", "push", ["-u", "origin", cur])) refreshState(repo, row, false);
     };
     row.querySelector(".r-commit").onclick = async (e) => {
-      const msg = prompt(`commit message for ${repo.name} (stages everything first):`);
+      const msg = await kitAsk(`commit message for ${repo.name} (stages everything first):`);
       if (!msg || !msg.trim()) return;
       const btn = e.target;
       btn.disabled = true;
@@ -436,10 +444,10 @@ async function init(host, props) {
       showOut(`${repo.name} · store status`, d.text || "(clean)", false);
     };
     row.querySelector(".r-cunit").onclick = async (e) => {
-      const unit = prompt(`commit unit in ${repo.name} — lib.control (e.g. dev.git):`);
+      const unit = await kitAsk(`commit unit in ${repo.name} — lib.control (e.g. dev.git):`);
       if (!unit || !unit.includes(".")) return;
       const dot = unit.indexOf(".");
-      const msg = prompt(`commit message for ${unit.trim()}:`);
+      const msg = await kitAsk(`commit message for ${unit.trim()}:`);
       if (!msg || !msg.trim()) return;
       const btn = e.target;
       btn.disabled = true;
