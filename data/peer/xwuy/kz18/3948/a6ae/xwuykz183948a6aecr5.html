@@ -1,118 +1,111 @@
 <div class='hudtop'>
+<!-- The kit drawer's head (§X.12): the peer's name 16/500, then ⋯ and ✕ at
+     the top right; under it, how it's connected as a pill with words. -->
 <div class='hudheader'>
-  <button type='button' class='closehud roundbutton-small-white' aria-label='Close'><img src='../app/asset/app/icons/ui/dark/close.svg' alt=''></button>
-  <div class='rp-info hudtitle'>
-    <div class='headline rp-name'></div>
-  </div>
+  <h2 class='rp-info hudtitle headline rp-name'></h2>
   <div class='hudheadright'>
-    <div class='rp-info hudconn'>
-      <div class="connectionindicator"></div><div class="connectionindicator"></div><div class="connectionindicator"></div>
-      <div class='connectionlatency'></div>
-    </div>
-    <button type='button' class='roundbutton-small-white popupmenu morebutton' aria-label='More actions' data-popup='{"selector":".control-settings-popup","closeselector":".control-settings-popup-close","popup":true}'><img src='../app/asset/app/icons/ui/dark/more-vertical.svg' alt=''></button>
-    <div class='card popupcard mini control-settings-popup'>
-      <table class="tablelist" role="presentation">
-        <tr><td class="refreshhud closeonclick">Refresh</td></tr>
-        <tr><td class="hudaddcontrol adminonly popupmenu closeonclick" data-popup='{"selector":".add-control-popup","closeselector":".add-control-popup-close","modal":true}'>Add Control</td></tr>
-        <tr><td class="adminonly closeonclick">Control Settings</td></tr>
-        <tr><td class="hudrestart adminonly closeonclick">Restart Services</td></tr>
-      </table>
-    </div>
+    <button type='button' class='nb-ib morebutton' aria-label='More actions' title='More actions' aria-haspopup='menu' aria-expanded='false'><img src='../app/asset/app/icons/ui/dark/more.svg' alt=''></button>
+    <button type='button' class='nb-ib closehud' aria-label='Close' title='Close'><img src='../app/asset/app/icons/ui/dark/close.svg' alt=''></button>
   </div>
 </div>
-<div class="navbar-dark">
+<div class='hudpills'>
+  <span class='nb-pill hudconn' role='status'><span class='nb-dot hudconn-dot' aria-hidden='true'></span><span class='hudconn-text'>Checking…</span></span>
+</div>
+<div class='peers-tabs hudtabs' role='tablist' aria-label='Peer'>
   <!-- D9: tab ids no tile would use — the generic tab1/tab2 collided with
        the camera tile's own LIVE/DVR/EVENTS tabs (its DVR content is
        .tab-content.tab2) -->
-  <div class="navbar-tab navbar-hudtab-info selected" data-id='hudtab-info'>Info</div>
-  <div class="navbar-tab navbar-hudtab-dash" data-id='hudtab-dash'>Dashboard</div>
+  <button type='button' role='tab' class='peers-tab hudtab navbar-hudtab-info' data-id='hudtab-info' aria-selected='true'>Info</button>
+  <button type='button' role='tab' class='peers-tab hudtab navbar-hudtab-dash' data-id='hudtab-dash' aria-selected='false' tabindex='-1'>Dashboard</button>
 </div>
 </div>
-  <div class='padme tab-content hudtab-info selected'>
+  <div class='hudbody tab-content hudtab-info selected' role='tabpanel'>
     <!-- Moons (peers-moons spec §7.3): each moon kind's state in words; value
          rows open the moon's popover content inline -->
     <section class='hudmoons' aria-labelledby='hudmoons-h' hidden>
-      <h3 class='hudmoons-h' id='hudmoons-h'>Moons</h3>
+      <h3 class='nb-mlabel hudmoons-h' id='hudmoons-h'>Moons</h3>
       <ul class='hudmoons-list'></ul>
     </section>
-    <div class='hudinfogrid'>
-      <div class='hudinfolabel'>IP Address</div>
-      <div class='hudinfovalue'><span class='hud_ipaddr'></span><span class='hud_addr_count hideme'></span><button type='button' class='roundbutton-small addressexpandbutton' aria-label='Show all addresses'><img src='../app/asset/app/icons/ui/accent/more.svg' alt=''></button><button type='button' class='roundbutton-small closeaddressbutton hideme' aria-label='Hide addresses'><img src='../app/asset/app/icons/ui/accent/close.svg' alt=''></button></div>
-      <div class='hud_address_list addressexpand hudinfofull hideme'></div>
-      <div class='hudinfolabel'>P2P Port</div>
-      <div class='hudinfovalue hud_port'></div>
-      <div class='hudinfolabel'>HTTP Port</div>
-      <div class='hudinfovalue hud_http_port'></div>
+    <!-- Show details (Alex's Dec 20 answer A): the peer ID, the ports and
+         Platform show only with it on (.hud-det); connection, key status,
+         access and Stay connected always show. -->
+    <dl class='hudinfogrid'>
+      <dt class='hudinfolabel'>Address</dt>
+      <dd class='hudinfovalue'><span class='hud_ipaddr'></span><span class='hud_addr_count hideme'></span><button type='button' class='nb-ib addressexpandbutton' aria-label='Show all addresses' aria-expanded='false'><img src='../app/asset/app/icons/ui/dark/chevron-down.svg' alt=''></button><button type='button' class='nb-ib closeaddressbutton hideme' aria-label='Hide addresses'><img src='../app/asset/app/icons/ui/dark/chevron-up.svg' alt=''></button></dd>
+      <dd class='hud_address_list addressexpand hudinfofull hideme'></dd>
+      <dt class='hudinfolabel hud-det'>P2P port</dt>
+      <dd class='hudinfovalue hud_port hud-det'></dd>
+      <dt class='hudinfolabel hud-det'>Web port</dt>
+      <dd class='hudinfovalue hud_http_port hud-det'></dd>
       <!-- The cipher on each live connection to this peer, read from THIS
            instance's peer.service.connection_status (admin-only). -->
-      <div class='hudinfolabel'>Encryption</div>
-      <div class='hudinfovalue hud_cipher'><i>checking...</i></div>
-      <div class='hudinfofull hudkey-note hudcipher-note hideme' role='status'></div>
-      <div class='hudinfolabel hudcrates adminonly'>Platform</div>
-      <div class='hudinfovalue hud_crates hudcrates adminonly'><i>checking...</i></div>
-      <div class='hudcrateform hudinfofull hudcrates adminonly'>
-        <input type='text' class='textinput hud_flowlang' placeholder='flowlang' style='width:90px;'>
-        <input type='text' class='textinput hud_ndata' placeholder='ndata' style='width:90px;'>
-        <button class='coloredbutton hudcrateupdate'>Update Crates</button>
-        <button class='regularbutton hudcratehardreset'>Hard Reset</button>
-        <button class='accentbutton hudcraterestart hideme'>Restart Instance</button>
-      </div>
-      <div class='hudcratestatus hudinfofull hudcrates adminonly hideme' style='white-space:pre-wrap; font-family:monospace; font-size:11px; max-height:120px; overflow:auto;'></div>
-      <div class='hudinfolabel'><img src="../app/asset/app/icons/ui/dark/key.svg" class="icon-small-white" title="Groups this peer grants you" alt="Groups this peer grants you"></div>
-      <div class='hudinfovalue rp-key'><i>checking...</i></div>
-      <div class='hudinfolabel'><img src="../app/asset/app/icons/ui/dark/lock.svg" class="icon-small-white" title="Groups you grant this peer" alt="Groups you grant this peer"></div>
-      <div class='hudinfovalue rp-lock'><i>checking...</i></div>
+      <dt class='hudinfolabel'>Encryption</dt>
+      <dd class='hudinfovalue hud_cipher'>Checking…</dd>
+      <dd class='hudinfofull hudkey-note hudcipher-note hideme' role='status'></dd>
+      <dt class='hudinfolabel'>They give you</dt>
+      <dd class='hudinfovalue rp-key'>Checking…</dd>
+      <dt class='hudinfolabel'>You give them</dt>
+      <dd class='hudinfovalue rp-lock'>Checking…</dd>
       <!-- P-2: the public key this instance holds for the peer, how it was
            obtained, and the two acts on it. The buttons act on THIS
            instance's record (peer.peer.peer_key), not on the remote peer. -->
-      <div class='hudinfolabel'>Peer ID</div>
-      <div class='hudinfovalue hudkey'>
-        <span class='hudkey-val'><span class='hudkey-fp hud_uuid'></span><button type='button' class='roundbutton-small-white hudcopy' data-copy='id' data-what='peer ID' title='Copy the full peer ID' aria-label='Copy the full peer ID'><img src='../app/asset/app/icons/ui/dark/copy.svg' alt=''></button></span>
-      </div>
-      <div class='hudinfolabel'>Public Key</div>
-      <div class='hudinfovalue hudkey'>
-        <span class='hudkey-val'><span class='hudkey-fp hudkey-fpkey'></span><button type='button' class='roundbutton-small-white hudcopy hudcopy-key hideme' data-copy='publickey' data-what='public key' title='Copy the full public key' aria-label='Copy the full public key'><img src='../app/asset/app/icons/ui/dark/copy.svg' alt=''></button></span>
+      <dt class='hudinfolabel hud-det'>Peer ID</dt>
+      <dd class='hudinfovalue hudkey hud-det'>
+        <span class='hudkey-val'><span class='hudkey-fp hud_uuid'></span><button type='button' class='nb-ib hudcopy' data-copy='id' data-what='peer ID' title='Copy the full peer ID' aria-label='Copy the full peer ID'><img src='../app/asset/app/icons/ui/dark/copy.svg' alt=''></button></span>
+      </dd>
+      <dt class='hudinfolabel'>Public key</dt>
+      <dd class='hudinfovalue hudkey hudkey-pk'>
+        <span class='hudkey-val'><span class='hudkey-fp hudkey-fpkey'></span><button type='button' class='nb-ib hudcopy hudcopy-key hideme' data-copy='publickey' data-what='public key' title='Copy the full public key' aria-label='Copy the full public key'><img src='../app/asset/app/icons/ui/dark/copy.svg' alt=''></button></span>
         <span class='hudkey-badge'></span>
-      </div>
-      <div class='hudinfofull hudkey-note hideme' role='status'></div>
-      <div class='hudinfofull hudkey-actions'>
-        <button type='button' class='regularbutton hudkey-verify hideme'>Mark verified</button>
-        <button type='button' class='regularbutton hudkey-forget hideme'>Forget key</button>
-        <span class='hudkey-status'></span>
-      </div>
-      <div class='hudinfofull'>
-        <label class="plaincheckbox">
-          <input type='checkbox' id='keepalive'>
-          <span>Stay connected</span>
-        </label>
-        <span class='keepalive-status'></span>
-      </div>
-    </div>
-    <div class='availableupgrades hideme'>
-      The following libraries on <span class='rp-name'></span> can be updated:
-      <br><br>
-      <div class='upgradelist'></div>
+      </dd>
+      <dd class='hudinfofull hudkey-note hideme' role='status'></dd>
+      <dd class='hudinfofull hudkey-actions'>
+        <button type='button' class='nb-btn secondary hudkey-verify hideme'>Mark verified</button>
+        <button type='button' class='nb-btn quiet hudkey-forget hideme'>Forget key</button>
+        <span class='hudkey-status' role='status'></span>
+      </dd>
+      <dd class='hudinfofull hudkeep'>
+        <button type='button' class='nb-sw' role='switch' id='keepalive' aria-checked='false'><i aria-hidden='true'></i><span>Stay connected</span></button>
+        <span class='keepalive-status' role='status'></span>
+      </dd>
+      <dt class='hudinfolabel hudcrates adminonly hud-det'>Platform</dt>
+      <dd class='hudinfovalue hud_crates hudcrates adminonly hud-det'>Checking…</dd>
+      <dd class='hudcrateform hudinfofull hudcrates adminonly hud-det'>
+        <div class='nb-field hudcrate-f'><label class='nb-label' for='hud-fl'>flowlang</label><input type='text' class='nb-input hud_flowlang' id='hud-fl' autocomplete='off' spellcheck='false'></div>
+        <div class='nb-field hudcrate-f'><label class='nb-label' for='hud-nd'>ndata</label><input type='text' class='nb-input hud_ndata' id='hud-nd' autocomplete='off' spellcheck='false'></div>
+        <div class='hudcrate-acts'>
+          <button type='button' class='nb-btn secondary hudcrateupdate'>Update crates</button>
+          <button type='button' class='nb-btn danger hudcratehardreset'>Hard reset…</button>
+          <button type='button' class='nb-btn main hudcraterestart hideme'>Restart instance</button>
+        </div>
+      </dd>
+      <dd class='hudcratestatus hudinfofull hudcrates adminonly hud-det hideme' role='status'></dd>
+    </dl>
+    <!-- Updates (Alex, Dec 29: A + B): every library has a checkbox; one from
+         a different publisher starts unticked, says whose copy is where, and
+         asks once before it's included. The button counts what it does. -->
+    <section class='availableupgrades hideme' aria-labelledby='hudup-h'>
+      <h3 class='nb-mlabel' id='hudup-h'>Updates · <span class='hudup-n'>0</span></h3>
+      <p class='hudup-lead'>These libraries on <span class='rp-name'></span> are older than yours. Untick any you want to leave.</p>
+      <ul class='upgradelist pu-list'></ul>
       <div class='updatebuttons'>
-        <br>
-        <button class='coloredbutton updateall'>Update All</button>
-        <button class='accentbutton cancelupdateall'>Cancel</button>
+        <button type='button' class='nb-btn main updateall'>Update</button>
+        <button type='button' class='nb-btn quiet cancelupdateall'>Hide</button>
+        <span class='hudup-note' role='status'></span>
       </div>
-    </div>
+    </section>
   </div>
-  <div class='padme tab-content hudtab-dash'>
+  <div class='hudbody tab-content hudtab-dash' role='tabpanel'>
     <div class='hudeditbar adminonly'>
       <span class='hudedit-msg' role='status'></span>
-      <button type='button' class='regularbutton hudeditbutton' aria-pressed='false'>Edit</button>
+      <button type='button' class='nb-btn secondary hudeditbutton' aria-pressed='false'>Edit</button>
     </div>
     <div class='hudapps'></div>
   </div>
-  <div class='add-control-popup card popup-card modal hideme'>
-    <div class='dialog-header hud-dlg-head'>
-      <span class='hud-dlg-title'>Add Control</span>
-      <button type='button' class='add-control-popup-close roundbutton-small-white' aria-label='Close' title='Close'><img src='../app/asset/app/icons/ui/dark/close.svg' alt=''></button>
-    </div>
-    <div class='card-text'>
-      <div class = 'add-control-available'></div>
-      <div class='add-control-error'></div>
+  <!-- Add control: its body moves into the kit's popover, from ⋯ -->
+  <div class='add-control-park' hidden>
+    <div class='add-control-b'>
+      <div class='add-control-available'></div>
+      <p class='add-control-error' role='status'></p>
     </div>
   </div>

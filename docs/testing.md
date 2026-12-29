@@ -92,7 +92,7 @@ before the move and compares after it:
 - **browser tasks** that click through the real page on disposable instances
   (headless Chrome), record its calls and take a picture of every state;
 - **multi-peer scenarios**: install from a peer, a peer going offline, Update
-  All, an update by a different author;
+  All, an update from a different publisher;
 - **theme rules**: the theme follows the person to any browser, peers and
   the user records in security are left alone, and an app that skips the kit
   looks the same with a theme on;

@@ -1173,7 +1173,8 @@ me.connbar = {
 // Escape or Cancel puts the button back. onDelete(done) runs the delete: call
 // done() when it worked, done(message) when it didn't (the message shows under
 // the field and the box stays). A handler that takes no argument closes the box
-// at once.
+// at once. In a drawer or popover, its footer (Cancel, Save) hides while the
+// confirm is open, so there is one Cancel (v1.16); it comes back with it.
 me.confirmDelete = function(btn, o) {
   o = o || {};
   if (typeof btn == 'string') btn = document.querySelector(btn);

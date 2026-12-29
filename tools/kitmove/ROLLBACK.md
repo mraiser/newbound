@@ -22,7 +22,7 @@ peers inside a private network (see "Tried on a sandbox" below).
 ## Before the move's publish: keep the last good version
 
 On the device that publishes the app (the same device and author as every
-earlier publish of it, or peers flag the update as "different author"):
+earlier publish of it, or peers flag the update as "different publisher"):
 
 1. Check that the published package matches the store:
    `dev.dev.publish_state` with `libs` = the app's `libraries` line must say
