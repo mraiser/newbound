@@ -106,7 +106,8 @@
     "status": "tested",
     "refs": [
      "browser: apps/security.mjs › page",
-     "browser: apps/security.mjs › filter"
+     "browser: apps/security.mjs › filter",
+     "browser: apps/security.mjs › sort-by-id"
     ],
     "note": "*none*"
    },
