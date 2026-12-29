@@ -139,4 +139,4 @@ Setup for every check unless it says otherwise: one Newbound instance with secur
 | `SEC-25` | Change the display name; press ✕. Open again; press Escape; again, Cancel | It closes; the name is unchanged | K `open-user` |
 | `SEC-26` | Click a person; click a connected device | **Edit user** or **Edit device** with the name, the ID and the groups checked | K `open-user`, `devices` |
 | `SEC-27` | Add `Bob`, then type one more letter | The error is announced, then disappears | K `keyboard`, `add-user` |
-| `SEC-28` | Press `?`; press it again; open it and press ✕; open `/security/index.html#help` | Security help opens on the right with the work-in-progress line, and closes | K `help-panel` |
+| `SEC-28` | Press `?`; press it again; open it and press ✕; open `/security/index.html#help` | Security help opens on the right with this guide, at the part for this page, and closes | K `help-panel` |

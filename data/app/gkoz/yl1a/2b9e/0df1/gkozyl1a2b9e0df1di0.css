@@ -402,6 +402,7 @@
 :root[data-theme="half-light"].nb-beside :is(.nb-frame > [data-region], .nb-slot, .nb-connbar) {
   margin-right: calc(var(--drawer-width) + 24px); /* design-ok: Half-Light's drawer floats 12 px in on each side */
 }
+:root[data-theme="half-light"].nb-beside { --beside-edge: calc(var(--drawer-width) + 12px); } /* design-ok: the drawer's 12 px float */
 @media (max-width: 759px) {
   :root[data-theme="half-light"].nb-beside :is(.nb-frame > [data-region], .nb-slot, .nb-connbar) { margin-right: 0; }
 }

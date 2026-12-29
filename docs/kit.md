@@ -211,7 +211,7 @@ From `ui.version` 6. The look is §X.13 (`?` opens the app's docs page, shipped 
 |---|---|
 | `ui.help.open(section)`, `ui.help.close()`, `ui.help.toggle()`, `ui.help.isOpen()` | Opens it (at `section`, or at the page's own part), closes it, both, asks |
 | `ui.help.here(section)` | The section for what's on screen now. Call it as the person moves around; an open panel follows while they haven't gone elsewhere in it |
-| `ui.help.mount({btn})` | The header's `?` calls it (its `aria-expanded` follows the panel) |
+| `ui.help.mount({btn, onOpen})` | The header's `?` calls it (its `aria-expanded` follows the panel). A page with its own `?` (Peers' plates) calls it too; `onOpen` runs before the panel opens, however it opens, to close a panel of the page's own that isn't a kit piece (Peers' peer panel) |
 | `ui.md(text, {link, media})` | The Markdown the guides use (headings, paragraphs, lists two deep, tables, code, bold, italic, links, a picture or video on a line of its own) as DOM, built from text nodes, never HTML from the text. `link(url, words)` may return the element for a link, or nothing for plain words; `media(url, words)` the same for a picture or video |
 
 The class names: `nb-helppanel` (the drawer), `nb-help-top`, `nb-help-find`, `nb-help-tabs`, `nb-help-tab`, `nb-help-where`, `nb-help-toc`, `nb-help-tocrow`, `nb-help-sec`, `nb-help-tw` (a table), `nb-help-fid` (a feature ID), `nb-help-pic` (a picture), `nb-help-video` (a video with its `figcaption` and `nb-help-trn` transcript), `nb-help-show` (Show me), `nb-help-ring`, `nb-help-tip`, `nb-help-bar`, `nb-help-rel`, `nb-help-relrow`, `nb-help-hit`, `nb-help-none`, `nb-help-foot`; `html.nb-beside` while a `beside` drawer is open.

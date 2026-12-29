@@ -2785,7 +2785,7 @@ document.addEventListener('nb-header-alerts', function(e) { if (e.detail && e.de
 // phone the sheet steps aside); Related (the section's links to other help);
 // feature IDs (APPS-01) only with Show details. An app with no guide yet
 // shows its own description, and says so.
-var HELP = { mounted: false, btn: null, app: '', drawer: null, top: null, foot: null, here: null, sec: null, tab: 'guide', toc: false, q: '', apps: null, docs: {}, idx: null, ring: null, away: null, routing: false };
+var HELP = { mounted: false, btn: null, app: '', drawer: null, top: null, foot: null, here: null, sec: null, tab: 'guide', toc: false, q: '', apps: null, docs: {}, idx: null, ring: null, away: null, routing: false, onOpen: null };
 var HELP_DIRS = { applications: 'app', development: 'dev', peers: 'peer', security: 'security' };
 function helpHere() { return (location.pathname.split('/')[1] || '').toLowerCase(); }
 function helpSlug(t) {
@@ -3340,6 +3340,7 @@ function helpFoot(a, has) {
 }
 function helpOpen(sec) {
   if (HELP.drawer) { if (sec !== undefined) { HELP.sec = sec ? helpSlug(sec) : null; HELP.tab = 'guide'; HELP.q = ''; if (HELP.input) HELP.input.value = ''; helpDraw(); } return; }
+  if (HELP.onOpen) { try { HELP.onOpen(); } catch (x) {} }
   HELP.app = helpHere();
   HELP.sec = sec ? helpSlug(sec) : null;
   HELP.tab = 'guide'; HELP.toc = false; HELP.q = '';
@@ -3399,6 +3400,9 @@ me.help = {
   mount: function(o) {
     o = o || {};
     if (o.btn) { HELP.btn = o.btn; HELP.btn.setAttribute('aria-expanded', String(!!HELP.drawer)); }
+    // a page's own panel that isn't a kit piece (Peers' HUD) closes first,
+    // whichever way help opens: ?, the key or #help
+    if (o.onOpen) HELP.onOpen = o.onOpen;
     if (HELP.mounted) return;
     HELP.mounted = true;
     me.route(function(a) {

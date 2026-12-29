@@ -36,10 +36,10 @@ If your browser can't show 3D, Peers shows a plain list instead, with the same d
 ### Connect a device on the same network
 
 1. Press the **Add connection** button (the person with a plus) at the bottom left.
-2. The **LAN** tab lists the Newbound devices found on your network that aren't connected yet. Other Newbound copies on this same computer are marked **this machine**.
+2. The **On this network** tab lists the Newbound devices found on your network that aren't connected yet. Other Newbound copies on this same computer are marked **This computer**.
 3. Click the device. The **Connect** tab opens with its details filled in.
-4. Choose a group in **Select Group**. The group decides what this device may do on yours.
-5. Press **Add Connection**.
+4. Choose a group in **Group**. The group decides what this device may do on yours.
+5. Press **Add connection**.
 
 ### Connect a device that isn't on your network
 
@@ -47,20 +47,20 @@ If your browser can't show 3D, Peers shows a plain list instead, with the same d
 2. Send that text to yourself in any way you like.
 3. On your device, press **Add connection** and open the **Connect** tab.
 4. Paste the text into **Connection info**. Every field fills in, including the key.
-5. Choose a group and press **Add Connection**.
+5. Choose a group and press **Add connection**.
 
-You can also type the fields yourself. **Device UUID** is required. **Public Key**, **IP Address** and **Port Number** are optional, but without a key, the first device that answers with that ID is trusted. Pasting the connection info avoids that.
+You can also type the fields yourself. **Device ID** is required. **Public key**, **Address** and **Port** are optional, but without a key, the first device that answers with that ID is trusted. Pasting the connection info avoids that.
 
-Leave **Keep Connection Alive** on if you want Newbound to reconnect to this device by itself.
+Leave **Keep connected** on if you want Newbound to reconnect to this device by itself.
 
 ### Check a peer
 
 The **Info** tab of a peer's panel shows:
 
-- **IP Address**, and the **P2P Port** and **HTTP Port**. Press ⋯ (**Show all addresses**) to see every address the peer has.
+- **Address**, and, with **Show details** on, the **P2P port** and **Web port**. Press the arrow beside it (**Show all addresses**) to see every address the peer has.
 - **Encryption**: how the connection is encrypted. **Post-quantum** is the strongest. **Legacy** means the other device runs an old version of Newbound: update Newbound on it.
-- The groups this peer gives you (key icon) and the groups you give this peer (lock icon). You change the second one in the **Security** app.
-- **Peer ID** and **Public Key**, with copy buttons, and a label that says how the key was confirmed.
+- **They give you**: the groups this peer gives you, and **You give them**: the groups you give this peer. You change the second one in the **Security** app.
+- **Public key**, with a copy button and a label that says how the key was confirmed, and, with **Show details** on, the **Peer ID**.
 
 To be sure a connection is with the right device, compare the public key here with the key that device shows for itself. If they match, press **Mark verified**. If you no longer trust the key, press **Forget key**: its connections close, and the next contact counts as a first contact again.
 
@@ -72,19 +72,19 @@ The **Dashboard** tab shows the tiles the peer shares, for example a **Call** ti
 
 If you're an admin on that peer, you can change its dashboard:
 
-- ⋮ → **Add Control** lists the tiles its apps offer. Pick one to add it.
+- ⋯ → **Add control…** lists the tiles its apps offer. Pick one to add it.
 - **Edit** lets you remove tiles. Each removal asks you to confirm.
 
 ### Update your peers
 
 When you have a newer version of a library that a peer also has, you can send it the update.
 
-- For one peer: its panel lists the libraries you can update, with **Update All**.
-- For several peers: press **Update peers** (the upload button) at the bottom left. It lists every connected peer with the libraries that are older than yours. Choose the ones you want and press **Update Selected Peers**.
+- For one peer: its panel lists the libraries you can update, each with a checkbox. Untick any you want to leave; the button says how many go, for example **Update 2**.
+- For several peers: press **Update all** (the upload button) at the bottom left. It lists every connected peer with the libraries that are older than yours, each with a checkbox. Tick the peers you want and press **Update 1 peer** (it counts them).
 
-Each library shows ✓ when it's done, or an error with **Retry**. If a library was written by a different author on each side, it starts unselected with a warning. Click it to include it.
+Each library says **Updated** when it's done, or shows an error with **Retry**. When your copy of a library and the peer's were published by different people (a **different publisher**), it starts unticked and says in plain words whose copy the peer has and whose would replace it. Ticking it asks once, "Replace the Mac's Automations (Alex's) with Marc's v6?": **Yes, include it** or **Keep it out**. The summary names anything left out. With **Show details** on, its ⓘ shows the publishers' device IDs and keys.
 
-If you're an admin on a peer, its **Info** tab also has **Platform**, where you can update its flowlang and ndata versions, reinstall it (**Hard Reset**) or restart it. Each one asks you to confirm.
+If you're an admin on a peer, its **Info** tab also has **Platform** (with **Show details** on), where you can update its flowlang and ndata versions (**Update crates**), reinstall it (**Hard reset…**) or restart it. Each one asks you to confirm.
 
 ## Features
 
@@ -104,39 +104,43 @@ This device
 
 Adding a connection
 
-- `PEERS-09` The **LAN** tab lists Newbound devices seen on the network in the last 30 seconds that aren't connected yet. Copies on this computer are marked **this machine**.
-- `PEERS-10` Clicking a device in **LAN** fills in the **Connect** tab.
+- `PEERS-09` The **On this network** tab lists Newbound devices seen on the network in the last 30 seconds that aren't connected yet. Copies on this computer are marked **This computer**.
+- `PEERS-10` Clicking a device in **On this network** fills in the **Manual** tab.
 - `PEERS-11` Pasting connection info fills every field. Text that isn't connection info shows an error.
-- `PEERS-12` **Add Connection** refuses a device ID that isn't in the form 8-4-4-4-12, a key that isn't 64 hex digits, and this device's own ID.
+- `PEERS-12` **Add connection** refuses a device ID that isn't in the form 8-4-4-4-12, a key that isn't 64 hex digits, and this device's own ID.
 - `PEERS-13` With no key given, a warning explains that the first device to answer with that ID is trusted.
-- `PEERS-14` **Add Connection** saves the device as a user in the chosen group, with **Keep Connection Alive** as set, and connects to it.
+- `PEERS-14` **Add connection** saves the device as a user in the group chosen on that tab, with **Keep connected** as set, and connects to it.
 
 A peer's panel
 
-- `PEERS-15` **Info** shows the peer's IP address, all its known addresses, its P2P port and its HTTP port.
+- `PEERS-15` **Info** shows the peer's address and all its known addresses; with **Show details**, its P2P port and its web port.
 - `PEERS-16` **Encryption** shows each connection's encryption: **Post-quantum**, **Classical**, **Upgrading…** or **Legacy**, with a note for legacy.
 - `PEERS-17` **Info** shows the groups the peer gives you and the groups you give the peer.
-- `PEERS-18` **Peer ID** and **Public Key** have copy buttons. The key's label is **Verified**, **Entered by hand**, **Vouched by** a peer, **Unverified**, **No key yet** or **Key conflict**.
+- `PEERS-18` **Peer ID** (with **Show details**) and **Public key** have copy buttons. The key's label is **Verified**, **Entered by hand**, **Vouched by** a peer, **Unverified**, **No key yet** or **Key conflict**.
 - `PEERS-19` **Mark verified** and **Forget key** each ask you to confirm. Forgetting a key closes the peer's connections.
 - `PEERS-20` **Stay connected** turns automatic reconnection on or off.
-- `PEERS-21` When you have newer versions of the peer's libraries, the panel lists them with **Update All** and **Cancel**.
-- `PEERS-22` An admin on the peer sees **Platform**, with **Update Crates**, **Hard Reset** and **Restart Instance**. Each asks to confirm.
+- `PEERS-21` When you have newer versions of the peer's libraries, the panel lists them, each with a checkbox, and a button that counts what it will update (**Update 2**), with **Hide**.
+- `PEERS-22` An admin on the peer sees **Platform** with **Show details** on, with **Update crates**, **Hard reset…** and **Restart instance**. Each asks to confirm.
 
 Dashboard
 
 - `PEERS-23` **Dashboard** shows the tiles the peer shares, the same for everyone who opens it.
 - `PEERS-24` A peer with no tiles shows "*name* hasn't shared any controls yet."
-- `PEERS-25` An admin on the peer can add tiles with ⋮ → **Add Control** and remove them with **Edit**, after confirming.
+- `PEERS-25` An admin on the peer can add tiles with ⋯ → **Add control…** and remove them with **Edit**, after confirming.
 - `PEERS-26` If the dashboard changed on the peer while you edited, Peers says "The dashboard changed. Refreshed it; try again."
-- `PEERS-27` ⋮ → **Refresh** reloads the panel.
+- `PEERS-27` ⋯ → **Refresh** reloads the panel.
 
 Updating peers
 
-- `PEERS-28` **Update peers** lists each connected peer with the libraries and engine versions that are older than yours, and **Update Selected Peers** sends the chosen ones.
+- `PEERS-28` **Update all** lists each connected peer with the libraries and engine versions that are older than yours, each with a checkbox, and **Update 1 peer** (it counts the ticked peers) sends the ticked ones.
 - `PEERS-29` A library this device has no package for is marked **not packaged here** and isn't sent.
-- `PEERS-30` A library by a different author starts unselected with a warning. Clicking it includes it.
-- `PEERS-31` Each library shows ✓ or an error with **Retry**, and each peer ends with a summary such as "All updated" or "Nothing to update".
+- `PEERS-30` A library from a different publisher starts unticked and says whose copy the peer has and whose would replace it, by name (a device that isn't a peer by the first 8 characters of its ID). Ticking it asks once, in place, before it's included; the publishers' IDs and keys are in its ⓘ.
+- `PEERS-31` Each library says **Updated** or shows an error with **Retry**, and each peer ends with a summary such as "2 updated. Left out: automations." It never says everything was updated when one was left out.
 - `PEERS-32` With nothing to update, the dialog says "All connected peers are up to date".
+
+Help
+
+- `PEERS-33` `?` opens **Peers help** on the right, with this guide, and the buttons at the top right move clear of it. `?` again, ✕ or Escape closes it; so does the `?` key when you aren't typing. Opening it closes a peer's panel. The address `#help` opens it.
 
 ## Your data
 
@@ -147,11 +151,10 @@ Updating peers
 
 ## What it doesn't do yet
 
-- ⋮ → **Control Settings** and ⋮ → **Restart Services** do nothing yet.
 - The panel covers the right side of the view. To click an orb under it, drag the view first.
-- **LAN** only finds devices on the same local network.
+- **On this network** only finds devices on the same local network.
 - Updates go one way: you send your newer libraries to a peer. A peer's newer libraries aren't offered to you here.
-- A different author is a warning, not a block.
+- A different publisher is a question, not a block: you can still include the update.
 
 ## If something goes wrong
 
