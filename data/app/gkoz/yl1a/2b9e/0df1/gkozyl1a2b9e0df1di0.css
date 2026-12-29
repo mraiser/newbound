@@ -334,7 +334,11 @@
 :root[data-theme="half-light"] :is(.nb-table-t tbody tr, .nb-table-li):is(:hover, :focus-visible, :focus-within) .nb-cell-ic {
   opacity: 1;
 }
-@media (hover: none), (any-pointer: coarse) {
+/* on any touch screen, a touch laptop with a mouse too: always full (kit: nothing only on hover) */
+@media (hover: none) {
+  :root[data-theme="half-light"] .nb-cell-ic { opacity: 1; }
+}
+@media (any-pointer: coarse) {
   :root[data-theme="half-light"] .nb-cell-ic { opacity: 1; }
 }
 /* the spot under the header: its banner is the same quiet line; the title's
