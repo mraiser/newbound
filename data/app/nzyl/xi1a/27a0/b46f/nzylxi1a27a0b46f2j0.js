@@ -267,7 +267,9 @@ function render(){
 // ask comes back when a newer one (a missed call) is dismissed.
 var BANNER = null, BANNER_SLOT = null;
 function headerBox(){ var h = document.querySelector('.nb-hdr'); return h && h.parentElement; }
-function slotUi(){ var u = document.body.ui; return u && u.slot ? u : null; }
+function slotUi(){ var u = document.body.ui; return u && u.slot && u.slot.el && u.slot.el() ? u : null; }
+// the spot arrived after the ask was drawn: the ask moves into it
+document.addEventListener('nb-slot', function(){ if (CARD) render(); });
 function drawBanner(){
   var box = CARD && headerBox();
   var had = !!(BANNER && BANNER.contains(document.activeElement));

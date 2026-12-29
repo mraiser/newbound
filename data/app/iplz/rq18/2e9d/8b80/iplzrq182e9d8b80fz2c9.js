@@ -1025,6 +1025,7 @@ me.slot = {
     }
     if (after.nextElementSibling !== SLOT.el) after.insertAdjacentElement('afterend', SLOT.el);
     slotDraw();
+    try { document.dispatchEvent(new CustomEvent('nb-slot')); } catch (x) {}
     return SLOT.el;
   },
   add: function(el) {
@@ -2035,7 +2036,8 @@ function sysBar(title) {
     }
     else you();
   });
-  me.connbar.mount(h);
+  // the spot for banners (the alerts ask, a missed call) under it, as under app:header
+  me.slot.mount(me.connbar.mount(h) || h);
   me.fit(h);
   return box;
 }
