@@ -373,14 +373,25 @@ pub fn encode(s: &str) -> String {
 
 // ---------------------------------------------------------------- client
 
-/// An HTTP client for one instance that keeps the `sessionid` cookie the
-/// server hands out, like a browser would.
+/// The name of an instance's session cookie: one per instance, by its HTTP
+/// port, so two instances on one host don't share a cookie.
+pub fn session_cookie(port: u16) -> String {
+    format!("sessionid_{}", port)
+}
+
+/// An HTTP client for one instance that keeps the session cookie
+/// (`sessionid_<port>`) the server hands out, like a browser would.
 pub struct Client {
     port: u16,
     pub session: Option<String>,
 }
 
 impl Client {
+    /// The name of the session cookie of this client's instance.
+    pub fn cookie_name(&self) -> String {
+        session_cookie(self.port)
+    }
+
     /// GET `path` (starting with `/`, query string included). Panics on an
     /// I/O error; use `try_get` to observe one.
     pub fn get(&mut self, path: &str) -> Response {
@@ -471,7 +482,7 @@ impl Client {
     fn head(&self, method: &str, path: &str, headers: &[(&str, &str)]) -> String {
         let mut h = format!("{} {} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nConnection: close\r\n", method, path, self.port);
         if let Some(sid) = &self.session {
-            h += &format!("Cookie: sessionid={}\r\n", sid);
+            h += &format!("Cookie: {}={}\r\n", self.cookie_name(), sid);
         }
         for (k, v) in headers {
             h += &format!("{}: {}\r\n", k, v);
@@ -497,7 +508,7 @@ impl Client {
         let mut raw = Vec::new();
         stream.read_to_end(&mut raw)?;
         let r = Response::parse(&raw)?;
-        if let Some(sid) = r.cookie("sessionid") {
+        if let Some(sid) = r.cookie(&self.cookie_name()) {
             self.session = Some(sid);
         }
         Ok(r)
@@ -515,7 +526,7 @@ impl Client {
             self.port, KEY
         );
         if let Some(sid) = &self.session {
-            req += &format!("Cookie: sessionid={}\r\n", sid);
+            req += &format!("Cookie: {}={}\r\n", self.cookie_name(), sid);
         }
         req += "\r\n";
         stream.write_all(req.as_bytes()).expect("send WebSocket handshake");

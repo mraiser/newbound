@@ -411,9 +411,9 @@ function youSignOut() {
     }
     // this browser's "keep me signed in" goes too, and the page moves to the
     // new, anonymous session before it leaves
-    document.cookie = 'obj_placeholder=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    clearSavedLogin();
     var sid = r.data && r.data.sessionid;
-    if (sid) { try { setCookie('sessionid', sid, 365); sessionid = sid; } catch (x) {} }
+    if (sid) { try { setSessionId(sid); } catch (x) {} }
     location.href = '../app/login.html';
   });
 }
@@ -702,9 +702,9 @@ function kitGet(url, cb, ms) {
 function kitSignOut(cb) {
   json('../app/logout', '', function(r) {
     if (!r || r.status != 'ok') { if (cb) cb((r && r.msg) || 'Could not sign out. Try again.'); return; }
-    document.cookie = 'obj_placeholder=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    clearSavedLogin();
     var sid = r.data && r.data.sessionid;
-    if (sid) { try { setCookie('sessionid', sid, 365); sessionid = sid; } catch (x) {} }
+    if (sid) { try { setSessionId(sid); } catch (x) {} }
     location.href = '../app/login.html';
   });
 }

@@ -446,7 +446,7 @@ export const tasks = [
     run: async (t) => {
       const i = t.instance('A');
       const url = i.url.replace('127.0.0.1', t.otherAddress);
-      await t.page.setCookie(url, 'sessionid', i.sessions.admin);
+      await t.page.setCookie(url, 'sessionid_' + new URL(url).port, i.sessions.admin);
       await t.page.goto(url + '/app/index.html');
       if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
       await openSettings(t);
@@ -644,11 +644,11 @@ export const tasks = [
     run: async (t) => {
       await home(t);
       // a "keep me signed in" cookie (a stand-in value): Sign out must clear it
-      await t.eval(`document.cookie = 'obj_placeholder=' + btoa('["nobody","stand-in"]') + '; path=/'`);
+      await t.eval(`document.cookie = savedLoginCookieName() + '=' + btoa('["nobody","stand-in"]') + '; path=/'`);
       await t.click('button', 'You: Test Admin');
       await t.click('button', 'Sign out');
       await t.until(() => t.eval(`/login/.test(location.pathname)`), 'the sign-in page after Sign out', 10000);
-      t.expect(!(await t.eval(`document.cookie.indexOf('obj_placeholder=')>-1`)), 'the keep-me-signed-in cookie is still set');
+      t.expect(!(await t.eval(`document.cookie.indexOf(savedLoginCookieName() + '=')>-1`)), 'the keep-me-signed-in cookie is still set');
       const who = await t.http('A', '/security/current_user');
       t.expect(who.status !== 'ok' || !(who.data || {}).id, 'the old session is still someone: ' + JSON.stringify(who).slice(0, 200));
       await t.shot('signed-out');
