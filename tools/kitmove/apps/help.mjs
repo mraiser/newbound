@@ -40,8 +40,8 @@ export const helpTasks = [
       await t.see('On this device, works offline');
       await t.shot('open');
       // the page beside it makes room: nothing of the page is under the panel
-      const room = await t.eval(`(() => { const d = __km.one('dialog', ${JSON.stringify(PANEL)}).getBoundingClientRect(), f = document.querySelector('.nb-frame').getBoundingClientRect(); return { frameRight: Math.round(f.right), drawerLeft: Math.round(d.left) }; })()`);
-      t.expect(room.frameRight <= room.drawerLeft + 1, 'the page runs under the panel: ' + JSON.stringify(room));
+      const room = await t.eval(`(() => { const d = __km.one('dialog', ${JSON.stringify(PANEL)}).getBoundingClientRect(), f = document.querySelector('.nb-frame'), r = f.getBoundingClientRect(); return { frameRight: Math.round(r.right), drawerLeft: Math.round(d.left), margin: getComputedStyle(f).marginRight, width: Math.round(d.width) }; })()`);
+      t.expect(room.frameRight <= room.drawerLeft + 1 && room.margin === room.width + 'px', 'the page does not make room for the panel: ' + JSON.stringify(room));
       // Escape closes it, focus back on ?
       await t.press('Escape');
       await t.gone('dialog', PANEL);
@@ -200,9 +200,9 @@ export const helpTasks = [
       try {
         await home(t, '#help');
         await t.find('dialog', PANEL);
-        const g = await t.eval(`(() => { const d = __km.one('dialog', ${JSON.stringify(PANEL)}), r = d.getBoundingClientRect(), f = document.querySelector('.nb-frame').getBoundingClientRect(), c = getComputedStyle(d); return { theme: document.documentElement.getAttribute('data-theme'), gap: Math.round(innerWidth - r.right), blur: c.backdropFilter, frameRight: Math.round(f.right), left: Math.round(r.left) }; })()`);
+        const g = await t.eval(`(() => { const d = __km.one('dialog', ${JSON.stringify(PANEL)}), r = d.getBoundingClientRect(), fr = document.querySelector('.nb-frame'), f = fr.getBoundingClientRect(), c = getComputedStyle(d); return { theme: document.documentElement.getAttribute('data-theme'), gap: Math.round(innerWidth - r.right), blur: c.backdropFilter, frameRight: Math.round(f.right), left: Math.round(r.left), margin: getComputedStyle(fr).marginRight, width: Math.round(r.width) }; })()`);
         t.expect(g.theme === 'half-light' && g.gap === 12 && /blur/.test(g.blur || ''), 'not Half-Light\'s floating glass: ' + JSON.stringify(g));
-        t.expect(g.frameRight <= g.left + 1, 'the page runs under the panel: ' + JSON.stringify(g));
+        t.expect(g.frameRight <= g.left + 1 && g.margin === (g.width + 24) + 'px', 'the page does not make room for the floating panel: ' + JSON.stringify(g));
         await t.shot('half-light');
       } finally {
         await theme('graphite');
