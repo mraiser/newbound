@@ -20,7 +20,7 @@ Applications is the home screen of a Newbound device. Every app you have is a ti
 
 To come back, press ⌂ in the app's header.
 
-`?` in the header opens Applications' help on the right. For now it says the documentation is a work in progress.
+`?` in the header opens this guide on the right, at the part about what's on screen. It's stored on this device, so it works offline. Its search looks through the guides of every app here.
 
 The tiles work from the keyboard too: Tab moves from tile to tile, and Enter opens the app.
 
@@ -121,6 +121,7 @@ The grid
 - `APPS-06` Clicking ⋯ on a tile opens its details. Clicking an inactive or available tile opens its details too.
 - `APPS-36` Without a session, Applications sends you to the sign-in page.
 - `APPS-37` ⌂ in an app's header goes back to Applications.
+- `APPS-45` `?` opens this guide on the right, beside the page, and closes it. The address `#help` opens it too.
 - `APPS-41` Tab reaches each tile on the grid in order. Enter opens an active app.
 - `APPS-42` On first load, Applications makes sure the `runtime` library exists, so the switches have somewhere to be saved.
 
