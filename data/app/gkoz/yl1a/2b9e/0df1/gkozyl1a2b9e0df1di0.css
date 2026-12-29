@@ -308,6 +308,48 @@
   background: var(--accent-tint);
 }
 
+/* ---- 9b. The kit gaps' looks (v1.15) ----
+   A busy page action: its words go quiet and its ring is lit in the room's
+   color; it doesn't fill or glow when you point, since it can't be pressed. */
+:root[data-theme="half-light"] .nb-hdr-action.nb-hdr-busy,
+:root[data-theme="half-light"] .nb-hdr-action.nb-hdr-busy:is(:hover, :focus-visible) {
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-dim);
+}
+:root[data-theme="half-light"] .nb-hdr-action-busy {
+  border-color: var(--line);
+  border-top-color: var(--accent);
+  box-shadow: 0 0 8px -2px color-mix(in srgb, var(--accent) 70%, transparent); /* design-ok: Half-Light's lit ring, like its lit status dots */
+}
+/* a cell's second line is the quietest words; a row's icon is light at rest
+   and full when you point at the row or reach it with the keyboard */
+:root[data-theme="half-light"] .nb-cell-s {
+  color: var(--text-faint);
+}
+:root[data-theme="half-light"] .nb-cell-ic {
+  opacity: .7;
+  transition: opacity .18s;
+}
+:root[data-theme="half-light"] :is(.nb-table-t tbody tr, .nb-table-li):is(:hover, :focus-visible, :focus-within) .nb-cell-ic {
+  opacity: 1;
+}
+/* on any touch screen, a touch laptop with a mouse too: always full (kit: nothing only on hover) */
+@media (hover: none) {
+  :root[data-theme="half-light"] .nb-cell-ic { opacity: 1; }
+}
+@media (any-pointer: coarse) {
+  :root[data-theme="half-light"] .nb-cell-ic { opacity: 1; }
+}
+/* the spot under the header: its banner is the same quiet line; the title's
+   words are bright, the rest quiet */
+:root[data-theme="half-light"] .nb-slot .nb-banner-t {
+  color: var(--text-dim);
+}
+:root[data-theme="half-light"] .nb-slot .nb-banner-t b {
+  color: var(--text);
+}
+
 /* ---- 10. Status dots: OK and Failed glow softly; none ever blinks ---- */
 :root[data-theme="half-light"] .nb-dot:not(.bad, .off, .run, .wait) {
   box-shadow: 0 0 9px 1px color-mix(in srgb, var(--good) 75%, transparent); /* design-ok: Half-Light's lit status dot (part B) */

@@ -112,6 +112,7 @@ PARTS_CSS = """.km-page { padding: var(--space-24); }
 .km-bar { display: flex; flex-wrap: wrap; gap: var(--space-8); margin-top: var(--space-24); }
 .km-counts { display: flex; flex-wrap: wrap; gap: var(--space-24); }
 .km-ct { display: inline-flex; align-items: center; gap: var(--space-8); font-size: 13px; color: var(--text); }
+.km-line { margin-top: var(--space-24); font-size: 13px; color: var(--text-dim); }
 @media (max-width: 759px) { .km-page { padding: var(--space-16); } .km-sideh { flex: 1; min-width: 0; } .km-sideh + .km-page { display: none; } }"""
 PARTS_JS = r"""var me = this;
 var ME = document.getElementById(me.UUID);
@@ -252,12 +253,140 @@ var NEW_PARTS = {
       + '<span class="km-ct">Missed <span class="nb-count red">2</span></span><span class="km-ct">Status <span class="nb-pill"><span class="nb-dot run" aria-hidden="true"></span>Running</span></span>';
   }
 };
+// kit-gaps (ui.version 5): the page action that changes after load, a table
+// cell's second line and a row icon, the spot under the header, one popover
+// at a time.
+var FILE_IC = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#d8dee6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6Z"/><path d="M14 3v4h4"/></svg>');
+var THIS_YEAR = new Date().getFullYear();
+function kmHdr() { var h = document.querySelector('.nb-hdr'); return h && h.parentElement.api; }
+function kmSpot(page) {
+  page.appendChild(document.createElement('div')).className = 'km-gap';
+  var s = document.createElement('div');
+  page.appendChild(s);
+  return s;
+}
+var GAP_PARTS = {
+  action: function(ui, page, kind) {
+    kmHead(page, 'New automation', 'From the recipe “Check a website”.');
+    var c = kmCol(page);
+    var f = [ui.field({ label: 'Name', value: 'Check site every hour' }),
+      ui.field({ label: 'Website address', placeholder: 'https://…', help: 'The page to check.' }),
+      ui.field({ label: 'Tell who', placeholder: 'A person or group', help: 'Who gets the alert when it’s down.' })];
+    f.forEach(function(x) { c.appendChild(x); });
+    if (kind === 'busy') { f[1].input.value = 'https://example.com'; f[2].input.value = 'Marc'; }
+    window.kmParts.presses = 0;
+    window.kmParts.saves = 0;
+    window.kmParts.onAction = function() {
+      window.kmParts.presses++;
+      var blank = f.slice(1).filter(function(x) { return !x.input.value.trim(); });
+      f.forEach(function(x) { ui.clearFieldError(x.input); });
+      if (blank.length) { blank.forEach(function(x, i) { ui.fieldError(x.input, 'Fill this in.', { focus: i === 0 }); }); return; }
+      window.kmParts.saves++;
+      kmHdr().setBusy('Saving…');
+      setTimeout(function() { kmHdr().setBusy(false); ui.toast('Check site every hour saved.'); }, kind === 'busy' ? 600000 : 1500);
+    };
+    (function set() {
+      var H = kmHdr();
+      if (!H || !H.setAction) { setTimeout(set, 100); return; }
+      H.setAction({ label: 'Save', icon: '../app/asset/app/icons/ui/dark/save.svg' });
+      window.kmParts.actionChanged = true;
+      if (kind === 'busy') window.kmParts.onAction();
+    })();
+  },
+  people: function(ui, page) {
+    kmHead(page, 'People', 'Accounts that sign in to this device. The ID is the username they sign in with.');
+    window.kmParts.opened = null;
+    window.kmParts.table = ui.table(kmSpot(page), {
+      name: 'km-people',
+      columns: [{ id: 'name', label: 'Name', sort: true, width: '45%', sub: { text: function(r) { return r.id; }, label: 'ID', mono: true, sort: true } },
+        { id: 'groups', label: 'Groups' }],
+      rows: [{ id: 'carol', name: 'Carol Example', groups: 'cameras, update' }, { id: 'admin', name: 'Test Admin', groups: 'admin' },
+        { id: 'tester', name: 'Test User', groups: 'testers' }],
+      sort: { id: 'name', dir: 'asc' },
+      actions: [{ label: 'Edit', onClick: function() {} }, { label: 'Delete…', danger: true, onClick: function() {} }],
+      open: function(r) { window.kmParts.opened = r.id; }
+    });
+  },
+  files: function(ui, page) {
+    kmHead(page, 'Documents', 'In My files.');
+    var now = new Date(), ago = function(d) { return new Date(now.getTime() - d * 86400000).getTime(); };
+    window.kmParts.table = ui.table(kmSpot(page), {
+      name: 'km-files',
+      icon: function(r) { return r.kind === 'folder' ? 'folder' : FILE_IC; },
+      columns: [{ id: 'name', label: 'Name', sort: true },
+        { id: 'size', label: 'Size', num: true, width: '110px', sort: true, text: function(r) { return r.size == null ? '—' : r.size < 1024 * 1024 ? Math.round(r.size / 1024) + ' KB' : (r.size / 1048576).toFixed(1) + ' MB'; } },
+        { id: 'at', label: 'Changed', date: true, width: '180px', sort: true }],
+      rows: [{ id: 'b', name: 'Backups', kind: 'folder', size: null, at: ago(0) }, { id: 'p', name: 'Photos', kind: 'folder', size: null, at: Date.parse('2024-06-03T09:05:00') },
+        { id: 't', name: 'theme-notes.md', kind: 'file', size: 4096, at: ago(1) }, { id: 'i', name: 'invoice-december.pdf', kind: 'file', size: 217088, at: Date.parse((THIS_YEAR - 1) + '-12-26T16:40:00') }],
+      sort: { id: 'name', dir: 'asc' },
+      actions: [{ label: 'Download', onClick: function() {} }, { label: 'Delete…', danger: true, onClick: function() {} }],
+      open: function() {}
+    });
+  },
+  slot: function(ui, page, kind) {
+    kmHead(page, 'Documents', 'In My files.');
+    var bar = document.createElement('div');
+    bar.className = 'km-bar';
+    bar.innerHTML = '<button type="button" class="nb-btn secondary km-miss">Missed call</button><button type="button" class="nb-btn secondary km-off">Kitchen Pi offline</button>';
+    page.appendChild(bar);
+    window.kmParts.log = [];
+    window.kmParts.missed = function() {
+      return ui.topBanner({ title: 'Missed video call from eyevea', text: '11:40', dismiss: true,
+        actions: [{ label: 'Call back', kind: 'secondary', onClick: function() { window.kmParts.log.push('call back'); } }],
+        onDismiss: function() { window.kmParts.log.push('dismissed'); } });
+    };
+    window.kmParts.offline = function() {
+      return ui.topBanner({ text: 'Kitchen Pi is offline. Its files are the ones saved before it went.', dot: 'off', actions: [{ label: 'Show files', kind: 'secondary' }] });
+    };
+    bar.querySelector('.km-miss').addEventListener('click', function() { window.kmParts.missed(); });
+    bar.querySelector('.km-off').addEventListener('click', function() { window.kmParts.offline(); });
+    if (kind === 'missed') window.kmParts.missed();
+  },
+  pop2: function(ui, page) {
+    kmHead(page, 'One at a time', 'Opening one closes the other.');
+    var line = document.createElement('p');
+    line.className = 'km-line';
+    line.textContent = 'Runs are kept for 30 days.';
+    line.appendChild(ui.infoButton({ name: 'Runs', text: 'Each time an automation ran.' }));
+    page.appendChild(line);
+    var bar = document.createElement('div');
+    bar.className = 'km-bar';
+    bar.innerHTML = '<button type="button" class="nb-btn secondary km-cam">Camera settings</button><button type="button" class="nb-btn secondary km-edit">Edit user…</button>';
+    page.appendChild(bar);
+    window.kmParts.log = [];
+    bar.querySelector('.km-cam').addEventListener('click', function(e) {
+      var b = document.createElement('div');
+      b.appendChild(ui.field({ label: 'Name', value: 'Kitchen' }));
+      ui.pop(e.currentTarget, { title: 'Camera settings', body: b, foot: [{ label: 'Cancel', kind: 'quiet' }, { label: 'Save', kind: 'main' }] });
+    });
+    bar.querySelector('.km-edit').addEventListener('click', function() {
+      var b = document.createElement('div');
+      b.appendChild(ui.field({ label: 'Name', value: 'Carol Example', info: { text: 'The name others see.', details: [{ title: 'Username', value: 'carol' }] } }));
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'nb-btn danger';
+      del.textContent = 'Delete user…';
+      del.addEventListener('click', function() {
+        ui.confirm({ title: 'Delete user', text: 'Delete Carol Example?', ok: 'Delete', cb: function(yes) { window.kmParts.log.push(yes ? 'deleted' : 'kept'); } });
+      });
+      b.appendChild(del);
+      ui.drawer({ title: 'Edit user', body: b, foot: [{ label: 'Cancel', kind: 'quiet' }, { label: 'Save', kind: 'main' }] });
+    });
+  }
+};
 me.uiReady = function(ui) {
   var main = ME.querySelector('.km-main');
   if (!(ui.version >= 2)) { main.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
   window.kmParts = { ui: ui };
+  document.addEventListener('nb-header-action', function(e) { if (window.kmParts.onAction) window.kmParts.onAction(e); });
   ui.route(function(a) {
     var part = a.part || 'state', kind = a.kind || '';
+    window.kmParts.onAction = null;
+    if (window.kmParts.actionChanged && kmHdr() && kmHdr().setAction) {
+      kmHdr().setBusy(false);
+      kmHdr().setAction({ label: 'New automation', icon: '../app/asset/app/icons/ui/dark/add.svg' });
+      window.kmParts.actionChanged = false;
+    }
     main.replaceChildren();
     var page = document.createElement('div');
     page.className = 'km-page';
@@ -324,6 +453,12 @@ me.uiReady = function(ui) {
       if (!(ui.version >= 4)) { page.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
       top.remove(); spot.remove();
       NEW_PARTS[part](ui, page, kind, main);
+    }
+    else if (GAP_PARTS[part]) {
+      // kit-gaps' parts (ui.version 5)
+      if (!(ui.version >= 5)) { page.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
+      top.remove(); spot.remove();
+      GAP_PARTS[part](ui, page, kind, main);
     }
     else if (part === 'conn') {
       document.addEventListener('nb-refresh', function() { window.kmParts.refreshed = (window.kmParts.refreshed || 0) + 1; });

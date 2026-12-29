@@ -25,8 +25,10 @@ if (!getComputedStyle(document.documentElement).getPropertyValue('--accent').tri
 (function(){
 if (window.__nbAlerts) return;                 // one per page, however many ⌂
 window.__nbAlerts = true;
-if (/^\/peer\/remote\//.test(location.pathname)) return;     // another device's pages
-try { if (window.top !== window) return; } catch (e) { return; }
+// no alerts on this page: say so, so app.ui doesn't wait for an ask (kit gaps)
+function none(){ window.__nbAlertsNone = true; try { document.dispatchEvent(new CustomEvent('nb-alerts-none')); } catch (e) {} }
+if (/^\/peer\/remote\//.test(location.pathname)) return none();     // another device's pages
+try { if (window.top !== window) return none(); } catch (e) { return none(); }
 
 var POLL_MS = 10000, FADE_MS = 8000, PRESENCE_MS = 5000, MAX_SHOWN = 3;
 var TAB = Math.random().toString(36).slice(2, 10);
@@ -260,14 +262,26 @@ function render(){
 // and a secondary button. It shows only while this browser hasn't been asked
 // (and once more when an app that rings arrives). A page not on app:header
 // yet keeps the floating card below until its rollout.
-var BANNER = null;
+// Since v1.15 the ask sits in the header's spot for banners (app.ui's
+// ui.slot), with the other banners: one shows at a time, the newest, and the
+// ask comes back when a newer one (a missed call) is dismissed.
+var BANNER = null, BANNER_SLOT = null;
 function headerBox(){ var h = document.querySelector('.nb-hdr'); return h && h.parentElement; }
+function slotUi(){ var u = document.body.ui; return u && u.slot && u.slot.el && u.slot.el() ? u : null; }
+// the spot arrived after the ask was drawn: the ask moves into it
+document.addEventListener('nb-slot', function(){ if (CARD) render(); });
 function drawBanner(){
   var box = CARD && headerBox();
   var had = !!(BANNER && BANNER.contains(document.activeElement));
-  if (!box) { if (BANNER) { BANNER.remove(); BANNER = null; } return false; }
+  if (!box) {
+    if (BANNER_SLOT) { BANNER_SLOT.close(); BANNER_SLOT = null; }
+    if (BANNER) { BANNER.remove(); BANNER = null; }
+    return false;
+  }
   if (!BANNER) { BANNER = document.createElement('div'); BANNER.className = 'nba-banner-box'; }
-  if (box.nextElementSibling !== BANNER) box.insertAdjacentElement('afterend', BANNER);
+  var u = slotUi();
+  if (u) { if (!BANNER_SLOT) BANNER_SLOT = u.slot.add(BANNER); }
+  else if (box.nextElementSibling !== BANNER) box.insertAdjacentElement('afterend', BANNER);
   BANNER.innerHTML = banner();
   // the answer replaces the buttons: keep the keyboard in the banner
   // (while the browser asks there are none: the banner itself holds it)
@@ -410,14 +424,28 @@ function poll(){
 // api.js keeps the page's websocket in SOCK while it's open
 function sockUp(){ try { return !!(window.SOCK && window.SOCK.readyState == 1); } catch (e) { return true; } }
 function stop(){ DEAD = true; clearInterval(window.__nbAlertsPoll); gets(false); }
+// Settled: whether this page shows the ask is known (kit gaps). app.ui starts
+// a page on app:header only then (3 s at most), so the ask can't push the
+// page down under a click.
+var SETTLED = false, SETTLERS = [];
+function settle(){
+  if (SETTLED) return;
+  SETTLED = true;
+  var q = SETTLERS; SETTLERS = [];
+  q.forEach(function(f){ try { f(); } catch (e) {} });
+}
+function canAsk(){ return supported() && state() == 'off' && Notification.permission == 'default'; }
 function start(){
+  if (!canAsk()) settle();      // no ask possible: nothing to wait for
   cmd('kinds', {}, function(r){
-    if (!ok(r)) { if (authErr(r)) stop(); return; }
+    if (!ok(r)) { if (authErr(r)) stop(); settle(); return; }
     KINDS = r.data || [];
     gets(true);
     changed();
-    away(function(){ maybeAsk(); });
+    away(function(){ maybeAsk(); settle(); });
   });
+  // the page's app.ui came after the ask: the ask moves into the spot
+  document.addEventListener('nb-ui-ready', function(){ if (CARD) render(); });
   subscribe_event('app', 'ALERT', function(row){ if (SEQ >= 0) arrive(row); });
   subscribe_event('app', 'ALERTS_CHANGED', function(){ if (BELLS.length && GETS) list(); });
   window.addEventListener('storage', function(e){ if (e.key == 'nb.alerts.opened') count(); });
@@ -1076,7 +1104,8 @@ window.NBAlerts = {
   mountBell: mount,                                         // mountBell(box, {under, onToggle(open)}): draws line + bell + badge, returns the button
   panel: function(btn, page){ return openPanel(btn, page); },
   settings: function(at){ return settingsAt(at); },          // Alert settings: on the bell, else under `at`
-  closePanel: function(){ closePanel(true); }
+  closePanel: function(){ closePanel(true); },
+  settled: function(cb){ if (SETTLED) cb(); else SETTLERS.push(cb); }    // cb once this page's ask is decided (kit gaps)
 };
 try { document.dispatchEvent(new CustomEvent('nb-alerts-ready')); } catch (e) {}
 document.addEventListener('visibilitychange', function(){ if (!document.hidden) changed(); });
