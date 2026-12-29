@@ -18,6 +18,15 @@ async function home(t, hash = '') {
 const sectionTitle = (t) => t.eval(`(() => { const d = __km.one('dialog', ${JSON.stringify(PANEL)}); const h = d && d.querySelector('section h3'); return h ? h.textContent.trim() : null; })()`);
 const address = (t) => t.eval('location.hash');
 
+// Nothing on the page is under the panel: the center region ends at its
+// left edge, and no visible control of the page reaches past it (the frame
+// itself draws no box, so its own margin proves nothing).
+export const UNDER = (panel) => `(() => {
+  const d = __km.one('dialog', ${JSON.stringify(panel)}).getBoundingClientRect(), c = document.querySelector('[data-region="center"]');
+  const under = [...c.querySelectorAll('button, a[href], input, select, [role="switch"], h1, h2, h3')].filter(__km.visible).filter((e) => e.getBoundingClientRect().right > d.left + 1).map(__km.name);
+  return { centerRight: Math.round(c.getBoundingClientRect().right), drawerLeft: Math.round(d.left), under };
+})()`;
+
 export const helpGroups = {
   help: { A: { apps: ['app', 'dev', 'security'] } },
 };
@@ -39,9 +48,13 @@ export const helpTasks = [
       t.expect(await t.eval(`__km.one('link','Help').getAttribute('aria-expanded')`) === 'true', '? does not say it is open');
       await t.see('On this device, works offline');
       await t.shot('open');
+      // for Alex: the same drawer over the page, as other drawers sit (§X.12), to compare
+      await t.eval(`document.documentElement.classList.remove('nb-beside'), 0`);
+      await t.shot('over');
+      await t.eval(`document.documentElement.classList.add('nb-beside'), 0`);
       // the page beside it makes room: nothing of the page is under the panel
-      const room = await t.eval(`(() => { const d = __km.one('dialog', ${JSON.stringify(PANEL)}).getBoundingClientRect(), f = document.querySelector('.nb-frame'), r = f.getBoundingClientRect(); return { frameRight: Math.round(r.right), drawerLeft: Math.round(d.left), margin: getComputedStyle(f).marginRight, width: Math.round(d.width) }; })()`);
-      t.expect(room.frameRight <= room.drawerLeft + 1 && room.margin === room.width + 'px', 'the page does not make room for the panel: ' + JSON.stringify(room));
+      const room = await t.eval(UNDER(PANEL));
+      t.expect(room.centerRight <= room.drawerLeft + 1 && !room.under.length, 'the page runs under the panel: ' + JSON.stringify(room));
       // Escape closes it, focus back on ?
       await t.press('Escape');
       await t.gone('dialog', PANEL);
@@ -200,9 +213,10 @@ export const helpTasks = [
       try {
         await home(t, '#help');
         await t.find('dialog', PANEL);
-        const g = await t.eval(`(() => { const d = __km.one('dialog', ${JSON.stringify(PANEL)}), r = d.getBoundingClientRect(), fr = document.querySelector('.nb-frame'), f = fr.getBoundingClientRect(), c = getComputedStyle(d); return { theme: document.documentElement.getAttribute('data-theme'), gap: Math.round(innerWidth - r.right), blur: c.backdropFilter, frameRight: Math.round(f.right), left: Math.round(r.left), margin: getComputedStyle(fr).marginRight, width: Math.round(r.width) }; })()`);
+        const g = await t.eval(`(() => { const d = __km.one('dialog', ${JSON.stringify(PANEL)}), r = d.getBoundingClientRect(), c = getComputedStyle(d); return { theme: document.documentElement.getAttribute('data-theme'), gap: Math.round(innerWidth - r.right), blur: c.backdropFilter }; })()`);
         t.expect(g.theme === 'half-light' && g.gap === 12 && /blur/.test(g.blur || ''), 'not Half-Light\'s floating glass: ' + JSON.stringify(g));
-        t.expect(g.frameRight <= g.left + 1 && g.margin === (g.width + 24) + 'px', 'the page does not make room for the floating panel: ' + JSON.stringify(g));
+        const room = await t.eval(UNDER(PANEL));
+        t.expect(room.centerRight <= room.drawerLeft + 1 && !room.under.length, 'the page runs under the floating panel: ' + JSON.stringify(room));
         await t.shot('half-light');
       } finally {
         await theme('graphite');

@@ -399,11 +399,11 @@
 
 /* ---- 11b. Help (ui.version 6): the panel is a drawer, so it is glass
    already; its search is a field, its tabs are tabs, its rows are rows ---- */
-:root[data-theme="half-light"].nb-beside :is(.nb-frame, .nb-slot, .nb-connbar) {
+:root[data-theme="half-light"].nb-beside :is(.nb-frame > [data-region], .nb-slot, .nb-connbar) {
   margin-right: calc(var(--drawer-width) + 24px); /* design-ok: Half-Light's drawer floats 12 px in on each side */
 }
 @media (max-width: 759px) {
-  :root[data-theme="half-light"].nb-beside :is(.nb-frame, .nb-slot, .nb-connbar) { margin-right: 0; }
+  :root[data-theme="half-light"].nb-beside :is(.nb-frame > [data-region], .nb-slot, .nb-connbar) { margin-right: 0; }
 }
 :root[data-theme="half-light"] .nb-help-top { border-bottom-color: transparent; }
 :root[data-theme="half-light"] .nb-help-find {

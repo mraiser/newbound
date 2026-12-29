@@ -8,6 +8,7 @@
 // `tester` ("Test User", group testers).
 
 import { readFileSync, existsSync } from 'node:fs';
+import { UNDER } from './help.mjs';
 import { join } from 'node:path';
 import { themeGroups, themeTasks } from './themes.mjs';
 
@@ -226,6 +227,8 @@ export const tasks = [
       await t.find('dialog', 'Security help');
       await t.see('Turn security on or off');
       await t.see('On this device, works offline');
+      const room = await t.eval(UNDER('Security help'));
+      t.expect(room.centerRight <= room.drawerLeft + 1 && !room.under.length, 'Security runs under the help panel: ' + JSON.stringify(room));
       t.expect(await t.eval(`location.pathname === '/security/index.html'`), 'the help left the page');
       await t.shot('help');
       await t.press('Escape');
