@@ -37,7 +37,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # An app repo: fetch the guide and the check from here.
+      # An app repo: fetch the guide, the check and app.tokens (the token names
+      # apps may use, like --header-height) from here.
       - uses: actions/checkout@v4
         if: github.repository != 'mraiser/newbound'
         with:
@@ -47,6 +48,7 @@ jobs:
           sparse-checkout: |
             tools
             docs/design
+            data/app/qhsk/kx19/f9b1/198d
           persist-credentials: false
 
       - name: Design check
