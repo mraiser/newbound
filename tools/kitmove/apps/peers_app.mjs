@@ -1,0 +1,482 @@
+// Peers: what a person does on the page, as tasks the suite clicks through.
+// Each task names the ledger features it proves (ledgers/peers.json). Tasks
+// find things by role and visible name (old and new words both), never by
+// class, so they run unchanged before and after the move onto the kit.
+// The 3D view is Marc's and isn't tested here: pictures hide the canvas, and
+// a peer's panel opens through its address (#peer=<id>), the way Peerchat's
+// "Open in Peers" does, or from the list view.
+//
+// Every sandbox has two people: `admin` ("Test Admin", group admin) and
+// `tester` ("Test User", group testers). Peers' multi-peer update tasks
+// (peers.mjs) run here too.
+
+import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { themeGroups, themeTasks } from './themes.mjs';
+import { groups as peerGroups, tasks as peerTasks, seeRe } from './peers.mjs';
+
+const CORE = ['app', 'dev', 'security'];
+const P = { apps: CORE, peer: true };
+const { ownui, ...themeRules } = themeGroups;
+const { install, offline, mixed, kitold, ...updateGroups } = peerGroups;
+
+export const groups = {
+  // A and B paired; C on the same network, not added
+  view: { A: P, B: P, C: P, pair: [['A', 'B']], setup: [['runtime_lib', 'B']] },
+  // A and C, not added: A adds C by hand
+  add: { A: P, C: P },
+  // A and B paired; these change A's record of B
+  keys: { A: P, B: P, pair: [['A', 'B']] },
+  stay: { A: P, B: P, pair: [['A', 'B']] },
+  // B is behind A on two libraries: one A published (same publisher), one
+  // Alex published on B that Marc published again on A (different publisher)
+  upd: { A: P, B: P, pair: [['A', 'B']], setup: [['meta_identity', 'B', 'Alex'], ['meta_identity', 'A', 'Marc'],
+    ['publish_app', 'A', 'kmtest', 'KM Test'], ['install_from', 'B', 'kmtest', 'A'], ['republish', 'A', 'kmtest'],
+    ['publish_app', 'B', 'kmshared', 'KM Shared'], ['install_from', 'A', 'kmshared', 'B'], ['republish', 'A', 'kmshared']] },
+  ...updateGroups,
+  ...themeRules,
+};
+
+const PAGE = '/peer/index.html';
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+const ADD = /^(Add device|Add connection)$/;
+const CLOSE = /^Close$/;
+
+async function home(t, opts = {}) {
+  await t.open(PAGE, { settle: 2500, ...opts });
+  if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
+  await t.find('button', ADD);
+}
+const uuidOf = async (t, on) => (await t.http(on, '/peer/info')).data.uuid;
+const text = (t) => t.eval('document.body.innerText');
+const file = (t, on, rel) => { const p = join(t.instance(on).dir, rel); return existsSync(p) ? readFileSync(p, 'utf8') : null; };
+const libVersion = async (t, on, lib) => {
+  const x = ((await t.http(on, '/app/libs')).data || []).find((l) => l && l.id === lib);
+  return x ? x.version : null;
+};
+
+// a peer's panel, through its address (the 3D view isn't clicked)
+async function panel(t, on = 'B', opts = {}) {
+  const id = await uuidOf(t, on);
+  if (opts.details !== undefined) await t.beforeLoad(`try{localStorage.setItem('nb-showdetails','${opts.details ? 1 : 0}')}catch(e){}`);
+  // a new query each time, so the page loads (a changed #hash alone wouldn't)
+  await t.open(PAGE + '?k=' + Date.now() + '#peer=' + id, { settle: 3000, ...opts });
+  if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
+  await t.find('tab', 'Info', { timeout: 20000 });
+  // a peer with no tiles opens on Dashboard: start on Info
+  if (!opts.dash) await t.click('tab', 'Info', { settle: 800 });
+  return id;
+}
+async function details(t, on) {
+  const s = await t.state('switch', 'Show details');
+  if (!!s.checked !== on) await t.click('switch', 'Show details', { settle: 600 });
+}
+// what the page shows: the needs-a-newer-Newbound message, or the page itself
+const pageState = (t) => async () => t.eval(`(()=>{const a=[...document.querySelectorAll('[role=alert]')].find(e=>/needs a newer Newbound/.test(e.textContent)&&e.getClientRects().length); if(a) return 'message'; return __km.one('button', /^(Add device|Add connection)$/) ? 'works' : null;})()`);
+const onKit = (t) => t.eval(`!!document.querySelector('.nb-frame')`);
+// a question before an act: the browser's own confirm (answered yes by the
+// runner) before the move, a kit dialog after it
+async function asked(t, re, yes, shot) {
+  await t.sleep(400);
+  if ((await t.has('dialog', re)) || (await t.has('alertdialog', re))) {
+    if (shot) await t.shot(shot);
+    await t.click('button', yes, { settle: 1500 });
+    return;
+  }
+  const d = t.dialogs().pop();
+  t.expect(d && re.test(d.text), 'nothing asked first');
+  await t.sleep(1500);
+}
+// a tab in Add connection: tabs before the move were plain divs
+async function addTab(t, name) {
+  if (await t.has('tab', name)) await t.click('tab', name, { settle: 600 });
+  else await t.clickText(typeof name === 'string' ? name : name.source.replace(/[\^$()]/g, '').split('|')[0], { exact: true });
+}
+
+export const tasks = [
+  // ---------------------------------------------------------------- the view
+  {
+    id: 'view', group: 'view', features: ['PEERS-07', 'PEERS-L01', 'PEERS-L05'], hideCanvas: true, timeout: 180,
+    title: 'Peers, the online count, This device (name, ID, ports) and its three buttons',
+    run: async (t) => {
+      await home(t);
+      await t.find('heading', 'Peers');
+      await seeRe(t, /1 of 1 online/, 20000);
+      const me = (await t.http('A', '/peer/info')).data;
+      const all = await text(t);
+      for (const v of [me.name, me.uuid, String(me.p2p_port), String(me.http_port)]) t.expect(all.includes(v), 'This device lacks ' + v);
+      await t.find('button', 'My code');
+      await t.find('button', 'Update all');
+      await t.find('button', 'Copy device ID');
+      await t.shot('view');
+    },
+  },
+  {
+    id: 'list', group: 'view', features: ['PEERS-04', 'PEERS-02', 'PEERS-05', 'PEERS-03'], timeout: 180,
+    title: '?view=list: B with how it\'s connected and when it last answered; clicking it opens its panel',
+    run: async (t) => {
+      await t.open(PAGE + '?view=list', { settle: 2500 });
+      if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
+      await seeRe(t, /\bB\b[\s\S]*(TCP|UDP|Relay|Direct)/, 20000);
+      await t.shot('list', { full: true });
+      await t.clickText('B', { exact: true, settle: 2000 });
+      await t.find('tab', 'Info', { timeout: 15000 });
+    },
+  },
+  {
+    id: 'panel', group: 'view', features: ['PEERS-03', 'PEERS-15', 'PEERS-16', 'PEERS-17', 'PEERS-18', 'PEERS-L10'], hideCanvas: true, timeout: 180,
+    title: 'B\'s panel from its address: address, encryption, the groups each way, ID and key with Copy; Close closes it',
+    run: async (t) => {
+      const id = await panel(t, 'B', { details: true });
+      await seeRe(t, /Post-quantum/, 20000);
+      const all = await text(t);
+      t.expect(/127\.0\.0\.1/.test(all), 'no address');
+      t.expect(all.includes(id), 'no peer ID with Show details on');
+      t.expect(/(They give you|admin)/.test(all), 'no groups');
+      await t.find('button', /Copy the full peer ID/);
+      await t.find('button', /Copy the full public key/);
+      await seeRe(t, /Entered by hand/);
+      await t.shot('panel');
+      await panel(t, 'B', { details: false });
+      await t.shot('panel-details-off');
+      await t.click('button', CLOSE, { settle: 1500 });
+      await t.gone('tab', 'Info');
+    },
+  },
+  {
+    id: 'details', group: 'view', features: ['PEERS-L02'], hideCanvas: true, timeout: 180,
+    title: 'Show details adds This device\'s titles and its buttons\' words',
+    run: async (t) => {
+      await home(t);
+      await details(t, false);
+      t.expect(!/^This device$/mi.test(await text(t)), '“This device” shows with Show details off');
+      await details(t, true);
+      await seeRe(t, /^This device$/mi);
+      await seeRe(t, /Ports/);
+      await t.shot('details-on');
+      await details(t, false);
+    },
+  },
+  {
+    id: 'up-to-date', group: 'view', features: ['PEERS-32', 'PEERS-28'], hideCanvas: true, timeout: 180,
+    title: 'Update all with nothing to update says every peer is up to date',
+    run: async (t) => {
+      await home(t);
+      await t.click('button', 'Update all', { settle: 3000 });
+      await t.find('dialog', /^Update peers$/i);
+      await seeRe(t, /All connected peers are up to date/, 30000);
+      await t.shot('up-to-date');
+      await t.press('Escape');
+    },
+  },
+  {
+    id: 'lan', group: 'view', features: ['PEERS-09', 'PEERS-10'], hideCanvas: true, timeout: 180,
+    title: 'Add device → on this network lists C (not B); clicking C fills in its details',
+    run: async (t) => {
+      await home(t);
+      await t.click('button', ADD, { settle: 1500 });
+      await addTab(t, /^(LAN|On this network)$/);
+      await seeRe(t, /\bC\b/, 30000);
+      const all = await text(t);
+      t.ctx.note = all.slice(0, 200);
+      await t.shot('lan');
+      await t.clickText('C', { exact: true, settle: 1000 });
+      const name = await t.eval(`(__km.one('textbox', /^Device name$/i)||{}).value`);
+      t.expect(name === 'C', 'Device name not filled: ' + name);
+      const uuid = await t.eval(`(__km.one('textbox', /^Device (UUID|ID)$/i)||{}).value`);
+      t.expect(uuid === (await uuidOf(t, 'C')), 'Device ID not filled: ' + uuid);
+      await t.shot('lan-picked');
+    },
+  },
+  {
+    id: 'code', group: 'view', features: ['PEERS-L09', 'PEERS-08'], hideCanvas: true, timeout: 180,
+    title: 'My code opens your connection code with Copy code; their code that isn\'t one is refused',
+    run: async (t) => {
+      await home(t);
+      await t.click('button', 'My code', { settle: 1500 });
+      await t.find('button', 'Copy code');
+      await seeRe(t, /newbound:\/\/peer\?/);
+      await t.fill('textbox', /^Their code$/i, 'hello');
+      await seeRe(t, /look like connection info|newer Newbound/i);
+      await t.shot('code');
+    },
+  },
+  {
+    id: 'settings', group: 'view', features: ['PEERS-L06'], hideCanvas: true, timeout: 180,
+    title: '⚙ opens Peers settings: the moons in order with their switches, and the Alerts group; Escape closes it',
+    run: async (t) => {
+      await home(t);
+      await t.click('button', 'Peers settings', { settle: 1000 });
+      await t.find('dialog', 'Peers settings');
+      await seeRe(t, /Moons/);
+      await t.find('combobox', /^Show alerts for peers in/);
+      await t.shot('settings', { keepFocus: true });
+      await t.press('Escape');
+      await t.gone('dialog', 'Peers settings');
+    },
+  },
+  {
+    id: 'dashboard', group: 'view', features: ['PEERS-23', 'PEERS-24', 'PEERS-27'], hideCanvas: true, timeout: 180,
+    title: 'Dashboard: a peer with no tiles says so; ⋯ → Refresh reloads the panel',
+    run: async (t) => {
+      await panel(t, 'B', { dash: true });
+      await t.click('tab', 'Dashboard', { settle: 1500 });
+      await seeRe(t, /B hasn’t shared any controls yet|B hasn't shared any controls yet/, 20000);
+      await t.shot('dashboard');
+      await t.click('button', 'More actions', { settle: 800 });
+      await t.shot('more-menu');
+      await t.clickText('Refresh', { exact: true, settle: 2500 });
+      await t.find('tab', 'Info');
+    },
+  },
+  {
+    id: 'platform', group: 'view', features: ['PEERS-22'], hideCanvas: true, timeout: 180,
+    title: 'An admin on the peer sees Platform: the engine versions, Update crates and Hard reset (not pressed)',
+    run: async (t) => {
+      await panel(t, 'B', { details: true });
+      await seeRe(t, /flowlang 0\.\d+\.\d+/, 20000);
+      await t.find('button', /^Update crates$/i);
+      await t.find('button', /^Hard reset…?$/i);
+      await t.shot('platform');
+    },
+  },
+  {
+    id: 'copy-id', group: 'view', features: ['PEERS-L04'], hideCanvas: true, timeout: 120,
+    title: 'Copy device ID says what happened',
+    run: async (t) => {
+      await home(t);
+      await t.click('button', 'Copy device ID', { settle: 400 });
+      await seeRe(t, /Device ID copied|Copy didn’t work/);
+    },
+  },
+  {
+    id: 'help', group: 'view', features: ['PEERS-L15'], hideCanvas: true, timeout: 120,
+    title: '? opens Peers help',
+    run: async (t) => {
+      await home(t);
+      if (await t.has('link', 'Help')) {
+        const href = await t.eval(`__km.one('link','Help').getAttribute('href')`);
+        t.expect(/peers/.test(href), 'help goes to ' + href);
+        return;
+      }
+      await t.click('button', 'Help', { settle: 800 });
+      await t.find('dialog', /Peers help/);
+      await t.shot('help');
+    },
+  },
+  {
+    id: 'keyboard', group: 'view', features: ['PEERS-09'], hideCanvas: true, timeout: 120,
+    title: 'Add device opens from the keyboard; Escape closes it',
+    run: async (t) => {
+      await home(t);
+      await t.eval(`__km.one('button', /^(Add device|Add connection)$/).focus()`);
+      await t.press('Enter');
+      await seeRe(t, /Manual/i, 5000);
+      await t.press('Escape');
+      await t.until(async () => !/Manual/i.test(await text(t)), 'Escape closes Add device', 5000);
+    },
+  },
+  {
+    id: 'phone', group: 'view', features: ['PEERS-03', 'PEERS-09'], hideCanvas: true, viewport: [390, 844, true], timeout: 180,
+    title: 'At 390 px: the view, a peer\'s panel and Add device fit the screen',
+    run: async (t) => {
+      await home(t);
+      await t.shot('phone-view');
+      const wide = await t.eval('document.documentElement.scrollWidth');
+      t.expect(wide <= 392, 'the page is wider than the phone: ' + wide);
+      await t.click('button', ADD, { settle: 1500 });
+      await t.shot('phone-add');
+      await t.press('Escape');
+      await panel(t, 'B');
+      await t.shot('phone-panel');
+    },
+  },
+  {
+    id: 'non-admin', group: 'view', features: [], hideCanvas: true, timeout: 120,
+    title: 'Someone who isn\'t an admin sees no peers: the sign-in page or No access',
+    run: async (t) => {
+      await t.open(PAGE, { as: 'tester', settle: 2500 });
+      const all = await text(t);
+      t.expect(!all.includes(await uuidOf(t, 'A')), 'a non-admin sees this device\'s ID');
+      t.expect(/No access|Sign in|Log in|username|password/i.test(all) || /login/.test(await t.eval('location.pathname')), 'no sign-in or No access: ' + all.slice(0, 200));
+      await t.shot('non-admin');
+    },
+  },
+  {
+    id: 'signed-out', group: 'view', features: [], hideCanvas: true, timeout: 120,
+    title: 'Signed out: the sign-in page',
+    run: async (t) => {
+      await t.open(PAGE, { as: null, settle: 2500 });
+      const all = await text(t);
+      t.expect(!all.includes(await uuidOf(t, 'A')), 'a visitor sees this device\'s ID');
+      t.expect(/login/.test(await t.eval('location.pathname')) || /Sign in|Log in|password/i.test(all), 'not the sign-in page: ' + all.slice(0, 200));
+    },
+  },
+
+  // ---------------------------------------------------------------- an older Newbound
+  // Peers arrives on other devices through Update all, so it can land on a
+  // device whose app.ui is older than the kit it needs (docs/kit.md).
+  {
+    id: 'old-newbound', group: 'view', features: [], timeout: 120,
+    title: 'On an older Newbound (kit v4), Peers says it needs a newer one instead of breaking',
+    run: async (t) => {
+      await t.beforeLoad(`(()=>{Object.defineProperty(HTMLBodyElement.prototype,'ui',{configurable:true,get(){return this.__kmui},set(v){Object.defineProperty(v,'version',{configurable:true,get(){return 4},set(){}});this.__kmui=v;}});})()`);
+      await t.open(PAGE, { settle: 2500 });
+      const st = await t.until(pageState(t), 'the page draws', 15000);
+      t.ctx.note = st;
+      t.expect(st === 'message' || !(await onKit(t)), 'the page is on the kit, yet it started on an older Newbound');
+      if (st === 'message') await t.find('link', 'All apps');
+      await t.shot('old-newbound');
+    },
+  },
+  {
+    id: 'no-ui-ready', group: 'view', features: [], timeout: 120,
+    title: 'If app.ui never calls uiReady, Peers says it needs a newer Newbound within 10 seconds, never an empty page',
+    run: async (t) => {
+      await t.beforeLoad(`(()=>{Object.defineProperty(HTMLBodyElement.prototype,'ui',{configurable:true,get(){return this.__kmui},set(v){Object.defineProperty(v,'ready',{configurable:true,get(){return function(){}},set(){}});this.__kmui=v;}});})()`);
+      await t.open(PAGE, { settle: 1500 });
+      const st = await t.until(pageState(t), 'something on the page', 12000).catch(() => 'empty');
+      t.ctx.note = st;
+      t.expect(st === 'message' || !(await onKit(t)), 'the page is on the kit, yet it started without uiReady: ' + st);
+      await t.shot('no-ui-ready');
+    },
+  },
+
+  // ---------------------------------------------------------------- adding by hand
+  {
+    id: 'manual', group: 'add', features: ['PEERS-11', 'PEERS-12', 'PEERS-13', 'PEERS-14'], hideCanvas: true, timeout: 240,
+    title: 'Manual: pasted info fills every field, a bad ID is refused, no key warns, and Add saves C in the group picked there',
+    run: async (t) => {
+      await home(t);
+      await t.click('button', ADD, { settle: 1500 });
+      await addTab(t, /^(Manual)$/);
+      const c = (await t.http('C', '/peer/info')).data;
+      await t.fill('textbox', /^Connection info/i, 'hello');
+      await seeRe(t, /look like connection info/i);
+      // PEERS-13: no key, a warning
+      await t.fill('textbox', /^Device name$/i, 'C');
+      await t.fill('textbox', /^Device (UUID|ID)$/i, 'not-an-id');
+      await t.click('button', /^Add (Connection|connection)$/, { settle: 800 });
+      await seeRe(t, /36 characters|8-4-4-4-12|isn’t a device ID|not a valid/i);
+      await t.shot('manual-bad-id');
+      await t.fill('textbox', /^Device (UUID|ID)$/i, c.uuid);
+      await seeRe(t, /first device that answers as this ID will be trusted/);
+      await t.fill('textbox', /^(IP Address|Address)/i, '127.0.0.1');
+      await t.fill('textbox', /^Port/i, String(c.p2p_port || ''));
+      await t.choose(/^(Select group|Group)$/i, 'admin');
+      await t.shot('manual-filled');
+      await t.click('button', /^Add (Connection|connection)$/, { settle: 2000 });
+      await t.until(async () => file(t, 'A', 'users/' + c.uuid + '.properties'), 'C is saved as a user on A', 20000);
+      const f = file(t, 'A', 'users/' + c.uuid + '.properties');
+      t.expect(/groups=.*admin/.test(f) && /keepalive=true/.test(f), 'C\'s record: ' + f.split('\n').filter((l) => !l.startsWith('password')).join(' | '));
+    },
+  },
+  // ---------------------------------------------------------------- #110 still holds
+  {
+    id: 'up-to-date-alone', group: 'add', features: ['PEERS-32'], hideCanvas: true, timeout: 120,
+    title: 'Update all with no peer connected says so, with no error (#110)',
+    run: async (t) => {
+      await home(t);
+      const before = t.page.events.filter((e) => e.kind === 'exception').length;
+      await t.click('button', 'Update all', { settle: 3000 });
+      await seeRe(t, /All connected peers are up to date/, 20000);
+      const errs = t.page.events.filter((e) => e.kind === 'exception').slice(before).map((e) => (e.text || '').split('\n')[0]);
+      t.expect(!errs.length, 'Update all threw: ' + errs.join(' | '));
+      await t.shot('up-to-date-alone');
+    },
+  },
+  {
+    id: 'waiting-peer', group: 'add', features: ['PEERS-L09', 'PEERS-04'], hideCanvas: true, timeout: 180,
+    title: 'A device added but never connected says "Waiting for first connection" in the list and in its panel (#110)',
+    run: async (t) => {
+      const id = '0badc0de-0000-4000-8000-000000000001';
+      const q = (o) => Object.entries(o).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
+      await t.http('A', '/security/setuser?' + q({ id, displayname: 'Ghost', password: 'x' + Date.now(), groups: '["admin"]', keepalive: 'true', address: '10.77.0.250', port: '6999' }));
+      await t.http('A', '/peer/connect?' + q({ uuid: id, targets: '["10.77.0.250"]' }));
+      await t.open(PAGE + '?view=list', { settle: 3000 });
+      if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
+      await seeRe(t, /Ghost[\s\S]*Waiting for first connection/, 30000);
+      await t.shot('waiting-list', { full: true });
+      await t.clickText('Ghost', { exact: true, settle: 2500 });
+      await t.find('tab', 'Info', { timeout: 15000 });
+      await seeRe(t, /Waiting for first connection/, 15000);
+      const panelSays = await t.eval(`(document.getElementById('headsupdisplay')||document.body).innerText`);
+      t.expect(/Waiting for first connection/.test(panelSays) && !/\bDisconnected\b/.test(panelSays), 'the panel names the state differently: ' + panelSays.slice(0, 200));
+      await t.shot('waiting-panel');
+    },
+  },
+
+  // ---------------------------------------------------------------- the key
+  {
+    id: 'keys', group: 'keys', features: ['PEERS-19', 'PEERS-18'], hideCanvas: true, timeout: 240,
+    title: 'Forget key asks first and says No key yet; the key B sends next is Unverified; Mark verified asks first and says Verified',
+    run: async (t) => {
+      const id = await panel(t, 'B', { details: true });
+      await seeRe(t, /Entered by hand/, 15000);
+      await t.click('button', 'Forget key', { settle: 800 });
+      await asked(t, /Forget the key/i, /^(OK|Forget key|Forget|Yes)$/, 'forget-ask');
+      await seeRe(t, /No key yet/, 15000);
+      await t.shot('key-forgotten');
+      // B reconnects (Stay connected) and its key is taken on first contact
+      await seeRe(t, /Unverified/, 90000);
+      await t.click('button', 'Mark verified', { settle: 800 });
+      await asked(t, /verified/i, /^(OK|Mark verified|Yes)$/, 'verify-ask');
+      await seeRe(t, /\bVerified\b/, 15000);
+      await t.shot('key-verified');
+      t.ctx.note = id;
+    },
+  },
+  {
+    id: 'stay', group: 'stay', features: ['PEERS-20'], hideCanvas: true, timeout: 180,
+    title: 'Stay connected off saves keepalive=false in B\'s record on A',
+    run: async (t) => {
+      const id = await panel(t, 'B');
+      const role = (await t.has('switch', 'Stay connected')) ? 'switch' : 'checkbox';
+      t.expect((await t.state(role, 'Stay connected')).checked === true, 'Stay connected starts off');
+      await t.click(role, 'Stay connected', { settle: 1500 });
+      await t.until(async () => /keepalive=false/.test(file(t, 'A', 'users/' + id + '.properties') || ''), 'keepalive=false saved', 15000);
+    },
+  },
+  // ---------------------------------------------------------------- updates in the panel
+  {
+    id: 'update-choose', group: 'upd', features: ['PEERS-21', 'PEERS-30', 'PEERS-31', 'PEERS-L16'], hideCanvas: true, timeout: 300,
+    title: 'B\'s panel: every update has a checkbox; the different-publisher one starts unticked, says whose copy is where, asks once, and the button counts',
+    run: async (t) => {
+      await panel(t, 'B');
+      await seeRe(t, /kmtest/, 30000);
+      await seeRe(t, /kmshared/, 30000);
+      const rows = await t.eval(`__km.all('checkbox').map(b=>({n:__km.name(b), c:b.checked})).filter(x=>/kmtest|kmshared/.test(x.n))`);
+      t.ctx.note = JSON.stringify(rows);
+      const same = rows.find((r) => /kmtest/.test(r.n)), other = rows.find((r) => /kmshared/.test(r.n));
+      const problems = [];
+      if (!same) problems.push('kmtest has no checkbox');
+      else if (!same.c) problems.push('kmtest (same publisher) starts unticked');
+      if (!other) problems.push('kmshared has no checkbox');
+      else if (other.c) problems.push('kmshared (different publisher) starts ticked');
+      const all = await text(t);
+      if (!/different publisher/i.test(all)) problems.push('no “different publisher”');
+      if (/different author/i.test(all)) problems.push('“different author” still shows');
+      if (!/B has Alex’s copy/.test(all) || !/Marc’s/.test(all)) problems.push('it doesn\'t say whose copy is where');
+      if (!(await t.has('button', /^Update 1$/))) problems.push('the button doesn\'t count what it does (Update 1)');
+      if (/All updated|everything is up to date/i.test(all)) problems.push('claims all updated');
+      await t.shot('updates');
+      if (problems.length) throw new Error(problems.join('; '));
+      // ticking asks once, in place; Keep it out leaves it unticked
+      await t.click('checkbox', /kmshared/, { settle: 600 });
+      await seeRe(t, /Replace B’s kmshared \(Alex’s\) with Marc’s v\d+\?/);
+      await t.shot('updates-ask');
+      await t.click('button', 'Keep it out', { settle: 600 });
+      t.expect(!(await t.state('checkbox', /kmshared/)).checked, 'Keep it out ticked it');
+      // an Update with one left out: only kmtest goes, and the summary says one was left
+      await t.click('button', /^Update 1$/, { settle: 2000 });
+      await t.until(async () => (await libVersion(t, 'B', 'kmtest')) === (await libVersion(t, 'A', 'kmtest')), 'B gets kmtest', 120000);
+      await seeRe(t, /1 left out|left out: kmshared|kmshared.*left out/i, 30000);
+      const after = await text(t);
+      t.expect(!/All updated/i.test(after), 'the summary claims All updated with one left out');
+      t.expect((await libVersion(t, 'B', 'kmshared')) < (await libVersion(t, 'A', 'kmshared')), 'kmshared went though it was left out');
+      await t.shot('updates-after');
+    },
+  },
+  ...peerTasks.filter((x) => ['update-different-author', 'publish-update-all'].includes(x.id)),
+  ...themeTasks(PAGE),
+];

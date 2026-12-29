@@ -1,0 +1,2394 @@
+{
+ "app": "peers",
+ "root": "peer.peer",
+ "follow": [
+  "peer.headsup"
+ ],
+ "sources": {
+  "guide": "docs/apps/peers/guide.md",
+  "how": "docs/apps/peers/how-it-works.md",
+  "parity": "design parity list peer.md"
+ },
+ "features": [
+  {
+   "id": "PEERS-01",
+   "text": "Each peer is an orb whose color shows the connection: green for TCP, blue for UDP, yellow for relay, gray for not connected.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer command peer.peers()"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-02",
+   "text": "Three dots show how recently a peer answered: three within 30 seconds, two within 5 minutes, one if longer ago, none when it's not connected.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer timer setInterval FEED_MS in startFeed",
+    "peer.peer timer setInterval POLL_MS in startPoll"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-03",
+   "text": "Clicking an orb opens that peer's panel. Clicking it again closes the panel.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.headsup element button.nb-ib “Close”",
+    "peer.headsup element button.peers-tab “Dashboard”",
+    "peer.headsup element button.peers-tab “Info”",
+    "peer.headsup handler click .closehud",
+    "peer.headsup handler keydown (t)",
+    "peer.headsup shortcut ArrowLeft",
+    "peer.headsup shortcut ArrowRight",
+    "peer.headsup shortcut End",
+    "peer.headsup shortcut Home",
+    "peer.peer handler click (row)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-04",
+   "text": "Without 3D support, or with `?view=list` in the address, Peers shows a list with the dots, the connection type and the last check.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer handler click (row)",
+    "peer.peer timer setTimeout 5000 in startPeers"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-05",
+   "text": "The view and the list check the peers every 10 seconds.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer command peer.peers()",
+    "peer.peer timer setInterval FEED_MS in startFeed",
+    "peer.peer timer setInterval POLL_MS in startPoll"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-06",
+   "text": "Dragging the panel's left edge changes its width, between 360 pixels and 90% of the window. The browser remembers it.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer handler click #hudresizer",
+    "peer.peer handler pointercancel #hudresizer",
+    "peer.peer handler pointerdown #hudresizer",
+    "peer.peer handler pointermove #hudresizer",
+    "peer.peer handler pointerup #hudresizer",
+    "peer.peer handler resize (window)",
+    "peer.peer timer setInterval 150 in watchHud"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-07",
+   "text": "The bottom left shows this device's name, ID, P2P port and HTTP port.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer command peer.info(dynamic)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-08",
+   "text": "The copy button copies this device's connection info and says \"Connection info copied.\" If the key isn't ready yet, it says to restart Newbound to include it.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer element button.copyinfobutton “My code”",
+    "peer.peer handler click .copyinfobutton",
+    "peer.peer link ../app/asset/app/icons/ui/dark/copy.svg"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-09",
+   "text": "The **On this network** tab lists Newbound devices seen on the network in the last 30 seconds that aren't connected yet. Copies on this computer are marked **This computer**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer command peer.discovery()",
+    "peer.peer element button.addpeerbutton “Add device”",
+    "peer.peer element button.peers-tab “Code”",
+    "peer.peer element button.peers-tab “Manual”",
+    "peer.peer element button.peers-tab “On this network”",
+    "peer.peer handler click (inf)",
+    "peer.peer handler click (t)",
+    "peer.peer handler click .addpeerbutton",
+    "peer.peer handler keydown (t)",
+    "peer.peer link ../app/asset/app/icons/ui/dark/user-add.svg",
+    "peer.peer shortcut ArrowLeft",
+    "peer.peer shortcut ArrowRight",
+    "peer.peer shortcut End",
+    "peer.peer shortcut Home"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-10",
+   "text": "Clicking a device in **On this network** fills in the **Manual** tab.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer handler click .clickme"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-11",
+   "text": "Pasting connection info fills every field. Text that isn't connection info shows an error.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer element input#au-paste “Connection info (optional)”",
+    "peer.peer handler input .adduserpaste",
+    "peer.peer kit_api ui.clearFieldError",
+    "peer.peer kit_api ui.fieldError"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-12",
+   "text": "**Add connection** refuses a device ID that isn't in the form 8-4-4-4-12, a key that isn't 64 hex digits, and this device's own ID.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer element input#au-uuid “Device ID”",
+    "peer.peer handler input .adduseruuid",
+    "peer.peer kit_api ui.clearFieldError",
+    "peer.peer kit_api ui.fieldError"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-13",
+   "text": "With no key given, a warning explains that the first device to answer with that ID is trusted.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer element input#au-key “Public key (if you have it)”",
+    "peer.peer handler input .adduserkey"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-14",
+   "text": "**Add connection** saves the device as a user in the group chosen on that tab, with **Keep connected** as set, and connects to it.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer command peer.connect()",
+    "peer.peer command peer.peer_key()",
+    "peer.peer command security.groups()",
+    "peer.peer command security.setuser()",
+    "peer.peer element button#addconnection “Add connection”",
+    "peer.peer element input#au-ip “Address (if you have it)”",
+    "peer.peer element input#au-name “Device name”",
+    "peer.peer element input#au-port “Port (if you have it)”",
+    "peer.peer element input#useraddkeepalive",
+    "peer.peer element select#au-group “Group”",
+    "peer.peer handler click #addconnection",
+    "peer.peer message Couldn’t read the groups: ",
+    "peer.peer message alert(dynamic text)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-15",
+   "text": "**Info** shows the peer's address and all its known addresses; with **Show details**, its P2P port and its web port.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.headsup element button.nb-ib “Hide addresses”",
+    "peer.headsup element button.nb-ib “Show all addresses”",
+    "peer.headsup handler click .addressexpandbutton",
+    "peer.headsup handler click .closeaddressbutton",
+    "peer.headsup link ../app/asset/app/icons/ui/dark/chevron-down.svg",
+    "peer.headsup link ../app/asset/app/icons/ui/dark/chevron-up.svg",
+    "peer.peer command peer.info(dynamic)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-16",
+   "text": "**Encryption** shows each connection's encryption: **Post-quantum**, **Classical**, **Upgrading…** or **Legacy**, with a note for legacy.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/U.rs::aead3_keys_agree_from_both_ends",
+     "tests/U.rs::cipher_floor_names_and_gate"
+    ],
+    "note": "U `aead3_keys_agree_from_both_ends`, `cipher_floor_names_and_gate`"
+   },
+   "code": [
+    "peer.headsup command app.exec(lib,id,args)",
+    "peer.headsup timer setTimeout 5000 in pollCipher"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-17",
+   "text": "**Info** shows the groups the peer gives you and the groups you give the peer.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.headsup command security.users()"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-18",
+   "text": "**Peer ID** (with **Show details**) and **Public key** have copy buttons. The key's label is **Verified**, **Entered by hand**, **Vouched by** a peer, **Unverified**, **No key yet** or **Key conflict**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.headsup element button.nb-ib “Copy the full peer ID”",
+    "peer.headsup element button.nb-ib “Copy the full public key”",
+    "peer.headsup handler click .hudcopy",
+    "peer.headsup link ../app/asset/app/icons/ui/dark/copy.svg",
+    "peer.headsup timer setTimeout 1500 in fallback",
+    "peer.peer command peer.peer_key()"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-19",
+   "text": "**Mark verified** and **Forget key** each ask you to confirm. Forgetting a key closes the peer's connections.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.headsup command peer.peer_key(uuid,action,publickey)",
+    "peer.headsup element button.nb-btn “Forget key”",
+    "peer.headsup element button.nb-btn “Mark verified”",
+    "peer.headsup handler click .hudkey-forget",
+    "peer.headsup handler click .hudkey-verify",
+    "peer.headsup kit_api ui.confirm",
+    "peer.headsup kit_api ui.escHTML",
+    "peer.headsup message confirm(dynamic text)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-20",
+   "text": "**Stay connected** turns automatic reconnection on or off.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.headsup command security.setuser()",
+    "peer.headsup element button#keepalive “Stay connected”",
+    "peer.headsup handler change #keepalive",
+    "peer.headsup handler click #keepalive"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-21",
+   "text": "When you have newer versions of the peer's libraries, the panel lists them, each with a checkbox, and a button that counts what it will update (**Update 2**), with **Not now**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.headsup command app.libs()",
+    "peer.headsup element button.nb-btn “Hide”",
+    "peer.headsup element button.nb-btn “Update”",
+    "peer.headsup handler click .cancelupdateall",
+    "peer.headsup handler click .updateall",
+    "peer.headsup link ../app/asset/app/icons/ui/dark/close.svg",
+    "peer.headsup link ../peer/remote/",
+    "peer.headsup timer setTimeout 3000 in update",
+    "peer.peer command app.libs()",
+    "peer.peer link ../peer/remote/"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-22",
+   "text": "An admin on the peer sees **Platform** with **Show details** on, with **Update crates**, **Hard reset…** and **Restart instance**. Each asks to confirm.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.headsup command dev.crate_versions()",
+    "peer.headsup element button.nb-btn “Hard reset…”",
+    "peer.headsup element button.nb-btn “Restart instance”",
+    "peer.headsup element button.nb-btn “Update crates”",
+    "peer.headsup element input#hud-fl “flowlang”",
+    "peer.headsup element input#hud-nd “ndata”",
+    "peer.headsup handler click .hudcratehardreset",
+    "peer.headsup handler click .hudcraterestart",
+    "peer.headsup handler click .hudcrateupdate",
+    "peer.headsup kit_api ui.clearFieldError",
+    "peer.headsup kit_api ui.confirm",
+    "peer.headsup kit_api ui.escHTML",
+    "peer.headsup kit_api ui.fieldError",
+    "peer.headsup message confirm(dynamic text)",
+    "peer.headsup timer setInterval 3000 in pollRemoteCrates"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-23",
+   "text": "**Dashboard** shows the tiles the peer shares, the same for everyone who opens it.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.headsup dynamic_control installControl(el, db, id)",
+    "peer.headsup element button.peers-tab “Dashboard”",
+    "peer.headsup element button.peers-tab “Info”",
+    "peer.headsup handler click (t)",
+    "peer.headsup handler keydown (t)",
+    "peer.headsup link ../peer/remote/",
+    "peer.headsup shortcut ArrowLeft",
+    "peer.headsup shortcut ArrowRight",
+    "peer.headsup shortcut End",
+    "peer.headsup shortcut Home",
+    "peer.headsup storage runtime record controls_shared",
+    "peer.peer link ../peer/remote/"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-24",
+   "text": "A peer with no tiles shows \"*name* hasn't shared any controls yet.\"",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.headsup storage runtime record controls_shared"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-25",
+   "text": "An admin on the peer can add tiles with ⋯ → **Add control…** and remove them with **Edit**, after confirming.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.headsup element button.nb-btn “Edit”",
+    "peer.headsup element button.nb-ib “More actions”",
+    "peer.headsup handler click .add-ctl-item",
+    "peer.headsup handler click .hudeditbutton",
+    "peer.headsup handler click .morebutton",
+    "peer.headsup kit_api ui.pop",
+    "peer.headsup kit_api ui.rowMenu",
+    "peer.headsup link ../app/asset/app/icons/ui/dark/check.svg",
+    "peer.headsup link ../app/asset/app/icons/ui/dark/more.svg",
+    "peer.headsup storage runtime record controls_available",
+    "peer.headsup timer setTimeout 8000 in availableFallback"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-26",
+   "text": "If the dashboard changed on the peer while you edited, Peers says \"The dashboard changed. Refreshed it; try again.\"",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "PEERS-27",
+   "text": "⋯ → **Refresh** reloads the panel.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.headsup element button.nb-ib “More actions”",
+    "peer.headsup handler click .morebutton",
+    "peer.headsup kit_api ui.rowMenu",
+    "peer.headsup link ../app/asset/app/icons/ui/dark/more.svg"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-28",
+   "text": "**Update all** lists each connected peer with the libraries and engine versions that are older than yours, each with a checkbox, and **Update 1 peer** (it counts the ticked peers) sends the ticked ones.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.headsup command app.libs()",
+    "peer.headsup link ../peer/remote/",
+    "peer.peer command app.libs()",
+    "peer.peer command dev.crate_versions()",
+    "peer.peer element button.updateallpeersbutton “Update all”",
+    "peer.peer handler click #updateallpeersnow",
+    "peer.peer handler click .close-update-peers",
+    "peer.peer handler click .updateallpeersbutton",
+    "peer.peer link ../app/asset/app/icons/ui/dark/upload.svg",
+    "peer.peer link ../peer/remote/"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-29",
+   "text": "A library this device has no package for is marked **not packaged here** and isn't sent.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer command dev.lib_info(lib)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-30",
+   "text": "A library from a different publisher starts unticked and says whose copy the peer has and whose would replace it, by name (a device that isn't a peer by the first 8 characters of its ID). Ticking it asks once, in place, before it's included; the publishers' IDs and keys are in its ⓘ.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer handler change .clickupdate",
+    "peer.peer handler click (no)",
+    "peer.peer handler click (yes)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-31",
+   "text": "Each library says **Updated** or shows an error with **Retry**, and each peer ends with a summary such as \"2 updated. Left out: automations.\" It never says everything was updated when one was left out.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.headsup handler click .cancelupdateall",
+    "peer.headsup handler click .updateall",
+    "peer.peer handler click #updateallpeersnow"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-32",
+   "text": "With nothing to update, the dialog says \"All connected peers are up to date\".",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "PEERS-L01",
+   "text": "After the title, a pill says how many peers are online: \"● 3 of 6 online\" (connected now, out of every peer added).",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "peer.peer command peer.peers()"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-L02",
+   "text": "Show details: the This device card gains its titles and its buttons their words; the panel shows Peer ID, ports and Platform; ⓘ buttons show.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "peer.peer handler change .peers-swbox",
+    "peer.peer handler nb-details (document)",
+    "peer.peer handler nb-ui-ready (document)",
+    "peer.peer kit_api ui.sw"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-L03",
+   "text": "Admins get the bell at the end of the top-right controls; its panel opens under them.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "peer.peer handler nb-alerts-ready (document)",
+    "peer.peer server_event window.NBAlerts"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-L04",
+   "text": "The device ID on the This device card has a copy button, which says when it copied.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "peer.peer element button.thisdev-copy “Copy device ID”",
+    "peer.peer handler click .thisdev-copy",
+    "peer.peer link ../app/asset/app/icons/ui/dark/copy.svg"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-L05",
+   "text": "The This device card shows the home network address and, on a Nebula network, the Nebula address.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "peer.peer command nebula.info()"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-L06",
+   "text": "⚙ opens Peers settings: the moon kinds in order (drag, keyboard or the ⋯ menu moves one), each on or off, and which group of peers gets an Alerts moon. Saved for this device.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "peer.peer command app.read(lib,id)",
+    "peer.peer command app.write(lib,id,data,readers,writers)",
+    "peer.peer element button.moonset-x “Close”",
+    "peer.peer element button.nb-ib “Peers settings”",
+    "peer.peer element select#moonset-group “Show alerts for peers in”",
+    "peer.peer handler change .moonset-group",
+    "peer.peer handler click (b)",
+    "peer.peer handler click (more)",
+    "peer.peer handler click (sw)",
+    "peer.peer handler click .moonset-scrim",
+    "peer.peer handler click .moonset-x",
+    "peer.peer handler click .peers-gear",
+    "peer.peer handler keydown (grip)",
+    "peer.peer handler keydown (m)",
+    "peer.peer handler keydown .moonset",
+    "peer.peer handler pointercancel (window)",
+    "peer.peer handler pointerdown (grip)",
+    "peer.peer handler pointermove (window)",
+    "peer.peer handler pointerup (window)",
+    "peer.peer kit_api ui.announce",
+    "peer.peer link ../app/asset/app/icons/ui/dark/more.svg",
+    "peer.peer link ../app/asset/app/icons/ui/dark/settings.svg",
+    "peer.peer shortcut ArrowDown",
+    "peer.peer shortcut ArrowUp",
+    "peer.peer storage runtime record peers_moons"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-L07",
+   "text": "Clicking a moon opens a popover that says what it shows, with a link to open it; pointing at one names it. Escape or a click outside closes it.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "peer.peer command app.exec(lib,id,args)",
+    "peer.peer element button.moonpop-x “Close”",
+    "peer.peer handler click (link)",
+    "peer.peer handler click .moonpop-x",
+    "peer.peer handler click .moonscrim",
+    "peer.peer handler keydown (document)",
+    "peer.peer handler keydown .moonpop",
+    "peer.peer handler pointerdown (document)",
+    "peer.peer kit_api ui.closeInfo",
+    "peer.peer kit_api ui.infoButton",
+    "peer.peer link ../ + (dynamic)",
+    "peer.peer shortcut Escape",
+    "peer.peer timer setInterval MOON_TICK_MS in startMoons"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-L08",
+   "text": "The panel's Info lists each moon's state in words; a row with a value opens the moon's content in place.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "peer.headsup handler change .hudmoons",
+    "peer.headsup handler click .peerlistrow[data-peer=\"",
+    "peer.headsup timer setTimeout 1000 in moonLoop",
+    "peer.peer command app.exec(lib,id,args)",
+    "peer.peer timer setInterval MOON_TICK_MS in startMoons"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-L09",
+   "text": "Code: your connection code (QR, text, Copy code); their code pasted fills the name; Connect adds the device and waits, then says Connected or Not connected yet; Remove takes an unconnected one away.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "peer.peer command peer.connect(uuid,targets)",
+    "peer.peer command peer.public_address(refresh)",
+    "peer.peer command security.deleteuser(id)",
+    "peer.peer command security.setuser()",
+    "peer.peer element button.copyinfobutton “My code”",
+    "peer.peer element button.nb-btn “Connect”",
+    "peer.peer element button.nb-btn “Copy code”",
+    "peer.peer element button.nb-btn “Remove”",
+    "peer.peer element button.peers-tab “Code”",
+    "peer.peer element button.peers-tab “Manual”",
+    "peer.peer element button.peers-tab “On this network”",
+    "peer.peer element input#au-code-name “Device name”",
+    "peer.peer element input#codekeepalive",
+    "peer.peer element select#au-code-group “Group”",
+    "peer.peer element textarea#au-code “Their code”",
+    "peer.peer handler click (t)",
+    "peer.peer handler click .codeconnect",
+    "peer.peer handler click .codecopy",
+    "peer.peer handler click .coderemove",
+    "peer.peer handler click .copyinfobutton",
+    "peer.peer handler error (.onerror)",
+    "peer.peer handler input (?)",
+    "peer.peer handler keydown (t)",
+    "peer.peer handler load (.onload)",
+    "peer.peer link ../app/asset/peer/vendor/qrcode.js",
+    "peer.peer shortcut ArrowLeft",
+    "peer.peer shortcut ArrowRight",
+    "peer.peer shortcut End",
+    "peer.peer shortcut Home",
+    "peer.peer timer setInterval 2000 in codePoll",
+    "peer.peer timer setTimeout 2000 in done",
+    "peer.peer timer setTimeout 3000 in codePoll"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-L10",
+   "text": "An address ending #peer=<device ID> opens that peer's panel (Peerchat's \"Open in Peers\").",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "peer.peer route #hash",
+    "peer.peer timer setTimeout 100 in go"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-L11",
+   "text": "Opening a peer turns the view to its orb; dragging or scrolling the view takes over from that.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "peer.peer handler pointermove .viewer",
+    "peer.peer handler wheel .viewer",
+    "peer.peer timer requestAnimationFrame  in follow",
+    "peer.peer timer requestAnimationFrame  in step"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-L12",
+   "text": "Platform's Restart instance shows when a crates update needs a restart, and restarts Newbound on the peer after a confirm (admins on the peer).",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "peer.headsup element button.nb-btn “Restart instance”",
+    "peer.headsup handler click .hudcraterestart"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-L13",
+   "text": "Dashboard → Edit: each tile can be moved up or down or removed (removal asks first); Done ends editing.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "peer.headsup element button.nb-btn “Edit”",
+    "peer.headsup handler click (b)",
+    "peer.headsup handler click .hudeditbutton",
+    "peer.headsup link ../app/asset/app/icons/ui/dark/"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-L14",
+   "text": "Update peers: a peer's libraries can be left out one by one, and Select all ticks every peer.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "peer.peer handler click .toggleallupdates",
+    "peer.peer link ../app/asset/app/icons/ui/dark/close.svg"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-L15",
+   "text": "? opens Peers help.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "peer.peer element button.nb-ib “Help”",
+    "peer.peer handler click .peers-help"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-L16",
+   "text": "Every update in a peer's list has a checkbox: you choose which libraries go, and the button counts them (\"Update 2\").",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": ""
+   },
+   "code": [
+    "peer.headsup element button.nb-btn “Update”",
+    "peer.peer handler change .clickupdate",
+    "peer.peer handler click (no)",
+    "peer.peer handler click (yes)"
+   ],
+   "parity": []
+  }
+ ],
+ "parity_rows": [
+  {
+   "feature": "One orb per peer, color = connection (green TCP, blue UDP, yellow relay, gray none) PEERS-01",
+   "where": "3D scene; the same hues on every dot"
+  },
+  {
+   "feature": "How recently it answered (three dots) PEERS-02",
+   "where": "Words: \"now\", \"2 min\", \"checked 2 h ago\" (approved: a dot and a word)"
+  },
+  {
+   "feature": "Click an orb opens its panel, again closes it PEERS-03",
+   "where": "Same; also Tab and Enter"
+  },
+  {
+   "feature": "List view, also without 3D PEERS-04",
+   "where": "⚙ → Show as a list (answer 2 B): 360 px side list over the scene, Online / Offline, \"Show in 3D\" bottom right; the no-3D note"
+  },
+  {
+   "feature": "Rechecks every 10 s PEERS-05",
+   "where": "Not simulated; ⋯ → Refresh"
+  },
+  {
+   "feature": "Panel width by dragging, 360 px to 90% PEERS-06",
+   "where": "Drag or arrow keys, opens at 420 (answer 4)"
+  },
+  {
+   "feature": "Moons with counts (X.6)",
+   "where": "Chats, camera, files, alerts; each opens the panel at its row"
+  },
+  {
+   "feature": "Online count",
+   "where": "Pill after the title"
+  },
+  {
+   "feature": "Name, ID + copy, home network, Nebula, ports PEERS-07",
+   "where": "Card, 380 px, values only; titles and button words with Show details"
+  },
+  {
+   "feature": "My code, Add device, Update all",
+   "where": "Card buttons: Add connection on Code, on On this network, and the Update peers popover"
+  },
+  {
+   "feature": "Copied / couldn't copy PEERS-08",
+   "where": "Toast \"Device ID copied\"; the \"couldn't copy\" text is missing (only happens when the browser refuses)"
+  },
+  {
+   "feature": "On this network: devices heard, \"this machine\", none found PEERS-09, 10",
+   "where": "Tab 1, with looking / found / none; picking one fills Manual"
+  },
+  {
+   "feature": "Code: QR, code, Copy code",
+   "where": "Tab 2"
+  },
+  {
+   "feature": "Looking up / Ready / network is strict / no public address",
+   "where": "All four; the last two through `_pe.net()` in the states file"
+  },
+  {
+   "feature": "Their code: summary; own code, not a code, newer Newbound",
+   "where": "All; `nbc2…` gives \"newer Newbound\""
+  },
+  {
+   "feature": "Code without a name asks for one",
+   "where": "Paste a code with \"noname\""
+  },
+  {
+   "feature": "Waiting / Connected / Not connected yet + what can help, Remove, Keep trying",
+   "where": "All; paste a code with \"strict\" for the last"
+  },
+  {
+   "feature": "Manual: connection info, name, ID, address, port, key, group, keep connected PEERS-11 to 14",
+   "where": "Tab 3 with the ID, own-ID, key and connection-info errors and the no-key warning"
+  },
+  {
+   "feature": "Refresh, Add control, Control settings, Restart services",
+   "where": "⋯ menu, approved order. The last two do nothing in the real app today"
+  },
+  {
+   "feature": "Address + all addresses as links, link-local not linked PEERS-15",
+   "where": "Address row, ⋯ at its end"
+  },
+  {
+   "feature": "Ports; Peer ID + copy PEERS-18",
+   "where": "Rows, with Show details only (answer 9)"
+  },
+  {
+   "feature": "Encryption: post-quantum, classical, upgrading, legacy + note, minimum PEERS-16",
+   "where": "Post-quantum, Legacy + note (Living room Pi), \"at least classical\" (Studio Mac), Upgrading (just after connecting). \"Classical\" has no example device"
+  },
+  {
+   "feature": "Groups both ways PEERS-17",
+   "where": "They give you / You give them"
+  },
+  {
+   "feature": "Public key + copy; verified, by hand, vouched, unverified, none, conflict",
+   "where": "Row, pill and note; one device each"
+  },
+  {
+   "feature": "Mark verified, Forget key, each confirmed PEERS-19",
+   "where": "In place"
+  },
+  {
+   "feature": "Stay connected PEERS-20",
+   "where": "Switch"
+  },
+  {
+   "feature": "Libraries that can be updated, leave one out, different author, not packaged here, Update all PEERS-21, 29, 30",
+   "where": "\"Can be updated\" row; press a library to leave it out or in"
+  },
+  {
+   "feature": "Sending, done, failed + retry, recompiling, summary PEERS-31",
+   "where": "Same row"
+  },
+  {
+   "feature": "Platform (admins there): versions, Update crates, Hard reset, Restart PEERS-22",
+   "where": "With Show details; Update crates asks in place, Hard reset asks for the name, Restart shows after an update, as in the real app"
+  },
+  {
+   "feature": "Dashboard: tiles PEERS-23",
+   "where": "Camera/DVR (Live, DVR, Events, full screen, settings), Call (Audio, Video), Reboot device with its messages"
+  },
+  {
+   "feature": "Edit: move earlier / later, remove with confirm PEERS-25",
+   "where": "Edit → arrows, Remove"
+  },
+  {
+   "feature": "Nothing shared yet; failed; offline PEERS-24",
+   "where": "All three"
+  },
+  {
+   "feature": "\"The dashboard changed. Refreshed it; try again.\" PEERS-26",
+   "where": "In the states file (`dash-changed`)"
+  }
+ ],
+ "parity_notes": [
+  {
+   "section": "Extra (not in the real app)",
+   "text": "**Change**, next to \"You give them\": opens Security, where the real app sends you by words only. Kept."
+  },
+  {
+   "section": "Extra (not in the real app)",
+   "text": "The chats, alerts, camera and disk rows under \"Can be updated\": what the moons say, in words. Kept: the moons are otherwise pictures only."
+  },
+  {
+   "section": "Extra (not in the real app)",
+   "text": "Removed from round 1: Message / Call / Files buttons, Rename, Disconnect, Delete peer, Disk and Shared folder tiles, the wide table. None is in the real app or the approved screens."
+  }
+ ],
+ "code_review": {
+  "peer.peer command peer.peers()": [
+   "PEERS-01",
+   "PEERS-05",
+   "PEERS-L01"
+  ],
+  "peer.peer command peer.info(dynamic)": [
+   "PEERS-07",
+   "PEERS-15"
+  ],
+  "peer.peer command app.libs()": [
+   "PEERS-21",
+   "PEERS-28"
+  ],
+  "peer.peer command security.groups()": [
+   "PEERS-14"
+  ],
+  "peer.peer command app.exec(lib,id,args)": [
+   "PEERS-L07",
+   "PEERS-L08"
+  ],
+  "peer.peer command app.read(lib,id)": [
+   "PEERS-L06"
+  ],
+  "peer.peer command app.write(lib,id,data,readers,writers)": [
+   "PEERS-L06"
+  ],
+  "peer.peer command dev.crate_versions()": [
+   "PEERS-28"
+  ],
+  "peer.peer command dev.lib_info(lib)": [
+   "PEERS-29"
+  ],
+  "peer.peer command peer.discovery()": [
+   "PEERS-09"
+  ],
+  "peer.peer command peer.peer_key()": [
+   "PEERS-14",
+   "PEERS-18"
+  ],
+  "peer.peer command peer.connect()": [
+   "PEERS-14"
+  ],
+  "peer.peer command peer.public_address(refresh)": [
+   "PEERS-L09"
+  ],
+  "peer.peer command peer.connect(uuid,targets)": [
+   "PEERS-L09"
+  ],
+  "peer.peer command security.setuser()": [
+   "PEERS-L09",
+   "PEERS-14"
+  ],
+  "peer.peer command security.deleteuser(id)": [
+   "PEERS-L09"
+  ],
+  "peer.peer command nebula.info()": [
+   "PEERS-L05"
+  ],
+  "peer.peer link ../app/asset/app/icons/ui/dark/more.svg": [
+   "PEERS-L06"
+  ],
+  "peer.peer link ../app/asset/app/icons/ui/dark/close.svg": [
+   "PEERS-L14"
+  ],
+  "peer.peer link ../peer/remote/": [
+   "PEERS-21",
+   "PEERS-28",
+   "PEERS-23"
+  ],
+  "peer.peer link ../app/asset/peer/vendor/qrcode.js": [
+   "PEERS-L09"
+  ],
+  "peer.peer link ../app/asset/app/icons/ui/dark/settings.svg": [
+   "PEERS-L06"
+  ],
+  "peer.peer link ../app/asset/app/icons/ui/dark/copy.svg": [
+   "PEERS-08",
+   "PEERS-L04"
+  ],
+  "peer.peer link ../app/asset/app/icons/ui/dark/user-add.svg": [
+   "PEERS-09"
+  ],
+  "peer.peer link ../app/asset/app/icons/ui/dark/upload.svg": [
+   "PEERS-28"
+  ],
+  "peer.peer link ../ + (dynamic)": [
+   "PEERS-L07"
+  ],
+  "peer.peer server_event window.NBAlerts": [
+   "PEERS-L03"
+  ],
+  "peer.peer handler pointerdown #hudresizer": [
+   "PEERS-06"
+  ],
+  "peer.peer handler pointermove #hudresizer": [
+   "PEERS-06"
+  ],
+  "peer.peer handler pointerup #hudresizer": [
+   "PEERS-06"
+  ],
+  "peer.peer handler pointercancel #hudresizer": [
+   "PEERS-06"
+  ],
+  "peer.peer handler resize (window)": [
+   "PEERS-06"
+  ],
+  "peer.peer handler pointermove .viewer": [
+   "PEERS-L11"
+  ],
+  "peer.peer handler wheel .viewer": [
+   "PEERS-L11"
+  ],
+  "peer.peer handler click (row)": [
+   "PEERS-04",
+   "PEERS-03"
+  ],
+  "peer.peer handler visibilitychange (document)": "internal: moons pause while the tab is hidden",
+  "peer.peer handler click (link)": [
+   "PEERS-L07"
+  ],
+  "peer.peer handler click .moonpop-x": [
+   "PEERS-L07"
+  ],
+  "peer.peer handler click .moonscrim": [
+   "PEERS-L07"
+  ],
+  "peer.peer handler keydown .moonpop": [
+   "PEERS-L07"
+  ],
+  "peer.peer handler keydown (document)": [
+   "PEERS-L07"
+  ],
+  "peer.peer handler pointerdown (document)": [
+   "PEERS-L07"
+  ],
+  "peer.peer handler click (b)": [
+   "PEERS-L06"
+  ],
+  "peer.peer handler keydown (m)": [
+   "PEERS-L06"
+  ],
+  "peer.peer handler keydown (grip)": [
+   "PEERS-L06"
+  ],
+  "peer.peer handler pointerdown (grip)": [
+   "PEERS-L06"
+  ],
+  "peer.peer handler click (sw)": [
+   "PEERS-L06"
+  ],
+  "peer.peer handler click (more)": [
+   "PEERS-L06"
+  ],
+  "peer.peer handler pointermove (window)": [
+   "PEERS-L06"
+  ],
+  "peer.peer handler pointerup (window)": [
+   "PEERS-L06"
+  ],
+  "peer.peer handler pointercancel (window)": [
+   "PEERS-L06"
+  ],
+  "peer.peer handler click .peers-gear": [
+   "PEERS-L06"
+  ],
+  "peer.peer handler click .moonset-x": [
+   "PEERS-L06"
+  ],
+  "peer.peer handler click .moonset-scrim": [
+   "PEERS-L06"
+  ],
+  "peer.peer handler keydown .moonset": [
+   "PEERS-L06"
+  ],
+  "peer.peer handler change .moonset-group": [
+   "PEERS-L06"
+  ],
+  "peer.peer handler click .updateallpeersbutton": [
+   "PEERS-28"
+  ],
+  "peer.peer handler click .toggleallupdates": [
+   "PEERS-L14"
+  ],
+  "peer.peer handler keydown .clickupdate": [
+   "PEERS-30"
+  ],
+  "peer.peer handler click (chip)": [
+   "PEERS-30"
+  ],
+  "peer.peer handler click #hudresizer": [
+   "PEERS-06"
+  ],
+  "peer.peer handler click .removeupdate": [
+   "PEERS-L14"
+  ],
+  "peer.peer handler click #updateallpeersnow": [
+   "PEERS-28",
+   "PEERS-31"
+  ],
+  "peer.peer handler click .addpeerbutton": [
+   "PEERS-09"
+  ],
+  "peer.peer handler click .clickme": [
+   "PEERS-10"
+  ],
+  "peer.peer handler input .adduseruuid": [
+   "PEERS-12"
+  ],
+  "peer.peer handler input .adduserkey": [
+   "PEERS-13"
+  ],
+  "peer.peer handler input .adduserpaste": [
+   "PEERS-11"
+  ],
+  "peer.peer handler click .copyinfobutton": [
+   "PEERS-08",
+   "PEERS-L09"
+  ],
+  "peer.peer handler click .codecopy": [
+   "PEERS-L09"
+  ],
+  "peer.peer handler input (?)": [
+   "PEERS-L09"
+  ],
+  "peer.peer handler click .codeconnect": [
+   "PEERS-L09"
+  ],
+  "peer.peer handler click .coderemove": [
+   "PEERS-L09"
+  ],
+  "peer.peer handler click #addconnection": [
+   "PEERS-14"
+  ],
+  "peer.peer handler nb-details (document)": [
+   "PEERS-L02"
+  ],
+  "peer.peer handler nb-ui-ready (document)": [
+   "PEERS-L02"
+  ],
+  "peer.peer handler click .thisdev": [
+   "PEERS-L02"
+  ],
+  "peer.peer handler nb-alerts-ready (document)": [
+   "PEERS-L03"
+  ],
+  "peer.peer handler click .thisdev-copy": [
+   "PEERS-L04"
+  ],
+  "peer.peer handler load (.onload)": [
+   "PEERS-L09"
+  ],
+  "peer.peer handler error (.onerror)": [
+   "PEERS-L09"
+  ],
+  "peer.peer shortcut Escape": [
+   "PEERS-L07"
+  ],
+  "peer.peer shortcut ArrowDown": [
+   "PEERS-L06"
+  ],
+  "peer.peer shortcut ArrowUp": [
+   "PEERS-L06"
+  ],
+  "peer.peer shortcut  ": [
+   "PEERS-30"
+  ],
+  "peer.peer shortcut Enter": [
+   "PEERS-30"
+  ],
+  "peer.peer timer requestAnimationFrame  in step": [
+   "PEERS-L11"
+  ],
+  "peer.peer timer requestAnimationFrame  in follow": [
+   "PEERS-L11"
+  ],
+  "peer.peer timer setInterval 150 in watchHud": [
+   "PEERS-06"
+  ],
+  "peer.peer timer setTimeout 5000 in ready": [
+   "PEERS-04"
+  ],
+  "peer.peer timer setTimeout 100 in go": [
+   "PEERS-L10"
+  ],
+  "peer.peer timer setInterval FEED_MS in startFeed": [
+   "PEERS-05",
+   "PEERS-02"
+  ],
+  "peer.peer timer setInterval POLL_MS in startPoll": [
+   "PEERS-05",
+   "PEERS-02"
+  ],
+  "peer.peer timer setInterval MOON_TICK_MS in startMoons": [
+   "PEERS-L07",
+   "PEERS-L08"
+  ],
+  "peer.peer timer setTimeout 2000 in done": [
+   "PEERS-L09"
+  ],
+  "peer.peer timer setTimeout 3000 in codePoll": [
+   "PEERS-L09"
+  ],
+  "peer.peer timer setInterval 2000 in codePoll": [
+   "PEERS-L09"
+  ],
+  "peer.peer timer setTimeout 2000 in said": [
+   "PEERS-L04"
+  ],
+  "peer.peer storage localStorage nb-showdetails": [
+   "PEERS-L02"
+  ],
+  "peer.peer storage runtime record peers_moons": [
+   "PEERS-L06"
+  ],
+  "peer.peer route #hash": [
+   "PEERS-L10"
+  ],
+  "peer.peer kit_api ui.initNavbar": "kit: the older app.ui helpers the dialogs used (tabs, popups, pressable rows)",
+  "peer.peer kit_api ui.initPopups": "kit: the older app.ui helpers the dialogs used (tabs, popups, pressable rows)",
+  "peer.peer kit_api ui.infoButton": [
+   "PEERS-L07"
+  ],
+  "peer.peer kit_api ui.closeInfo": [
+   "PEERS-L07"
+  ],
+  "peer.peer kit_api ui.announce": [
+   "PEERS-L06"
+  ],
+  "peer.peer kit_api ui.pressable": "kit: the older app.ui helpers the dialogs used (tabs, popups, pressable rows)",
+  "peer.peer kit_api ui.clearFieldError": [
+   "PEERS-11",
+   "PEERS-12"
+  ],
+  "peer.peer kit_api ui.fieldError": [
+   "PEERS-11",
+   "PEERS-12"
+  ],
+  "peer.peer kit_api ui.set": [
+   "PEERS-L02"
+  ],
+  "peer.peer message The connection was added, but its public key could not be saved (": [
+   "PEERS-14"
+  ],
+  "peer.peer message The connection was added, but connecting failed (": [
+   "PEERS-14"
+  ],
+  "peer.peer message Could not remove ": [
+   "PEERS-L09"
+  ],
+  "peer.peer message alert(dynamic text)": [
+   "PEERS-14"
+  ],
+  "peer.peer element button.peers-sw “Show details”": [
+   "PEERS-L02"
+  ],
+  "peer.peer element button.peers-ib “Peers settings”": [
+   "PEERS-L06"
+  ],
+  "peer.peer element a.peers-ib “Help”": [
+   "PEERS-L15"
+  ],
+  "peer.peer element button.thisdev-copy “Copy device ID”": [
+   "PEERS-L04"
+  ],
+  "peer.peer element button.copyinfobutton “My code”": [
+   "PEERS-08",
+   "PEERS-L09"
+  ],
+  "peer.peer element button.addpeerbutton “Add device”": [
+   "PEERS-09"
+  ],
+  "peer.peer element button.updateallpeersbutton “Update all”": [
+   "PEERS-28"
+  ],
+  "peer.peer element button.upper-right “Close”": [
+   "PEERS-28",
+   "PEERS-09"
+  ],
+  "peer.peer element button#updateallpeersnow “Update Selected Peers”": [
+   "PEERS-28",
+   "PEERS-31"
+  ],
+  "peer.peer element button.codecopy “Copy code”": [
+   "PEERS-L09"
+  ],
+  "peer.peer element textarea#au-code “Their code”": [
+   "PEERS-L09"
+  ],
+  "peer.peer element input#au-code-name “Device name”": [
+   "PEERS-L09"
+  ],
+  "peer.peer element select#au-code-group “Select group”": [
+   "PEERS-L09"
+  ],
+  "peer.peer element input#codekeepalive": [
+   "PEERS-L09"
+  ],
+  "peer.peer element button.clearbutton “Remove”": [
+   "PEERS-L09"
+  ],
+  "peer.peer element button.clearbutton “Connect”": [
+   "PEERS-L09"
+  ],
+  "peer.peer element input#au-paste “Connection info (paste what the other device copied)”": [
+   "PEERS-11"
+  ],
+  "peer.peer element input#au-key “Public Key (if you have it)”": [
+   "PEERS-13"
+  ],
+  "peer.peer element input#au-name “Device Name”": [
+   "PEERS-14"
+  ],
+  "peer.peer element input#au-ip “IP Address (if you have it)”": [
+   "PEERS-14"
+  ],
+  "peer.peer element input#au-uuid “Device UUID”": [
+   "PEERS-12"
+  ],
+  "peer.peer element input#au-port “Port Number (if you have it)”": [
+   "PEERS-14"
+  ],
+  "peer.peer element select#au-group “Select Group”": [
+   "PEERS-14"
+  ],
+  "peer.peer element input#useraddkeepalive": [
+   "PEERS-14"
+  ],
+  "peer.peer element button#addconnection “Add Connection”": [
+   "PEERS-14"
+  ],
+  "peer.peer element button.moonset-x “Close”": [
+   "PEERS-L06"
+  ],
+  "peer.peer element select#moonset-group “Show alerts for peers in”": [
+   "PEERS-L06"
+  ],
+  "peer.peer element button.moonpop-x “Close”": [
+   "PEERS-L07"
+  ],
+  "peer.headsup dynamic_control installControl(el, db, id)": [
+   "PEERS-23"
+  ],
+  "peer.headsup command security.users()": [
+   "PEERS-17"
+  ],
+  "peer.headsup command security.setuser()": [
+   "PEERS-20"
+  ],
+  "peer.headsup command peer.peer_key(uuid,action,publickey)": [
+   "PEERS-19"
+  ],
+  "peer.headsup command app.exec(lib,id,args)": [
+   "PEERS-16"
+  ],
+  "peer.headsup command dev.crate_versions()": [
+   "PEERS-22"
+  ],
+  "peer.headsup link ../peer/remote/": [
+   "PEERS-21",
+   "PEERS-28",
+   "PEERS-23"
+  ],
+  "peer.headsup link ../app/asset/app/icons/ui/dark/close.svg": [
+   "PEERS-21"
+  ],
+  "peer.headsup link ../app/asset/app/icons/ui/dark/check.svg": [
+   "PEERS-25"
+  ],
+  "peer.headsup link ../app/asset/app/icons/ui/dark/": [
+   "PEERS-L13"
+  ],
+  "peer.headsup link ../app/asset/app/icons/ui/dark/copy.svg": [
+   "PEERS-18"
+  ],
+  "peer.headsup link ../app/asset/app/icons/ui/dark/more-vertical.svg": [
+   "PEERS-27",
+   "PEERS-25"
+  ],
+  "peer.headsup link ../app/asset/app/icons/ui/accent/more.svg": [
+   "PEERS-L06"
+  ],
+  "peer.headsup link ../app/asset/app/icons/ui/accent/close.svg": [
+   "PEERS-21"
+  ],
+  "peer.headsup link ../app/asset/app/icons/ui/dark/key.svg": [
+   "PEERS-17"
+  ],
+  "peer.headsup link ../app/asset/app/icons/ui/dark/lock.svg": [
+   "PEERS-17"
+  ],
+  "peer.headsup handler click .morebutton": [
+   "PEERS-27",
+   "PEERS-25"
+  ],
+  "peer.headsup handler click (t)": [
+   "PEERS-23"
+  ],
+  "peer.headsup handler click .removeupdate": [
+   "PEERS-21"
+  ],
+  "peer.headsup handler click .add-ctl-item": [
+   "PEERS-25"
+  ],
+  "peer.headsup handler click .hudaddcontrol": [
+   "PEERS-25"
+  ],
+  "peer.headsup handler click (b)": [
+   "PEERS-L13"
+  ],
+  "peer.headsup handler click .hudeditbutton": [
+   "PEERS-L13",
+   "PEERS-25"
+  ],
+  "peer.headsup handler click .closehud": [
+   "PEERS-03"
+  ],
+  "peer.headsup handler change #keepalive": [
+   "PEERS-20"
+  ],
+  "peer.headsup handler click .hudcopy": [
+   "PEERS-18"
+  ],
+  "peer.headsup handler click .hudkey-verify": [
+   "PEERS-19"
+  ],
+  "peer.headsup handler click .hudkey-forget": [
+   "PEERS-19"
+  ],
+  "peer.headsup handler click .peerlistrow[data-peer=\"": [
+   "PEERS-L08"
+  ],
+  "peer.headsup handler click .addressexpandbutton": [
+   "PEERS-15"
+  ],
+  "peer.headsup handler click .closeaddressbutton": [
+   "PEERS-15"
+  ],
+  "peer.headsup handler click .cancelupdateall": [
+   "PEERS-21",
+   "PEERS-31"
+  ],
+  "peer.headsup handler click .updateall": [
+   "PEERS-21",
+   "PEERS-31"
+  ],
+  "peer.headsup handler mouseleave .control-settings-popup": [
+   "PEERS-27",
+   "PEERS-25"
+  ],
+  "peer.headsup handler click .refreshhud": [
+   "PEERS-27"
+  ],
+  "peer.headsup handler click .closeonclick": [
+   "PEERS-27",
+   "PEERS-25"
+  ],
+  "peer.headsup handler click .hudcrateupdate": [
+   "PEERS-22"
+  ],
+  "peer.headsup handler click .hudcratehardreset": [
+   "PEERS-22"
+  ],
+  "peer.headsup handler click .hudcraterestart": [
+   "PEERS-22",
+   "PEERS-L12"
+  ],
+  "peer.headsup timer setTimeout 8000 in availableFallback": [
+   "PEERS-25"
+  ],
+  "peer.headsup timer setTimeout 1500 in fallback": [
+   "PEERS-18"
+  ],
+  "peer.headsup timer setTimeout 5000 in pollCipher": [
+   "PEERS-16"
+  ],
+  "peer.headsup timer setTimeout 3000 in update": [
+   "PEERS-21"
+  ],
+  "peer.headsup timer setTimeout 1000 in moonLoop": [
+   "PEERS-L08"
+  ],
+  "peer.headsup timer setInterval 3000 in pollRemoteCrates": [
+   "PEERS-22"
+  ],
+  "peer.headsup storage runtime record controls_shared": [
+   "PEERS-23",
+   "PEERS-24"
+  ],
+  "peer.headsup storage runtime record controls_available": [
+   "PEERS-25"
+  ],
+  "peer.headsup kit_api ui.initPopups": "kit: the older app.ui helpers the dialogs used (tabs, popups, pressable rows)",
+  "peer.headsup kit_api ui.ariaTabs": "kit: the older app.ui helpers the dialogs used (tabs, popups, pressable rows)",
+  "peer.headsup kit_api ui.pressable": "kit: the older app.ui helpers the dialogs used (tabs, popups, pressable rows)",
+  "peer.headsup message Mark this key as verified? Do this only after comparing it with the key shown on ": [
+   "PEERS-19"
+  ],
+  "peer.headsup message Forget the key for ": [
+   "PEERS-19"
+  ],
+  "peer.headsup message Enter both crate versions.": [
+   "PEERS-22"
+  ],
+  "peer.headsup message Pin flowlang ": [
+   "PEERS-22"
+  ],
+  "peer.headsup message HARD RESET ": [
+   "PEERS-22"
+  ],
+  "peer.headsup message Restart the Newbound instance on ": [
+   "PEERS-22",
+   "PEERS-L12"
+  ],
+  "peer.headsup element button.closehud “Close”": [
+   "PEERS-03"
+  ],
+  "peer.headsup element button.roundbutton-small-white “More actions”": [
+   "PEERS-27",
+   "PEERS-25"
+  ],
+  "peer.headsup element button.roundbutton-small “Show all addresses”": [
+   "PEERS-15"
+  ],
+  "peer.headsup element button.roundbutton-small “Hide addresses”": [
+   "PEERS-15"
+  ],
+  "peer.headsup element input.textinput": [
+   "PEERS-22"
+  ],
+  "peer.headsup element button.coloredbutton “Update Crates”": [
+   "PEERS-22"
+  ],
+  "peer.headsup element button.regularbutton “Hard Reset”": [
+   "PEERS-22"
+  ],
+  "peer.headsup element button.accentbutton “Restart Instance”": [
+   "PEERS-22",
+   "PEERS-L12"
+  ],
+  "peer.headsup element button.roundbutton-small-white “Copy the full peer ID”": [
+   "PEERS-18"
+  ],
+  "peer.headsup element button.roundbutton-small-white “Copy the full public key”": [
+   "PEERS-18"
+  ],
+  "peer.headsup element button.regularbutton “Mark verified”": [
+   "PEERS-19"
+  ],
+  "peer.headsup element button.regularbutton “Forget key”": [
+   "PEERS-19"
+  ],
+  "peer.headsup element input#keepalive": [
+   "PEERS-20"
+  ],
+  "peer.headsup element button.coloredbutton “Update All”": [
+   "PEERS-21",
+   "PEERS-31"
+  ],
+  "peer.headsup element button.accentbutton “Cancel”": [
+   "PEERS-21",
+   "PEERS-31"
+  ],
+  "peer.headsup element button.regularbutton “Edit”": [
+   "PEERS-L13",
+   "PEERS-25"
+  ],
+  "peer.headsup element button.add-control-popup-close “Close”": [
+   "PEERS-25"
+  ],
+  "app.home command app.read(lib,id)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.home command app.newlib(lib,readers,writers)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.home link ../app/index.html": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.home storage runtime record tasklists": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.home element a.nb-home “All apps”": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.scenehost dynamic_control installControl(homeEl, lib, ctl)": "internal: the 3D scene host (Marc's), unchanged by the move",
+  "app.scenehost dynamic_call json(c2, ...)": "internal: the 3D scene host (Marc's), unchanged by the move",
+  "app.scenehost link ../app/asset/app/vendor/nb_three/scenestage.js": "internal: the 3D scene host (Marc's), unchanged by the move",
+  "app.scenehost command app.read()": "internal: the 3D scene host (Marc's), unchanged by the move",
+  "app.scenehost handler change (stillMq)": "internal: the 3D scene host (Marc's), unchanged by the move",
+  "app.scenehost shortcut string": "internal: the 3D scene host (Marc's), unchanged by the move",
+  "app.scenehost timer requestAnimationFrame  in frame": "internal: the 3D scene host (Marc's), unchanged by the move",
+  "app.scenehost timer setTimeout  in inst_boot": "internal: the 3D scene host (Marc's), unchanged by the move",
+  "app.alerts command app.exec(lib,id,args)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts command app.read(lib,id)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts link ../app/asset/app/alerts-sw.js": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts link ../app/asset/app/icons/": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts command app.exec()": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts server_event window.NBAlerts": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts handler statechange (w)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts handler message (navigator.serviceWorker)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts handler nb-slot (document)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts handler pointerdown (document)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts handler keydown (document)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts handler click (document)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts handler nb-ui-ready (document)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts handler storage (window)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts handler nb-socket (document)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts handler visibilitychange (document)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts handler click (btn)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts handler scroll .nba-chips": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts handler pagehide (window)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts handler click [data-k=\"p:close\"]": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts handler keydown [data-k=\"p:close\"]": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts handler input [data-k=\"p:close\"]": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts handler change [data-k=\"p:close\"]": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts handler focusin [data-k=\"p:close\"]": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts handler focusout [data-k=\"p:close\"]": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts handler mousedown (SCRIM)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts handler resize (window)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts handler change (PHONE)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts storage_event storage event nb.alerts.opened": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts shortcut Tab": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts shortcut Enter": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts shortcut  ": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts shortcut Delete": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts shortcut Backspace": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts shortcut ArrowDown": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts shortcut ArrowUp": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts shortcut Home": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts shortcut End": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts shortcut shift+Escape": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts shortcut shift+Tab": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts timer setTimeout FADE_MS in toast": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts timer setTimeout 2000 in fade": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts timer setTimeout FADE_MS in test": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts timer setInterval POLL_MS in start": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts timer setInterval PRESENCE_MS in start": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts timer setTimeout 150 in list": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts timer setTimeout 6000 in removeRows": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts timer setInterval 30000 in openPanel": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts timer setTimeout 400 in closePanel": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts storage localStorage nb.alerts.": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.https command app.secure_url(host)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.https server_event window.NBSecure": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.https handler click (document)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.https timer setTimeout 5000 in reachable": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.https timer setTimeout 1400 in go": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.https storage localStorage nbs.": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.https route #hash": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.scenedoc dynamic_call json(an array)`);\n        if (entry.key !== undefined && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(entry.key)) push(DIAG.SD11, ...)": "internal: the 3D scene host (Marc's), unchanged by the move",
+  "peer.peer link ../app/index.html": "internal: the older-Newbound message links All apps (docs/kit.md)",
+  "peer.peer handler click .peers-help": [
+   "PEERS-L15"
+  ],
+  "peer.peer handler click (t)": [
+   "PEERS-09",
+   "PEERS-L09"
+  ],
+  "peer.peer handler keydown (t)": [
+   "PEERS-09",
+   "PEERS-L09"
+  ],
+  "peer.peer handler click .close-update-peers": [
+   "PEERS-28"
+  ],
+  "peer.peer handler change .peers-swbox": [
+   "PEERS-L02"
+  ],
+  "peer.peer handler change .clickupdate": [
+   "PEERS-30",
+   "PEERS-L16"
+  ],
+  "peer.peer handler click (yes)": [
+   "PEERS-30",
+   "PEERS-L16"
+  ],
+  "peer.peer handler click (no)": [
+   "PEERS-30",
+   "PEERS-L16"
+  ],
+  "peer.peer handler click (inf)": [
+   "PEERS-09"
+  ],
+  "peer.peer shortcut ArrowRight": [
+   "PEERS-09",
+   "PEERS-L09"
+  ],
+  "peer.peer shortcut ArrowLeft": [
+   "PEERS-09",
+   "PEERS-L09"
+  ],
+  "peer.peer shortcut Home": [
+   "PEERS-09",
+   "PEERS-L09"
+  ],
+  "peer.peer shortcut End": [
+   "PEERS-09",
+   "PEERS-L09"
+  ],
+  "peer.peer timer setTimeout 8000 in ready": "internal: the older-Newbound fallback when uiReady never comes (docs/kit.md)",
+  "peer.peer kit_api ui.sw": [
+   "PEERS-L02"
+  ],
+  "peer.peer message Couldn’t read the groups: ": [
+   "PEERS-14"
+  ],
+  "peer.peer element button.nb-ib “Peers settings”": [
+   "PEERS-L06"
+  ],
+  "peer.peer element button.nb-ib “Help”": [
+   "PEERS-L15"
+  ],
+  "peer.peer element button.peers-tab “On this network”": [
+   "PEERS-09",
+   "PEERS-L09"
+  ],
+  "peer.peer element button.peers-tab “Code”": [
+   "PEERS-09",
+   "PEERS-L09"
+  ],
+  "peer.peer element button.peers-tab “Manual”": [
+   "PEERS-09",
+   "PEERS-L09"
+  ],
+  "peer.peer element button.nb-btn “Copy code”": [
+   "PEERS-L09"
+  ],
+  "peer.peer element select#au-code-group “Group”": [
+   "PEERS-L09"
+  ],
+  "peer.peer element button.nb-btn “Remove”": [
+   "PEERS-L09"
+  ],
+  "peer.peer element button.nb-btn “Connect”": [
+   "PEERS-L09"
+  ],
+  "peer.peer element input#au-paste “Connection info (optional)”": [
+   "PEERS-11"
+  ],
+  "peer.peer element input#au-name “Device name”": [
+   "PEERS-14"
+  ],
+  "peer.peer element input#au-uuid “Device ID”": [
+   "PEERS-12"
+  ],
+  "peer.peer element input#au-ip “Address (if you have it)”": [
+   "PEERS-14"
+  ],
+  "peer.peer element input#au-port “Port (if you have it)”": [
+   "PEERS-14"
+  ],
+  "peer.peer element input#au-key “Public key (if you have it)”": [
+   "PEERS-13"
+  ],
+  "peer.peer element select#au-group “Group”": [
+   "PEERS-14"
+  ],
+  "peer.peer element button#addconnection “Add connection”": [
+   "PEERS-14"
+  ],
+  "peer.headsup link ../app/asset/app/icons/ui/dark/more.svg": [
+   "PEERS-27",
+   "PEERS-25"
+  ],
+  "peer.headsup link ../app/asset/app/icons/ui/dark/chevron-down.svg": [
+   "PEERS-15"
+  ],
+  "peer.headsup link ../app/asset/app/icons/ui/dark/chevron-up.svg": [
+   "PEERS-15"
+  ],
+  "peer.headsup handler click #keepalive": [
+   "PEERS-20"
+  ],
+  "peer.headsup handler keydown (t)": [
+   "PEERS-03",
+   "PEERS-23"
+  ],
+  "peer.headsup handler change .hudmoons": [
+   "PEERS-L08"
+  ],
+  "peer.headsup shortcut ArrowRight": [
+   "PEERS-03",
+   "PEERS-23"
+  ],
+  "peer.headsup shortcut ArrowLeft": [
+   "PEERS-03",
+   "PEERS-23"
+  ],
+  "peer.headsup shortcut Home": [
+   "PEERS-03",
+   "PEERS-23"
+  ],
+  "peer.headsup shortcut End": [
+   "PEERS-03",
+   "PEERS-23"
+  ],
+  "peer.headsup kit_api ui.confirm": [
+   "PEERS-19",
+   "PEERS-22"
+  ],
+  "peer.headsup kit_api ui.escHTML": [
+   "PEERS-19",
+   "PEERS-22"
+  ],
+  "peer.headsup kit_api ui.rowMenu": [
+   "PEERS-27",
+   "PEERS-25"
+  ],
+  "peer.headsup kit_api ui.pop": [
+   "PEERS-25"
+  ],
+  "peer.headsup kit_api ui.clearFieldError": [
+   "PEERS-22"
+  ],
+  "peer.headsup kit_api ui.fieldError": [
+   "PEERS-22"
+  ],
+  "peer.headsup message confirm(dynamic text)": [
+   "PEERS-19",
+   "PEERS-22"
+  ],
+  "peer.headsup element button.nb-ib “More actions”": [
+   "PEERS-27",
+   "PEERS-25"
+  ],
+  "peer.headsup element button.nb-ib “Close”": [
+   "PEERS-03"
+  ],
+  "peer.headsup element button.peers-tab “Info”": [
+   "PEERS-03",
+   "PEERS-23"
+  ],
+  "peer.headsup element button.peers-tab “Dashboard”": [
+   "PEERS-03",
+   "PEERS-23"
+  ],
+  "peer.headsup element button.nb-ib “Show all addresses”": [
+   "PEERS-15"
+  ],
+  "peer.headsup element button.nb-ib “Hide addresses”": [
+   "PEERS-15"
+  ],
+  "peer.headsup element button.nb-ib “Copy the full peer ID”": [
+   "PEERS-18"
+  ],
+  "peer.headsup element button.nb-ib “Copy the full public key”": [
+   "PEERS-18"
+  ],
+  "peer.headsup element button.nb-btn “Mark verified”": [
+   "PEERS-19"
+  ],
+  "peer.headsup element button.nb-btn “Forget key”": [
+   "PEERS-19"
+  ],
+  "peer.headsup element button#keepalive “Stay connected”": [
+   "PEERS-20"
+  ],
+  "peer.headsup element input#hud-fl “flowlang”": [
+   "PEERS-22"
+  ],
+  "peer.headsup element input#hud-nd “ndata”": [
+   "PEERS-22"
+  ],
+  "peer.headsup element button.nb-btn “Update crates”": [
+   "PEERS-22"
+  ],
+  "peer.headsup element button.nb-btn “Hard reset…”": [
+   "PEERS-22"
+  ],
+  "peer.headsup element button.nb-btn “Restart instance”": [
+   "PEERS-22",
+   "PEERS-L12"
+  ],
+  "peer.headsup element button.nb-btn “Update”": [
+   "PEERS-21",
+   "PEERS-L16"
+  ],
+  "peer.headsup element button.nb-btn “Not now”": [
+   "PEERS-21"
+  ],
+  "peer.headsup element button.nb-btn “Edit”": [
+   "PEERS-L13",
+   "PEERS-25"
+  ],
+  "peer.headsup command app.libs()": [
+   "PEERS-21",
+   "PEERS-28"
+  ],
+  "peer.headsup element button.nb-btn “Hide”": [
+   "PEERS-21"
+  ],
+  "peer.peer timer setTimeout 5000 in startPeers": [
+   "PEERS-04"
+  ]
+ },
+ "contracts": [
+  {
+   "cmd": "app.app.exec",
+   "sends": [
+    "args",
+    "id",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "id",
+    "args",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.app.libs",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.app.newlib",
+   "sends": [
+    "lib",
+    "readers",
+    "writers"
+   ],
+   "params": [
+    "lib",
+    "readers",
+    "writers"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.app.read",
+   "sends": [
+    "id",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "id",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "invoke": {
+    "args": {
+     "lib": "runtime",
+     "id": "metabot_applist_filters"
+    },
+    "admin": "err",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.app.write",
+   "sends": [
+    "data",
+    "id",
+    "lib",
+    "readers",
+    "writers"
+   ],
+   "params": [
+    "lib",
+    "id",
+    "data",
+    "readers",
+    "writers",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.https.secure_url",
+   "sends": [
+    "host"
+   ],
+   "params": [
+    "host"
+   ],
+   "groups": "anonymous",
+   "invoke": {
+    "args": {
+     "host": "127.0.0.1"
+    },
+    "admin": "ok",
+    "tester": "ok",
+    "anonymous": "ok"
+   }
+  },
+  {
+   "cmd": "dev.dev.crate_versions",
+   "sends": [],
+   "params": [],
+   "groups": "admin",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "dev.dev.lib_info",
+   "sends": [
+    "lib"
+   ],
+   "params": [
+    "lib"
+   ],
+   "groups": "update",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "peer.peer.connect",
+   "sends": [
+    "targets",
+    "uuid"
+   ],
+   "params": [
+    "uuid",
+    "targets"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "needs the peer library, which the contract test leaves out (LAN discovery); the browser suite covers it inside a private network"
+  },
+  {
+   "cmd": "peer.peer.discovery",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "needs the peer library, which the contract test leaves out (LAN discovery); the browser suite covers it inside a private network"
+  },
+  {
+   "cmd": "peer.peer.info",
+   "sends": [],
+   "params": [
+    "nn_sessionid",
+    "uuid",
+    "salt"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "needs the peer library, which the contract test leaves out (LAN discovery); the browser suite covers it inside a private network"
+  },
+  {
+   "cmd": "peer.peer.peer_key",
+   "sends": [
+    "action",
+    "publickey",
+    "uuid"
+   ],
+   "params": [
+    "uuid",
+    "action",
+    "publickey"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "needs the peer library, which the contract test leaves out (LAN discovery); the browser suite covers it inside a private network"
+  },
+  {
+   "cmd": "peer.peer.peers",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "needs the peer library, which the contract test leaves out (LAN discovery); the browser suite covers it inside a private network"
+  },
+  {
+   "cmd": "peer.peer.public_address",
+   "sends": [
+    "refresh"
+   ],
+   "params": [
+    "refresh"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "needs the peer library, which the contract test leaves out (LAN discovery); the browser suite covers it inside a private network"
+  },
+  {
+   "cmd": "security.security.deleteuser",
+   "sends": [
+    "id"
+   ],
+   "params": [
+    "id"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "security.security.groups",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "security.security.setuser",
+   "sends": [],
+   "params": [
+    "id",
+    "displayname",
+    "password",
+    "groups",
+    "keepalive",
+    "address",
+    "port"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "security.security.users",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  }
+ ]
+}

@@ -542,6 +542,21 @@ def install_from(insts, on, lib, frm):
     return r
 
 
+def meta_identity(insts, on, name):
+    """Who publishes from `on` (Development's publisher name): a library
+    published there carries it as its authorname."""
+    r = insts[on].call("dev", "code", "set_meta_identity", {"displayname": name, "organization": "", "author": "", "nn_sessionid": ""})
+    if r.get("status") != "ok":
+        raise RuntimeError(f"meta identity on {on}: {r}")
+
+
+def runtime_lib(insts, on):
+    """The runtime library a real install has (Peers' dashboards live there)."""
+    r = insts[on].call("dev", "code", "add_library", {"lib": "runtime"})
+    if r.get("status") != "ok" and "exists" not in str(r).lower():
+        raise RuntimeError(f"runtime library on {on}: {r}")
+
+
 def lib_version(inst, lib):
     for x in inst.get("/app/libs").get("data") or []:
         if isinstance(x, dict) and x.get("id") == lib:
