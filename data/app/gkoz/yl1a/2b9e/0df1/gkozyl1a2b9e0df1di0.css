@@ -437,6 +437,7 @@
 :root[data-theme="half-light"] .nb-help-tocrow.sub { padding-left: var(--space-24); }
 :root[data-theme="half-light"] .nb-help-tocrow[aria-current="true"] { background: var(--accent-tint); }
 :root[data-theme="half-light"] :is(.nb-help-toc, .nb-help-foot) { border-color: transparent; }
+:root[data-theme="half-light"] :is(.nb-help-pic, .nb-help-video video) { border-color: var(--line); }
 :root[data-theme="half-light"] :is(.nb-help-tip, .nb-help-bar) {
   background: rgb(14 14 15 / .8); /* design-ok: Half-Light's glass panel */
   -webkit-backdrop-filter: blur(14px);

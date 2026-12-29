@@ -2088,6 +2088,19 @@ body.nb-details .nb-help-fid { display: inline; font-size: 11px; color: var(--te
 .nb-help-tw th { padding: 0 var(--space-12) var(--space-8) 0; border-bottom: 1px solid var(--line); color: var(--text-dim); font-weight: 500; text-align: left; vertical-align: bottom; }
 .nb-help-tw td { padding: var(--space-8) var(--space-12) var(--space-8) 0; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
 .nb-help-kids { list-style: none; padding-left: 0 !important; }
+/* a picture or a video in a guide: the section's width, a card's corners */
+.nb-help-pic { display: block; max-width: 100%; margin: 0 0 var(--space-12); border: 1px solid var(--line-soft); border-radius: var(--radius-card); }
+.nb-help-video { margin: 0 0 var(--space-16); }
+.nb-help-video video { display: block; width: 100%; aspect-ratio: 16 / 10; border: 1px solid var(--line-soft); border-radius: var(--radius-card); background: var(--ground); }
+.nb-help-video figcaption { display: flex; align-items: center; gap: var(--space-8); min-height: 32px; margin-top: var(--space-4); font: 400 13px/20px var(--sans); color: var(--text-dim); }
+.nb-help-vt { flex: 1; min-width: 0; color: var(--text); }
+.nb-help-vm { flex: none; white-space: nowrap; }
+.nb-help-video figcaption .nb-btn { flex: none; margin-right: -10px; } /* design-ok: the quiet button's own 10 px side lines its words up with the video's edge */
+.nb-help-trn { margin: var(--space-4) 0 0; padding-left: var(--space-12); border-left: 2px solid var(--line); font: 400 13px/20px var(--sans); color: var(--text-dim); }
+.nb-help-trn p { margin: 0 0 var(--space-4); }
+.nb-help-at { margin: 0 var(--space-8) 0 0; padding: 0; border: 0; background: none; color: var(--text-dim); font: 400 11px/20px var(--mono); cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.nb-help-at:hover { color: var(--text); }
+.nb-help-at:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Show me: after a step that names a control on the page */
 .nb-help-sec li > .nb-help-show { display: flex; margin-top: var(--space-8); }
 .nb-help-show[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }

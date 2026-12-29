@@ -2891,7 +2891,7 @@ me.md = function(text, o) {
   function blank(l) { return !l || !l.trim(); }
   function isList(l) { return /^\s*([-*+]|\d+[.)])\s+/.test(l); }
   function isTable(k) { return /^\s*\|/.test(lines[k] || '') && /^\s*\|?\s*:?-{2,}/.test(lines[k + 1] || ''); }
-  function special(l, k) { return /^\s*```/.test(l) || /^#{1,6}\s/.test(l) || isList(l) || /^\s*>/.test(l) || /^\s*(---|\*\*\*)\s*$/.test(l) || isTable(k); }
+  function special(l, k) { return /^\s*```/.test(l) || /^\s*!\[[^\]]*\]\([^)\s]+\)\s*$/.test(l) || /^#{1,6}\s/.test(l) || isList(l) || /^\s*>/.test(l) || /^\s*(---|\*\*\*)\s*$/.test(l) || isTable(k); }
   function list(indent) {
     var m0 = /^(\s*)([-*+]|\d+[.)])\s+/.exec(lines[i]), ol = /\d/.test(m0[2]);
     var el = document.createElement(ol ? 'ol' : 'ul');
@@ -2925,6 +2925,15 @@ me.md = function(text, o) {
     var h = /^(#{1,6})\s+(.*)$/.exec(l);
     if (h) { var hx = document.createElement('h' + Math.min(6, h[1].length)); mdInline(h[2].trim(), hx, o); out.appendChild(hx); i++; continue; }
     if (/^\s*(---|\*\*\*)\s*$/.test(l)) { out.appendChild(document.createElement('hr')); i++; continue; }
+    // a line that is only ![words](file): a picture or a video (o.media draws it)
+    var mm = /^\s*!\[([^\]]*)\]\(([^)\s]+)\)\s*$/.exec(l);
+    if (mm) {
+      var media = (o.media && o.media(mm[2], mm[1])) || null;
+      if (!media) { media = document.createElement('p'); media.textContent = mm[1]; }
+      out.appendChild(media);
+      i++;
+      continue;
+    }
     if (isTable(i)) {
       var tw = document.createElement('div'), t = document.createElement('table'), th = document.createElement('thead'), tb = document.createElement('tbody'), tr = document.createElement('tr');
       tw.className = 'nb-help-tw';
@@ -2997,6 +3006,79 @@ function helpLink(url, label) {
   a._helpTo = to;
   return a;
 }
+// Pictures and videos in a guide: ![words](videos/read-a-run.mp4) on a line of
+// its own, the file beside the guide in the library (_ASSETS/help/…), so it
+// plays offline. A video's captions are the .vtt of the same name, shown by
+// default and read out as its transcript.
+function helpTime(s) { s = Math.floor(s || 0); return Math.floor(s / 60) + ':' + two(s % 60); }
+function helpCues(vtt) {
+  var out = [], blocks = String(vtt || '').replace(/\r\n?/g, '\n').split(/\n\n+/);
+  blocks.forEach(function(b) {
+    var ls = b.split('\n'), k = 0;
+    while (k < ls.length && ls[k].indexOf('-->') < 0) k++;
+    if (k >= ls.length) return;
+    var t = /^\s*(?:(\d+):)?(\d+):(\d+)/.exec(ls[k]);
+    var at = t ? (parseInt(t[1] || '0', 10) * 3600 + parseInt(t[2], 10) * 60 + parseInt(t[3], 10)) : 0;
+    var words = ls.slice(k + 1).join(' ').replace(/<[^>]*>/g, '').trim();
+    if (words) out.push({ at: at, text: words });
+  });
+  return out;
+}
+function helpMedia(url, words) {
+  var m = /^(?:\.\/)?((?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+)\.(mp4|webm|png|jpe?g|webp|svg)$/i.exec(url);
+  if (!m || !HELP.lib) return null;
+  var base = '../app/asset/' + HELP.lib + '/help/' + m[1], kind = m[2].toLowerCase();
+  if (kind !== 'mp4' && kind !== 'webm') {
+    var pic = helpEl('img', 'nb-help-pic');
+    pic.src = base + '.' + kind;
+    pic.alt = words || '';
+    pic.loading = 'lazy';
+    return pic;
+  }
+  var fig = helpEl('figure', 'nb-help-video'), v = document.createElement('video');
+  v.controls = true;
+  v.preload = 'metadata';
+  v.setAttribute('playsinline', '');
+  v.src = base + '.' + kind;
+  v.setAttribute('aria-label', words || 'Video');
+  var tr = document.createElement('track');
+  tr.kind = 'captions'; tr.srclang = 'en'; tr.label = 'English'; tr.src = base + '.vtt'; tr.default = true;
+  v.appendChild(tr);
+  fig.appendChild(v);
+  var cap = helpEl('figcaption'), title = helpEl('span', 'nb-help-vt', words || ''), meta = helpEl('span', 'nb-help-vm');
+  cap.appendChild(title); cap.appendChild(meta);
+  var tbtn = kitButton('Transcript', 'quiet', function() {
+    var open = tbtn.getAttribute('aria-expanded') === 'true';
+    tbtn.setAttribute('aria-expanded', String(!open));
+    trn.hidden = open;
+  });
+  tbtn.setAttribute('aria-expanded', 'false');
+  tbtn.hidden = true;
+  cap.appendChild(tbtn);
+  fig.appendChild(cap);
+  var trn = helpEl('div', 'nb-help-trn');
+  trn.hidden = true;
+  fig.appendChild(trn);
+  var len = '';
+  v.addEventListener('loadedmetadata', function() { if (isFinite(v.duration)) { len = helpTime(v.duration); meta.textContent = len + (tbtn.hidden ? '' : ' · Captions'); } });
+  helpText(base + '.vtt', function(vtt) {
+    var cues = vtt ? helpCues(vtt) : [];
+    if (!cues.length) return;
+    tbtn.hidden = false;
+    if (len) meta.textContent = len + ' · Captions';
+    cues.forEach(function(c) {
+      var p = helpEl('p'), b = helpEl('button', 'nb-help-at', helpTime(c.at));
+      b.type = 'button';
+      b.setAttribute('aria-label', 'Play from ' + helpTime(c.at));
+      b.addEventListener('click', function() { try { v.currentTime = c.at; v.play(); } catch (x) {} });
+      p.appendChild(b);
+      p.appendChild(document.createTextNode(c.text));
+      trn.appendChild(p);
+    });
+  });
+  return fig;
+}
+
 // what a step's bold words could be on the page: a visible control with that name
 function helpControl(name) {
   name = String(name || '').trim().toLowerCase().replace(/…$/, '');
@@ -3084,7 +3166,7 @@ function helpSection(doc, s, box) {
   mdInline(s.title, h, {});
   sec.appendChild(h);
   var links = [];
-  var body = me.md(s.lines.join('\n'), { link: function(url, label) { var a = helpLink(url, label); if (a && a._helpTo) links.push({ url: url, label: label, to: a._helpTo }); return a; } });
+  var body = me.md(s.lines.join('\n'), { media: helpMedia, link: function(url, label) { var a = helpLink(url, label); if (a && a._helpTo) links.push({ url: url, label: label, to: a._helpTo }); return a; } });
   sec.appendChild(body);
   // a part with its own steps under it lists them
   if (s.kids.length) {
@@ -3228,7 +3310,8 @@ function helpDraw(moved) {
   helpAppOf(HELP.app, function(a) {
     var name = (a && a.name) || HELP.app;
     el.querySelector('h2').textContent = name + ' help';
-    helpDoc(helpLib(a) || HELP.app, 'guide', function(doc) {
+    HELP.lib = helpLib(a) || HELP.app;
+    helpDoc(HELP.lib, 'guide', function(doc) {
       if (!HELP.drawer || HELP.drawer.body !== body) return;
       top.hidden = !doc;
       if (!doc) { helpNoGuide(body, a); helpFoot(a, false); return; }

@@ -223,4 +223,47 @@ export const helpTasks = [
       await t.shot('no-guide');
     },
   },
+  {
+    id: 'help-video', group: 'help', features: ['APPS-45'],
+    title: 'A video in a guide plays in the panel, offline, from the library: captions shown, a transcript to read, a line of it plays from there; a picture shows too',
+    run: async (t) => {
+      // the clip and its captions go into this sandbox's Applications library,
+      // as a guide's video would; the guide gets one line pointing at them
+      const fx = (n) => new URL('../fixtures/help/' + n, import.meta.url).pathname;
+      const put = async (name, file) => {
+        const r = await t.http('A', '/app/exec?lib=dev&id=turtow19f96bdd725q566e&args=' + encodeURIComponent(JSON.stringify({ lib: 'app', name, content: '', tempfile: file })));
+        t.expect(r && r.status === 'ok', 'could not put ' + name + ' in the library: ' + JSON.stringify(r).slice(0, 200));
+      };
+      await put('help/videos/show-inactive.mp4', fx('show-inactive.mp4'));
+      await put('help/videos/show-inactive.vtt', fx('show-inactive.vtt'));
+      await put('help/pictures/ring.png', fx('ring.png'));
+      await t.beforeLoad(`(() => { const f = window.fetch; window.fetch = function(u, o) {
+        if (String(u).indexOf('/app/help/guide.md') < 0) return f.apply(this, arguments);
+        return f.apply(this, arguments).then((r) => r.text()).then((g) => new Response(g.replace('Newbound remembers both switches for this device.',
+          'Newbound remembers both switches for this device.\\n\\n![Show inactive, on Applications](videos/show-inactive.mp4)\\n\\n![Show me ringing Show inactive](pictures/ring.png)'), { status: 200 })); }; })();`);
+      await home(t, '#help=see-apps-that-aren-t-running-or-that-you-could-install');
+      await t.find('dialog', PANEL);
+      await t.until(() => t.eval(`!!document.querySelector('video[aria-label="Show inactive, on Applications"]')`), 'the video in the section', 8000);
+      // served from the library: the right type, and ranges for seeking
+      const http = await t.eval(`fetch('../app/asset/app/help/videos/show-inactive.mp4', { headers: { Range: 'bytes=0-99' } }).then((r) => ({ status: r.status, type: r.headers.get('content-type'), range: r.headers.get('content-range') }))`);
+      t.expect(/^video\/mp4/.test(http.type || ''), 'the video is served as ' + JSON.stringify(http));
+      const meta = await t.until(() => t.eval(`(() => { const v = document.querySelector('.nb-help-video video'); return v && v.readyState >= 1 ? { d: v.duration, cues: v.textTracks[0] && v.textTracks[0].cues ? v.textTracks[0].cues.length : 0, mode: v.textTracks[0] && v.textTracks[0].mode } : null; })()`), 'the video loads', 10000);
+      t.expect(meta.d > 6 && meta.d < 8 && meta.mode === 'showing', 'the video or its captions: ' + JSON.stringify(meta));
+      await t.until(() => t.eval(`(() => { const v = document.querySelector('.nb-help-video video'); return v.textTracks[0].cues && v.textTracks[0].cues.length === 3; })()`), 'three captions', 8000);
+      await t.see('0:06 · Captions');
+      await t.until(() => t.eval(`!!document.querySelector('.nb-help-pic') && document.querySelector('.nb-help-pic').naturalWidth > 0`), 'the picture shows', 8000);
+      await t.shot('video', { full: true });
+      // the transcript, and playing from one of its lines
+      await t.click('button', 'Transcript');
+      await t.see('Show inactive adds the apps that are turned off.');
+      await t.click('button', 'Play from 0:02');
+      const playing = await t.until(() => t.eval(`(() => { const v = document.querySelector('.nb-help-video video'); return !v.paused && v.currentTime > 2.4 ? { t: v.currentTime, cue: [...v.textTracks[0].activeCues].map((c) => c.text).join(' ') } : null; })()`), 'the video plays from 0:02', 8000);
+      t.expect(/Show inactive/.test(playing.cue) || /question mark/.test(playing.cue), 'the caption on screen: ' + JSON.stringify(playing));
+      await t.shot('video-playing', { full: true });
+      // closing the panel stops it (the video goes with the panel)
+      await t.press('Escape');
+      await t.gone('dialog', PANEL);
+      t.expect(!(await t.eval('!!document.querySelector("video")')), 'a video stayed on the page after the panel closed');
+    },
+  },
 ];
