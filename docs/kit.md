@@ -227,6 +227,7 @@ Only one popover, drawer, menu, ⓘ or You menu is open at a time (enforced sinc
 | Table cell (v5) | `nb-cell` (a cell with an icon or a second line), `nb-cell-ic` (the row's icon), `nb-cell-w`, `nb-cell-t` (the words), `nb-cell-s` (+ `nb-cell-mono`; the second line), `nb-table-two` (on the table: 56 px rows), `nb-table-subsep` |
 | Banner, spot (v5) | `nb-banner-x` (its ✕), `nb-slot` (the spot under the header) |
 | Page action (v5) | `nb-hdr-busy` (on `.nb-hdr-action` while busy), `nb-hdr-action-busy` (the ring), `nb-hdr-tabrow-tight` (the phone tab row with 8 px tabs) |
+| Phone path (v1.16) | `nb-hdr-last` (on `.nb-hdr` while an opened item shows only its last step on a phone), `nb-hdr-back` (‹, in ⌂'s place then) |
 
 The older `.switch`, `.plaincheckbox` and `.textinput` stay until the last app has moved; the header's switch (`nb-hdr-sw`) and the You menu's (`nb-you-sw2`) are drawn by the header and the menu.
 
