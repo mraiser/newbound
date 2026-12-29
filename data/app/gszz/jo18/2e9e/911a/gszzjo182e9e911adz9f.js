@@ -23,19 +23,11 @@ me.uiReady = function(ui) {
   document.addEventListener('nb-refresh', function() { location.reload(); });
   // ⚙ in the header opens Settings, and closes it when it's open
   ME.addEventListener('nb-header-settings', function() { me.toggleSettings(); });
-  // the page's address (§X.15): #settings opens Settings
-  // ? opens Applications' help on the right (#help)
-  ME.addEventListener('click', function(e) {
-    var h = e.target.closest && e.target.closest('.nb-hdr a[aria-label="Help"]');
-    if (!h) return;
-    e.preventDefault();
-    me.toggleHelp();
-  });
+  // the page's address (§X.15): #settings opens Settings. ? and #help are
+  // the kit's help panel (ui.help), with Applications' guide.
   ui.route(function(a) {
     if (a.settings) { if (!me.ssDrawer) { if (me.list) me.openSettings(); else me.settingsWanted = true; } }
     else if (me.ssDrawer && !a['settings-alerts']) me.closeSettings();
-    if (a.help) { if (!me.helpDrawer) me.openHelp(); }
-    else if (me.helpDrawer) me.helpDrawer.close();
   });
   me.drawFilters(ui);
   // the two switches, as this device remembers them
@@ -47,23 +39,6 @@ me.uiReady = function(ui) {
     me.loadApps();
   });
 };
-
-// Help (?): the guide will show on the right, inside Newbound and offline
-// (§X.13). Until each app's guide ships with its library, the panel says so.
-me.helpDrawer = null;
-me.openHelp = function() {
-  if (me.helpDrawer || !me.ui) return;
-  var body = document.createElement('p');
-  body.textContent = 'Product and technical documentation will show here. It’s a work in progress.';
-  var d = me.ui.drawer({ title: 'Applications help', body: body, from: ME.querySelector('.nb-hdr a[aria-label="Help"]'), onClose: function() {
-    if (me.helpDrawer === d) me.helpDrawer = null;
-    if (location.hash == '#help') history.replaceState(null, '', location.pathname + location.search);
-  } });
-  if (!d) return;
-  me.helpDrawer = d;
-  if (location.hash != '#help') history.replaceState(null, '', location.pathname + location.search + '#help');
-};
-me.toggleHelp = function() { if (me.helpDrawer) me.helpDrawer.close(); else me.openHelp(); };
 
 // "Show inactive" and "Show available" (§X.11: switches act at once): on the
 // gallery's left edge, under the heading, remembered for this device.

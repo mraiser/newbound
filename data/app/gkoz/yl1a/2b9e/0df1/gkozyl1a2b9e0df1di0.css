@@ -397,6 +397,55 @@
   box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 50%, transparent); /* design-ok: Half-Light's checkbox, lit when checked */
 }
 
+/* ---- 11b. Help (ui.version 6): the panel is a drawer, so it is glass
+   already; its search is a field, its tabs are tabs, its rows are rows ---- */
+:root[data-theme="half-light"].nb-beside :is(.nb-frame > [data-region], .nb-slot, .nb-connbar) {
+  margin-right: calc(var(--drawer-width) + 24px); /* design-ok: Half-Light's drawer floats 12 px in on each side */
+}
+@media (max-width: 759px) {
+  :root[data-theme="half-light"].nb-beside :is(.nb-frame > [data-region], .nb-slot, .nb-connbar) { margin-right: 0; }
+}
+:root[data-theme="half-light"] .nb-help-top { border-bottom-color: transparent; }
+:root[data-theme="half-light"] .nb-help-find {
+  border-color: transparent;
+  background: linear-gradient(color-mix(in srgb, var(--text) 45%, transparent), color-mix(in srgb, var(--text) 45%, transparent)) 10px 100% / calc(100% - 20px) 1px no-repeat; /* design-ok: Half-Light's field at rest, a thin line under it (3:1), from the words' edge */
+}
+:root[data-theme="half-light"] .nb-help-find:focus-within {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent), inset 0 0 18px -6px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 22px -8px color-mix(in srgb, var(--accent) 60%, transparent); /* design-ok: Half-Light's glass */
+}
+:root[data-theme="half-light"] .nb-help-tab {
+  align-self: center;
+  height: var(--control-height);
+  margin: 0;
+  padding: 0 var(--space-12);
+  border: 0;
+  border-radius: var(--radius-control);
+  transition: background-color .18s, box-shadow .18s, color .18s;
+}
+:root[data-theme="half-light"] .nb-help-tab[aria-selected="true"] {
+  background: var(--accent-tint);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); /* design-ok: Half-Light's lit edge on the chosen tab */
+}
+:root[data-theme="half-light"] :is(.nb-help-tab, .nb-help-relrow, .nb-help-hit, .nb-help-tocrow):is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent), inset 0 0 18px -6px color-mix(in srgb, var(--accent) 55%, transparent); /* design-ok: Half-Light's glass row */
+  color: var(--text);
+  outline: none;
+}
+:root[data-theme="half-light"] .nb-help-tocrow { border-left: 0; border-radius: var(--radius-control); margin: 0 var(--space-8); padding: 0 var(--space-8); }
+:root[data-theme="half-light"] .nb-help-tocrow.sub { padding-left: var(--space-24); }
+:root[data-theme="half-light"] .nb-help-tocrow[aria-current="true"] { background: var(--accent-tint); }
+:root[data-theme="half-light"] :is(.nb-help-toc, .nb-help-foot) { border-color: transparent; }
+:root[data-theme="half-light"] :is(.nb-help-pic, .nb-help-video video) { border-color: var(--line); }
+:root[data-theme="half-light"] :is(.nb-help-tip, .nb-help-bar) {
+  background: rgb(14 14 15 / .8); /* design-ok: Half-Light's glass panel */
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: none;
+}
+:root[data-theme="half-light"] .nb-help-ring { box-shadow: 0 0 22px -4px color-mix(in srgb, var(--accent) 70%, transparent); } /* design-ok: Half-Light's ring is a glow */
+
 /* ---- 12. Touch screens: a finger can't point, so the edges stay ---- */
 @media (any-hover: none) {
   :root[data-theme="half-light"] :is(.nb-btn, .nb-ib, .nb-hdr-ib, .nb-hdr .nb-home, .nb-sysbar-home, .nb-hdr-bell, .nb-compact .nb-find, .nb-hdr-action, .nb-pagefind, .nb-info) {

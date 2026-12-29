@@ -33,6 +33,12 @@
 }
 .topleftcorner{ left:12px; padding-right:var(--space-12); }
 .toprightcorner{ right:12px; gap:var(--space-4); }
+/* help sits beside the page (ui.help, ui.version 6): the right plate keeps its
+   12 px from the panel's edge, so ? stays where it can close it. Phones: help
+   covers the screen. */
+@media (min-width:760px){
+  html.nb-beside .toprightcorner{ right:calc(var(--beside-edge, 0px) + 12px); }
+}
 /* the bell (app.alerts draws it, admins only): 8 px each side of its line,
    as in the header; its panel opens 4 px under this plate, right edges lined up */
 .toprightcorner .nb-hdr-vsep{ margin:0 var(--space-4); }
@@ -87,6 +93,8 @@
 .toprightcorner .nb-sw:hover{ background:var(--panel-2); color:var(--text); }
 .toprightcorner .peers-help{ font:500 16px/1 var(--sans); color:var(--text-dim); }
 .toprightcorner .peers-help:hover{ color:var(--text); }
+/* open, as the header's ? (§X.2) */
+.toprightcorner .peers-help[aria-expanded='true']{ background:var(--panel-2); color:var(--text); }
 
 /* the connection bar and the spot for banners (§X.12, §X.19), under the
    plates, the width of the page less the plates' edges */

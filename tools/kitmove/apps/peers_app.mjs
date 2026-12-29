@@ -250,8 +250,8 @@ export const tasks = [
     },
   },
   {
-    id: 'help', group: 'view', features: ['PEERS-L15'], hideCanvas: true, timeout: 120,
-    title: '? opens Peers help',
+    id: 'help', group: 'view', features: ['PEERS-L15', 'PEERS-33'], hideCanvas: true, timeout: 180,
+    title: '? opens Peers\' guide (the kit\'s help panel); ?, the ? key, Escape and #help work; it closes a peer\'s panel first',
     run: async (t) => {
       await home(t);
       if (await t.has('link', 'Help')) {
@@ -260,8 +260,60 @@ export const tasks = [
         return;
       }
       await t.click('button', 'Help', { settle: 800 });
-      await t.find('dialog', /Peers help/);
+      const kit = await t.eval(`!!(document.body.ui && document.body.ui.help)`);
+      if (!kit) { await t.find('dialog', /Peers help/); t.ctx.note = 'the online-guide panel (app.ui older than 6)'; await t.shot('help'); return; }
+      await t.find('dialog', 'Peers help');
+      await t.see('Read the view');
+      await t.see('On this device, works offline');
+      t.expect(await t.eval(`(()=>{const b=__km.one('button','Help');return b.getAttribute('aria-expanded')==='true'&&getComputedStyle(b).backgroundColor!=='rgba(0, 0, 0, 0)'})()`), '? doesn\'t show it is open');
+      // the right plate keeps 12 px from the panel, so ? can close it again
+      const clear = `(()=>{const p=document.querySelector('.toprightcorner').getBoundingClientRect(),d=__km.one('dialog','Peers help').getBoundingClientRect();return {gap:Math.round(d.left-p.right),theme:document.documentElement.getAttribute('data-theme')||'graphite'}})()`;
+      let g = await t.eval(clear);
+      t.expect(g.gap === 12, 'the right plate isn\'t 12 px from the help panel: ' + JSON.stringify(g));
       await t.shot('help');
+      await t.click('button', 'Help');
+      await t.gone('dialog', 'Peers help');
+      await t.click('button', 'Help', { settle: 800 });
+      await t.press('Escape');
+      await t.gone('dialog', 'Peers help');
+      // the ? key, when nothing is being typed (opened, the panel's search has
+      // the focus, so ? types there)
+      const blur = `document.activeElement && document.activeElement.blur && document.activeElement.blur()`;
+      await t.eval(blur);
+      await t.page.key('?', { text: '?' });
+      await t.find('dialog', 'Peers help');
+      t.expect(await t.eval(`document.activeElement && document.activeElement.matches('input')`), 'the search doesn\'t have the focus');
+      await t.eval(blur);
+      await t.page.key('?', { text: '?' });
+      await t.gone('dialog', 'Peers help');
+      // Half-Light: the panel floats 12 px in; the plate still keeps 12 px
+      const theme = (id) => t.eval(`new Promise((ok) => document.body.ui.theme.set(${JSON.stringify(id)}, ok))`);
+      await theme('half-light');
+      try {
+        await t.click('button', 'Help', { settle: 800 });
+        await t.find('dialog', 'Peers help');
+        g = await t.eval(clear);
+        t.expect(g.theme === 'half-light' && g.gap === 12, 'Half-Light: the right plate isn\'t 12 px from the help panel: ' + JSON.stringify(g));
+        await t.shot('help-half-light');
+        await t.press('Escape');
+        await t.gone('dialog', 'Peers help');
+      } finally {
+        await theme('graphite');
+      }
+      // a peer's panel (which covers the right plate, as before the move)
+      // closes when help opens: here by the ? key
+      await panel(t, 'B');
+      const hud = `(()=>{const e=document.getElementById('headsupdisplay');return !!e&&getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().width>40})()`;
+      t.expect(await t.eval(hud), 'the peer\'s panel didn\'t open');
+      await t.eval(blur);
+      await t.page.key('?', { text: '?' });
+      await t.find('dialog', 'Peers help');
+      await t.sleep(600);
+      t.expect(!(await t.eval(hud)), 'the peer\'s panel stayed open under help');
+      await t.shot('help-over-peer');
+      await t.press('Escape');
+      await t.open(PAGE + '?k=' + Date.now() + '#help', { settle: 2500 });
+      await t.find('dialog', 'Peers help');
     },
   },
   {

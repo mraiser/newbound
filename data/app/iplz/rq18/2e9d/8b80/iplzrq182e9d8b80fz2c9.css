@@ -2006,6 +2006,149 @@ fieldset.nb-checks legend { padding: 0; margin: 0 0 var(--space-4); font: 400 13
 }
 .nb-count.red { border-color: var(--danger); background: var(--danger-tint); color: var(--danger-text); }
 
+/* help (§X.13, ui.version 6): the kit's drawer with the app's guide. The
+   search and the tabs stay put at the top, the section scrolls, a footer
+   says where the help comes from. */
+/* the frame draws no box (display: contents), so its regions make the room */
+html.nb-beside :is(.nb-frame > [data-region], .nb-slot, .nb-connbar) { margin-right: var(--drawer-width); }
+.nb-helppanel .nb-help-top { flex: none; padding: var(--space-12) var(--space-16) 0; border-bottom: 1px solid var(--line-soft); }
+.nb-help-find {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: var(--control-height);
+  padding: 0 10px; /* design-ok: §X.14, fields' 10 px sides */
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--ground);
+  color: var(--text-dim);
+}
+.nb-help-find:focus-within { border-color: var(--accent); }
+.nb-help-find img { width: 14px; height: 14px; flex: none; opacity: .6; }
+.nb-help-find input { flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; background: transparent; color: var(--text); font: 400 13px/20px var(--sans); outline: none; }
+.nb-help-find input::placeholder { color: var(--text-dim); opacity: 1; }
+.nb-help-find input::-webkit-search-cancel-button { display: none; }
+.nb-help-tabs { display: flex; gap: var(--space-4); height: 40px; margin-top: var(--space-8); } /* design-ok: §X.14, the help panel's tab row is 40 px like the phone tab row */
+.nb-help-tabs[hidden] { display: none; }
+.nb-help-tab {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-12);
+  margin: 0 0 -1px; /* design-ok: the chosen tab's 2 px line sits on the row's 1 px line, as the header's tabs do */
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--text-dim);
+  font: 500 14px/20px var(--sans);
+  cursor: pointer;
+}
+.nb-help-tab:first-child { padding-left: 0; }
+.nb-help-tab:hover { color: var(--text); }
+.nb-help-tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.nb-help-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.nb-helppanel .nb-drawer-b { padding: 0 var(--space-16) var(--space-24); }
+.nb-help-where { display: flex; align-items: center; gap: var(--space-8); height: 40px; margin: 0 0 0 -10px; } /* design-ok: the quiet button's own 10 px side lines its words up with the section's edge */
+.nb-help-where .nb-btn img { width: 12px; height: 12px; opacity: .7; }
+.nb-help-where > :last-child:not(:first-child) { margin-left: auto; }
+.nb-help-hereis { font: 400 11px/16px var(--mono); color: var(--text-dim); }
+.nb-help-toc { display: flex; flex-direction: column; margin: 0 calc(var(--space-16) * -1) var(--space-8); padding: var(--space-4) 0; border-bottom: 1px solid var(--line-soft); }
+.nb-help-tocrow {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 var(--space-16);
+  border: 0;
+  border-left: 2px solid transparent;
+  background: none;
+  color: var(--text-dim);
+  font: 400 13px/20px var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.nb-help-tocrow.sub { padding-left: var(--space-32); }
+.nb-help-tocrow:hover { color: var(--text); }
+.nb-help-tocrow[aria-current="true"] { color: var(--text); border-left-color: var(--accent); background: var(--panel-2); }
+.nb-help-tocrow:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.nb-help-sec { color: var(--text); font: 400 14px/22px var(--sans); }
+.nb-help-sec h3 { margin: var(--space-8) 0; font: 500 16px/24px var(--sans); color: var(--text); }
+.nb-help-sec h4 { margin: var(--space-16) 0 var(--space-8); font: 500 14px/20px var(--sans); color: var(--text); }
+.nb-help-sec p { margin: 0 0 var(--space-12); }
+.nb-help-sec ul, .nb-help-sec ol { margin: 0 0 var(--space-12); padding-left: var(--space-24); }
+.nb-help-sec li { margin: 0 0 var(--space-8); }
+.nb-help-sec li > ul, .nb-help-sec li > ol { margin: var(--space-8) 0 0; }
+.nb-help-sec strong { font-weight: 500; color: var(--text); }
+.nb-help-sec code, .nb-help-sec pre { font: 400 13px/20px var(--mono); }
+.nb-help-sec code { padding: 0 var(--space-4); border-radius: var(--space-4); background: var(--panel-2); }
+.nb-help-sec pre { margin: 0 0 var(--space-12); padding: var(--space-8) var(--space-12); border: 1px solid var(--line-soft); border-radius: var(--radius-control); background: var(--ground); overflow-x: auto; }
+.nb-help-sec pre code { padding: 0; background: none; }
+.nb-help-sec blockquote { margin: 0 0 var(--space-12); padding-left: var(--space-12); border-left: 2px solid var(--line); color: var(--text-dim); }
+.nb-help-sec hr { border: 0; border-top: 1px solid var(--line-soft); margin: var(--space-16) 0; }
+.nb-help-sec a { color: var(--text); text-decoration: underline; text-decoration-color: var(--text-dim); text-underline-offset: 3px; }
+.nb-help-sec a:hover { text-decoration-color: var(--text); }
+.nb-help-sec a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* feature IDs (APPS-01) are for testers and the curious: only with Show details */
+.nb-help-fid { display: none; }
+body.nb-details .nb-help-fid { display: inline; font-size: 11px; color: var(--text-dim); }
+.nb-help-tw { margin: 0 0 var(--space-12); overflow-x: auto; }
+.nb-help-tw table { width: 100%; border-collapse: collapse; font: 400 13px/20px var(--sans); }
+.nb-help-tw th { padding: 0 var(--space-12) var(--space-8) 0; border-bottom: 1px solid var(--line); color: var(--text-dim); font-weight: 500; text-align: left; vertical-align: bottom; }
+.nb-help-tw td { padding: var(--space-8) var(--space-12) var(--space-8) 0; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+.nb-help-kids { list-style: none; padding-left: 0 !important; }
+/* a picture or a video in a guide: the section's width, a card's corners */
+.nb-help-pic { display: block; max-width: 100%; margin: 0 0 var(--space-12); border: 1px solid var(--line-soft); border-radius: var(--radius-card); }
+.nb-help-video { margin: 0 0 var(--space-16); }
+.nb-help-video video { display: block; width: 100%; aspect-ratio: 16 / 10; border: 1px solid var(--line-soft); border-radius: var(--radius-card); background: var(--ground); }
+.nb-help-video figcaption { display: flex; align-items: center; gap: var(--space-8); min-height: 32px; margin-top: var(--space-4); font: 400 13px/20px var(--sans); color: var(--text-dim); }
+.nb-help-vt { flex: 1; min-width: 0; color: var(--text); }
+.nb-help-vm { flex: none; white-space: nowrap; }
+.nb-help-video figcaption .nb-btn { flex: none; margin-right: -10px; } /* design-ok: the quiet button's own 10 px side lines its words up with the video's edge */
+.nb-help-trn { margin: var(--space-4) 0 0; padding-left: var(--space-12); border-left: 2px solid var(--line); font: 400 13px/20px var(--sans); color: var(--text-dim); }
+.nb-help-trn p { margin: 0 0 var(--space-4); }
+.nb-help-at { margin: 0 var(--space-8) 0 0; padding: 0; border: 0; background: none; color: var(--text-dim); font: 400 11px/20px var(--mono); cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.nb-help-at:hover { color: var(--text); }
+.nb-help-at:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Show me: after a step that names a control on the page */
+.nb-help-sec li > .nb-help-show { display: flex; margin-top: var(--space-8); }
+.nb-help-show[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.nb-help-ring { position: fixed; z-index: 9995; border: 2px solid var(--accent); border-radius: 10px; box-shadow: 0 0 0 4px var(--accent-tint); pointer-events: none; } /* design-ok: the ring's corners follow the control's 8 px with its 6 px gap, rounded down */
+.nb-help-tip { position: fixed; z-index: 9995; padding: 6px 10px; border: 1px solid var(--accent); border-radius: var(--radius-control); background: var(--panel); color: var(--text); font: 400 13px/20px var(--sans); white-space: nowrap; box-shadow: var(--shadow-popover); pointer-events: none; } /* design-ok: §X.14, a tooltip's 6 × 10 px */
+.nb-help-bar { position: fixed; z-index: 9996; left: var(--space-16); right: var(--space-16); bottom: var(--space-16); display: flex; align-items: center; gap: var(--space-8); min-height: 48px; padding: 0 var(--space-8) 0 var(--space-16); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--panel); box-shadow: var(--shadow-popover); color: var(--text); font: 400 13px/20px var(--sans); }
+.nb-help-bar .nb-btn { margin-left: auto; }
+.nb-helppanel.nb-help-aside { display: none; }
+/* Related: where this section's links go */
+.nb-help-rel { margin-top: var(--space-16); }
+.nb-help-rel .nb-mlabel { display: flex; align-items: center; height: 32px; }
+.nb-help-relrow, .nb-help-hit {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px; /* design-ok: a two-line row's title and its line under it */
+  min-height: 48px;
+  margin: 0 calc(var(--space-8) * -1);
+  padding: 6px var(--space-8); /* design-ok: §X.12, a two-line row's 6 px top and bottom */
+  border-radius: var(--radius-control);
+  color: var(--text);
+  text-decoration: none;
+}
+.nb-help-relrow:hover, .nb-help-hit:hover { background: var(--panel-2); }
+.nb-help-relrow:focus-visible, .nb-help-hit:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.nb-help-relt, .nb-help-hit-t { font: 400 14px/20px var(--sans); }
+.nb-help-relwhere, .nb-help-hit-s { font: 400 13px/16px var(--sans); color: var(--text-dim); }
+.nb-help-hit mark { background: var(--accent-tint); color: var(--text); border-radius: 2px; } /* design-ok: a highlight's 2 px corners */
+.nb-help-grp { display: flex; align-items: center; height: 32px; margin-top: var(--space-8); }
+.nb-help-none { padding: var(--space-24) 0; font: 400 14px/22px var(--sans); color: var(--text); }
+.nb-help-none p { margin: 0 0 var(--space-8); }
+.nb-help-wait { padding: var(--space-24) 0; font: 400 13px/20px var(--sans); color: var(--text-dim); }
+.nb-help-foot { flex: none; display: flex; align-items: center; gap: var(--space-8); min-height: 40px; padding: 0 var(--space-16); border-top: 1px solid var(--line-soft); font: 400 13px/20px var(--sans); color: var(--text-dim); }
+.nb-help-ver { margin-left: auto; }
+@media (max-width: 759px) {
+  html.nb-beside :is(.nb-frame > [data-region], .nb-slot, .nb-connbar) { margin-right: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nb-help-ring { transition: left .12s, top .12s; }
+}
+
+
 @media (max-width: 759px) {
   .nb-side { width: 100%; border-right: 0; }
   /* a popover or drawer is a full-width sheet from the bottom, title and ✕

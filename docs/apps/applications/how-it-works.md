@@ -22,6 +22,7 @@ The page is four controls, on the shared kit (`app:header`, `app.ui`'s parts and
 | **uninstall** | `app.uninstall(app)`: deletes `runtime/<app>/` |
 | **Install** | `app.libs`, then per library `dev.install_lib(lib, uuid)` or `dev.materialize_apps(lib)`, then `app.apps` to confirm |
 | **Edit in Development** | Opens `/dev/index.html#/bench/<ctldb>/<ctlid>` |
+| Help (`?`) | The kit's help panel (`ui.help`), reading this guide and this page from the `app` library's `_ASSETS/help/`, where they're copies of `docs/apps/applications/` |
 | Read and save **Device settings** | `app.settings(settings)`: merges the keys into `config.properties` and reruns `init_globals` |
 | Restart | `dev.restart_instance`, then polling `app.deviceid` |
 | Engine versions | `dev.crate_versions`, `dev.update_crates(flowlang, ndata)`, `dev.hard_reset(url)`, `dev.update_crates_status` |
