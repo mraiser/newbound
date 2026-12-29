@@ -8,7 +8,7 @@ Commands are listed in [security.md](../../reference/security.md).
 
 | Part | What it is |
 |---|---|
-| `security.security` control | The page: the switch, the two lists and the edit dialog |
+| `security.security` control | The page: the switch, the two tables and the **Edit user** drawer, on the kit (`app:header`, `app.ui`) |
 | `security.security.users` | Every user record, without passwords |
 | `security.security.groups` | Every group any user has, plus `anonymous` |
 | `security.security.setuser` | Creates or updates a user |
@@ -42,14 +42,14 @@ A connected device is a user whose ID is its UUID. Requests that arrive over the
 - **Save** calls `setuser(id, displayname, password, groups, null, null, null)`. An empty password keeps the stored one. `null` for `keepalive`, `address` and `port` leaves a device's connection settings alone.
 - The page reads the signed-in user's ID from `security.current_user` when it loads.
 - **Save** asks to confirm first when it takes `admin` away from the signed-in account or from the last admin. After taking it from the signed-in account the page goes to `/app/login.html`, because group changes apply to live sessions at once.
-- **Delete** asks to confirm, then calls `deleteuser(id)`. It refuses nothing. The confirmation adds a sentence for the signed-in account and for the last admin. The last admin is the only non-device user in the `admin` group.
+- **Delete** opens the kit's inline confirm (`ui.confirmDelete`): type the ID (a device: its display name), then it calls `deleteuser(id)`. It refuses nothing. The words above the confirm add a sentence for the signed-in account and for the last admin. The last admin is the only non-device user in the `admin` group.
 - After deleting the signed-in account the page asks `current_user` again. When the session is no longer that user, it goes to `/app/login.html`.
-- The built-in group list and descriptions (`admin`, `update`, `status`, `anonymous`) are in the page's JS. A new group exists only in the open dialog until **Save** writes it to a user. Opening a dialog starts with no new groups, so closing it without saving (✕ or Escape) drops the group: the next dialog doesn't list it, and **New group** takes the name again.
+- The built-in group list and descriptions (`admin`, `update`, `status`, `anonymous`) are in the page's JS. A new group exists only in the open drawer until **Save** writes it to a user. Opening the drawer starts with no new groups, so closing it without saving (Cancel, ✕ or Escape) drops the group: the next one doesn't list it, and **New group** takes the name again.
 - `status` is for reading counts. An app's moon command for Peers lists it in `readers`, as `app.app.alerts_moon` does.
-- A row is a button: `click`, Enter and Space open the dialog. Enter in **Add user** and **New group** does the same as the plus button.
-- ✕ and Escape close the dialog. Nothing is sent.
-- The ⓘ next to **New password** is an `app.ui` info button, visible with **Show details** on. It names `users/<id>.properties`, with **Copy**. Device dialogs have no password field, so no ⓘ.
-- A failed `app.settings`, `security.groups`, `security.users` or `deleteuser` reply goes to `alert()`. A `deleteuser` answer starting `ERROR:` goes to a red snackbar. A failed `setuser` reply goes to `alert()` too. After **Save** the page's copy of the user is left as it was, so the list and the next dialog show what's stored; after **Add user** the name stays in the box and no dialog opens.
+- A row is a row of the kit's table (`ui.table`; on phones, its list): `click`, Enter and Space open the drawer. Enter in **Add user** and **New group** does the same as the plus button.
+- Cancel, ✕ and Escape close the drawer (`ui.drawer`). Nothing is sent.
+- The ⓘ next to **New password** is an `app.ui` info button, visible with **Show details** on. It names `users/<id>.properties`, with **Copy**. A device's drawer has no password field, so no ⓘ.
+- A failed `app.settings`, `security.groups` or `security.users` reply shows the kit's error state (`ui.state`) in place, with Try again and the reply in its ⓘ. A failed switch change flips back with the reason under it (`ui.sw`). A failed `setuser` on **Save** shows the reason in the drawer, which stays open; the page's copy of the user is left as it was, so the list shows what's stored. A failed **Add user** shows it under the field, the name stays in the box and nothing opens. A failed `deleteuser`, or an answer starting `ERROR:`, shows under the delete confirm. No `alert()` is left.
 - A bad or existing name shows under its field through `ui.fieldError` (`role=alert`). The next `input` event clears it.
 
 ## Sessions and sign-in
@@ -103,7 +103,6 @@ Passwords are stored as given, in plain text. `users`, `setuser` and `current_us
 ## Limits and edge cases
 
 - Passwords aren't hashed.
-- **Save** closes the dialog before the reply comes. A failed save shows the reason, but what was typed is gone.
 - A user saved with no groups reads back from its `.properties` file as one empty-string group. The page treats that as no groups.
 - Groups are derived from users, so a group nobody has disappears from **Filter by group**.
 
@@ -124,19 +123,20 @@ Setup for every check unless it says otherwise: one Newbound instance with secur
 | `SEC-09` | Add `carol` | **Edit user** opens; `users/carol.properties` has a random password | W `admin_creates_and_deletes_a_user`; K `add-user` |
 | `SEC-10` | Open `carol`; save with **New password** empty | Stored password unchanged; `security/users` has no password field | K `open-user`, `edit-save` |
 | `SEC-11` | Open any user | `admin`, `update`, `status`, `anonymous` listed first, in that order, with descriptions | K `open-user` |
-| `SEC-12` | **New group** `Team`, then `team`, then `team` again | Error; added and checked; "That group already exists." Close without saving: the next dialog doesn't list `team`, and **New group** takes it again | K `edit-save`, `new-group-dropped` |
+| `SEC-12` | **New group** `Team`, then `team`, then `team` again | Error; added and checked; "That group already exists." Close without saving: the next drawer doesn't list `team`, and **New group** takes it again | K `edit-save`, `new-group-dropped` |
 | `SEC-13` | Open a connected device | **Edit device**, no password field, the Peers note | K `devices` |
 | `SEC-14` | Change `carol`'s name and groups; **Save** | The row shows the new name and groups | K `edit-save`; a refused save: K `save-fails` |
-| `SEC-15` | **Delete** `carol` | Confirmation; after it, `users/carol.properties` is gone | W `admin_creates_and_deletes_a_user`; K `delete` |
-| `SEC-16` | With a second admin `boss`, sign in as `boss`. **Delete** `admin` and confirm. Then press **Delete** on `boss` | `admin` is deleted with the plain confirmation. For `boss` the confirmation names the account you're signed in with and the last admin | W `the_last_admin_can_delete_their_own_account` (server only); K `delete-self` |
+| `SEC-15` | **Delete** `carol` | The type-the-name confirm; after it, `users/carol.properties` is gone | W `admin_creates_and_deletes_a_user`; K `delete` |
+| `SEC-16` | With a second admin `boss`, sign in as `boss`. **Delete** `admin` and confirm. Then press **Delete** on `boss` | `admin` is deleted with the plain words. For `boss` the words above the confirm name the account you're signed in with and the last admin | W `the_last_admin_can_delete_their_own_account` (server only); K `delete-self` |
 | `SEC-17` | Call an admin-only command signed out, and as a plain user | Denied both times | S `admin_only_commands_are_denied_to_anonymous_and_plain_users`, W `only_admin_manages_users`, `records_obey_their_reader_groups`, WS `socket_commands_obey_permissions`; K `signed-out` |
 | `SEC-18` | Sign in; stay idle past the timeout | The session is gone | X `idle_sessions_expire_and_active_ones_survive` |
 | `SEC-19` | Start a fresh instance | `users/admin.properties` exists with a random password | *none*: by hand. The test sandboxes bring their own admin user, so no task sees a first start |
 | `SEC-20` | As the last admin, open your own account, untick `admin`, **Save** | **Remove admin access?** with both warnings; **Cancel** changes nothing | K `admin-loss` |
 | `SEC-21` | Sign in as a second admin in another browser; delete that user here | The other browser is denied on its next request. Deleting your own account lands on the sign-in page | W `deleting_a_user_ends_their_sessions`, `the_last_admin_can_delete_their_own_account`; `security.test_delete_user`; K `delete`, `delete-self` |
-| `SEC-22` | Tab to a row; press Enter, close, press Space. Type a name in **Add user** and press Enter; do the same in **New group** | The dialog opens both times; the name is added | K `keyboard`, `edit-save` |
+| `SEC-22` | Tab to a row; press Enter, close, press Space. Type a name in **Add user** and press Enter; do the same in **New group** | **Edit user** opens both times; the name is added | K `keyboard`, `edit-save` |
 | `SEC-23` | Turn **Show details** on; open a person; press the ⓘ next to **New password** | The note about the current password, `users/<id>.properties` and **Copy** | K `open-user`; partly: the file name and **Copy** are not checked |
-| `SEC-24` | Make `security.users` fail; open Security. Save a display name with a tab in it. Make `security.setuser` fail; **Add user** | A browser alert with the message each time; the list keeps what's stored; the name stays in **Add user** | K `states`, `save-fails`; partly: a failed settings, groups or switch is not checked |
-| `SEC-25` | Change the display name; press ✕. Open again; press Escape | The dialog closes; the name is unchanged | K `open-user` |
+| `SEC-24` | Make `security.users` fail; open Security. Save a display name with a tab in it. Make `security.setuser` fail; **Add user** | The message each time (in place of the list, in the drawer, under the field); the list keeps what's stored; the name stays in **Add user** | K `states`, `save-fails`; partly: a failed settings, groups or switch is not checked |
+| `SEC-25` | Change the display name; press ✕. Open again; press Escape; again, Cancel | It closes; the name is unchanged | K `open-user` |
 | `SEC-26` | Click a person; click a connected device | **Edit user** or **Edit device** with the name, the ID and the groups checked | K `open-user`, `devices` |
 | `SEC-27` | Add `Bob`, then type one more letter | The error is announced, then disappears | K `keyboard`, `add-user` |
+| `SEC-28` | Press `?`; press it again; open it and press ✕; open `/security/index.html#help` | Security help opens on the right with the work-in-progress line, and closes | K `help-panel` |

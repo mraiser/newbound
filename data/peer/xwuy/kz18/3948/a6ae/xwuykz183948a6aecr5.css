@@ -1,208 +1,93 @@
-.rp-info {
-  display:inline-block;
-  vertical-align:top;
-}
-
-.headline {
-  font-size: 24px;
-  line-height: 32px;
-  font-weight: 400;
-}
-
-/* 7.3: ONE inner gutter for the whole panel — the header, the tab bar
-   and both tab bodies start at the same x (the tab bodies' .padme is
-   24px, so the gutter is 24). */
+/* The peer panel (peer.headsup), on the kit (DESIGN.md §X.12): the
+   drawer's look — --panel, the drawer shadow, a 48 px head with the name
+   16/500 and ⋯ then ✕ at the top right, the connection as a pill with
+   words, a 40 px tab row (Alex's Dec 20 answer), 16 px sides. It opens at
+   420 px and keeps its drag (Dec 20 answer A). */
 .hudpanel {
-  --hud-gutter: 24px;
+  --hud-gutter: var(--space-16);
+  color: var(--text);
+  font: 400 14px/20px var(--sans);
 }
-
-/* 7.3: one header row: ✕ and the name share a vertical centre (both on
-   the 32px name line), the UUID sits under the name at the name's own
-   left edge, and the dots/latency and the ⋮ centre on the name row with
-   the ⋮ at the right gutter (the old .top-right floated them at the
-   panel corner, off the header's grid). */
-.hudheader {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 20px var(--hud-gutter) 12px var(--hud-gutter);
-}
-
-.hudheader .closehud {
-  flex: none;
-}
-
-.hudtitle {
-  flex: 1;
-  min-width: 0;
-}
-
-/* D2: a long peer name ellipsizes on its one 32px line (it used to
-   wrap). The UUID that sat under it now lives in the Info tab's Peer ID
-   row. */
-.hudtitle .rp-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.hudheadright {
-  position: relative;   /* the ⋮ menu card anchors here */
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 32px;   /* the name row's height — centres the dots and the ⋮ on it */
-}
-
-/* D2: the dots' box IS the three dots (a flex row, no line box around
-   them), so .hudheadright's align-items centres the dots themselves on
-   the name row — the latency used to ride in that box and lift the dots
-   6px above the line. The latency hangs under the dots, out of flow,
-   centred on them. */
-.hudheader .hudconn {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.hudheader .connectionindicator {
-  margin: 0;
-}
-
-.hudheader .connectionlatency {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  margin-top: 3px;
-  text-align: center;
-  white-space: nowrap;
-  line-height: 1;
-}
-
-/* D2: the ✕ and ⋮ glyphs sit flush with the tab bar's edges. Both are
-   32px buttons (6px padding, 24-unit icon drawn in 20px); the glyphs'
-   own insets differ: the ✕ strokes start 5.125 units in (round caps),
-   the ⋮ dots end 10.125 units short of the right. Pull each box out by
-   padding + its glyph inset, so the hover circle may overhang the
-   gutter but the glyph lands on it. */
-.hudheader .closehud {
-  margin-left: calc(-6px - 20px * 5.125 / 24);
-}
-
-.hudheader .morebutton {
-  margin-right: calc(-6px - 20px * 10.125 / 24);
-}
-
-/* 7.3: the tab bar sits on the same gutter as the header and the tab
-   bodies (the kit's .navbar-dark is width:100%). Child combinator: the
-   dashboard mounts whole controls with their own navbars — untouched. */
-.hudpanel > .hudtop > .navbar-dark {
-  width: auto;
-  margin: 0 var(--hud-gutter);
-}
-
-/* D1: the header and the tab bar are ONE pinned block. The kit's navbar
-   rule (app.ui) is sticky at top:61px — the height of an app title bar
-   this panel doesn't have — so inside the panel (#headsupdisplay, the
-   scroll container) the tab bar floated 61px down with content showing
-   through the gap. .hudtop sticks at the top instead, on the panel's own
-   solid ground (D3), and the tab bar inside it is static. z-index 4:
-   above tile content (whose navbars are static below), and UNDER the
-   kit's modal backdrop (.greyedout, 5) and popup cards (15+) — so the
-   Add Control and camera modals open on top and the backdrop covers the
-   header too (no header click leaks past an open modal). The ⋮ menu
-   card lives inside this block and paints at its level. */
+.hudpanel .hideme { display: none !important; }
 .hudpanel > .hudtop {
   position: sticky;
   top: 0;
-  z-index: 4;
-  background-color: var(--panel);
+  z-index: 2;
+  background: var(--panel);
+  padding: 0 var(--hud-gutter);
 }
-
-/* Phase 1 review: static only — the bar keeps the kit's own strip
-   (.navbar-dark's --panel-2), like every other tab bar in the app. */
-.hudpanel > .hudtop > .navbar-dark {
-  position: static;
+.hudheader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: 48px;
 }
-
-/* D1: tab bars that dashboard controls bring (the camera tile's
-   LIVE/DVR/EVENTS) scroll with their tile while they're in the panel.
-   Scoped to .hudapps, so those controls' own pages keep the kit's
-   sticky bar. */
-.hudpanel .hudapps .navbar,
-.hudpanel .hudapps .navbar-dark,
-.hudpanel .hudapps .navbar-light,
-.hudpanel .hudapps .navbar-accent {
-  position: static;
-}
-
-.connectionindicator {
-  margin-top: 6px;
-  margin-left: 3px;
-  height: 10px;
-  width: 10px;
-  border: thin solid black;
-  border-radius: 10px;
-  display: inline-block;
-}
-
-.connectionlatency{
-  font-size: x-small;
-  text-align: right;
-}
-
-.abspos{
-  position:absolute;
-  margin-top:-6px;
-  margin-left: 6px
-}
-
-/* 1b: the chips clipped — .ispos forced the chip back to inline-block
-   (overriding the shared .chip's inline-flex, since this sheet loads
-   after app's) and .clickupdate claimed calc(100% - 20px) of it, so the
-   ✓ appended on done overlapped the version text and the ⚠ author
-   warning stretched the chip around a gap. Let the shared flex chip
-   size to its content: no display override, no width claim.
-   position:relative stays for the chips' positioned children. */
-.ispos {
-  position:relative;
-}
-
-.clickupdate{
-  display:inline-block;
-}
-
-.removeupdate {
-  margin-top:-2px;
-}
-
-.myprogress{
-  max-width:calc(100% - 20px);
-}
-
-.progerr{
-  margin-top:-10px;
-}
-
-/* Phase 1 review: app.ui opens this card position:fixed with an inline
-   left/top at the click point (clamped to innerWidth - offsetWidth - 10),
-   so right/top here never applied — the kit's .popupcard margin:20px did,
-   pushing the card 20px past that clamp (10px out of the window). No
-   margin; the ⋮ click handler in the js lines the card's right edge up
-   with the tab bar's. */
-.hudpanel .control-settings-popup {
+.hudtitle {
+  flex: 1;
+  min-width: 0;
   margin: 0;
+  font: 500 16px/24px var(--sans);
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
+/* the two icon buttons end on the content's edge, as a drawer's ✕ does */
+.hudheadright {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-right: -6px; /* design-ok: the ✕ glyph's own edge on the content's edge (an icon button's 6 px inset) */
+}
+.hudpills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  padding-bottom: var(--space-12);
+}
+.hudpills .nb-pill { max-width: 100%; }
+.hudconn-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.control-settings-popup {
-  position:absolute;
-  width:300px;
-  color:black;
-  z-index:10;
+/* tabs in a drawer: a 40 px row, 14/500, the chosen one --text with the
+   2 px amber line (the header's tab look, §X.3) */
+.peers-tabs {
+  display: flex;
+  gap: var(--space-4);
+  height: 40px;
+  border-bottom: 1px solid var(--line);
+  margin: 0 calc(-1 * var(--hud-gutter));
+  padding: 0 var(--hud-gutter);
 }
+.peers-tab {
+  position: relative;
+  height: 40px;
+  padding: 0 var(--space-12);
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  font: 500 14px/20px var(--sans);
+  cursor: pointer;
+}
+.peers-tab:first-child { margin-left: calc(-1 * var(--space-12)); }
+.peers-tab:hover { color: var(--text); }
+.peers-tab[aria-selected='true'] { color: var(--text); }
+.peers-tab[aria-selected='true']::after {
+  content: "";
+  position: absolute;
+  left: var(--space-12);
+  right: var(--space-12);
+  bottom: -1px;
+  height: 2px;
+  background: var(--accent);
+}
+.peers-tab:focus:not(:focus-visible) { outline: none; }
+.peers-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.hudpanel > .hudbody { padding: var(--space-16) var(--hud-gutter) var(--space-24); }
+/* Dashboard tiles may bring their own tab bars (the camera tile's): leave them alone */
+.hudpanel .hudapps .navbar-accent { position: static; }
+
+.inline { display: inline-block; }
 
 .inline {
   display:inline-block;
@@ -301,7 +186,7 @@
   position: absolute;
   inset: 0;
   z-index: 3;
-  background: rgba(0, 0, 0, 0.45);
+  background: color-mix(in srgb, var(--ground) 55%, transparent);
   outline: 1px dashed var(--text-dim);
   outline-offset: -1px;
 }
@@ -310,8 +195,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  padding: 6px;
+  gap: var(--space-4);
+  padding: var(--space-4);
   background: var(--panel-2);
 }
 
@@ -321,32 +206,31 @@
 
 .hudpanel .hudtile-q {
   flex: 1 0 100%;
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 13px;
+  line-height: 20px;
   overflow-wrap: anywhere;
 }
 
 .hudpanel .hudtile-btn {
-  min-width: 28px;
-  height: 28px;
-  padding: 0 8px;
-  font: inherit;
-  font-size: 14px;
-  color: inherit;
-  background: var(--panel);
-  border: 1px solid var(--text-dim);
-  border-radius: 4px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 var(--space-12);
+  font: 500 13px/20px var(--sans);
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
 .hudpanel .hudtile-btn:disabled {
-  opacity: 0.35;
+  opacity: .45;
   cursor: default;
 }
 
 .hudpanel .hudtile-btn.hudtile-remove {
-  color: #d06060;
-  border-color: #d06060;
+  color: var(--danger-text);
+  border-color: var(--danger);
 }
 
 /* Phase 3 review: ← → ✕ are the kit's icons, drawn like the header's ✕
@@ -356,20 +240,20 @@
   width: 32px;
   min-width: 32px;
   height: 32px;
-  padding: 6px;
+  padding: var(--space-8);
   border: none;
-  border-radius: 50%;
+  border-radius: var(--radius-control);
   background-color: transparent;
 }
 
 .hudpanel .hudtile-btn.hudtile-icon:not(:disabled):hover {
-  background-color: rgba(255, 255, 255, 0.12);
+  background-color: var(--panel-3);
 }
 
 .hudpanel .hudtile-icon > img {
   display: block;
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
 }
 
 .hudpanel .hudtile-mirror > img {
@@ -384,7 +268,7 @@
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
   margin-bottom: var(--hud-tile-gap);
 }
 
@@ -392,8 +276,8 @@
   flex: 1;
   min-width: 0;
   text-align: right;
-  color: #d06060;
-  font-size: 12px;
+  color: var(--danger-text);
+  font-size: 13px;
 }
 
 /* F7: everything admin-only hides until the panel root (.hudpanel, set in
@@ -411,326 +295,109 @@
    not an error). Dim; the admin hint inside it inherits the dimming and
    F7's .adminonly/.isadmin rule decides whether it shows at all. */
 .hudpanel .hudapps-empty {
-  opacity: 0.55;
+  color: var(--text-dim);
   font-size: 14px;
-  padding: 12px 0;
+  line-height: 20px;
+  padding: var(--space-12) 0;
 }
 
-/* F8: the save-failure words next to Stay connected */
-.hudpanel .keepalive-status {
-  color: #d06060;
-  font-size: 12px;
-  margin-left: 6px;
-}
 
-/* F11: a menu item whose action is unavailable (Add Control after a failed
-   first read) keeps its row but loses its popup and its affordance. */
-.hudpanel .menuitem-disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-/* D7: the Add Control header is one row — the title, and the ✕ at the
-   right, centred on it. The old ✕ was .upper-right (absolute, top:50%)
-   inside an unpositioned header, so it centred on the whole card and sat
-   over the first list row. Title style copied from the app's Settings
-   dialog (app.app .ss-head / .ss-title): 18px, weight 500, --text, on a
-   14px 12px 14px 20px header. The kit's .dialog-header already supplies
-   the flex row, --panel-2 and the bottom rule. */
-.add-control-popup .hud-dlg-head {
-  padding: 14px 12px 14px 20px;
-  gap: 12px;
-}
-
-.add-control-popup .hud-dlg-title {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 18px;
-  font-weight: 500;
-  color: var(--text);
-}
-
-.add-control-popup .add-control-popup-close {
-  flex: none;
-}
-
-/* D6: an Add Control row is the title, and on the right an "Added ✓"
-   mark that shows only when the type is already on the dashboard; such a
-   row is greyed, has no hover tint and no pointer (the click handler
-   ignores it too). */
-.add-control-popup .add-ctl-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.add-control-popup .add-ctl-title {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.add-control-popup .add-ctl-added {
-  display: none;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--text-dim);
-}
-
-.add-control-popup .add-ctl-added > img {
-  width: 16px;
-  height: 16px;
-}
-
-.add-control-popup .add-ctl-item.added .add-ctl-added {
-  display: inline-flex;
-}
-
-.add-control-popup .tablelist td.add-ctl-item.added {
-  cursor: default;
-  color: var(--text-dim);
-}
-
-.add-control-popup .tablelist tr:hover td.add-ctl-item.added {
-  background-color: transparent;
-}
-
-.add-control-popup .add-ctl-item.added .add-ctl-title {
-  opacity: 0.6;
-}
-
-/* F11: write-path errors in the Add Control popup */
-.add-control-error {
-  color: #d06060;
-  font-size: 12px;
-  padding: 4px 8px;
-}
-
-/* F13: these two were absolutely positioned (.abspos) and sat on top of the
-   P2P Port line; they stay in flow on the IP Address line now. */
-.hudpanel .addressexpandbutton,
-.hudpanel .closeaddressbutton {
-  vertical-align: middle;
-  margin-left: 6px;
-}
-
-/* F13 follow-up (5b): the shared app css declares .roundbutton-small
-   { display:inline-flex } AFTER .hideme { display:none } at equal
-   specificity, so hideme never actually hid this button — it only sat
-   unseen under the ⋯ while both were .abspos at the same spot. Start it
-   hidden here; the expand/close click handlers set inline style.display,
-   which still overrides this rule. */
-.hudpanel .closeaddressbutton.hideme {
-  display: none;
-}
-
-/* 7.4: Info rows as two aligned columns. Full-width rows (the address
-   list, the crate form/status, Stay connected) span both columns; the
-   key/lock icons live in the label column, their 6px glyph inset pulled
-   back so the glyphs align with the text labels above. */
+/* Info: two aligned columns, 13 px labels in --text-dim, values 14 px;
+   full-width rows (the address list, the key's note and acts, Stay
+   connected, Platform's form) span both. Peer ID, the ports and Platform
+   show only with Show details (Alex's Dec 20 answer A). */
 .hudpanel .hudinfogrid {
   display: grid;
-  grid-template-columns: minmax(96px, max-content) 1fr;
-  column-gap: 16px;
-  row-gap: 10px;
+  grid-template-columns: minmax(104px, max-content) 1fr;
+  column-gap: var(--space-16);
+  row-gap: var(--space-8);
   align-items: center;
+  margin: 0;
 }
+.hudpanel .hudinfogrid dd { margin: 0; }
+.hudpanel .hudinfolabel { color: var(--text-dim); font-size: 13px; line-height: 20px; }
+.hudpanel .hudinfovalue { min-width: 0; overflow-wrap: anywhere; display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-4) var(--space-8); min-height: 24px; }
+.hudpanel .hudinfofull { grid-column: 1 / -1; min-width: 0; }
+body:not(.nb-details) .hudpanel .hud-det { display: none; }
+.hudpanel .hudinfovalue .nb-ib, .hudpanel .hudcopy { width: 24px; height: 24px; }
+.hudpanel .hudinfovalue .nb-ib img, .hudpanel .hudcopy img { width: 16px; height: 16px; }
+.hudpanel .hud_address_list { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.hudpanel .hud_address_list .chip { font: 400 13px/24px var(--mono); padding: 0 var(--space-8); border: 1px solid var(--line); border-radius: var(--radius-round); color: var(--text); text-decoration: none; background: var(--panel-2); }
+.hudpanel .hud_address_list a.chip:hover { border-color: var(--text-dim); }
+.hudpanel .hud_address_list .chip-nolink { color: var(--text-dim); cursor: default; }
+.hudpanel .hud_addr_count { color: var(--text-dim); font-size: 13px; }
 
-.hudpanel .hudinfolabel {
-  color: var(--text-dim);
-}
-
-/* 7b fix-up: one rhythm for every Info row. The kit's .icon-small-white
-   is a 32px box (20px glyph + 6px inset), which made the key/lock rows
-   42px apart against the text rows' 29. A 20px box with no inset draws
-   the SAME 20px glyph at the text rows' height, glyph left edge on the
-   label column (so the old -6px inset pull-back goes too). */
-.hudpanel .hudinfolabel .icon-small-white {
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  margin-left: 0;
-}
-
-.hudpanel .hudinfovalue {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.hudpanel .hudinfofull {
-  grid-column: 1 / -1;
-  min-width: 0;
-}
-
-/* 7c: the Platform rows are DIRECT grid children now, each tagged
-   .hudcrates.adminonly — the display:contents wrapper they sat in left
-   Gecko with stale grid track heights when the panel was dragged
-   narrower with Info visible, drawing the crate form over the Platform
-   value and the key row. The form is a wrapping flex row, so at narrow
-   widths the inputs and buttons stack with a real gap instead of
-   lines touching. The display rule must follow the .isadmin .adminonly
-   revert — same specificity, later wins. */
-.hudpanel .hudcrateform {
-  flex-wrap: wrap;
-  gap: 8px;
+/* the key: shortened in mono, its badge a pill with words; no warning
+   color (§X.7): "No key yet" and "Unverified" are neutral, Verified and
+   Entered by hand get a --good dot, a key conflict is red */
+.hudpanel .hudkey-fp { font: 400 13px/20px var(--mono); }
+.hudpanel .hudkey-val { display: inline-flex; align-items: center; gap: var(--space-4); min-width: 0; }
+.hudpanel .hudkey-badge, .hudpanel .hud_cipher .hudkey-badge {
+  display: inline-flex;
   align-items: center;
-}
-
-.hudpanel.isadmin .hudcrateform {
-  display: flex;
-}
-
-/* 7c: .adminonly's isadmin revert out-ranks .hideme's display:none (the
-   closeaddressbutton precedent) — keep the crate status hidden until a
-   run shows it via inline style. */
-.hudpanel .hudcratestatus.hideme {
-  display: none;
-}
-
-.hudpanel .hud_address_list {
-  padding: 2px 0 6px;
-}
-
-/* an address a browser can't open (link-local IPv6): shown, not a link */
-.hudpanel .hud_address_list .chip-nolink {
-  color: var(--text-dim);
-  cursor: default;
-}
-
-/* 7.5: the dim +N beside the IP when the peer reported more addresses */
-.hudpanel .hud_addr_count {
-  color: var(--text-dim);
-  font-size: 12px;
-  margin-left: 6px;
-}
-
-.hudpanel .availableupgrades {
-  margin-top: 16px;
-}
-
-/* P-2: the Public Key row. The key is shown shortened (full value in the
-   title); the badge says how it was obtained. Amber = taken on trust,
-   red = a trusted peer reports a different key. */
-.hudpanel .hudkey-fp {
-  font-family: var(--mono);
-  font-size: 12px;
-  margin-right: 8px;
-}
-
-/* The copy buttons beside the peer ID and the public key: the kit's round
-   icon button shrunk to 24px (16px glyph) so the rows keep the Info grid's
-   rhythm. The kit's inline-flex out-ranks .hideme (the closeaddressbutton
-   precedent), so hiding is restated here. */
-.hudpanel .hudkey {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-}
-
-.hudpanel .hudkey .hudkey-fp {
-  margin-right: 0;
-  min-width: 0;
-}
-
-/* value + its copy button travel together: in a narrow panel the value
-   wraps inside this group and the button stays beside it */
-.hudpanel .hudkey-val {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.hudpanel .hudcopy {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  padding: 4px;
-}
-
-.hudpanel .hudcopy > img {
-  display: block;
-  width: 16px;
-  height: 16px;
-}
-
-.hudpanel .hudcopy.hideme {
-  display: none;
-}
-
-.hudpanel .hudkey-badge {
-  display: inline-block;
-  padding: 0 8px;
-  border-radius: 9px;
-  font-size: 11px;
-  line-height: 18px;
+  gap: var(--space-4);
+  height: var(--pill-height);
+  padding: 0 var(--space-8);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-round);
+  background: var(--panel-2);
+  color: var(--text);
+  font: 400 13px/16px var(--sans);
   white-space: nowrap;
-  background: var(--panel-3);
-  color: var(--text-dim);
 }
+.hudpanel .hudkey-badge:empty { display: none; }
+.hudpanel .hudkey-badge.good::before, .hudpanel .hudkey-badge.bad::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-round);
+  flex: none;
+}
+.hudpanel .hudkey-badge.good::before { background: var(--good); }
+.hudpanel .hudkey-badge.bad::before { background: var(--danger); }
+.hudpanel .hudkey-badge.bad { color: var(--danger-text); }
+.hudpanel .hudkey-badge.warn::before { content: "⚠"; }
+.hudpanel .hudkey-note { font-size: 13px; line-height: 20px; color: var(--text); }
+.hudpanel .hudcipher-note { color: var(--text-dim); }
+.hudpanel .hudkey-note.bad { color: var(--danger-text); }
+.hudpanel .hudkey-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
+.hudpanel .hudkey-actions:not(:has(button:not(.hideme))):not(:has(.hudkey-status:not(:empty))) { display: none; }
+.hudpanel .hudkey-status:not(:empty), .hudpanel .keepalive-status:not(:empty) { font-size: 13px; line-height: 20px; color: var(--danger-text); }
+.hudpanel .hud_cipher { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.hudpanel .hudcipher-min { color: var(--text-dim); font-size: 13px; }
+.hudpanel .hudkeep { display: flex; align-items: center; gap: var(--space-8); margin-left: -6px; /* design-ok: the switch's 6 px button side reaches past the content's edge, as §X.11 says */ }
 
-.hudpanel .hudkey-badge.warn {
-  background: #6b5310;
-  color: #ffe08a;
-}
+/* Platform (admins on the peer, with Show details) */
+.hudpanel .hudcrateform { display: none; flex-wrap: wrap; gap: var(--space-8) var(--space-16); align-items: flex-end; }
+body.nb-details .hudpanel.isadmin .hudcrateform { display: flex; }
+.hudpanel .hudcrate-f { width: 120px; margin: 0; }
+.hudpanel .hudcrate-acts { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+.hudpanel .hud-localcrates { margin-left: var(--space-4); }
+.hudpanel .hudcratestatus { white-space: pre-wrap; font: 400 13px/20px var(--mono); max-height: 120px; overflow: auto; color: var(--text-dim); }
 
-.hudpanel .hudkey-badge.bad {
-  background: #6b1f1f;
-  color: #ffb4ab;
-}
+/* Updates (Alex, Dec 29: A + B) */
+.hudpanel .availableupgrades { margin-top: var(--space-24); }
+.hudpanel .availableupgrades .nb-mlabel { margin: 0 0 var(--space-4); }
+.hudpanel .hudup-lead { margin: 0 0 var(--space-8); color: var(--text-dim); font-size: 13px; line-height: 20px; }
+.hudpanel .updatebuttons { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-8) var(--space-12); margin-top: var(--space-12); }
+.hudpanel .updatebuttons .nb-btn[hidden] { display: none; }
+.hudpanel .hudup-note { color: var(--text-dim); font-size: 13px; line-height: 20px; }
+.hudpanel .upgradesummary { margin: var(--space-8) 0 0; font-size: 13px; line-height: 20px; color: var(--text); }
 
-.hudpanel .hudkey-badge.good {
-  background: #1f4d2a;
-  color: #a8e6b4;
-}
-
-.hudpanel .hudkey-note {
-  font-size: 12px;
-  line-height: 1.4;
-  color: #ffe08a;
-}
-
-.hudpanel .hudkey-note.bad {
-  color: #ffb4ab;
-}
-
-.hudpanel .hudkey-note.hideme,
-.hudpanel .hudkey-actions .hideme {
-  display: none;
-}
-
-.hudpanel .hudkey-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-/* The Encryption row: one badge per live connection (the key badge's
-   colours: green = post-quantum hybrid, plain = classical AEAD, amber =
-   legacy cipher), then a dim note of the floor when one is set. */
-.hudpanel .hud_cipher {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-}
-
-.hudpanel .hudcipher-min {
-  color: var(--text-dim);
-  font-size: 12px;
-}
-
-.hudpanel .hudkey-status {
-  color: #d06060;
-  font-size: 12px;
-}
+/* Add control: the kit's popover, rows of 40 px; "Added" as dim meta */
+.add-control-b .tablelist { width: 100%; border-collapse: collapse; }
+.add-control-b .tablelist td { padding: 0; }
+.add-control-b .add-ctl-item { height: 40px; padding: 0 var(--space-8) !important; border-radius: var(--radius-control); cursor: pointer; }
+.add-control-b .add-ctl-item:hover { background: var(--panel-2); }
+.add-control-b .add-ctl-row { display: flex; align-items: center; gap: var(--space-8); height: 40px; }
+.add-control-b .add-ctl-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.add-control-b .add-ctl-added { display: none; align-items: center; gap: var(--space-4); color: var(--text-dim); font-size: 13px; }
+.add-control-b .add-ctl-added > img { width: 16px; height: 16px; opacity: .6; }
+.add-control-b .add-ctl-item.added { cursor: default; }
+.add-control-b .add-ctl-item.added:hover { background: none; }
+.add-control-b .add-ctl-item.added .add-ctl-added { display: inline-flex; }
+.add-control-b .add-ctl-item.added .add-ctl-title { color: var(--text-dim); }
+.add-control-b .add-control-error:not(:empty) { margin: var(--space-8) 0 0; color: var(--danger-text); font-size: 13px; line-height: 20px; }
 
 /* ── Moons (peers-moons spec §7.3) ────────────────────────────────────── */
 .hudpanel .hudmoons{ margin:0 0 var(--space-16); }
@@ -781,3 +448,6 @@
 }
 .hudpanel .moon-open:hover{ background:var(--accent-tint); }
 .hudpanel .moon-open:focus-visible{ background:var(--accent); color:var(--on-accent); outline:2px solid var(--accent); outline-offset:2px; }
+
+/* a quiet button first in its row: its words on the content's edge */
+.hudpanel .hudkey-verify.hideme + .hudkey-forget { margin-left: -15px; } /* design-ok: a quiet button's words line up with the content's edge (14 px padding + 1 px border), as app.ui's states do */

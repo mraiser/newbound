@@ -10,8 +10,10 @@ export const groups = {
   install: { A: P, B: P, pair: [['A', 'B']], setup: [['publish_app', 'B', 'kmtest', 'KM Test']] },
   // B goes away in the middle of A's install
   offline: { A: P, B: P, pair: [['A', 'B']], setup: [['publish_app', 'B', 'kmtest', 'KM Test']] },
-  // A wrote v2 of a library B has v1 of, and B's v1 was written by B: different authors
-  author: { A: P, B: P, pair: [['A', 'B']], setup: [['publish_app', 'B', 'kmshared', 'KM Shared'], ['install_from', 'A', 'kmshared', 'B'], ['republish', 'A', 'kmshared']] },
+  // A published v2 of a library B has v1 of, and B's v1 was published on B: different publishers
+  // Alex publishes from B, Marc from A: the publishers have names
+  author: { A: P, B: P, pair: [['A', 'B']], setup: [['meta_identity', 'B', 'Alex'], ['meta_identity', 'A', 'Marc'],
+    ['publish_app', 'B', 'kmshared', 'KM Shared'], ['install_from', 'A', 'kmshared', 'B'], ['republish', 'A', 'kmshared']] },
   // an old peer (B runs the other source: `check --before REF`) and a new one
   mixed: { A: P, B: { ...P, source: 'other' }, pair: [['A', 'B']], setup: [['publish_app', 'B', 'kmtest', 'KM Test']] },
   // the other way round: the newer device (A) publishes a moved app, the
@@ -26,6 +28,9 @@ async function home(t, opts = {}) {
   await t.open('/app/index.html', opts);
   if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
 }
+
+// t.see takes words; this takes a pattern over what the page shows
+export const seeRe = (t, re, timeout = 10000) => t.until(async () => re.test(await t.eval('document.body.innerText')), 'the page shows ' + re, timeout);
 
 const libVersion = async (t, on, lib) => {
   const r = await t.http(on, '/app/libs');
@@ -84,38 +89,44 @@ export const tasks = [
     },
   },
   {
-    id: 'update-different-author', group: 'author', features: ['PEERS-blocker'], timeout: 240, hideCanvas: true,
-    expectFail: 'Known blocker for the kit move: Peers dims an update by a different author and hides its only action (click the chip to include it) behind a hover tooltip with raw device ids. Passes once Peers\' move shows a visible Include control, says what to do, and names the authors.',
-    title: 'An update written by a different author can be found, understood and included without a mouse hover',
+    id: 'update-different-author', group: 'author', features: ['PEERS-30', 'PEERS-28'], timeout: 240, hideCanvas: true,
+    title: 'Update peers: an update from a different publisher starts unticked, says whose copy is where in plain words, asks once, and is counted',
     run: async (t) => {
       await t.open('/peer/index.html', { settle: 2500 });
       if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
       await t.click('button', 'Update all', { settle: 3000 });
-      await t.find('dialog', 'Update Peers');
-      const chip = /^kmshared v\d+ ➤ \d+/;
-      await t.find('checkbox', chip, { timeout: 30000 });
+      await t.find('dialog', /^Update peers$/i);
+      // the library's row: a checkbox for kmshared (Decided by Alex, Dec 29: A + B)
+      const box = /^(⚠ )?kmshared\b/;
+      await t.find('checkbox', box, { timeout: 30000 });
       await t.shot('chip');
       const info = await t.eval(`(()=>{
-        const el = __km.all(null, ${'/^kmshared v\\d+ ➤ \\d+/'}).pop();
-        const chip = el.closest('.chip') || el.parentElement;
-        const row = chip.parentElement.closest('[class*=row]') || chip.parentElement.parentElement;
-        return { name: __km.name(el), role: __km.role(el), title: chip.title || el.title || '',
-                 seen: __km.seenText(row), opacity: getComputedStyle(chip).opacity };
+        const el = __km.all('checkbox', /^(⚠ )?kmshared\\b/).pop();
+        const row = el.closest('li,[role=listitem],[class*=row],[class*=chip]') || el.parentElement;
+        return { name: __km.name(el), checked: el.checked, seen: __km.seenText(row), all: document.body.innerText };
       })()`);
-      t.ctx.note = JSON.stringify(info);
+      t.ctx.note = JSON.stringify({ name: info.name, checked: info.checked, seen: info.seen.slice(0, 300) });
       const uuid = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
       const problems = [];
-      if (!/include/i.test(info.name)) problems.push('the include control is named “' + info.name + '”, which doesn\'t say it includes the update');
-      if (!/(tick|check|select|include) it|to include/i.test(info.seen)) problems.push('nothing on screen says how to include it (only a hover tooltip does): “' + info.seen.slice(0, 160) + '”');
-      if (uuid.test(info.title) || uuid.test(info.seen)) problems.push('the authors are shown as raw device ids');
-      // It must still work: include it from the keyboard and run Update All.
-      await t.eval(`(()=>{const el=__km.all(null, ${'/^kmshared v\\d+ ➤ \\d+/'}).pop(); el.focus();})()`);
-      await t.press(' ');
-      await t.click('checkbox', 'Update B');
-      await t.shot('chip-included');
-      await t.click('button', 'Update Selected Peers', { settle: 2000 });
-      await t.until(async () => (await libVersion(t, 'B', 'kmshared')) === (await libVersion(t, 'A', 'kmshared')), 'B gets A\'s kmshared', 120000);
+      if (info.checked) problems.push('the different-publisher update starts ticked');
+      if (!/different publisher/i.test(info.seen)) problems.push('it doesn\'t say “different publisher”: “' + info.seen.slice(0, 160) + '”');
+      if (!/Alex/.test(info.seen) || !/Marc/.test(info.seen)) problems.push('it doesn\'t name both publishers (Alex, Marc)');
+      if (/different author/i.test(info.all)) problems.push('“different author” is still on screen');
+      if (uuid.test(info.seen)) problems.push('device IDs show without Show details');
       if (problems.length) throw new Error(problems.join('; '));
+      // ticking asks once, in place
+      await t.click('checkbox', box, { settle: 600 });
+      await seeRe(t, /Replace B’s kmshared \(Alex’s\) with Marc’s v\d+\?/);
+      await t.find('button', 'Keep it out');
+      await t.shot('chip-ask');
+      await t.click('button', 'Yes, include it', { settle: 600 });
+      t.expect((await t.state('checkbox', box)).checked === true, 'Yes, include it left it unticked');
+      // the peer, then the button that counts what it does
+      if (!(await t.state('checkbox', 'Update B')).checked) await t.click('checkbox', 'Update B');
+      await t.shot('chip-included');
+      await t.click('button', /^Update 1 peer$/, { settle: 2000 });
+      await t.until(async () => (await libVersion(t, 'B', 'kmshared')) === (await libVersion(t, 'A', 'kmshared')), 'B gets A\'s kmshared', 120000);
+      await t.shot('chip-updated');
     },
   },
   {
@@ -167,12 +178,12 @@ export const tasks = [
       await t.open('/peer/index.html', { settle: 2500 });
       if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
       await t.click('button', 'Update all', { settle: 3000 });
-      await t.find('dialog', 'Update Peers');
-      await t.see('kmtest v', { timeout: 30000 });
+      await t.find('dialog', /^Update peers$/i);
+      await seeRe(t, /kmtest\s+v\d/, 30000);
       await t.shot('update-available');
       // "Update all" opens a list where no peer is ticked yet
-      await t.click('checkbox', 'Update B');
-      await t.click('button', 'Update Selected Peers', { settle: 2000 });
+      if (!(await t.state('checkbox', 'Update B')).checked) await t.click('checkbox', 'Update B');
+      await t.click('button', /^Update (Selected Peers|1 peer)$/, { settle: 2000 });
       await t.until(async () => (await libVersion(t, 'B', 'kmtest')) === want, 'B has kmtest ' + want, 120000);
       await t.shot('updated');
     },

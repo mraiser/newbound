@@ -1,89 +1,56 @@
 <div class='data-control' data-control='app:ui:{}'></div>
-<div class='background'></div>
 <div class='wrap' style='display:none;'>
-  <div class='data-control sec-header' data-control='app:header:{"title":"Security","help":"https://github.com/mraiser/newbound/blob/master/docs/apps/security/guide.md"}'></div>
-  <div class='sec-main'>
-    <label class='sec-power'>
-      <span class="switch">
-        <input id="security-power-switch" type="checkbox" class="switch-input" role="switch" aria-label="Security" aria-describedby="sec-power-desc" />
-        <span class="switch-label"></span>
-      </span>
-      <span class='sec-power-text'>
-        <span class='sec-power-title'>Security <span class='sec-power-state'></span></span>
-        <span class='sec-power-desc' id='sec-power-desc'></span>
-      </span>
-    </label>
-    <div class='sec-users whenon'>
-      <div class='sec-users-head'>
-        <div class='usertitle'>Users</div>
-        <div class='usercontrols'>
-          <label class='sec-field userfilter'>
-            <span class='textinputlabel'>Filter by group</span>
-            <select class='textinput sec-ctl' id='userfilterselect'></select>
-          </label>
-          <div class='sec-field newuser'>
-            <label class='textinputlabel' for='sec-newusername'>Add user</label>
-            <div class='sec-inputrow'>
-              <input type='text' id='sec-newusername' class='textinput sec-ctl newusername' placeholder='lowercase, digits, _'>
-              <button type='button' class='sec-addbtn adduserbutton' title='Add user' aria-label='Add user'><img src='../app/asset/app/icons/ui/dark/add.svg' alt=''></button>
-            </div>
-          </div>
+  <div class='data-control sec-header' data-control='app:header:{"title":"Security","help":"#help"}'></div>
+  <div class='nb-frame'><main data-region='center' class='sec-main'>
+    <div class='sec-col'>
+      <!-- The switch (§X.11: it acts at once). app.ui draws it into .sec-power-sw. -->
+      <div class='sec-power' hidden>
+        <span class='sec-power-sw'></span>
+        <div class='sec-power-text'>
+          <div class='sec-power-title'></div>
+          <p class='sec-power-desc' id='sec-power-desc'></p>
         </div>
       </div>
-      <div class='userlist'>
-        <section class='sec-section'>
-          <div class='sec-section-head'>
-            <div class='sec-section-title'>People <span class='sec-section-count' data-count='people'></span></div>
-            <div class='sec-section-desc'>Accounts that sign in to this device. The ID is the username they sign in with.</div>
-          </div>
-          <div class='ut-head'><span class='textinputlabel'>Name / ID</span><span class='textinputlabel'>Groups</span></div>
-          <div class='ut-rows' data-list='people'></div>
-        </section>
-        <section class='sec-section'>
-          <div class='sec-section-head'>
-            <div class='sec-section-title'>Connected devices <span class='sec-section-count' data-count='devices'></span></div>
-            <div class='sec-section-desc'>Other Newbound devices paired with this one in the Peers app. Their groups decide what they can do here.</div>
-          </div>
-          <div class='ut-head'><span class='textinputlabel'>Name / Device ID</span><span class='textinputlabel'>Groups</span></div>
-          <div class='ut-rows' data-list='devices'></div>
-        </section>
-      </div>
-    </div>
-  </div>
-  <div class='hideme usercard card'>
-    <div class='dialog-header usercard-header'>
-      <div class='usercard-head-left'>
-        <div class='usercard-title'>Edit user</div>
-        <div class='usercard-header-text'></div>
-      </div>
-      <button type='button' class='roundbutton-small usercard-closebutton usercard-cancel' aria-label='Close' title='Close'><img src='../app/asset/app/icons/ui/dark/close.svg' alt=''></button>
-    </div>
-    <div class='usercard-main'>
-      <label class='sec-field'>
-        <span class='textinputlabel'>Display name</span>
-        <input type='text' class='textinput sec-ctl usercard-displayname' placeholder='Display name'>
-      </label>
-      <div class='sec-field usercard-pwfield'>
-        <span class='sec-labelrow'><label class='textinputlabel' for='sec-password'>New password</label><button type='button' class='nb-info usercard-pwinfo' aria-label='About New password'></button></span>
-        <input type='password' id='sec-password' class='textinput sec-ctl usercard-password' placeholder='Leave empty to keep the current one' autocomplete='new-password' aria-describedby='sec-pwnote'>
-        <span class='card-description usercard-pwnote' id='sec-pwnote'>Leave it empty to keep the current password.</span>
-      </div>
-      <div class='sec-field'>
-        <span class='textinputlabel'>Groups</span>
-        <div class='usercard-grouplist'></div>
-      </div>
-      <div class='sec-field'>
-        <label class='textinputlabel' for='sec-newgroupname'>New group</label>
-        <div class='sec-inputrow'>
-          <input type='text' id='sec-newgroupname' class='textinput sec-ctl usercard-newgroupname' placeholder='lowercase, digits, _'>
-          <button type='button' class='sec-addbtn addgroupbutton' title='Add group' aria-label='Add group'><img src='../app/asset/app/icons/ui/dark/add.svg' alt=''></button>
+      <div class='sec-state'></div>
+
+      <section class='sec-users' aria-labelledby='sec-h-users' hidden>
+        <div class='sec-users-head'>
+          <div class='sec-users-title'><h2 id='sec-h-users'>Users</h2></div>
+          <div class='sec-ctl'></div>
         </div>
-      </div>
-      <div class='usercard-devnote'>Pairing and connection settings for this device are in the Peers app.</div>
+        <div class='sec-list-state'></div>
+        <div class='sec-lists'>
+          <section class='sec-section' aria-labelledby='sec-h-people'>
+            <h3 class='sec-section-title' id='sec-h-people'>People <span class='sec-section-count' data-count='people'></span></h3>
+            <p class='sec-section-desc'>Accounts that sign in to this device. The ID is the username they sign in with.</p>
+            <div class='sec-table' data-list='people'></div>
+          </section>
+          <section class='sec-section' aria-labelledby='sec-h-devices'>
+            <h3 class='sec-section-title' id='sec-h-devices'>Connected devices <span class='sec-section-count' data-count='devices'></span></h3>
+            <p class='sec-section-desc'>Other Newbound devices paired with this one in the Peers app. Their groups decide what they can do here.</p>
+            <div class='sec-table' data-list='devices'></div>
+          </section>
+        </div>
+      </section>
     </div>
-    <div class="card-button-wrap usercard-foot">
-      <button type='button' class="clearbutton sec-danger usercard-delete">Delete</button>
-      <button type='button' class="coloredbutton usercard-save usercard-cancel">Save</button>
+  </main></div>
+
+  <!-- Edit user / Edit device (§X.12: a whole record opens in the drawer). Its
+       body lives here and moves into the kit's drawer while it's open, so every
+       handler stays put. The fields are app.ui's, drawn in uiReady. -->
+  <div class='sec-park' hidden>
+    <div class='sec-user'>
+      <p class='sec-uid'></p>
+      <div class='sec-u-name'></div>
+      <div class='sec-u-pw'></div>
+      <fieldset class='nb-checks sec-groups'><legend>Groups</legend><div class='sec-grouplist'></div></fieldset>
+      <div class='sec-u-newgroup'></div>
+      <p class='sec-devnote'>Pairing and connection settings for this device are in the Peers app.</p>
+      <p class='sec-save-err' role='alert' hidden></p>
+      <div class='sec-del'>
+        <p class='sec-del-text' hidden></p>
+        <button type='button' class='nb-btn danger sec-delete'>Delete</button>
+      </div>
     </div>
   </div>
 </div>

@@ -1,25 +1,31 @@
 <div class='data-control' data-control='app:ui:{}'></div> 
+<div class='nb-frame'><main data-region='center' class='peers-main'>
 <div class='viewer'></div>
 <!-- F18a: the plain peer list shown in place of the 3D view when WebGL is
      unavailable (or forced with ?view=list) -->
-<div class='peerlistwrap' style='display:none;'>
+<div class='peerlistwrap' hidden>
   <div class='peerlistnote'></div>
   <div class='peerlist'></div>
 </div>
-<div class="wrap" style="display:none;">
-  <!-- §X.6: no bar. ⌂ + title + the online pill float top-left, Show details,
-       ?, the line and the bell top-right, each group on a see-through plate.
-       The bell is app.alerts' (NBAlerts.mountBell, admins only). -->
-  <div class='topleftcorner peers-plate'>
-    <div class='data-control' data-control='app:home:{}' style='display:contents'></div>
-    <h1 class='peers-title'>Peers</h1>
-    <span class='peers-online' role='status' hidden><span class='peers-online-dot' aria-hidden='true'></span><span class='peers-online-text'></span></span>
-  </div>
-  <div class='toprightcorner peers-plate'>
-    <button type='button' class='peers-sw' role='switch' aria-checked='false'><i aria-hidden='true'></i><span class='peers-sw-label'>Show details</span></button>
-    <button type='button' class='peers-ib peers-gear' aria-label='Peers settings' title='Peers settings' aria-haspopup='dialog' aria-expanded='false'><img src='../app/asset/app/icons/ui/dark/settings.svg' alt=''></button>
-    <a class='peers-ib' href='https://github.com/mraiser/newbound/blob/master/docs/apps/peers/guide.md' target='_blank' rel='noopener' aria-label='Help' title='Help'>?</a>
-  </div>
+<div class="wrap" hidden>
+  <!-- §X.6: no bar. ⌂ + title + the online pill float top-left; Newbound
+       search (its icon), Show details, ⚙, ?, the line, the bell and You
+       top-right, each group on a see-through plate. The bell is app.alerts'
+       (NBAlerts.mountBell, admins only); You is app.ui's (ui.you.mount). -->
+  <header class='peers-plates'>
+    <div class='topleftcorner peers-plate'>
+      <div class='data-control' data-control='app:home:{}' style='display:contents'></div>
+      <h1 class='peers-title'>Peers</h1>
+      <span class='nb-pill peers-online' role='status' hidden><span class='nb-dot ok peers-online-dot' aria-hidden='true'></span><span class='peers-online-text'></span></span>
+    </div>
+    <div class='toprightcorner peers-plate nb-compact'>
+      <span class='peers-swbox'></span>
+      <button type='button' class='nb-ib peers-gear' aria-label='Peers settings' title='Peers settings' aria-haspopup='dialog' aria-expanded='false'><img src='../app/asset/app/icons/ui/dark/settings.svg' alt=''></button>
+      <button type='button' class='nb-ib peers-help' aria-label='Help' title='Help' aria-haspopup='dialog'>?</button>
+    </div>
+  </header>
+  <!-- the connection bar and the spot for banners, under the plates (§X.12, §X.19) -->
+  <div class='peers-under'><div class='peers-under-at'></div></div>
   <!-- This device (§X.6): values only; Show details adds the titles and the
        button words. 380 px in both states. -->
   <div class='bottomleftcorner thisdev'>
@@ -33,147 +39,127 @@
       <dt>Ports</dt><dd title='P2P port · web port'><span class='thisdev-bl'>p2p </span><span class='localpeerport'></span><span class='thisdev-sep' aria-hidden='true'>·</span><span class='thisdev-bl'>web </span><span class='localhttpport'></span></dd>
     </dl>
     <div class='localdevactions'>
-      <button type='button' class='copyinfobutton localdevbtn' title='My code' aria-label='My code'><img src='../app/asset/app/icons/ui/dark/copy.svg' alt=''><span class='thisdev-bl'>My code</span></button>
-      <button type='button' class='addpeerbutton localdevbtn popupmenu' title='Add device' aria-label='Add device' data-popup='{"selector":".addusercard","closeselector":".close-add-user","modal":true}'><img src='../app/asset/app/icons/ui/dark/user-add.svg' alt=''><span class='thisdev-bl'>Add device</span></button>
-      <button type='button' class='updateallpeersbutton localdevbtn popupmenu' title='Update all' aria-label='Update all' data-popup='{"selector":".updateallpeerscard","closeselector":".close-update-peers","modal":true}'><img src='../app/asset/app/icons/ui/dark/upload.svg' alt=''><span class='thisdev-bl'>Update all</span></button>
+      <button type='button' class='copyinfobutton localdevbtn' title='My code' aria-label='My code' aria-haspopup='dialog'><img src='../app/asset/app/icons/ui/dark/copy.svg' alt=''><span class='thisdev-bl'>My code</span></button>
+      <button type='button' class='addpeerbutton localdevbtn' title='Add device' aria-label='Add device' aria-haspopup='dialog'><img src='../app/asset/app/icons/ui/dark/user-add.svg' alt=''><span class='thisdev-bl'>Add device</span></button>
+      <button type='button' class='updateallpeersbutton localdevbtn' title='Update all' aria-label='Update all' aria-haspopup='dialog'><img src='../app/asset/app/icons/ui/dark/upload.svg' alt=''><span class='thisdev-bl'>Update all</span></button>
     </div>
-    <div class='localcopystatus' role='status'></div>
+  </div>
+</div>
+</main></div>
+
+<!-- The dialogs' bodies live here and move into the kit's popover or drawer
+     (ui.pop, ui.drawer) while open, so every handler stays put. -->
+<div class='peers-park' hidden>
+
+  <!-- Update peers (a popover over Update all, §X.12; Alex's Dec 20 answer) -->
+  <div class='updateallpeerscard'>
+    <div class='peerupdatelist'></div>
   </div>
 
-  <div class='card hideme updateallpeerscard'>
-    <div class='dialog-header'>
-      <div class='padme'>
-        <span class='peer-dlg-title'>Update Peers</span>
-        <button type='button' class='upper-right close-update-peers roundbutton-small out10' aria-label='Close'><img src='../app/asset/app/icons/ui/dark/close.svg' alt=''></button>
-      </div>
+  <!-- Add connection (a drawer, tabs in a 40 px row; Dec 20 answers) -->
+  <div class='addusercard'>
+    <div class='peers-tabs addusernavbar' role='tablist' aria-label='How to add it'>
+      <button type='button' role='tab' class='peers-tab autab autab1' data-id='autab1' aria-selected='false'>On this network</button>
+      <button type='button' role='tab' class='peers-tab autab autab3' data-id='autab3' aria-selected='true'>Code</button>
+      <button type='button' role='tab' class='peers-tab autab autab2' data-id='autab2' aria-selected='false'>Manual</button>
     </div>
-    <div class='padme peerupdatelist'></div>
-    <div class="card-button-wrap">
-      <button id="updateallpeersnow"  class="clearbutton">Update Selected Peers</button>
-    </div>
-  </div>
-  
-  <div class='card hideme addusercard'>
-    <div class='dialog-header'>
-      <div class='padme'>
-        <span class='peer-dlg-title'>Add Connection</span>
-        <button type='button' class='upper-right close-add-user roundbutton-small out10' aria-label='Close'><img src='../app/asset/app/icons/ui/dark/close.svg' alt=''></button>
-      </div>
-      <div class = "navbar navbar-dark addusernavbar">
-        <div class = "navbar-tab autab autab1 selected" data-id='autab1'>LAN</div>
-        <div class = "navbar-tab autab autab3" data-id='autab3'>Code</div>
-        <div class = "navbar-tab autab autab2" data-id='autab2'>Manual</div>
-      </div>
-    </div>
-    <div class='tab-content autab1 selected' id='autab1'>
-        <div class="discovered"></div>
+    <div class='peers-tabpanel tab-content autab1' id='autab1' role='tabpanel' hidden>
+      <p class='peers-lead'>Newbound devices on this network that aren’t added yet. Click one to fill in its details.</p>
+      <div class="discovered"></div>
     </div>
     <!-- FC5: the connection code. Your code (QR + text + Copy), their code,
          Connect; after Connect the same tab shows Waiting / Connected /
          Not connected yet (.codestate) in place of the form. -->
-    <div class='tab-content autab3' id='autab3'>
-      <div class='padme codetab'>
-        <div class='codeform'>
-          <span class='textinputlabel codelbl'>Your code</span>
-          <div class='codemine'>
-            <div class='codeqr' role='img' aria-label='Your connection code as a QR code'></div>
-            <div class='codemine-text'>
-              <div class='codebox' tabindex='0' aria-label='Your connection code'></div>
-              <button type='button' class='codecopy'>Copy code</button>
-            </div>
-          </div>
-          <div class='codestatus' role='status'><span class='codedot'></span><span class='codestatustext'>Looking up your public address…</span></div>
-          <div class='codehint'></div>
-          <div class='codesep'></div>
-          <label class='textinputlabel codelbl' for='au-code'>Their code</label>
-          <textarea class='textinput codepaste' id='au-code' placeholder='Paste the code they sent you' autocomplete='off' spellcheck='false'></textarea>
-          <div class='codesummary hideme' role='status'></div>
-          <div class='codegrid'>
-            <div class='aufield codename-field hideme'>
-              <label class='textinputlabel' for='au-code-name'>Device name</label>
-              <input type='text' class='textinput codename' id='au-code-name' autocomplete='off'>
-            </div>
-            <div class='aufield'>
-              <label class='textinputlabel' for='au-code-group'>Select group</label>
-              <select class='textinput groupselect addusergroup codegroup' id='au-code-group'></select>
-            </div>
-            <div class='aufield aufield-check'>
-              <label class="plaincheckbox">
-                <input type='checkbox' id='codekeepalive' checked>
-                <span>Keep Connection Alive</span>
-              </label>
-            </div>
+    <div class='peers-tabpanel tab-content autab3 codetab' id='autab3' role='tabpanel'>
+      <div class='codeform'>
+        <span class='nb-mlabel codelbl'>Your code</span>
+        <div class='codemine'>
+          <div class='codeqr' role='img' aria-label='Your connection code as a QR code'></div>
+          <div class='codemine-text'>
+            <div class='codebox' tabindex='0' aria-label='Your connection code'></div>
+            <button type='button' class='nb-btn secondary codecopy'>Copy code</button>
           </div>
         </div>
-        <div class='codestate hideme' role='status' aria-live='polite'>
-          <div class='codestate-ic'></div>
-          <div class='codestate-body'>
-            <div class='codestate-title'></div>
-            <div class='codestate-text'></div>
-          </div>
+        <div class='codestatus' role='status'><span class='nb-pill codepill'><span class='nb-dot off codedot' aria-hidden='true'></span><span class='codestatustext'>Looking up your public address…</span></span></div>
+        <div class='codehint'></div>
+        <div class='codesep'></div>
+        <div class='nb-field'>
+          <label class='nb-label codelbl' for='au-code'>Their code</label>
+          <textarea class='nb-input codepaste' id='au-code' placeholder='Paste the code they sent you' autocomplete='off' spellcheck='false'></textarea>
         </div>
-      </div>
-      <div class="card-button-wrap codefoot">
-        <button type='button' class="clearbutton coderemove hideme">Remove</button>
-        <button type='button' class="clearbutton codeconnect" disabled>Connect</button>
-      </div>
-    </div>
-    <div class='tab-content autab2' id='autab2'>
-
-      <div class='padme'>
-        <!-- D8: a two-column grid (css .adduserform) in place of the old
-             <table>, whose columns were spaced with different <br>
-             patterns so no row shared a top edge. Row order: Name | IP,
-             UUID | Port, Group | Keep Alive. The UUID input keeps its
-             plain wrapper div: the js paints the validation border on
-             the input's parentElement. -->
-        <div class='adduserform'>
-          <!-- P-2: the offline exchange. The other device's Copy my
-               connection info string fills every field below, key included. -->
-          <div class='aufield aufield-full'>
-            <label class='textinputlabel' for='au-paste'>Connection info (paste what the other device copied)</label>
-            <input type='text' class='textinput adduserpaste' id='au-paste' autocomplete='off' spellcheck='false'>
+        <div class='codesummary hideme' role='status'></div>
+        <div class='codegrid'>
+          <div class='nb-field aufield codename-field hideme'>
+            <label class='nb-label' for='au-code-name'>Device name</label>
+            <input type='text' class='nb-input codename' id='au-code-name' autocomplete='off'>
           </div>
-          <div class='aufield aufield-full'>
-            <label class='textinputlabel' for='au-key'>Public Key (if you have it)</label>
-            <div><input type='text' class='textinput adduserkey' id='au-key' autocomplete='off' spellcheck='false'></div>
-            <div class='adduserkeywarn' role='status'>No key given. Unless a peer you already trust knows this device, the first device that answers as this ID will be trusted. You can check its key afterwards on the peer's Info tab.</div>
-          </div>
-          <div class='aufield'>
-            <label class='textinputlabel' for='au-name'>Device Name</label>
-            <input type='text' class='textinput addusername' id='au-name' autocomplete='off'>
-          </div>
-          <div class='aufield'>
-            <label class='textinputlabel' for='au-ip'>IP Address (if you have it)</label>
-            <input type='text' class='textinput adduseripaddr' id='au-ip' autocomplete='off'>
-          </div>
-          <div class='aufield'>
-            <label class='textinputlabel' for='au-uuid'>Device UUID</label>
-            <div><input type='text' class='textinput adduseruuid' id='au-uuid' autocomplete='off' spellcheck='false'></div>
-          </div>
-          <div class='aufield'>
-            <label class='textinputlabel' for='au-port'>Port Number (if you have it)</label>
-            <input type='number' class='textinput adduserport' id='au-port' autocomplete='off' inputmode='numeric'>
-          </div>
-          <div class='aufield'>
-            <label class='textinputlabel' for='au-group'>Select Group</label>
-            <select class='textinput groupselect addusergroup' id='au-group'></select>
+          <div class='nb-field aufield'>
+            <label class='nb-label' for='au-code-group'>Group</label>
+            <select class='nb-input groupselect addusergroup codegroup' id='au-code-group' aria-describedby='au-code-group-h'></select>
+            <div class='nb-help' id='au-code-group-h'>What this device may do on yours.</div>
           </div>
           <div class='aufield aufield-check'>
-            <label class="plaincheckbox">
-              <input type='checkbox' id='useraddkeepalive' checked>
-              <span>Keep Connection Alive</span>
-            </label>
+            <label class='nb-check-l'><input type='checkbox' class='nb-check' id='codekeepalive' checked><span>Keep connected</span></label>
           </div>
         </div>
       </div>
-      <div class="card-button-wrap">
-        <button id="addconnection"  class="clearbutton">Add Connection</button>
+      <div class='codestate hideme' role='status' aria-live='polite'>
+        <div class='codestate-ic'></div>
+        <div class='codestate-body'>
+          <div class='codestate-title'></div>
+          <div class='codestate-text'></div>
+        </div>
+      </div>
+      <div class='nb-foot codefoot'>
+        <button type='button' class='nb-btn quiet coderemove hideme'>Remove</button>
+        <button type='button' class='nb-btn main codeconnect' disabled>Connect</button>
       </div>
     </div>
-    
-  
-  </div>  
+    <div class='peers-tabpanel tab-content autab2' id='autab2' role='tabpanel' hidden>
+      <!-- P-2: the offline exchange. The other device's copied connection
+           info fills every field below, key included. -->
+      <div class='adduserform'>
+        <div class='nb-field aufield aufield-full'>
+          <label class='nb-label' for='au-paste'>Connection info (optional)</label>
+          <input type='text' class='nb-input adduserpaste' id='au-paste' autocomplete='off' spellcheck='false' aria-describedby='au-paste-h'>
+          <div class='nb-help' id='au-paste-h'>Paste what the other device copied; it fills in the rest.</div>
+        </div>
+        <div class='nb-field aufield'>
+          <label class='nb-label' for='au-name'>Device name</label>
+          <input type='text' class='nb-input addusername' id='au-name' autocomplete='off'>
+        </div>
+        <div class='nb-field aufield'>
+          <label class='nb-label' for='au-uuid'>Device ID</label>
+          <div><input type='text' class='nb-input adduseruuid' id='au-uuid' autocomplete='off' spellcheck='false' aria-describedby='au-uuid-h'></div>
+          <div class='nb-help' id='au-uuid-h'>36 characters, from the other device’s Peers page.</div>
+        </div>
+        <div class='nb-field aufield'>
+          <label class='nb-label' for='au-ip'>Address (if you have it)</label>
+          <input type='text' class='nb-input adduseripaddr' id='au-ip' autocomplete='off'>
+        </div>
+        <div class='nb-field aufield'>
+          <label class='nb-label' for='au-port'>Port (if you have it)</label>
+          <input type='number' class='nb-input adduserport' id='au-port' autocomplete='off' inputmode='numeric'>
+        </div>
+        <div class='nb-field aufield aufield-full'>
+          <label class='nb-label' for='au-key'>Public key (if you have it)</label>
+          <div><input type='text' class='nb-input adduserkey' id='au-key' autocomplete='off' spellcheck='false' aria-describedby='au-key-h'></div>
+          <div class='nb-help adduserkeywarn' id='au-key-h' role='status'>⚠ No key given. Unless a peer you already trust knows this device, the first device that answers as this ID will be trusted. You can check its key afterwards on the peer’s Info tab.</div>
+        </div>
+        <div class='nb-field aufield'>
+          <label class='nb-label' for='au-group'>Group</label>
+          <select class='nb-input groupselect addusergroup' id='au-group' aria-describedby='au-group-h'></select>
+          <div class='nb-help' id='au-group-h'>What this device may do on yours.</div>
+        </div>
+        <div class='aufield aufield-check'>
+          <label class='nb-check-l'><input type='checkbox' class='nb-check' id='useraddkeepalive' checked><span>Keep connected</span></label>
+        </div>
+      </div>
+      <div class='nb-foot'>
+        <button type='button' id="addconnection" class="nb-btn main">Add connection</button>
+      </div>
+    </div>
+  </div>
 </div>
 <!-- Moons (peers-moons spec §7.1–7.2): the hover tooltip and the moon
      popover, a real dialog next to the moon (a bottom sheet under 760 px). -->

@@ -404,7 +404,7 @@ def mark(app, run_dir):
         by_hand = [x for x in t.get("refs", []) if x.endswith("(by hand)")]
         passing = [r for r in by.get(f["id"], []) if r["status"] == "pass"]
         failing = [r for r in by.get(f["id"], []) if r["status"] in ("fail", "expected-fail")]
-        refs = rust + by_hand + [f"browser: {app}.mjs › {r['id']}" if cfg["external"] else f"browser: apps/{app}.mjs › {r['id']}" for r in passing]
+        refs = rust + by_hand + [f"browser: {cfg['spec'].name} › {r['id']}" if cfg["external"] else f"browser: apps/{cfg['spec'].name} › {r['id']}" for r in passing]
         t["refs"] = refs
         t.pop("why", None)
         if f["id"] in manual:
