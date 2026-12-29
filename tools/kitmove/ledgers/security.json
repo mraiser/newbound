@@ -388,7 +388,9 @@
    "code": [
     "security.security command security.current_user()",
     "security.security command security.setuser(dynamic)",
-    "security.security link ../app/login.html"
+    "security.security handler keydown (window)",
+    "security.security link ../app/login.html",
+    "security.security shortcut Escape"
    ],
    "parity": []
   },
@@ -571,7 +573,9 @@
     "note": ""
    },
    "code": [
-    "security.security kit_api ui.drawer"
+    "security.security handler keydown (window)",
+    "security.security kit_api ui.drawer",
+    "security.security shortcut Escape"
    ],
    "parity": []
   },
@@ -971,6 +975,14 @@
   ],
   "security.security element button.nb-btn “Delete”": [
    "SEC-15"
+  ],
+  "security.security handler keydown (window)": [
+   "SEC-20",
+   "SEC-L05"
+  ],
+  "security.security shortcut Escape": [
+   "SEC-L05",
+   "SEC-20"
   ]
  },
  "parity_answers": {

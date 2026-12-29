@@ -76,7 +76,7 @@
    "kind": "command",
    "key": "security.setuser",
    "where": "security.security",
-   "line": 450,
+   "line": 463,
    "file": "js",
    "near": "saveUser",
    "lib": "security",
@@ -100,15 +100,15 @@
    "returntype": "JSONObject",
    "count": 2,
    "lines": [
-    450,
-    536
+    463,
+    549
    ]
   },
   "security.security command security.deleteuser(dynamic)": {
    "kind": "command",
    "key": "security.deleteuser",
    "where": "security.security",
-   "line": 506,
+   "line": 519,
    "file": "js",
    "near": "deleteUser",
    "lib": "security",
@@ -147,7 +147,7 @@
    "count": 2,
    "lines": [
     55,
-    419
+    432
    ]
   },
   "security.security command app.settings()": {
@@ -208,14 +208,14 @@
    "kind": "link",
    "key": "../app/login.html",
    "where": "security.security",
-   "line": 420,
+   "line": 433,
    "file": "js",
    "near": "leaveIfSignedOut",
    "shared": false,
    "count": 2,
    "lines": [
-    420,
-    454
+    433,
+    467
    ]
   },
   "security.security handler nb-refresh (document)": {
@@ -328,11 +328,22 @@
    "target": "(me.groupF.input)",
    "shared": false
   },
+  "security.security handler keydown (window)": {
+   "kind": "handler",
+   "key": "keydown (window)",
+   "where": "security.security",
+   "line": 323,
+   "file": "js",
+   "near": "closeUser",
+   "event": "keydown",
+   "target": "(window)",
+   "shared": false
+  },
   "security.security handler click .sec-delete": {
    "kind": "handler",
    "key": "click .sec-delete",
    "where": "security.security",
-   "line": 489,
+   "line": 502,
    "file": "js",
    "near": "deleteReset",
    "event": "click",
@@ -362,6 +373,16 @@
    "file": "js",
    "near": "drawPage",
    "keyname": " ",
+   "shared": false
+  },
+  "security.security shortcut Escape": {
+   "kind": "shortcut",
+   "key": "Escape",
+   "where": "security.security",
+   "line": 324,
+   "file": "js",
+   "near": "closeUser",
+   "keyname": "Escape",
    "shared": false
   },
   "security.security route #hash": {
@@ -398,7 +419,7 @@
    "count": 2,
    "lines": [
     69,
-    347
+    360
    ]
   },
   "security.security kit_api ui.sw": {
@@ -453,9 +474,9 @@
    "lines": [
     129,
     315,
-    339,
-    533,
-    561
+    352,
+    546,
+    574
    ]
   },
   "security.security kit_api ui.table": {
@@ -520,7 +541,7 @@
    "kind": "kit_api",
    "key": "ui.check",
    "where": "security.security",
-   "line": 374,
+   "line": 387,
    "file": "js",
    "near": "buildGroupList",
    "shared": false
@@ -529,22 +550,22 @@
    "kind": "kit_api",
    "key": "ui.toast",
    "where": "security.security",
-   "line": 456,
+   "line": 469,
    "file": "js",
    "near": "saveUser",
    "shared": false,
    "count": 3,
    "lines": [
-    456,
-    516,
-    543
+    469,
+    529,
+    556
    ]
   },
   "security.security kit_api ui.confirm": {
    "kind": "kit_api",
    "key": "ui.confirm",
    "where": "security.security",
-   "line": 466,
+   "line": 479,
    "file": "js",
    "near": "saveUser",
    "shared": false
@@ -553,7 +574,7 @@
    "kind": "kit_api",
    "key": "ui.confirmDelete",
    "where": "security.security",
-   "line": 502,
+   "line": 515,
    "file": "js",
    "near": "deleteReset",
    "shared": false
@@ -562,24 +583,24 @@
    "kind": "kit_api",
    "key": "ui.fieldError",
    "where": "security.security",
-   "line": 527,
+   "line": 540,
    "file": "js",
    "near": "addUser",
    "shared": false,
    "count": 5,
    "lines": [
-    527,
-    530,
-    538,
-    555,
-    558
+    540,
+    543,
+    551,
+    568,
+    571
    ]
   },
   "security.security message Saved.": {
    "kind": "message",
    "key": "Saved.",
    "where": "security.security",
-   "line": 456,
+   "line": 469,
    "file": "js",
    "near": "saveUser",
    "via": "toast",
@@ -589,7 +610,7 @@
    "kind": "message",
    "key": "confirm(dynamic text)",
    "where": "security.security",
-   "line": 466,
+   "line": 479,
    "file": "js",
    "near": "saveUser",
    "via": "confirm",
