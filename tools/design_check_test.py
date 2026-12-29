@@ -47,6 +47,14 @@ class Standard(unittest.TestCase):
         self.assertEqual(t["--avatar-8-text"].lower(), "#90d5c4")
         self.assertNotIn("--avatar-N", t)
 
+    def test_size_tokens_from_app_tokens(self):
+        # an app repo (checked with --root, nothing declared of its own) may use the
+        # kit's size and spacing tokens: the tokens contract names them in app.tokens
+        for name in ("--header-height", "--control-height", "--space-8", "--radius-control", "--row-height"):
+            self.assertIn(name, STD.tokens)
+        self.assertEqual(rules(".x { height: var(--header-height); padding: var(--space-8); border-radius: var(--radius-control); }"), [])
+        self.assertEqual(rules(".x { height: var(--not-a-token); }"), ["D02"])
+
     def test_numbers(self):
         self.assertEqual(STD.radii, {8, 10})
         self.assertEqual(STD.pill_heights, {18, 24, 32})

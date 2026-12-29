@@ -7,6 +7,8 @@
 import { groups as peerGroups, tasks as peerTasks } from './peers.mjs';
 import { themeGroups, themeTasks } from './themes.mjs';
 import { partsGroups, partsTasks } from './parts.mjs';
+import { gapsTasks } from './gaps.mjs';
+import { alignTasks } from './gaps_align.mjs';
 
 const CORE = ['app', 'dev', 'security'];
 
@@ -745,4 +747,7 @@ export const tasks = [
   // the system pages and No access live in parts.mjs; Applications is the app
   // on the kit, so they run here.
   ...partsTasks,
+  // the kit gaps PR (ui.version 5): gaps.mjs, on the same KM Parts page
+  ...gapsTasks,
+  ...alignTasks,
 ];

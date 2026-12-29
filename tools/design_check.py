@@ -202,6 +202,15 @@ class Standard:
             self.tokens[name] = val.strip()
         if "--ground" not in self.tokens or "--danger-text" not in self.tokens:
             self._shape("the token names (bench 5.2, X.7)")
+        # The tokens contract (docs/kit.md): every name app.tokens sets is stable and apps
+        # may rely on it, the sizes and spacing too (--header-height, --space-8,
+        # --radius-control…), which the guide describes in words but doesn't list. Read
+        # them from app.tokens itself, so an app repo checked with --root knows them too
+        # (in core they were only known because app.tokens declares them in data/).
+        tok = root / (TOKENS_CONTROL + ".css")
+        if tok.is_file():
+            for name in re.findall(r"^\s*(--[\w-]+)\s*:", tok.read_text(encoding="utf-8"), re.M):
+                self.tokens.setdefault(name, None)
         # v1.1 X.7: the avatar table names `--avatar-N` and `--avatar-N-text`, N = 1..8.
         m = re.search(r"\| `--avatar-N` \(circle\) \|(.*)\n\s*\| `--avatar-N-text` \(name\) \|(.*)", d)
         if m:
