@@ -141,7 +141,7 @@ Setup for every check unless it says otherwise: two Newbound instances, A and B,
 | `PEERS-27` | ⋮ → **Refresh** | The panel reloads | *none* |
 | `PEERS-28` | Open **Update peers** with B behind | B listed with its libraries; **Update Selected Peers** updates them | *none* |
 | `PEERS-29` | Make a library newer on A without a package | **not packaged here**; never sent | *none* |
-| `PEERS-30` | Give the two copies different authors | Starts unselected with a warning; click includes it | *none* |
+| `PEERS-30` | Give the two copies different publishers; open the peer's panel and Update all | Starts unticked, names both publishers; ticking asks; **Yes, include it** includes it | `tools/kitmove/apps/peers_app.mjs` › update-choose, `peers.mjs` › update-different-author |
 | `PEERS-31` | Run an update with one failing library | ✓ on the others; the error with **Retry** on the failing one | *none* |
 | `PEERS-32` | Open **Update peers** with everything current | "All connected peers are up to date" | *none* |
 

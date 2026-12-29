@@ -1,0 +1,4106 @@
+{
+ "root": "peer.peer",
+ "controls": [
+  {
+   "lib": "peer",
+   "ctl": "peer",
+   "id": "lssimq18379ccffccj0",
+   "kit": false,
+   "shared": false,
+   "found": true,
+   "loaded_by": []
+  },
+  {
+   "lib": "peer",
+   "ctl": "headsup",
+   "id": "xwuykz183948a6aecr5",
+   "kit": false,
+   "shared": false,
+   "found": true,
+   "loaded_by": [
+    "(loaded by a computed name)",
+    "peer.peer",
+    "peer.headsup"
+   ]
+  },
+  {
+   "lib": "app",
+   "ctl": "ui",
+   "id": null,
+   "kit": true,
+   "shared": false,
+   "found": true,
+   "loaded_by": [
+    "peer.peer"
+   ]
+  },
+  {
+   "lib": "app",
+   "ctl": "home",
+   "id": "lqjgsq1a03ef45425nf",
+   "kit": false,
+   "shared": true,
+   "found": true,
+   "loaded_by": [
+    "peer.peer"
+   ]
+  },
+  {
+   "lib": "app",
+   "ctl": "scenehost",
+   "id": "iqzngw1a1513efc31g8e4",
+   "kit": false,
+   "shared": true,
+   "found": true,
+   "loaded_by": [
+    "peer.peer"
+   ]
+  },
+  {
+   "lib": "app",
+   "ctl": "alerts",
+   "id": "nzylxi1a27a0b46f2j0",
+   "kit": false,
+   "shared": true,
+   "found": true,
+   "loaded_by": [
+    "app.home"
+   ]
+  },
+  {
+   "lib": "app",
+   "ctl": "https",
+   "id": "ukgtwr1a28012d618k0",
+   "kit": false,
+   "shared": true,
+   "found": true,
+   "loaded_by": [
+    "app.home"
+   ]
+  },
+  {
+   "lib": "app",
+   "ctl": "webgl",
+   "id": "whykhh19f9b1198dauf",
+   "kit": false,
+   "shared": true,
+   "found": true,
+   "loaded_by": [
+    "app.scenehost"
+   ]
+  },
+  {
+   "lib": "app",
+   "ctl": "scenedoc",
+   "id": "lkyivh19fa35bf37cy610",
+   "kit": false,
+   "shared": true,
+   "found": true,
+   "loaded_by": [
+    "app.scenehost",
+    "app.sceneproject"
+   ]
+  },
+  {
+   "lib": "app",
+   "ctl": "sceneproject",
+   "id": "knimgp19fa35bf384k612",
+   "kit": false,
+   "shared": true,
+   "found": true,
+   "loaded_by": [
+    "app.scenehost"
+   ]
+  },
+  {
+   "lib": "app",
+   "ctl": "sceneexpr",
+   "id": "qonioh19fa35bf37ex611",
+   "kit": false,
+   "shared": true,
+   "found": true,
+   "loaded_by": [
+    "app.scenehost",
+    "app.scenedoc"
+   ]
+  },
+  {
+   "lib": "app",
+   "ctl": "tokens",
+   "id": null,
+   "kit": true,
+   "shared": false,
+   "found": true,
+   "loaded_by": [
+    "app.alerts",
+    "app.https"
+   ]
+  },
+  {
+   "lib": "app",
+   "ctl": "scenetokens",
+   "id": "uzjxtg19fa35bf387x614",
+   "kit": false,
+   "shared": true,
+   "found": true,
+   "loaded_by": [
+    "app.scenedoc",
+    "app.sceneproject"
+   ]
+  }
+ ],
+ "items": {
+  "peer.peer command peer.peers()": {
+   "kind": "command",
+   "key": "peer.peers",
+   "where": "peer.peer",
+   "line": 675,
+   "file": "js",
+   "near": "startPeers",
+   "lib": "peer",
+   "cmd": "peers",
+   "via": "send_",
+   "sent_params": [],
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "peer",
+   "declared_params": [],
+   "groups": "",
+   "returntype": "JSONArray",
+   "count": 3,
+   "lines": [
+    675,
+    816,
+    2769
+   ]
+  },
+  "peer.peer command peer.info(dynamic)": {
+   "kind": "command",
+   "key": "peer.info",
+   "where": "peer.peer",
+   "line": 681,
+   "file": "js",
+   "near": "startPeers",
+   "lib": "peer",
+   "cmd": "info",
+   "via": "send_",
+   "sent_params": "(dynamic)",
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "peer",
+   "declared_params": [
+    "nn_sessionid",
+    "uuid",
+    "salt"
+   ],
+   "groups": "",
+   "returntype": "JSONObject"
+  },
+  "peer.peer command app.libs()": {
+   "kind": "command",
+   "key": "app.libs",
+   "where": "peer.peer",
+   "line": 690,
+   "file": "js",
+   "near": "startPeers",
+   "lib": "app",
+   "cmd": "libs",
+   "via": "json",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "ctl": "app",
+   "declared_params": [],
+   "groups": "",
+   "returntype": "JSONArray",
+   "count": 2,
+   "lines": [
+    690,
+    2148
+   ]
+  },
+  "peer.peer command security.groups()": {
+   "kind": "command",
+   "key": "security.groups",
+   "where": "peer.peer",
+   "line": 694,
+   "file": "js",
+   "near": "startPeers",
+   "lib": "security",
+   "cmd": "groups",
+   "via": "json",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "ctl": "security",
+   "declared_params": [],
+   "groups": "",
+   "returntype": "JSONArray"
+  },
+  "peer.peer command app.exec(lib,id,args)": {
+   "kind": "command",
+   "key": "app.exec",
+   "where": "peer.peer",
+   "line": 863,
+   "file": "js",
+   "near": "moonCmd",
+   "lib": "app",
+   "cmd": "exec",
+   "via": "json",
+   "sent_params": [
+    "lib",
+    "id",
+    "args"
+   ],
+   "shared": false,
+   "resolved": true,
+   "ctl": "app",
+   "declared_params": [
+    "lib",
+    "id",
+    "args",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "returntype": "FLAT"
+  },
+  "peer.peer command app.read(lib,id)": {
+   "kind": "command",
+   "key": "app.read",
+   "where": "peer.peer",
+   "line": 866,
+   "file": "js",
+   "near": "moonCmd",
+   "lib": "app",
+   "cmd": "read",
+   "via": "json",
+   "sent_params": [
+    "lib",
+    "id"
+   ],
+   "shared": false,
+   "resolved": true,
+   "ctl": "app",
+   "ambiguous": [
+    "app",
+    "alerts"
+   ],
+   "declared_params": [
+    "lib",
+    "id",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "returntype": "FLAT",
+   "count": 3,
+   "lines": [
+    866,
+    869,
+    1060
+   ]
+  },
+  "peer.peer command app.write(lib,id,data,readers,writers)": {
+   "kind": "command",
+   "key": "app.write",
+   "where": "peer.peer",
+   "line": 895,
+   "file": "js",
+   "near": "saveMoonSettings",
+   "lib": "app",
+   "cmd": "write",
+   "via": "json",
+   "sent_params": [
+    "lib",
+    "id",
+    "data",
+    "readers",
+    "writers"
+   ],
+   "shared": false,
+   "resolved": true,
+   "ctl": "app",
+   "declared_params": [
+    "lib",
+    "id",
+    "data",
+    "readers",
+    "writers",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "returntype": "FLAT"
+  },
+  "peer.peer command dev.crate_versions()": {
+   "kind": "command",
+   "key": "dev.crate_versions",
+   "where": "peer.peer",
+   "line": 1578,
+   "file": "js",
+   "near": "moonChips",
+   "lib": "dev",
+   "cmd": "crate_versions",
+   "via": "json",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "ctl": "dev",
+   "declared_params": [],
+   "groups": "admin",
+   "returntype": "FLAT"
+  },
+  "peer.peer command dev.lib_info(lib)": {
+   "kind": "command",
+   "key": "dev.lib_info",
+   "where": "peer.peer",
+   "line": 1862,
+   "file": "js",
+   "near": "peerPackage",
+   "lib": "dev",
+   "cmd": "lib_info",
+   "via": "json",
+   "sent_params": [
+    "lib"
+   ],
+   "shared": false,
+   "resolved": true,
+   "ctl": "dev",
+   "declared_params": [
+    "lib"
+   ],
+   "groups": "update",
+   "returntype": "JSONObject"
+  },
+  "peer.peer command peer.discovery()": {
+   "kind": "command",
+   "key": "peer.discovery",
+   "where": "peer.peer",
+   "line": 2287,
+   "file": "js",
+   "near": "rowNote",
+   "lib": "peer",
+   "cmd": "discovery",
+   "via": "json",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "ctl": "peer",
+   "ambiguous": [
+    "peer",
+    "service"
+   ],
+   "declared_params": [],
+   "groups": "",
+   "returntype": "JSONObject"
+  },
+  "peer.peer command peer.peer_key()": {
+   "kind": "command",
+   "key": "peer.peer_key",
+   "where": "peer.peer",
+   "line": 2382,
+   "file": "js",
+   "near": "keyThenConnect",
+   "lib": "peer",
+   "cmd": "peer_key",
+   "via": "json",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "ctl": "peer",
+   "declared_params": [
+    "uuid",
+    "action",
+    "publickey"
+   ],
+   "groups": "",
+   "returntype": "FLAT",
+   "warnings": [
+    "declared but not sent: uuid, action, publickey"
+   ]
+  },
+  "peer.peer command peer.connect()": {
+   "kind": "command",
+   "key": "peer.connect",
+   "where": "peer.peer",
+   "line": 2389,
+   "file": "js",
+   "near": "keyThenConnect",
+   "lib": "peer",
+   "cmd": "connect",
+   "via": "json",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "ctl": "peer",
+   "declared_params": [
+    "uuid",
+    "targets"
+   ],
+   "groups": "",
+   "returntype": "JSONObject",
+   "warnings": [
+    "declared but not sent: uuid, targets"
+   ]
+  },
+  "peer.peer command peer.public_address(refresh)": {
+   "kind": "command",
+   "key": "peer.public_address",
+   "where": "peer.peer",
+   "line": 2454,
+   "file": "js",
+   "near": "publicAddress",
+   "lib": "peer",
+   "cmd": "public_address",
+   "via": "json",
+   "sent_params": [
+    "refresh"
+   ],
+   "shared": false,
+   "resolved": true,
+   "ctl": "peer",
+   "declared_params": [
+    "refresh"
+   ],
+   "groups": "",
+   "returntype": "JSONObject"
+  },
+  "peer.peer command peer.connect(uuid,targets)": {
+   "kind": "command",
+   "key": "peer.connect",
+   "where": "peer.peer",
+   "line": 2760,
+   "file": "js",
+   "near": "codeKnock",
+   "lib": "peer",
+   "cmd": "connect",
+   "via": "json",
+   "sent_params": [
+    "uuid",
+    "targets"
+   ],
+   "shared": false,
+   "resolved": true,
+   "ctl": "peer",
+   "declared_params": [
+    "uuid",
+    "targets"
+   ],
+   "groups": "",
+   "returntype": "JSONObject"
+  },
+  "peer.peer command security.setuser()": {
+   "kind": "command",
+   "key": "security.setuser",
+   "where": "peer.peer",
+   "line": 2822,
+   "file": "js",
+   "near": "codeOnClose",
+   "lib": "security",
+   "cmd": "setuser",
+   "via": "json",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "ctl": "security",
+   "declared_params": [
+    "id",
+    "displayname",
+    "password",
+    "groups",
+    "keepalive",
+    "address",
+    "port"
+   ],
+   "groups": "",
+   "returntype": "JSONObject",
+   "warnings": [
+    "declared but not sent: id, displayname, password, groups, keepalive, address, port"
+   ],
+   "count": 2,
+   "lines": [
+    2822,
+    2888
+   ]
+  },
+  "peer.peer command security.deleteuser(id)": {
+   "kind": "command",
+   "key": "security.deleteuser",
+   "where": "peer.peer",
+   "line": 2835,
+   "file": "js",
+   "near": "codeOnClose",
+   "lib": "security",
+   "cmd": "deleteuser",
+   "via": "json",
+   "sent_params": [
+    "id"
+   ],
+   "shared": false,
+   "resolved": true,
+   "ctl": "security",
+   "declared_params": [
+    "id"
+   ],
+   "groups": "",
+   "returntype": "String"
+  },
+  "peer.peer command nebula.info()": {
+   "kind": "command",
+   "key": "nebula.info",
+   "where": "peer.peer",
+   "line": 2942,
+   "file": "js",
+   "near": "first",
+   "lib": "nebula",
+   "cmd": "info",
+   "via": "json",
+   "sent_params": [],
+   "shared": false,
+   "resolved": false,
+   "problem": "no such command in the store"
+  },
+  "peer.peer link ../app/index.html": {
+   "kind": "link",
+   "key": "../app/index.html",
+   "where": "peer.peer",
+   "line": 64,
+   "file": "js",
+   "near": "tooOld",
+   "shared": false
+  },
+  "peer.peer link ../app/asset/app/icons/ui/dark/more.svg": {
+   "kind": "link",
+   "key": "../app/asset/app/icons/ui/dark/more.svg",
+   "where": "peer.peer",
+   "line": 1452,
+   "file": "js",
+   "near": "renderMoonSettings",
+   "shared": false
+  },
+  "peer.peer link ../peer/remote/": {
+   "kind": "link",
+   "key": "../peer/remote/",
+   "where": "peer.peer",
+   "line": 1995,
+   "file": "js",
+   "near": "nextLib",
+   "shared": false,
+   "count": 7,
+   "lines": [
+    1995,
+    2019,
+    2045,
+    2082,
+    2094,
+    2154,
+    2189
+   ]
+  },
+  "peer.peer link ../app/asset/peer/vendor/qrcode.js": {
+   "kind": "link",
+   "key": "../app/asset/peer/vendor/qrcode.js",
+   "where": "peer.peer",
+   "line": 2593,
+   "file": "js",
+   "near": "loadQR",
+   "shared": false
+  },
+  "peer.peer link ../app/asset/app/icons/ui/dark/settings.svg": {
+   "kind": "link",
+   "key": "../app/asset/app/icons/ui/dark/settings.svg",
+   "where": "peer.peer",
+   "line": 23,
+   "file": "html",
+   "shared": false
+  },
+  "peer.peer link ../app/asset/app/icons/ui/dark/copy.svg": {
+   "kind": "link",
+   "key": "../app/asset/app/icons/ui/dark/copy.svg",
+   "where": "peer.peer",
+   "line": 34,
+   "file": "html",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    34,
+    42
+   ]
+  },
+  "peer.peer link ../app/asset/app/icons/ui/dark/user-add.svg": {
+   "kind": "link",
+   "key": "../app/asset/app/icons/ui/dark/user-add.svg",
+   "where": "peer.peer",
+   "line": 43,
+   "file": "html",
+   "shared": false
+  },
+  "peer.peer link ../app/asset/app/icons/ui/dark/upload.svg": {
+   "kind": "link",
+   "key": "../app/asset/app/icons/ui/dark/upload.svg",
+   "where": "peer.peer",
+   "line": 44,
+   "file": "html",
+   "shared": false
+  },
+  "peer.peer link ../app/asset/app/icons/ui/dark/close.svg": {
+   "kind": "link",
+   "key": "../app/asset/app/icons/ui/dark/close.svg",
+   "where": "peer.peer",
+   "line": 172,
+   "file": "html",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    172,
+    188
+   ]
+  },
+  "peer.peer link ../ + (dynamic)": {
+   "kind": "link",
+   "key": "../ + (dynamic)",
+   "where": "peer.peer",
+   "line": 1040,
+   "file": "js",
+   "near": "moonLocal",
+   "shared": false
+  },
+  "peer.peer server_event window.NBAlerts": {
+   "kind": "server_event",
+   "key": "window.NBAlerts",
+   "where": "peer.peer",
+   "line": 2974,
+   "file": "js",
+   "near": "hook",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    2974,
+    2980
+   ]
+  },
+  "peer.peer handler nb-details (document)": {
+   "kind": "handler",
+   "key": "nb-details (document)",
+   "where": "peer.peer",
+   "line": 88,
+   "file": "js",
+   "near": "kitPlates",
+   "event": "nb-details",
+   "target": "(document)",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    88,
+    2962
+   ]
+  },
+  "peer.peer handler click .peers-help": {
+   "kind": "handler",
+   "key": "click .peers-help",
+   "where": "peer.peer",
+   "line": 93,
+   "file": "js",
+   "near": "kitPlates",
+   "event": "click",
+   "target": ".peers-help",
+   "shared": false
+  },
+  "peer.peer handler click (t)": {
+   "kind": "handler",
+   "key": "click (t)",
+   "where": "peer.peer",
+   "line": 141,
+   "file": "js",
+   "near": "pick",
+   "event": "click",
+   "target": "(t)",
+   "shared": false
+  },
+  "peer.peer handler keydown (t)": {
+   "kind": "handler",
+   "key": "keydown (t)",
+   "where": "peer.peer",
+   "line": 142,
+   "file": "js",
+   "near": "pick",
+   "event": "keydown",
+   "target": "(t)",
+   "shared": false
+  },
+  "peer.peer handler pointerdown #hudresizer": {
+   "kind": "handler",
+   "key": "pointerdown #hudresizer",
+   "where": "peer.peer",
+   "line": 275,
+   "file": "js",
+   "near": "hideResizer",
+   "event": "pointerdown",
+   "target": "#hudresizer",
+   "shared": false
+  },
+  "peer.peer handler pointermove #hudresizer": {
+   "kind": "handler",
+   "key": "pointermove #hudresizer",
+   "where": "peer.peer",
+   "line": 285,
+   "file": "js",
+   "near": "hideResizer",
+   "event": "pointermove",
+   "target": "#hudresizer",
+   "shared": false
+  },
+  "peer.peer handler pointerup #hudresizer": {
+   "kind": "handler",
+   "key": "pointerup #hudresizer",
+   "where": "peer.peer",
+   "line": 302,
+   "file": "js",
+   "near": "endDrag",
+   "event": "pointerup",
+   "target": "#hudresizer",
+   "shared": false
+  },
+  "peer.peer handler pointercancel #hudresizer": {
+   "kind": "handler",
+   "key": "pointercancel #hudresizer",
+   "where": "peer.peer",
+   "line": 303,
+   "file": "js",
+   "near": "endDrag",
+   "event": "pointercancel",
+   "target": "#hudresizer",
+   "shared": false
+  },
+  "peer.peer handler resize (window)": {
+   "kind": "handler",
+   "key": "resize (window)",
+   "where": "peer.peer",
+   "line": 306,
+   "file": "js",
+   "near": "endDrag",
+   "event": "resize",
+   "target": "(window)",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    306,
+    1305
+   ]
+  },
+  "peer.peer handler pointermove .viewer": {
+   "kind": "handler",
+   "key": "pointermove .viewer",
+   "where": "peer.peer",
+   "line": 335,
+   "file": "js",
+   "near": "takeOver",
+   "event": "pointermove",
+   "target": ".viewer",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    335,
+    1312
+   ]
+  },
+  "peer.peer handler wheel .viewer": {
+   "kind": "handler",
+   "key": "wheel .viewer",
+   "where": "peer.peer",
+   "line": 336,
+   "file": "js",
+   "near": "takeOver",
+   "event": "wheel",
+   "target": ".viewer",
+   "shared": false
+  },
+  "peer.peer handler click (row)": {
+   "kind": "handler",
+   "key": "click (row)",
+   "where": "peer.peer",
+   "line": 600,
+   "file": "js",
+   "near": "renderPeerList",
+   "event": "click",
+   "target": "(row)",
+   "shared": false
+  },
+  "peer.peer handler visibilitychange (document)": {
+   "kind": "handler",
+   "key": "visibilitychange (document)",
+   "where": "peer.peer",
+   "line": 1070,
+   "file": "js",
+   "near": "startMoons",
+   "event": "visibilitychange",
+   "target": "(document)",
+   "shared": false
+  },
+  "peer.peer handler click (link)": {
+   "kind": "handler",
+   "key": "click (link)",
+   "where": "peer.peer",
+   "line": 1182,
+   "file": "js",
+   "near": "moonContent",
+   "event": "click",
+   "target": "(link)",
+   "shared": false
+  },
+  "peer.peer handler click .moonpop-x": {
+   "kind": "handler",
+   "key": "click .moonpop-x",
+   "where": "peer.peer",
+   "line": 1290,
+   "file": "js",
+   "near": "onSceneMoon",
+   "event": "click",
+   "target": ".moonpop-x",
+   "shared": false
+  },
+  "peer.peer handler click .moonscrim": {
+   "kind": "handler",
+   "key": "click .moonscrim",
+   "where": "peer.peer",
+   "line": 1291,
+   "file": "js",
+   "near": "onSceneMoon",
+   "event": "click",
+   "target": ".moonscrim",
+   "shared": false
+  },
+  "peer.peer handler keydown .moonpop": {
+   "kind": "handler",
+   "key": "keydown .moonpop",
+   "where": "peer.peer",
+   "line": 1292,
+   "file": "js",
+   "near": "onSceneMoon",
+   "event": "keydown",
+   "target": ".moonpop",
+   "shared": false
+  },
+  "peer.peer handler keydown (document)": {
+   "kind": "handler",
+   "key": "keydown (document)",
+   "where": "peer.peer",
+   "line": 1295,
+   "file": "js",
+   "near": "onSceneMoon",
+   "event": "keydown",
+   "target": "(document)",
+   "shared": false
+  },
+  "peer.peer handler pointerdown (document)": {
+   "kind": "handler",
+   "key": "pointerdown (document)",
+   "where": "peer.peer",
+   "line": 1298,
+   "file": "js",
+   "near": "onSceneMoon",
+   "event": "pointerdown",
+   "target": "(document)",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    1298,
+    1523
+   ]
+  },
+  "peer.peer handler click (b)": {
+   "kind": "handler",
+   "key": "click (b)",
+   "where": "peer.peer",
+   "line": 1400,
+   "file": "js",
+   "near": "openMoonMenu",
+   "event": "click",
+   "target": "(b)",
+   "shared": false
+  },
+  "peer.peer handler keydown (m)": {
+   "kind": "handler",
+   "key": "keydown (m)",
+   "where": "peer.peer",
+   "line": 1403,
+   "file": "js",
+   "near": "openMoonMenu",
+   "event": "keydown",
+   "target": "(m)",
+   "shared": false
+  },
+  "peer.peer handler keydown (grip)": {
+   "kind": "handler",
+   "key": "keydown (grip)",
+   "where": "peer.peer",
+   "line": 1429,
+   "file": "js",
+   "near": "renderMoonSettings",
+   "event": "keydown",
+   "target": "(grip)",
+   "shared": false
+  },
+  "peer.peer handler pointerdown (grip)": {
+   "kind": "handler",
+   "key": "pointerdown (grip)",
+   "where": "peer.peer",
+   "line": 1433,
+   "file": "js",
+   "near": "renderMoonSettings",
+   "event": "pointerdown",
+   "target": "(grip)",
+   "shared": false
+  },
+  "peer.peer handler click (sw)": {
+   "kind": "handler",
+   "key": "click (sw)",
+   "where": "peer.peer",
+   "line": 1446,
+   "file": "js",
+   "near": "renderMoonSettings",
+   "event": "click",
+   "target": "(sw)",
+   "shared": false
+  },
+  "peer.peer handler click (more)": {
+   "kind": "handler",
+   "key": "click (more)",
+   "where": "peer.peer",
+   "line": 1453,
+   "file": "js",
+   "near": "renderMoonSettings",
+   "event": "click",
+   "target": "(more)",
+   "shared": false
+  },
+  "peer.peer handler pointermove (window)": {
+   "kind": "handler",
+   "key": "pointermove (window)",
+   "where": "peer.peer",
+   "line": 1503,
+   "file": "js",
+   "near": "up",
+   "event": "pointermove",
+   "target": "(window)",
+   "shared": false
+  },
+  "peer.peer handler pointerup (window)": {
+   "kind": "handler",
+   "key": "pointerup (window)",
+   "where": "peer.peer",
+   "line": 1504,
+   "file": "js",
+   "near": "up",
+   "event": "pointerup",
+   "target": "(window)",
+   "shared": false
+  },
+  "peer.peer handler pointercancel (window)": {
+   "kind": "handler",
+   "key": "pointercancel (window)",
+   "where": "peer.peer",
+   "line": 1505,
+   "file": "js",
+   "near": "up",
+   "event": "pointercancel",
+   "target": "(window)",
+   "shared": false
+  },
+  "peer.peer handler click .peers-gear": {
+   "kind": "handler",
+   "key": "click .peers-gear",
+   "where": "peer.peer",
+   "line": 1510,
+   "file": "js",
+   "near": "up",
+   "event": "click",
+   "target": ".peers-gear",
+   "shared": false
+  },
+  "peer.peer handler click .moonset-x": {
+   "kind": "handler",
+   "key": "click .moonset-x",
+   "where": "peer.peer",
+   "line": 1513,
+   "file": "js",
+   "near": "up",
+   "event": "click",
+   "target": ".moonset-x",
+   "shared": false
+  },
+  "peer.peer handler click .moonset-scrim": {
+   "kind": "handler",
+   "key": "click .moonset-scrim",
+   "where": "peer.peer",
+   "line": 1514,
+   "file": "js",
+   "near": "up",
+   "event": "click",
+   "target": ".moonset-scrim",
+   "shared": false
+  },
+  "peer.peer handler keydown .moonset": {
+   "kind": "handler",
+   "key": "keydown .moonset",
+   "where": "peer.peer",
+   "line": 1515,
+   "file": "js",
+   "near": "up",
+   "event": "keydown",
+   "target": ".moonset",
+   "shared": false
+  },
+  "peer.peer handler change .moonset-group": {
+   "kind": "handler",
+   "key": "change .moonset-group",
+   "where": "peer.peer",
+   "line": 1518,
+   "file": "js",
+   "near": "up",
+   "event": "change",
+   "target": ".moonset-group",
+   "shared": false
+  },
+  "peer.peer handler click .updateallpeersbutton": {
+   "kind": "handler",
+   "key": "click .updateallpeersbutton",
+   "where": "peer.peer",
+   "line": 1572,
+   "file": "js",
+   "near": "moonChips",
+   "event": "click",
+   "target": ".updateallpeersbutton",
+   "shared": false
+  },
+  "peer.peer handler click .close-update-peers": {
+   "kind": "handler",
+   "key": "click .close-update-peers",
+   "where": "peer.peer",
+   "line": 1602,
+   "file": "js",
+   "near": "buildUpdateDialog",
+   "event": "click",
+   "target": ".close-update-peers",
+   "shared": false
+  },
+  "peer.peer handler click #updateallpeersnow": {
+   "kind": "handler",
+   "key": "click #updateallpeersnow",
+   "where": "peer.peer",
+   "line": 1603,
+   "file": "js",
+   "near": "buildUpdateDialog",
+   "event": "click",
+   "target": "#updateallpeersnow",
+   "shared": false
+  },
+  "peer.peer handler change .peers-swbox": {
+   "kind": "handler",
+   "key": "change .peers-swbox",
+   "where": "peer.peer",
+   "line": 1631,
+   "file": "js",
+   "near": "buildUpdateDialog",
+   "event": "change",
+   "target": ".peers-swbox",
+   "shared": false
+  },
+  "peer.peer handler click .toggleallupdates": {
+   "kind": "handler",
+   "key": "click .toggleallupdates",
+   "where": "peer.peer",
+   "line": 1639,
+   "file": "js",
+   "near": "buildUpdateDialog",
+   "event": "click",
+   "target": ".toggleallupdates",
+   "shared": false
+  },
+  "peer.peer handler change .clickupdate": {
+   "kind": "handler",
+   "key": "change .clickupdate",
+   "where": "peer.peer",
+   "line": 1753,
+   "file": "js",
+   "near": "closeAsk",
+   "event": "change",
+   "target": ".clickupdate",
+   "shared": false,
+   "count": 3,
+   "lines": [
+    1753,
+    1789,
+    1813
+   ]
+  },
+  "peer.peer handler click (yes)": {
+   "kind": "handler",
+   "key": "click (yes)",
+   "where": "peer.peer",
+   "line": 1772,
+   "file": "js",
+   "near": "closeAsk",
+   "event": "click",
+   "target": "(yes)",
+   "shared": false
+  },
+  "peer.peer handler click (no)": {
+   "kind": "handler",
+   "key": "click (no)",
+   "where": "peer.peer",
+   "line": 1780,
+   "file": "js",
+   "near": "closeAsk",
+   "event": "click",
+   "target": "(no)",
+   "shared": false
+  },
+  "peer.peer handler click #hudresizer": {
+   "kind": "handler",
+   "key": "click #hudresizer",
+   "where": "peer.peer",
+   "line": 1957,
+   "file": "js",
+   "near": "chipError",
+   "event": "click",
+   "target": "#hudresizer",
+   "shared": false
+  },
+  "peer.peer handler click .addpeerbutton": {
+   "kind": "handler",
+   "key": "click .addpeerbutton",
+   "where": "peer.peer",
+   "line": 2278,
+   "file": "js",
+   "near": "rowNote",
+   "event": "click",
+   "target": ".addpeerbutton",
+   "shared": false
+  },
+  "peer.peer handler click (inf)": {
+   "kind": "handler",
+   "key": "click (inf)",
+   "where": "peer.peer",
+   "line": 2340,
+   "file": "js",
+   "near": "isLocalAddr",
+   "event": "click",
+   "target": "(inf)",
+   "shared": false
+  },
+  "peer.peer handler click .clickme": {
+   "kind": "handler",
+   "key": "click .clickme",
+   "where": "peer.peer",
+   "line": 2357,
+   "file": "js",
+   "near": "isLocalAddr",
+   "event": "click",
+   "target": ".clickme",
+   "shared": false
+  },
+  "peer.peer handler input .adduseruuid": {
+   "kind": "handler",
+   "key": "input .adduseruuid",
+   "where": "peer.peer",
+   "line": 2373,
+   "file": "js",
+   "near": "isLocalAddr",
+   "event": "input",
+   "target": ".adduseruuid",
+   "shared": false
+  },
+  "peer.peer handler input .adduserkey": {
+   "kind": "handler",
+   "key": "input .adduserkey",
+   "where": "peer.peer",
+   "line": 2409,
+   "file": "js",
+   "near": "addUserKeyWarn",
+   "event": "input",
+   "target": ".adduserkey",
+   "shared": false
+  },
+  "peer.peer handler input .adduserpaste": {
+   "kind": "handler",
+   "key": "input .adduserpaste",
+   "where": "peer.peer",
+   "line": 2539,
+   "file": "js",
+   "near": "check",
+   "event": "input",
+   "target": ".adduserpaste",
+   "shared": false
+  },
+  "peer.peer handler click .copyinfobutton": {
+   "kind": "handler",
+   "key": "click .copyinfobutton",
+   "where": "peer.peer",
+   "line": 2567,
+   "file": "js",
+   "near": "put",
+   "event": "click",
+   "target": ".copyinfobutton",
+   "shared": false
+  },
+  "peer.peer handler click .codecopy": {
+   "kind": "handler",
+   "key": "click .codecopy",
+   "where": "peer.peer",
+   "line": 2640,
+   "file": "js",
+   "near": "renderMyCode",
+   "event": "click",
+   "target": ".codecopy",
+   "shared": false
+  },
+  "peer.peer handler input (?)": {
+   "kind": "handler",
+   "key": "input (?)",
+   "where": "peer.peer",
+   "line": 2680,
+   "file": "js",
+   "near": "resetTheirCode",
+   "event": "input",
+   "target": "(?)",
+   "shared": false
+  },
+  "peer.peer handler click .codeconnect": {
+   "kind": "handler",
+   "key": "click .codeconnect",
+   "where": "peer.peer",
+   "line": 2805,
+   "file": "js",
+   "near": "codeOnClose",
+   "event": "click",
+   "target": ".codeconnect",
+   "shared": false
+  },
+  "peer.peer handler click .coderemove": {
+   "kind": "handler",
+   "key": "click .coderemove",
+   "where": "peer.peer",
+   "line": 2832,
+   "file": "js",
+   "near": "codeOnClose",
+   "event": "click",
+   "target": ".coderemove",
+   "shared": false
+  },
+  "peer.peer handler click #addconnection": {
+   "kind": "handler",
+   "key": "click #addconnection",
+   "where": "peer.peer",
+   "line": 2852,
+   "file": "js",
+   "near": "codeOnOpen",
+   "event": "click",
+   "target": "#addconnection",
+   "shared": false
+  },
+  "peer.peer handler nb-ui-ready (document)": {
+   "kind": "handler",
+   "key": "nb-ui-ready (document)",
+   "where": "peer.peer",
+   "line": 2963,
+   "file": "js",
+   "near": "show",
+   "event": "nb-ui-ready",
+   "target": "(document)",
+   "shared": false
+  },
+  "peer.peer handler nb-alerts-ready (document)": {
+   "kind": "handler",
+   "key": "nb-alerts-ready (document)",
+   "where": "peer.peer",
+   "line": 2981,
+   "file": "js",
+   "near": "hook",
+   "event": "nb-alerts-ready",
+   "target": "(document)",
+   "shared": false
+  },
+  "peer.peer handler click .thisdev-copy": {
+   "kind": "handler",
+   "key": "click .thisdev-copy",
+   "where": "peer.peer",
+   "line": 2988,
+   "file": "js",
+   "near": "hook",
+   "event": "click",
+   "target": ".thisdev-copy",
+   "shared": false
+  },
+  "peer.peer handler load (.onload)": {
+   "kind": "handler",
+   "key": "load (.onload)",
+   "where": "peer.peer",
+   "line": 2594,
+   "file": "js",
+   "near": "loadQR",
+   "event": "load",
+   "target": "(property)",
+   "shared": false
+  },
+  "peer.peer handler error (.onerror)": {
+   "kind": "handler",
+   "key": "error (.onerror)",
+   "where": "peer.peer",
+   "line": 2595,
+   "file": "js",
+   "near": "loadQR",
+   "event": "error",
+   "target": "(property)",
+   "shared": false
+  },
+  "peer.peer shortcut ArrowRight": {
+   "kind": "shortcut",
+   "key": "ArrowRight",
+   "where": "peer.peer",
+   "line": 144,
+   "file": "js",
+   "near": "pick",
+   "keyname": "ArrowRight",
+   "shared": false
+  },
+  "peer.peer shortcut ArrowLeft": {
+   "kind": "shortcut",
+   "key": "ArrowLeft",
+   "where": "peer.peer",
+   "line": 145,
+   "file": "js",
+   "near": "pick",
+   "keyname": "ArrowLeft",
+   "shared": false
+  },
+  "peer.peer shortcut Home": {
+   "kind": "shortcut",
+   "key": "Home",
+   "where": "peer.peer",
+   "line": 146,
+   "file": "js",
+   "near": "pick",
+   "keyname": "Home",
+   "shared": false
+  },
+  "peer.peer shortcut End": {
+   "kind": "shortcut",
+   "key": "End",
+   "where": "peer.peer",
+   "line": 147,
+   "file": "js",
+   "near": "pick",
+   "keyname": "End",
+   "shared": false
+  },
+  "peer.peer shortcut Escape": {
+   "kind": "shortcut",
+   "key": "Escape",
+   "where": "peer.peer",
+   "line": 1293,
+   "file": "js",
+   "near": "onSceneMoon",
+   "keyname": "Escape",
+   "shared": false,
+   "count": 4,
+   "lines": [
+    1293,
+    1296,
+    1406,
+    1516
+   ]
+  },
+  "peer.peer shortcut ArrowDown": {
+   "kind": "shortcut",
+   "key": "ArrowDown",
+   "where": "peer.peer",
+   "line": 1407,
+   "file": "js",
+   "near": "openMoonMenu",
+   "keyname": "ArrowDown",
+   "shared": false,
+   "count": 3,
+   "lines": [
+    1407,
+    1407,
+    1431
+   ]
+  },
+  "peer.peer shortcut ArrowUp": {
+   "kind": "shortcut",
+   "key": "ArrowUp",
+   "where": "peer.peer",
+   "line": 1407,
+   "file": "js",
+   "near": "openMoonMenu",
+   "keyname": "ArrowUp",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    1407,
+    1430
+   ]
+  },
+  "peer.peer timer requestAnimationFrame  in step": {
+   "kind": "timer",
+   "key": "requestAnimationFrame  in step",
+   "where": "peer.peer",
+   "line": 400,
+   "file": "js",
+   "near": "step",
+   "delay": "",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    400,
+    402
+   ]
+  },
+  "peer.peer timer requestAnimationFrame  in follow": {
+   "kind": "timer",
+   "key": "requestAnimationFrame  in follow",
+   "where": "peer.peer",
+   "line": 439,
+   "file": "js",
+   "near": "follow",
+   "delay": "",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    439,
+    1277
+   ]
+  },
+  "peer.peer timer setInterval 150 in watchHud": {
+   "kind": "timer",
+   "key": "setInterval 150 in watchHud",
+   "where": "peer.peer",
+   "line": 488,
+   "file": "js",
+   "near": "watchHud",
+   "delay": "150",
+   "shared": false
+  },
+  "peer.peer timer setTimeout 8000 in ready": {
+   "kind": "timer",
+   "key": "setTimeout 8000 in ready",
+   "where": "peer.peer",
+   "line": 624,
+   "file": "js",
+   "near": "ready",
+   "delay": "8000",
+   "shared": false
+  },
+  "peer.peer timer setTimeout 5000 in startPeers": {
+   "kind": "timer",
+   "key": "setTimeout 5000 in startPeers",
+   "where": "peer.peer",
+   "line": 648,
+   "file": "js",
+   "near": "startPeers",
+   "delay": "5000",
+   "shared": false
+  },
+  "peer.peer timer setTimeout 100 in go": {
+   "kind": "timer",
+   "key": "setTimeout 100 in go",
+   "where": "peer.peer",
+   "line": 734,
+   "file": "js",
+   "near": "go",
+   "delay": "100",
+   "shared": false
+  },
+  "peer.peer timer setInterval FEED_MS in startFeed": {
+   "kind": "timer",
+   "key": "setInterval FEED_MS in startFeed",
+   "where": "peer.peer",
+   "line": 801,
+   "file": "js",
+   "near": "startFeed",
+   "delay": "FEED_MS",
+   "shared": false
+  },
+  "peer.peer timer setInterval POLL_MS in startPoll": {
+   "kind": "timer",
+   "key": "setInterval POLL_MS in startPoll",
+   "where": "peer.peer",
+   "line": 814,
+   "file": "js",
+   "near": "startPoll",
+   "delay": "POLL_MS",
+   "shared": false
+  },
+  "peer.peer timer setInterval MOON_TICK_MS in startMoons": {
+   "kind": "timer",
+   "key": "setInterval MOON_TICK_MS in startMoons",
+   "where": "peer.peer",
+   "line": 1069,
+   "file": "js",
+   "near": "startMoons",
+   "delay": "MOON_TICK_MS",
+   "shared": false
+  },
+  "peer.peer timer setTimeout 2000 in done": {
+   "kind": "timer",
+   "key": "setTimeout 2000 in done",
+   "where": "peer.peer",
+   "line": 2645,
+   "file": "js",
+   "near": "done",
+   "delay": "2000",
+   "shared": false
+  },
+  "peer.peer timer setTimeout 3000 in codePoll": {
+   "kind": "timer",
+   "key": "setTimeout 3000 in codePoll",
+   "where": "peer.peer",
+   "line": 2776,
+   "file": "js",
+   "near": "codePoll",
+   "delay": "3000",
+   "shared": false
+  },
+  "peer.peer timer setInterval 2000 in codePoll": {
+   "kind": "timer",
+   "key": "setInterval 2000 in codePoll",
+   "where": "peer.peer",
+   "line": 2792,
+   "file": "js",
+   "near": "codePoll",
+   "delay": "2000",
+   "shared": false
+  },
+  "peer.peer storage runtime record peers_moons": {
+   "kind": "storage",
+   "key": "runtime record peers_moons",
+   "where": "peer.peer",
+   "line": 895,
+   "file": "js",
+   "near": "saveMoonSettings",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    895,
+    1060
+   ]
+  },
+  "peer.peer route #hash": {
+   "kind": "route",
+   "key": "#hash",
+   "where": "peer.peer",
+   "line": 725,
+   "file": "js",
+   "near": "deepLink",
+   "shared": false
+  },
+  "peer.peer kit_api ui.sw": {
+   "kind": "kit_api",
+   "key": "ui.sw",
+   "where": "peer.peer",
+   "line": 85,
+   "file": "js",
+   "near": "kitPlates",
+   "shared": false
+  },
+  "peer.peer kit_api ui.infoButton": {
+   "kind": "kit_api",
+   "key": "ui.infoButton",
+   "where": "peer.peer",
+   "line": 1138,
+   "file": "js",
+   "near": "moonInfo",
+   "shared": false
+  },
+  "peer.peer kit_api ui.closeInfo": {
+   "kind": "kit_api",
+   "key": "ui.closeInfo",
+   "where": "peer.peer",
+   "line": 1219,
+   "file": "js",
+   "near": "closeMoonPop",
+   "shared": false
+  },
+  "peer.peer kit_api ui.announce": {
+   "kind": "kit_api",
+   "key": "ui.announce",
+   "where": "peer.peer",
+   "line": 1378,
+   "file": "js",
+   "near": "moonMove",
+   "shared": false
+  },
+  "peer.peer kit_api ui.clearFieldError": {
+   "kind": "kit_api",
+   "key": "ui.clearFieldError",
+   "where": "peer.peer",
+   "line": 2373,
+   "file": "js",
+   "near": "isLocalAddr",
+   "shared": false,
+   "count": 9,
+   "lines": [
+    2373,
+    2410,
+    2542,
+    2559,
+    2560,
+    2673,
+    2682,
+    2855,
+    2859
+   ]
+  },
+  "peer.peer kit_api ui.fieldError": {
+   "kind": "kit_api",
+   "key": "ui.fieldError",
+   "where": "peer.peer",
+   "line": 2549,
+   "file": "js",
+   "near": "check",
+   "shared": false,
+   "count": 7,
+   "lines": [
+    2549,
+    2692,
+    2824,
+    2837,
+    2864,
+    2867,
+    2870
+   ]
+  },
+  "peer.peer message Couldn’t read the groups: ": {
+   "kind": "message",
+   "key": "Couldn’t read the groups: ",
+   "where": "peer.peer",
+   "line": 696,
+   "file": "js",
+   "near": "startPeers",
+   "via": "toast",
+   "shared": false
+  },
+  "peer.peer message alert(dynamic text)": {
+   "kind": "message",
+   "key": "alert(dynamic text)",
+   "where": "peer.peer",
+   "line": 2401,
+   "file": "js",
+   "near": "peersSay",
+   "via": "alert",
+   "shared": false
+  },
+  "peer.peer element button.nb-ib “Peers settings”": {
+   "kind": "element",
+   "key": "button.nb-ib “Peers settings”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 23,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-ib peers-gear",
+   "role": "",
+   "name": "Peers settings",
+   "has_name": true,
+   "handlers": [
+    "click .peers-gear"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.peer element button.nb-ib “Help”": {
+   "kind": "element",
+   "key": "button.nb-ib “Help”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 24,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-ib peers-help",
+   "role": "",
+   "name": "Help",
+   "has_name": true,
+   "handlers": [
+    "click .peers-help"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.peer element button.thisdev-copy “Copy device ID”": {
+   "kind": "element",
+   "key": "button.thisdev-copy “Copy device ID”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 34,
+   "tag": "button",
+   "elid": "",
+   "class": "thisdev-copy",
+   "role": "",
+   "name": "Copy device ID",
+   "has_name": true,
+   "handlers": [
+    "click .thisdev-copy"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.peer element button.copyinfobutton “My code”": {
+   "kind": "element",
+   "key": "button.copyinfobutton “My code”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 42,
+   "tag": "button",
+   "elid": "",
+   "class": "copyinfobutton localdevbtn",
+   "role": "",
+   "name": "My code",
+   "has_name": true,
+   "handlers": [
+    "click .copyinfobutton"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.peer element button.addpeerbutton “Add device”": {
+   "kind": "element",
+   "key": "button.addpeerbutton “Add device”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 43,
+   "tag": "button",
+   "elid": "",
+   "class": "addpeerbutton localdevbtn",
+   "role": "",
+   "name": "Add device",
+   "has_name": true,
+   "handlers": [
+    "click .addpeerbutton"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.peer element button.updateallpeersbutton “Update all”": {
+   "kind": "element",
+   "key": "button.updateallpeersbutton “Update all”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 44,
+   "tag": "button",
+   "elid": "",
+   "class": "updateallpeersbutton localdevbtn",
+   "role": "",
+   "name": "Update all",
+   "has_name": true,
+   "handlers": [
+    "click .updateallpeersbutton"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.peer element button.peers-tab “On this network”": {
+   "kind": "element",
+   "key": "button.peers-tab “On this network”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 62,
+   "tag": "button",
+   "elid": "",
+   "class": "peers-tab autab autab1",
+   "role": "tab",
+   "name": "On this network",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "peer.peer element button.peers-tab “Code”": {
+   "kind": "element",
+   "key": "button.peers-tab “Code”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 63,
+   "tag": "button",
+   "elid": "",
+   "class": "peers-tab autab autab3",
+   "role": "tab",
+   "name": "Code",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "peer.peer element button.peers-tab “Manual”": {
+   "kind": "element",
+   "key": "button.peers-tab “Manual”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 64,
+   "tag": "button",
+   "elid": "",
+   "class": "peers-tab autab autab2",
+   "role": "tab",
+   "name": "Manual",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "peer.peer element button.nb-btn “Copy code”": {
+   "kind": "element",
+   "key": "button.nb-btn “Copy code”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 80,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-btn secondary codecopy",
+   "role": "",
+   "name": "Copy code",
+   "has_name": true,
+   "handlers": [
+    "click .codecopy"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.peer element textarea#au-code “Their code”": {
+   "kind": "element",
+   "key": "textarea#au-code “Their code”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 88,
+   "tag": "textarea",
+   "elid": "au-code",
+   "class": "nb-input codepaste",
+   "role": "",
+   "name": "Their code",
+   "has_name": true,
+   "handlers": [],
+   "status": "field",
+   "shared": false
+  },
+  "peer.peer element input#au-code-name “Device name”": {
+   "kind": "element",
+   "key": "input#au-code-name “Device name”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 94,
+   "tag": "input",
+   "elid": "au-code-name",
+   "class": "nb-input codename",
+   "role": "",
+   "name": "Device name",
+   "has_name": true,
+   "handlers": [],
+   "status": "field",
+   "shared": false
+  },
+  "peer.peer element select#au-code-group “Group”": {
+   "kind": "element",
+   "key": "select#au-code-group “Group”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 98,
+   "tag": "select",
+   "elid": "au-code-group",
+   "class": "nb-input groupselect addusergroup codegroup",
+   "role": "",
+   "name": "Group",
+   "has_name": true,
+   "handlers": [],
+   "status": "field",
+   "shared": false
+  },
+  "peer.peer element input#codekeepalive": {
+   "kind": "element",
+   "key": "input#codekeepalive",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 102,
+   "tag": "input",
+   "elid": "codekeepalive",
+   "class": "nb-check",
+   "role": "",
+   "name": "",
+   "has_name": false,
+   "handlers": [],
+   "status": "field",
+   "shared": false
+  },
+  "peer.peer element button.nb-btn “Remove”": {
+   "kind": "element",
+   "key": "button.nb-btn “Remove”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 114,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-btn quiet coderemove hideme",
+   "role": "",
+   "name": "Remove",
+   "has_name": true,
+   "handlers": [
+    "click .coderemove"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.peer element button.nb-btn “Connect”": {
+   "kind": "element",
+   "key": "button.nb-btn “Connect”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 115,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-btn main codeconnect",
+   "role": "",
+   "name": "Connect",
+   "has_name": true,
+   "handlers": [
+    "click .codeconnect"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.peer element input#au-paste “Connection info (optional)”": {
+   "kind": "element",
+   "key": "input#au-paste “Connection info (optional)”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 124,
+   "tag": "input",
+   "elid": "au-paste",
+   "class": "nb-input adduserpaste",
+   "role": "",
+   "name": "Connection info (optional)",
+   "has_name": true,
+   "handlers": [
+    "input .adduserpaste"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.peer element input#au-name “Device name”": {
+   "kind": "element",
+   "key": "input#au-name “Device name”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 129,
+   "tag": "input",
+   "elid": "au-name",
+   "class": "nb-input addusername",
+   "role": "",
+   "name": "Device name",
+   "has_name": true,
+   "handlers": [],
+   "status": "field",
+   "shared": false
+  },
+  "peer.peer element input#au-uuid “Device ID”": {
+   "kind": "element",
+   "key": "input#au-uuid “Device ID”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 133,
+   "tag": "input",
+   "elid": "au-uuid",
+   "class": "nb-input adduseruuid",
+   "role": "",
+   "name": "Device ID",
+   "has_name": true,
+   "handlers": [
+    "input .adduseruuid"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.peer element input#au-ip “Address (if you have it)”": {
+   "kind": "element",
+   "key": "input#au-ip “Address (if you have it)”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 138,
+   "tag": "input",
+   "elid": "au-ip",
+   "class": "nb-input adduseripaddr",
+   "role": "",
+   "name": "Address (if you have it)",
+   "has_name": true,
+   "handlers": [],
+   "status": "field",
+   "shared": false
+  },
+  "peer.peer element input#au-port “Port (if you have it)”": {
+   "kind": "element",
+   "key": "input#au-port “Port (if you have it)”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 142,
+   "tag": "input",
+   "elid": "au-port",
+   "class": "nb-input adduserport",
+   "role": "",
+   "name": "Port (if you have it)",
+   "has_name": true,
+   "handlers": [],
+   "status": "field",
+   "shared": false
+  },
+  "peer.peer element input#au-key “Public key (if you have it)”": {
+   "kind": "element",
+   "key": "input#au-key “Public key (if you have it)”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 146,
+   "tag": "input",
+   "elid": "au-key",
+   "class": "nb-input adduserkey",
+   "role": "",
+   "name": "Public key (if you have it)",
+   "has_name": true,
+   "handlers": [
+    "input .adduserkey"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.peer element select#au-group “Group”": {
+   "kind": "element",
+   "key": "select#au-group “Group”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 151,
+   "tag": "select",
+   "elid": "au-group",
+   "class": "nb-input groupselect addusergroup",
+   "role": "",
+   "name": "Group",
+   "has_name": true,
+   "handlers": [],
+   "status": "field",
+   "shared": false
+  },
+  "peer.peer element input#useraddkeepalive": {
+   "kind": "element",
+   "key": "input#useraddkeepalive",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 155,
+   "tag": "input",
+   "elid": "useraddkeepalive",
+   "class": "nb-check",
+   "role": "",
+   "name": "",
+   "has_name": false,
+   "handlers": [],
+   "status": "field",
+   "shared": false
+  },
+  "peer.peer element button#addconnection “Add connection”": {
+   "kind": "element",
+   "key": "button#addconnection “Add connection”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 159,
+   "tag": "button",
+   "elid": "addconnection",
+   "class": "nb-btn main",
+   "role": "",
+   "name": "Add connection",
+   "has_name": true,
+   "handlers": [
+    "click #addconnection"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.peer element button.moonset-x “Close”": {
+   "kind": "element",
+   "key": "button.moonset-x “Close”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 172,
+   "tag": "button",
+   "elid": "",
+   "class": "moonset-x",
+   "role": "",
+   "name": "Close",
+   "has_name": true,
+   "handlers": [
+    "click .moonset-x"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.peer element select#moonset-group “Show alerts for peers in”": {
+   "kind": "element",
+   "key": "select#moonset-group “Show alerts for peers in”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 179,
+   "tag": "select",
+   "elid": "moonset-group",
+   "class": "moonset-group",
+   "role": "",
+   "name": "Show alerts for peers in",
+   "has_name": true,
+   "handlers": [
+    "change .moonset-group"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.peer element button.moonpop-x “Close”": {
+   "kind": "element",
+   "key": "button.moonpop-x “Close”",
+   "where": "peer.peer",
+   "file": "html",
+   "line": 188,
+   "tag": "button",
+   "elid": "",
+   "class": "moonpop-x",
+   "role": "",
+   "name": "Close",
+   "has_name": true,
+   "handlers": [
+    "click .moonpop-x"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.headsup dynamic_control installControl(el, db, id)": {
+   "kind": "dynamic_control",
+   "key": "installControl(el, db, id)",
+   "where": "peer.headsup",
+   "line": 382,
+   "file": "js",
+   "near": "buildControls",
+   "shared": false
+  },
+  "peer.headsup command app.libs()": {
+   "kind": "command",
+   "key": "app.libs",
+   "where": "peer.headsup",
+   "line": 112,
+   "file": "js",
+   "near": "withLocal",
+   "lib": "app",
+   "cmd": "libs",
+   "via": "json",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "ctl": "app",
+   "declared_params": [],
+   "groups": "",
+   "returntype": "JSONArray"
+  },
+  "peer.headsup command security.users()": {
+   "kind": "command",
+   "key": "security.users",
+   "where": "peer.headsup",
+   "line": 169,
+   "file": "js",
+   "near": "built",
+   "lib": "security",
+   "cmd": "users",
+   "via": "json",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "ctl": "security",
+   "declared_params": [],
+   "groups": "",
+   "returntype": "JSONObject",
+   "count": 3,
+   "lines": [
+    169,
+    596,
+    608
+   ]
+  },
+  "peer.headsup command security.setuser()": {
+   "kind": "command",
+   "key": "security.setuser",
+   "where": "peer.headsup",
+   "line": 606,
+   "file": "js",
+   "near": "fail",
+   "lib": "security",
+   "cmd": "setuser",
+   "via": "json",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "ctl": "security",
+   "declared_params": [
+    "id",
+    "displayname",
+    "password",
+    "groups",
+    "keepalive",
+    "address",
+    "port"
+   ],
+   "groups": "",
+   "returntype": "JSONObject",
+   "warnings": [
+    "declared but not sent: id, displayname, password, groups, keepalive, address, port"
+   ]
+  },
+  "peer.headsup command peer.peer_key(uuid,action,publickey)": {
+   "kind": "command",
+   "key": "peer.peer_key",
+   "where": "peer.headsup",
+   "line": 751,
+   "file": "js",
+   "near": "keyAct",
+   "lib": "peer",
+   "cmd": "peer_key",
+   "via": "json",
+   "sent_params": [
+    "uuid",
+    "action",
+    "publickey"
+   ],
+   "shared": false,
+   "resolved": true,
+   "ctl": "peer",
+   "declared_params": [
+    "uuid",
+    "action",
+    "publickey"
+   ],
+   "groups": "",
+   "returntype": "FLAT"
+  },
+  "peer.headsup command app.exec(lib,id,args)": {
+   "kind": "command",
+   "key": "app.exec",
+   "where": "peer.headsup",
+   "line": 844,
+   "file": "js",
+   "near": "pollCipher",
+   "lib": "app",
+   "cmd": "exec",
+   "via": "json",
+   "sent_params": [
+    "lib",
+    "id",
+    "args"
+   ],
+   "shared": false,
+   "resolved": true,
+   "ctl": "app",
+   "declared_params": [
+    "lib",
+    "id",
+    "args",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "returntype": "FLAT"
+  },
+  "peer.headsup command dev.crate_versions()": {
+   "kind": "command",
+   "key": "dev.crate_versions",
+   "where": "peer.headsup",
+   "line": 1156,
+   "file": "js",
+   "near": "initCrates",
+   "lib": "dev",
+   "cmd": "crate_versions",
+   "via": "json",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "ctl": "dev",
+   "declared_params": [],
+   "groups": "admin",
+   "returntype": "FLAT"
+  },
+  "peer.headsup link ../peer/remote/": {
+   "kind": "link",
+   "key": "../peer/remote/",
+   "where": "peer.headsup",
+   "line": 117,
+   "file": "js",
+   "near": "withLocal",
+   "shared": false,
+   "count": 16,
+   "lines": [
+    117,
+    158,
+    179,
+    214,
+    216,
+    287,
+    303,
+    416,
+    516,
+    530,
+    1150,
+    1168,
+    1181,
+    1204,
+    1216,
+    1228
+   ]
+  },
+  "peer.headsup link ../app/asset/app/icons/ui/dark/check.svg": {
+   "kind": "link",
+   "key": "../app/asset/app/icons/ui/dark/check.svg",
+   "where": "peer.headsup",
+   "line": 261,
+   "file": "js",
+   "near": "gotAvailable",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    261,
+    729
+   ]
+  },
+  "peer.headsup link ../app/asset/app/icons/ui/dark/": {
+   "kind": "link",
+   "key": "../app/asset/app/icons/ui/dark/",
+   "where": "peer.headsup",
+   "line": 437,
+   "file": "js",
+   "near": "tileButton",
+   "shared": false
+  },
+  "peer.headsup link ../app/asset/app/icons/ui/dark/copy.svg": {
+   "kind": "link",
+   "key": "../app/asset/app/icons/ui/dark/copy.svg",
+   "where": "peer.headsup",
+   "line": 734,
+   "file": "js",
+   "near": "fallback",
+   "shared": false,
+   "count": 3,
+   "lines": [
+    734,
+    54,
+    58
+   ]
+  },
+  "peer.headsup link ../app/asset/app/icons/ui/dark/more.svg": {
+   "kind": "link",
+   "key": "../app/asset/app/icons/ui/dark/more.svg",
+   "where": "peer.headsup",
+   "line": 7,
+   "file": "html",
+   "shared": false
+  },
+  "peer.headsup link ../app/asset/app/icons/ui/dark/close.svg": {
+   "kind": "link",
+   "key": "../app/asset/app/icons/ui/dark/close.svg",
+   "where": "peer.headsup",
+   "line": 8,
+   "file": "html",
+   "shared": false
+  },
+  "peer.headsup link ../app/asset/app/icons/ui/dark/chevron-down.svg": {
+   "kind": "link",
+   "key": "../app/asset/app/icons/ui/dark/chevron-down.svg",
+   "where": "peer.headsup",
+   "line": 34,
+   "file": "html",
+   "shared": false
+  },
+  "peer.headsup link ../app/asset/app/icons/ui/dark/chevron-up.svg": {
+   "kind": "link",
+   "key": "../app/asset/app/icons/ui/dark/chevron-up.svg",
+   "where": "peer.headsup",
+   "line": 34,
+   "file": "html",
+   "shared": false
+  },
+  "peer.headsup handler click #keepalive": {
+   "kind": "handler",
+   "key": "click #keepalive",
+   "where": "peer.headsup",
+   "line": 37,
+   "file": "js",
+   "near": "ask",
+   "event": "click",
+   "target": "#keepalive",
+   "shared": false
+  },
+  "peer.headsup handler click .morebutton": {
+   "kind": "handler",
+   "key": "click .morebutton",
+   "where": "peer.headsup",
+   "line": 63,
+   "file": "js",
+   "near": "ready",
+   "event": "click",
+   "target": ".morebutton",
+   "shared": false
+  },
+  "peer.headsup handler click (t)": {
+   "kind": "handler",
+   "key": "click (t)",
+   "where": "peer.headsup",
+   "line": 90,
+   "file": "js",
+   "near": "pickTab",
+   "event": "click",
+   "target": "(t)",
+   "shared": false
+  },
+  "peer.headsup handler keydown (t)": {
+   "kind": "handler",
+   "key": "keydown (t)",
+   "where": "peer.headsup",
+   "line": 95,
+   "file": "js",
+   "near": "pickTab",
+   "event": "keydown",
+   "target": "(t)",
+   "shared": false
+  },
+  "peer.headsup handler click .add-ctl-item": {
+   "kind": "handler",
+   "key": "click .add-ctl-item",
+   "where": "peer.headsup",
+   "line": 276,
+   "file": "js",
+   "near": "gotAvailable",
+   "event": "click",
+   "target": ".add-ctl-item",
+   "shared": false
+  },
+  "peer.headsup handler click (b)": {
+   "kind": "handler",
+   "key": "click (b)",
+   "where": "peer.headsup",
+   "line": 444,
+   "file": "js",
+   "near": "tileButton",
+   "event": "click",
+   "target": "(b)",
+   "shared": false
+  },
+  "peer.headsup handler click .hudeditbutton": {
+   "kind": "handler",
+   "key": "click .hudeditbutton",
+   "where": "peer.headsup",
+   "line": 539,
+   "file": "js",
+   "near": "settle",
+   "event": "click",
+   "target": ".hudeditbutton",
+   "shared": false
+  },
+  "peer.headsup handler click .closehud": {
+   "kind": "handler",
+   "key": "click .closehud",
+   "where": "peer.headsup",
+   "line": 550,
+   "file": "js",
+   "near": "settle",
+   "event": "click",
+   "target": ".closehud",
+   "shared": false
+  },
+  "peer.headsup handler change #keepalive": {
+   "kind": "handler",
+   "key": "change #keepalive",
+   "where": "peer.headsup",
+   "line": 585,
+   "file": "js",
+   "near": "disableAddControl",
+   "event": "change",
+   "target": "#keepalive",
+   "shared": false
+  },
+  "peer.headsup handler click .hudcopy": {
+   "kind": "handler",
+   "key": "click .hudcopy",
+   "where": "peer.headsup",
+   "line": 720,
+   "file": "js",
+   "near": "fallback",
+   "event": "click",
+   "target": ".hudcopy",
+   "shared": false
+  },
+  "peer.headsup handler click .hudkey-verify": {
+   "kind": "handler",
+   "key": "click .hudkey-verify",
+   "where": "peer.headsup",
+   "line": 764,
+   "file": "js",
+   "near": "keyAct",
+   "event": "click",
+   "target": ".hudkey-verify",
+   "shared": false
+  },
+  "peer.headsup handler click .hudkey-forget": {
+   "kind": "handler",
+   "key": "click .hudkey-forget",
+   "where": "peer.headsup",
+   "line": 769,
+   "file": "js",
+   "near": "keyAct",
+   "event": "click",
+   "target": ".hudkey-forget",
+   "shared": false
+  },
+  "peer.headsup handler click .peerlistrow[data-peer=\"": {
+   "kind": "handler",
+   "key": "click .peerlistrow[data-peer=\"",
+   "where": "peer.headsup",
+   "line": 980,
+   "file": "js",
+   "near": "renderMoonRows",
+   "event": "click",
+   "target": ".peerlistrow[data-peer=\"",
+   "shared": false
+  },
+  "peer.headsup handler click .addressexpandbutton": {
+   "kind": "handler",
+   "key": "click .addressexpandbutton",
+   "where": "peer.headsup",
+   "line": 1026,
+   "file": "js",
+   "near": "moonLoop",
+   "event": "click",
+   "target": ".addressexpandbutton",
+   "shared": false
+  },
+  "peer.headsup handler click .closeaddressbutton": {
+   "kind": "handler",
+   "key": "click .closeaddressbutton",
+   "where": "peer.headsup",
+   "line": 1035,
+   "file": "js",
+   "near": "moonLoop",
+   "event": "click",
+   "target": ".closeaddressbutton",
+   "shared": false
+  },
+  "peer.headsup handler click .cancelupdateall": {
+   "kind": "handler",
+   "key": "click .cancelupdateall",
+   "where": "peer.headsup",
+   "line": 1044,
+   "file": "js",
+   "near": "moonLoop",
+   "event": "click",
+   "target": ".cancelupdateall",
+   "shared": false
+  },
+  "peer.headsup handler change .hudmoons": {
+   "kind": "handler",
+   "key": "change .hudmoons",
+   "where": "peer.headsup",
+   "line": 1061,
+   "file": "js",
+   "near": "plainRow",
+   "event": "change",
+   "target": ".hudmoons",
+   "shared": false
+  },
+  "peer.headsup handler click .updateall": {
+   "kind": "handler",
+   "key": "click .updateall",
+   "where": "peer.headsup",
+   "line": 1110,
+   "file": "js",
+   "near": "upgradeSummary",
+   "event": "click",
+   "target": ".updateall",
+   "shared": false
+  },
+  "peer.headsup handler click .hudcrateupdate": {
+   "kind": "handler",
+   "key": "click .hudcrateupdate",
+   "where": "peer.headsup",
+   "line": 1193,
+   "file": "js",
+   "near": "pollRemoteCrates",
+   "event": "click",
+   "target": ".hudcrateupdate",
+   "shared": false
+  },
+  "peer.headsup handler click .hudcratehardreset": {
+   "kind": "handler",
+   "key": "click .hudcratehardreset",
+   "where": "peer.headsup",
+   "line": 1213,
+   "file": "js",
+   "near": "pollRemoteCrates",
+   "event": "click",
+   "target": ".hudcratehardreset",
+   "shared": false
+  },
+  "peer.headsup handler click .hudcraterestart": {
+   "kind": "handler",
+   "key": "click .hudcraterestart",
+   "where": "peer.headsup",
+   "line": 1225,
+   "file": "js",
+   "near": "pollRemoteCrates",
+   "event": "click",
+   "target": ".hudcraterestart",
+   "shared": false
+  },
+  "peer.headsup shortcut ArrowRight": {
+   "kind": "shortcut",
+   "key": "ArrowRight",
+   "where": "peer.headsup",
+   "line": 97,
+   "file": "js",
+   "near": "pickTab",
+   "keyname": "ArrowRight",
+   "shared": false
+  },
+  "peer.headsup shortcut ArrowLeft": {
+   "kind": "shortcut",
+   "key": "ArrowLeft",
+   "where": "peer.headsup",
+   "line": 97,
+   "file": "js",
+   "near": "pickTab",
+   "keyname": "ArrowLeft",
+   "shared": false
+  },
+  "peer.headsup shortcut Home": {
+   "kind": "shortcut",
+   "key": "Home",
+   "where": "peer.headsup",
+   "line": 98,
+   "file": "js",
+   "near": "pickTab",
+   "keyname": "Home",
+   "shared": false
+  },
+  "peer.headsup shortcut End": {
+   "kind": "shortcut",
+   "key": "End",
+   "where": "peer.headsup",
+   "line": 99,
+   "file": "js",
+   "near": "pickTab",
+   "keyname": "End",
+   "shared": false
+  },
+  "peer.headsup timer setTimeout 8000 in availableFallback": {
+   "kind": "timer",
+   "key": "setTimeout 8000 in availableFallback",
+   "where": "peer.headsup",
+   "line": 224,
+   "file": "js",
+   "near": "availableFallback",
+   "delay": "8000",
+   "shared": false
+  },
+  "peer.headsup timer setTimeout 1500 in fallback": {
+   "kind": "timer",
+   "key": "setTimeout 1500 in fallback",
+   "where": "peer.headsup",
+   "line": 733,
+   "file": "js",
+   "near": "fallback",
+   "delay": "1500",
+   "shared": false
+  },
+  "peer.headsup timer setTimeout 5000 in pollCipher": {
+   "kind": "timer",
+   "key": "setTimeout 5000 in pollCipher",
+   "where": "peer.headsup",
+   "line": 847,
+   "file": "js",
+   "near": "pollCipher",
+   "delay": "5000",
+   "shared": false
+  },
+  "peer.headsup timer setTimeout 3000 in update": {
+   "kind": "timer",
+   "key": "setTimeout 3000 in update",
+   "where": "peer.headsup",
+   "line": 934,
+   "file": "js",
+   "near": "update",
+   "delay": "3000",
+   "shared": false
+  },
+  "peer.headsup timer setTimeout 1000 in moonLoop": {
+   "kind": "timer",
+   "key": "setTimeout 1000 in moonLoop",
+   "where": "peer.headsup",
+   "line": 1023,
+   "file": "js",
+   "near": "moonLoop",
+   "delay": "1000",
+   "shared": false
+  },
+  "peer.headsup timer setInterval 3000 in pollRemoteCrates": {
+   "kind": "timer",
+   "key": "setInterval 3000 in pollRemoteCrates",
+   "where": "peer.headsup",
+   "line": 1178,
+   "file": "js",
+   "near": "pollRemoteCrates",
+   "delay": "3000",
+   "shared": false
+  },
+  "peer.headsup storage runtime record controls_shared": {
+   "kind": "storage",
+   "key": "runtime record controls_shared",
+   "where": "peer.headsup",
+   "line": 179,
+   "file": "js",
+   "near": "built",
+   "shared": false,
+   "count": 6,
+   "lines": [
+    179,
+    287,
+    303,
+    416,
+    516,
+    530
+   ]
+  },
+  "peer.headsup storage runtime record controls_available": {
+   "kind": "storage",
+   "key": "runtime record controls_available",
+   "where": "peer.headsup",
+   "line": 214,
+   "file": "js",
+   "near": "availableFallback",
+   "shared": false
+  },
+  "peer.headsup kit_api ui.confirm": {
+   "kind": "kit_api",
+   "key": "ui.confirm",
+   "where": "peer.headsup",
+   "line": 25,
+   "file": "js",
+   "near": "ask",
+   "shared": false
+  },
+  "peer.headsup kit_api ui.escHTML": {
+   "kind": "kit_api",
+   "key": "ui.escHTML",
+   "where": "peer.headsup",
+   "line": 25,
+   "file": "js",
+   "near": "ask",
+   "shared": false,
+   "count": 3,
+   "lines": [
+    25,
+    25,
+    25
+   ]
+  },
+  "peer.headsup kit_api ui.rowMenu": {
+   "kind": "kit_api",
+   "key": "ui.rowMenu",
+   "where": "peer.headsup",
+   "line": 68,
+   "file": "js",
+   "near": "ready",
+   "shared": false
+  },
+  "peer.headsup kit_api ui.pressable": {
+   "kind": "kit_api",
+   "key": "ui.pressable",
+   "where": "peer.headsup",
+   "line": 275,
+   "file": "js",
+   "near": "gotAvailable",
+   "shared": false
+  },
+  "peer.headsup kit_api ui.pop": {
+   "kind": "kit_api",
+   "key": "ui.pop",
+   "where": "peer.headsup",
+   "line": 412,
+   "file": "js",
+   "near": "openAddControl",
+   "shared": false
+  },
+  "peer.headsup kit_api ui.clearFieldError": {
+   "kind": "kit_api",
+   "key": "ui.clearFieldError",
+   "where": "peer.headsup",
+   "line": 1199,
+   "file": "js",
+   "near": "pollRemoteCrates",
+   "shared": false
+  },
+  "peer.headsup kit_api ui.fieldError": {
+   "kind": "kit_api",
+   "key": "ui.fieldError",
+   "where": "peer.headsup",
+   "line": 1200,
+   "file": "js",
+   "near": "pollRemoteCrates",
+   "shared": false
+  },
+  "peer.headsup message confirm(dynamic text)": {
+   "kind": "message",
+   "key": "confirm(dynamic text)",
+   "where": "peer.headsup",
+   "line": 24,
+   "file": "js",
+   "near": "ask",
+   "via": "confirm",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    24,
+    25
+   ]
+  },
+  "peer.headsup element button.nb-ib “More actions”": {
+   "kind": "element",
+   "key": "button.nb-ib “More actions”",
+   "where": "peer.headsup",
+   "file": "html",
+   "line": 7,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-ib morebutton",
+   "role": "",
+   "name": "More actions",
+   "has_name": true,
+   "handlers": [
+    "click .morebutton"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.headsup element button.nb-ib “Close”": {
+   "kind": "element",
+   "key": "button.nb-ib “Close”",
+   "where": "peer.headsup",
+   "file": "html",
+   "line": 8,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-ib closehud",
+   "role": "",
+   "name": "Close",
+   "has_name": true,
+   "handlers": [
+    "click .closehud"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.headsup element button.peers-tab “Info”": {
+   "kind": "element",
+   "key": "button.peers-tab “Info”",
+   "where": "peer.headsup",
+   "file": "html",
+   "line": 18,
+   "tag": "button",
+   "elid": "",
+   "class": "peers-tab hudtab navbar-hudtab-info",
+   "role": "tab",
+   "name": "Info",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "peer.headsup element button.peers-tab “Dashboard”": {
+   "kind": "element",
+   "key": "button.peers-tab “Dashboard”",
+   "where": "peer.headsup",
+   "file": "html",
+   "line": 19,
+   "tag": "button",
+   "elid": "",
+   "class": "peers-tab hudtab navbar-hudtab-dash",
+   "role": "tab",
+   "name": "Dashboard",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "peer.headsup element button.nb-ib “Show all addresses”": {
+   "kind": "element",
+   "key": "button.nb-ib “Show all addresses”",
+   "where": "peer.headsup",
+   "file": "html",
+   "line": 34,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-ib addressexpandbutton",
+   "role": "",
+   "name": "Show all addresses",
+   "has_name": true,
+   "handlers": [
+    "click .addressexpandbutton"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.headsup element button.nb-ib “Hide addresses”": {
+   "kind": "element",
+   "key": "button.nb-ib “Hide addresses”",
+   "where": "peer.headsup",
+   "file": "html",
+   "line": 34,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-ib closeaddressbutton hideme",
+   "role": "",
+   "name": "Hide addresses",
+   "has_name": true,
+   "handlers": [
+    "click .closeaddressbutton"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.headsup element button.nb-ib “Copy the full peer ID”": {
+   "kind": "element",
+   "key": "button.nb-ib “Copy the full peer ID”",
+   "where": "peer.headsup",
+   "file": "html",
+   "line": 54,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-ib hudcopy",
+   "role": "",
+   "name": "Copy the full peer ID",
+   "has_name": true,
+   "handlers": [
+    "click .hudcopy"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.headsup element button.nb-ib “Copy the full public key”": {
+   "kind": "element",
+   "key": "button.nb-ib “Copy the full public key”",
+   "where": "peer.headsup",
+   "file": "html",
+   "line": 58,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-ib hudcopy hudcopy-key hideme",
+   "role": "",
+   "name": "Copy the full public key",
+   "has_name": true,
+   "handlers": [
+    "click .hudcopy"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.headsup element button.nb-btn “Mark verified”": {
+   "kind": "element",
+   "key": "button.nb-btn “Mark verified”",
+   "where": "peer.headsup",
+   "file": "html",
+   "line": 63,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-btn secondary hudkey-verify hideme",
+   "role": "",
+   "name": "Mark verified",
+   "has_name": true,
+   "handlers": [
+    "click .hudkey-verify"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.headsup element button.nb-btn “Forget key”": {
+   "kind": "element",
+   "key": "button.nb-btn “Forget key”",
+   "where": "peer.headsup",
+   "file": "html",
+   "line": 64,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-btn quiet hudkey-forget hideme",
+   "role": "",
+   "name": "Forget key",
+   "has_name": true,
+   "handlers": [
+    "click .hudkey-forget"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.headsup element button#keepalive “Stay connected”": {
+   "kind": "element",
+   "key": "button#keepalive “Stay connected”",
+   "where": "peer.headsup",
+   "file": "html",
+   "line": 68,
+   "tag": "button",
+   "elid": "keepalive",
+   "class": "nb-sw",
+   "role": "switch",
+   "name": "Stay connected",
+   "has_name": true,
+   "handlers": [
+    "click #keepalive",
+    "change #keepalive"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.headsup element input#hud-fl “flowlang”": {
+   "kind": "element",
+   "key": "input#hud-fl “flowlang”",
+   "where": "peer.headsup",
+   "file": "html",
+   "line": 74,
+   "tag": "input",
+   "elid": "hud-fl",
+   "class": "nb-input hud_flowlang",
+   "role": "",
+   "name": "flowlang",
+   "has_name": true,
+   "handlers": [],
+   "status": "field",
+   "shared": false
+  },
+  "peer.headsup element input#hud-nd “ndata”": {
+   "kind": "element",
+   "key": "input#hud-nd “ndata”",
+   "where": "peer.headsup",
+   "file": "html",
+   "line": 75,
+   "tag": "input",
+   "elid": "hud-nd",
+   "class": "nb-input hud_ndata",
+   "role": "",
+   "name": "ndata",
+   "has_name": true,
+   "handlers": [],
+   "status": "field",
+   "shared": false
+  },
+  "peer.headsup element button.nb-btn “Update crates”": {
+   "kind": "element",
+   "key": "button.nb-btn “Update crates”",
+   "where": "peer.headsup",
+   "file": "html",
+   "line": 77,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-btn secondary hudcrateupdate",
+   "role": "",
+   "name": "Update crates",
+   "has_name": true,
+   "handlers": [
+    "click .hudcrateupdate"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.headsup element button.nb-btn “Hard reset…”": {
+   "kind": "element",
+   "key": "button.nb-btn “Hard reset…”",
+   "where": "peer.headsup",
+   "file": "html",
+   "line": 78,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-btn danger hudcratehardreset",
+   "role": "",
+   "name": "Hard reset…",
+   "has_name": true,
+   "handlers": [
+    "click .hudcratehardreset"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.headsup element button.nb-btn “Restart instance”": {
+   "kind": "element",
+   "key": "button.nb-btn “Restart instance”",
+   "where": "peer.headsup",
+   "file": "html",
+   "line": 79,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-btn main hudcraterestart hideme",
+   "role": "",
+   "name": "Restart instance",
+   "has_name": true,
+   "handlers": [
+    "click .hudcraterestart"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.headsup element button.nb-btn “Update”": {
+   "kind": "element",
+   "key": "button.nb-btn “Update”",
+   "where": "peer.headsup",
+   "file": "html",
+   "line": 92,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-btn main updateall",
+   "role": "",
+   "name": "Update",
+   "has_name": true,
+   "handlers": [
+    "click .updateall"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.headsup element button.nb-btn “Hide”": {
+   "kind": "element",
+   "key": "button.nb-btn “Hide”",
+   "where": "peer.headsup",
+   "file": "html",
+   "line": 93,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-btn quiet cancelupdateall",
+   "role": "",
+   "name": "Hide",
+   "has_name": true,
+   "handlers": [
+    "click .cancelupdateall"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "peer.headsup element button.nb-btn “Edit”": {
+   "kind": "element",
+   "key": "button.nb-btn “Edit”",
+   "where": "peer.headsup",
+   "file": "html",
+   "line": 101,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-btn secondary hudeditbutton",
+   "role": "",
+   "name": "Edit",
+   "has_name": true,
+   "handlers": [
+    "click .hudeditbutton"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "app.home command app.read(lib,id)": {
+   "kind": "command",
+   "key": "app.read",
+   "where": "app.home",
+   "line": 23,
+   "file": "js",
+   "near": "(top level)",
+   "lib": "app",
+   "cmd": "read",
+   "via": "json",
+   "sent_params": [
+    "lib",
+    "id"
+   ],
+   "shared": true,
+   "resolved": true,
+   "ctl": "app",
+   "ambiguous": [
+    "app",
+    "alerts"
+   ],
+   "declared_params": [
+    "lib",
+    "id",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "returntype": "FLAT"
+  },
+  "app.home command app.newlib(lib,readers,writers)": {
+   "kind": "command",
+   "key": "app.newlib",
+   "where": "app.home",
+   "line": 25,
+   "file": "js",
+   "near": "(top level)",
+   "lib": "app",
+   "cmd": "newlib",
+   "via": "json",
+   "sent_params": [
+    "lib",
+    "readers",
+    "writers"
+   ],
+   "shared": true,
+   "resolved": true,
+   "ctl": "app",
+   "declared_params": [
+    "lib",
+    "readers",
+    "writers"
+   ],
+   "groups": "",
+   "returntype": "String"
+  },
+  "app.home link ../app/index.html": {
+   "kind": "link",
+   "key": "../app/index.html",
+   "where": "app.home",
+   "line": 1,
+   "file": "html",
+   "shared": true
+  },
+  "app.home storage runtime record tasklists": {
+   "kind": "storage",
+   "key": "runtime record tasklists",
+   "where": "app.home",
+   "line": 23,
+   "file": "js",
+   "near": "(top level)",
+   "shared": true
+  },
+  "app.home element a.nb-home “All apps”": {
+   "kind": "element",
+   "key": "a.nb-home “All apps”",
+   "where": "app.home",
+   "file": "html",
+   "line": 1,
+   "tag": "a",
+   "elid": "",
+   "class": "nb-home",
+   "role": "",
+   "name": "All apps",
+   "has_name": true,
+   "handlers": [],
+   "status": "link",
+   "shared": true
+  },
+  "app.scenehost dynamic_control installControl(homeEl, lib, ctl)": {
+   "kind": "dynamic_control",
+   "key": "installControl(homeEl, lib, ctl)",
+   "where": "app.scenehost",
+   "line": 328,
+   "file": "js",
+   "near": "inst_boot",
+   "shared": true
+  },
+  "app.scenehost dynamic_call json(c2, ...)": {
+   "kind": "dynamic_call",
+   "key": "json(c2, ...)",
+   "where": "app.scenehost",
+   "line": 90,
+   "file": "js",
+   "near": "setState",
+   "via": "json",
+   "shared": true
+  },
+  "app.scenehost link ../app/asset/app/vendor/nb_three/scenestage.js": {
+   "kind": "link",
+   "key": "../app/asset/app/vendor/nb_three/scenestage.js",
+   "where": "app.scenehost",
+   "line": 89,
+   "file": "js",
+   "near": "setState",
+   "shared": true
+  },
+  "app.scenehost command app.read()": {
+   "kind": "command",
+   "key": "app.read",
+   "where": "app.scenehost",
+   "line": 92,
+   "file": "js",
+   "near": "setState",
+   "lib": "app",
+   "cmd": "read",
+   "via": "url",
+   "sent_params": [],
+   "shared": true,
+   "resolved": true,
+   "ctl": "app",
+   "ambiguous": [
+    "app",
+    "alerts"
+   ],
+   "declared_params": [
+    "lib",
+    "id",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "returntype": "FLAT",
+   "warnings": [
+    "declared but not sent: lib, id"
+   ]
+  },
+  "app.scenehost handler change (stillMq)": {
+   "kind": "handler",
+   "key": "change (stillMq)",
+   "where": "app.scenehost",
+   "line": 64,
+   "file": "js",
+   "near": "(top level)",
+   "event": "change",
+   "target": "(stillMq)",
+   "shared": true
+  },
+  "app.scenehost shortcut string": {
+   "kind": "shortcut",
+   "key": "string",
+   "where": "app.scenehost",
+   "line": 220,
+   "file": "js",
+   "near": "itemKey",
+   "keyname": "string",
+   "shared": true
+  },
+  "app.scenehost timer requestAnimationFrame  in frame": {
+   "kind": "timer",
+   "key": "requestAnimationFrame  in frame",
+   "where": "app.scenehost",
+   "line": 145,
+   "file": "js",
+   "near": "frame",
+   "delay": "",
+   "shared": true,
+   "count": 2,
+   "lines": [
+    145,
+    147
+   ]
+  },
+  "app.scenehost timer setTimeout  in inst_boot": {
+   "kind": "timer",
+   "key": "setTimeout  in inst_boot",
+   "where": "app.scenehost",
+   "line": 347,
+   "file": "js",
+   "near": "inst_boot",
+   "delay": "",
+   "shared": true
+  },
+  "app.alerts command app.exec(lib,id,args)": {
+   "kind": "command",
+   "key": "app.exec",
+   "where": "app.alerts",
+   "line": 81,
+   "file": "js",
+   "near": "cmd",
+   "lib": "app",
+   "cmd": "exec",
+   "via": "json",
+   "sent_params": [
+    "lib",
+    "id",
+    "args"
+   ],
+   "shared": true,
+   "resolved": true,
+   "ctl": "app",
+   "declared_params": [
+    "lib",
+    "id",
+    "args",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "returntype": "FLAT"
+  },
+  "app.alerts command app.read(lib,id)": {
+   "kind": "command",
+   "key": "app.read",
+   "where": "app.alerts",
+   "line": 85,
+   "file": "js",
+   "near": "cmd",
+   "lib": "app",
+   "cmd": "read",
+   "via": "json",
+   "sent_params": [
+    "lib",
+    "id"
+   ],
+   "shared": true,
+   "resolved": true,
+   "ctl": "app",
+   "ambiguous": [
+    "app",
+    "alerts"
+   ],
+   "declared_params": [
+    "lib",
+    "id",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "returntype": "FLAT"
+  },
+  "app.alerts link ../app/asset/app/alerts-sw.js": {
+   "kind": "link",
+   "key": "../app/asset/app/alerts-sw.js",
+   "where": "app.alerts",
+   "line": 171,
+   "file": "js",
+   "near": "worker",
+   "shared": true
+  },
+  "app.alerts link ../app/asset/app/icons/": {
+   "kind": "link",
+   "key": "../app/asset/app/icons/",
+   "where": "app.alerts",
+   "line": 596,
+   "file": "js",
+   "near": "mount",
+   "shared": true
+  },
+  "app.alerts command app.exec()": {
+   "kind": "command",
+   "key": "app.exec",
+   "where": "app.alerts",
+   "line": 628,
+   "file": "js",
+   "near": "send",
+   "lib": "app",
+   "cmd": "exec",
+   "via": "url",
+   "sent_params": [],
+   "shared": true,
+   "resolved": true,
+   "ctl": "app",
+   "declared_params": [
+    "lib",
+    "id",
+    "args",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "returntype": "FLAT",
+   "warnings": [
+    "declared but not sent: lib, id, args"
+   ]
+  },
+  "app.alerts server_event window.NBAlerts": {
+   "kind": "server_event",
+   "key": "window.NBAlerts",
+   "where": "app.alerts",
+   "line": 1082,
+   "file": "js",
+   "near": "hookPhone",
+   "shared": true
+  },
+  "app.alerts handler statechange (w)": {
+   "kind": "handler",
+   "key": "statechange (w)",
+   "where": "app.alerts",
+   "line": 176,
+   "file": "js",
+   "near": "worker",
+   "event": "statechange",
+   "target": "(w)",
+   "shared": true
+  },
+  "app.alerts handler message (navigator.serviceWorker)": {
+   "kind": "handler",
+   "key": "message (navigator.serviceWorker)",
+   "where": "app.alerts",
+   "line": 190,
+   "file": "js",
+   "near": "systemNote",
+   "event": "message",
+   "target": "(navigator.serviceWorker)",
+   "shared": true
+  },
+  "app.alerts handler nb-slot (document)": {
+   "kind": "handler",
+   "key": "nb-slot (document)",
+   "where": "app.alerts",
+   "line": 272,
+   "file": "js",
+   "near": "slotUi",
+   "event": "nb-slot",
+   "target": "(document)",
+   "shared": true
+  },
+  "app.alerts handler pointerdown (document)": {
+   "kind": "handler",
+   "key": "pointerdown (document)",
+   "where": "app.alerts",
+   "line": 374,
+   "file": "js",
+   "near": "test",
+   "event": "pointerdown",
+   "target": "(document)",
+   "shared": true,
+   "count": 3,
+   "lines": [
+    374,
+    971,
+    1073
+   ]
+  },
+  "app.alerts handler keydown (document)": {
+   "kind": "handler",
+   "key": "keydown (document)",
+   "where": "app.alerts",
+   "line": 375,
+   "file": "js",
+   "near": "test",
+   "event": "keydown",
+   "target": "(document)",
+   "shared": true,
+   "count": 3,
+   "lines": [
+    375,
+    970,
+    1065
+   ]
+  },
+  "app.alerts handler click (document)": {
+   "kind": "handler",
+   "key": "click (document)",
+   "where": "app.alerts",
+   "line": 376,
+   "file": "js",
+   "near": "test",
+   "event": "click",
+   "target": "(document)",
+   "shared": true
+  },
+  "app.alerts handler nb-ui-ready (document)": {
+   "kind": "handler",
+   "key": "nb-ui-ready (document)",
+   "where": "app.alerts",
+   "line": 448,
+   "file": "js",
+   "near": "start",
+   "event": "nb-ui-ready",
+   "target": "(document)",
+   "shared": true,
+   "count": 2,
+   "lines": [
+    448,
+    1064
+   ]
+  },
+  "app.alerts handler storage (window)": {
+   "kind": "handler",
+   "key": "storage (window)",
+   "where": "app.alerts",
+   "line": 451,
+   "file": "js",
+   "near": "start",
+   "event": "storage",
+   "target": "(window)",
+   "shared": true
+  },
+  "app.alerts handler nb-socket (document)": {
+   "kind": "handler",
+   "key": "nb-socket (document)",
+   "where": "app.alerts",
+   "line": 452,
+   "file": "js",
+   "near": "start",
+   "event": "nb-socket",
+   "target": "(document)",
+   "shared": true
+  },
+  "app.alerts handler visibilitychange (document)": {
+   "kind": "handler",
+   "key": "visibilitychange (document)",
+   "where": "app.alerts",
+   "line": 459,
+   "file": "js",
+   "near": "start",
+   "event": "visibilitychange",
+   "target": "(document)",
+   "shared": true,
+   "count": 2,
+   "lines": [
+    459,
+    1111
+   ]
+  },
+  "app.alerts handler click (btn)": {
+   "kind": "handler",
+   "key": "click (btn)",
+   "where": "app.alerts",
+   "line": 551,
+   "file": "js",
+   "near": "attach",
+   "event": "click",
+   "target": "(btn)",
+   "shared": true
+  },
+  "app.alerts handler scroll .nba-chips": {
+   "kind": "handler",
+   "key": "scroll .nba-chips",
+   "where": "app.alerts",
+   "line": 803,
+   "file": "js",
+   "near": "over",
+   "event": "scroll",
+   "target": ".nba-chips",
+   "shared": true
+  },
+  "app.alerts handler pagehide (window)": {
+   "kind": "handler",
+   "key": "pagehide (window)",
+   "where": "app.alerts",
+   "line": 875,
+   "file": "js",
+   "near": "undo",
+   "event": "pagehide",
+   "target": "(window)",
+   "shared": true
+  },
+  "app.alerts handler click [data-k=\"p:close\"]": {
+   "kind": "handler",
+   "key": "click [data-k=\"p:close\"]",
+   "where": "app.alerts",
+   "line": 992,
+   "file": "js",
+   "near": "openPanel",
+   "event": "click",
+   "target": "[data-k=\"p:close\"]",
+   "shared": true
+  },
+  "app.alerts handler keydown [data-k=\"p:close\"]": {
+   "kind": "handler",
+   "key": "keydown [data-k=\"p:close\"]",
+   "where": "app.alerts",
+   "line": 993,
+   "file": "js",
+   "near": "openPanel",
+   "event": "keydown",
+   "target": "[data-k=\"p:close\"]",
+   "shared": true
+  },
+  "app.alerts handler input [data-k=\"p:close\"]": {
+   "kind": "handler",
+   "key": "input [data-k=\"p:close\"]",
+   "where": "app.alerts",
+   "line": 994,
+   "file": "js",
+   "near": "openPanel",
+   "event": "input",
+   "target": "[data-k=\"p:close\"]",
+   "shared": true
+  },
+  "app.alerts handler change [data-k=\"p:close\"]": {
+   "kind": "handler",
+   "key": "change [data-k=\"p:close\"]",
+   "where": "app.alerts",
+   "line": 995,
+   "file": "js",
+   "near": "openPanel",
+   "event": "change",
+   "target": "[data-k=\"p:close\"]",
+   "shared": true
+  },
+  "app.alerts handler focusin [data-k=\"p:close\"]": {
+   "kind": "handler",
+   "key": "focusin [data-k=\"p:close\"]",
+   "where": "app.alerts",
+   "line": 997,
+   "file": "js",
+   "near": "openPanel",
+   "event": "focusin",
+   "target": "[data-k=\"p:close\"]",
+   "shared": true
+  },
+  "app.alerts handler focusout [data-k=\"p:close\"]": {
+   "kind": "handler",
+   "key": "focusout [data-k=\"p:close\"]",
+   "where": "app.alerts",
+   "line": 998,
+   "file": "js",
+   "near": "openPanel",
+   "event": "focusout",
+   "target": "[data-k=\"p:close\"]",
+   "shared": true
+  },
+  "app.alerts handler mousedown (SCRIM)": {
+   "kind": "handler",
+   "key": "mousedown (SCRIM)",
+   "where": "app.alerts",
+   "line": 1002,
+   "file": "js",
+   "near": "openPanel",
+   "event": "mousedown",
+   "target": "(SCRIM)",
+   "shared": true
+  },
+  "app.alerts handler resize (window)": {
+   "kind": "handler",
+   "key": "resize (window)",
+   "where": "app.alerts",
+   "line": 1055,
+   "file": "js",
+   "near": "place",
+   "event": "resize",
+   "target": "(window)",
+   "shared": true
+  },
+  "app.alerts handler change (PHONE)": {
+   "kind": "handler",
+   "key": "change (PHONE)",
+   "where": "app.alerts",
+   "line": 1060,
+   "file": "js",
+   "near": "hookPhone",
+   "event": "change",
+   "target": "(PHONE)",
+   "shared": true
+  },
+  "app.alerts storage_event storage event nb.alerts.opened": {
+   "kind": "storage_event",
+   "key": "storage event nb.alerts.opened",
+   "where": "app.alerts",
+   "line": 451,
+   "file": "js",
+   "near": "start",
+   "shared": true
+  },
+  "app.alerts shortcut Tab": {
+   "kind": "shortcut",
+   "key": "Tab",
+   "where": "app.alerts",
+   "line": 958,
+   "file": "js",
+   "near": "onKey",
+   "keyname": "Tab",
+   "shared": true
+  },
+  "app.alerts shortcut Enter": {
+   "kind": "shortcut",
+   "key": "Enter",
+   "where": "app.alerts",
+   "line": 962,
+   "file": "js",
+   "near": "onKey",
+   "keyname": "Enter",
+   "shared": true
+  },
+  "app.alerts shortcut  ": {
+   "kind": "shortcut",
+   "key": " ",
+   "where": "app.alerts",
+   "line": 962,
+   "file": "js",
+   "near": "onKey",
+   "keyname": " ",
+   "shared": true
+  },
+  "app.alerts shortcut Delete": {
+   "kind": "shortcut",
+   "key": "Delete",
+   "where": "app.alerts",
+   "line": 963,
+   "file": "js",
+   "near": "onKey",
+   "keyname": "Delete",
+   "shared": true
+  },
+  "app.alerts shortcut Backspace": {
+   "kind": "shortcut",
+   "key": "Backspace",
+   "where": "app.alerts",
+   "line": 963,
+   "file": "js",
+   "near": "onKey",
+   "keyname": "Backspace",
+   "shared": true
+  },
+  "app.alerts shortcut ArrowDown": {
+   "kind": "shortcut",
+   "key": "ArrowDown",
+   "where": "app.alerts",
+   "line": 964,
+   "file": "js",
+   "near": "onKey",
+   "keyname": "ArrowDown",
+   "shared": true,
+   "count": 2,
+   "lines": [
+    964,
+    966
+   ]
+  },
+  "app.alerts shortcut ArrowUp": {
+   "kind": "shortcut",
+   "key": "ArrowUp",
+   "where": "app.alerts",
+   "line": 964,
+   "file": "js",
+   "near": "onKey",
+   "keyname": "ArrowUp",
+   "shared": true
+  },
+  "app.alerts shortcut Home": {
+   "kind": "shortcut",
+   "key": "Home",
+   "where": "app.alerts",
+   "line": 964,
+   "file": "js",
+   "near": "onKey",
+   "keyname": "Home",
+   "shared": true,
+   "count": 2,
+   "lines": [
+    964,
+    966
+   ]
+  },
+  "app.alerts shortcut End": {
+   "kind": "shortcut",
+   "key": "End",
+   "where": "app.alerts",
+   "line": 964,
+   "file": "js",
+   "near": "onKey",
+   "keyname": "End",
+   "shared": true,
+   "count": 2,
+   "lines": [
+    964,
+    966
+   ]
+  },
+  "app.alerts shortcut shift+Escape": {
+   "kind": "shortcut",
+   "key": "shift+Escape",
+   "where": "app.alerts",
+   "line": 1066,
+   "file": "js",
+   "near": "hookPhone",
+   "keyname": "Escape",
+   "shared": true
+  },
+  "app.alerts shortcut shift+Tab": {
+   "kind": "shortcut",
+   "key": "shift+Tab",
+   "where": "app.alerts",
+   "line": 1068,
+   "file": "js",
+   "near": "hookPhone",
+   "keyname": "Tab",
+   "shared": true
+  },
+  "app.alerts timer setTimeout FADE_MS in toast": {
+   "kind": "timer",
+   "key": "setTimeout FADE_MS in toast",
+   "where": "app.alerts",
+   "line": 225,
+   "file": "js",
+   "near": "toast",
+   "delay": "FADE_MS",
+   "shared": true
+  },
+  "app.alerts timer setTimeout 2000 in fade": {
+   "kind": "timer",
+   "key": "setTimeout 2000 in fade",
+   "where": "app.alerts",
+   "line": 230,
+   "file": "js",
+   "near": "fade",
+   "delay": "2000",
+   "shared": true
+  },
+  "app.alerts timer setTimeout FADE_MS in test": {
+   "kind": "timer",
+   "key": "setTimeout FADE_MS in test",
+   "where": "app.alerts",
+   "line": 369,
+   "file": "js",
+   "near": "test",
+   "delay": "FADE_MS",
+   "shared": true
+  },
+  "app.alerts timer setInterval POLL_MS in start": {
+   "kind": "timer",
+   "key": "setInterval POLL_MS in start",
+   "where": "app.alerts",
+   "line": 453,
+   "file": "js",
+   "near": "start",
+   "delay": "POLL_MS",
+   "shared": true
+  },
+  "app.alerts timer setInterval PRESENCE_MS in start": {
+   "kind": "timer",
+   "key": "setInterval PRESENCE_MS in start",
+   "where": "app.alerts",
+   "line": 458,
+   "file": "js",
+   "near": "start",
+   "delay": "PRESENCE_MS",
+   "shared": true
+  },
+  "app.alerts timer setTimeout 150 in list": {
+   "kind": "timer",
+   "key": "setTimeout 150 in list",
+   "where": "app.alerts",
+   "line": 496,
+   "file": "js",
+   "near": "list",
+   "delay": "150",
+   "shared": true
+  },
+  "app.alerts timer setTimeout 6000 in removeRows": {
+   "kind": "timer",
+   "key": "setTimeout 6000 in removeRows",
+   "where": "app.alerts",
+   "line": 849,
+   "file": "js",
+   "near": "removeRows",
+   "delay": "6000",
+   "shared": true
+  },
+  "app.alerts timer setInterval 30000 in openPanel": {
+   "kind": "timer",
+   "key": "setInterval 30000 in openPanel",
+   "where": "app.alerts",
+   "line": 1010,
+   "file": "js",
+   "near": "openPanel",
+   "delay": "30000",
+   "shared": true
+  },
+  "app.alerts timer setTimeout 400 in closePanel": {
+   "kind": "timer",
+   "key": "setTimeout 400 in closePanel",
+   "where": "app.alerts",
+   "line": 1032,
+   "file": "js",
+   "near": "closePanel",
+   "delay": "400",
+   "shared": true
+  },
+  "app.alerts storage localStorage nb.alerts.": {
+   "kind": "storage",
+   "key": "localStorage nb.alerts.",
+   "where": "app.alerts",
+   "line": 70,
+   "file": "js",
+   "near": "store",
+   "op": "getItem",
+   "shared": true,
+   "count": 3,
+   "lines": [
+    70,
+    71,
+    71
+   ]
+  },
+  "app.https command app.secure_url(host)": {
+   "kind": "command",
+   "key": "app.secure_url",
+   "where": "app.https",
+   "line": 45,
+   "file": "js",
+   "near": "lookup",
+   "lib": "app",
+   "ctl": "https",
+   "cmd": "secure_url",
+   "via": "invokeCommand",
+   "sent_params": [
+    "host"
+   ],
+   "shared": true,
+   "resolved": true,
+   "declared_params": [
+    "host"
+   ],
+   "groups": "anonymous",
+   "returntype": "JSONObject"
+  },
+  "app.https server_event window.NBSecure": {
+   "kind": "server_event",
+   "key": "window.NBSecure",
+   "where": "app.https",
+   "line": 19,
+   "file": "js",
+   "near": "(top level)",
+   "shared": true,
+   "count": 2,
+   "lines": [
+    19,
+    121
+   ]
+  },
+  "app.https handler click (document)": {
+   "kind": "handler",
+   "key": "click (document)",
+   "where": "app.https",
+   "line": 106,
+   "file": "js",
+   "near": "go",
+   "event": "click",
+   "target": "(document)",
+   "shared": true
+  },
+  "app.https timer setTimeout 5000 in reachable": {
+   "kind": "timer",
+   "key": "setTimeout 5000 in reachable",
+   "where": "app.https",
+   "line": 93,
+   "file": "js",
+   "near": "reachable",
+   "delay": "5000",
+   "shared": true
+  },
+  "app.https timer setTimeout 1400 in go": {
+   "kind": "timer",
+   "key": "setTimeout 1400 in go",
+   "where": "app.https",
+   "line": 115,
+   "file": "js",
+   "near": "go",
+   "delay": "1400",
+   "shared": true
+  },
+  "app.https storage localStorage nbs.": {
+   "kind": "storage",
+   "key": "localStorage nbs.",
+   "where": "app.https",
+   "line": 41,
+   "file": "js",
+   "near": "store",
+   "op": "getItem",
+   "shared": true,
+   "count": 2,
+   "lines": [
+    41,
+    41
+   ]
+  },
+  "app.https route #hash": {
+   "kind": "route",
+   "key": "#hash",
+   "where": "app.https",
+   "line": 47,
+   "file": "js",
+   "near": "target",
+   "shared": true
+  },
+  "app.scenedoc dynamic_call json(an array)`);\n        if (entry.key !== undefined && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(entry.key)) push(DIAG.SD11, ...)": {
+   "kind": "dynamic_call",
+   "key": "json(an array)`);\n        if (entry.key !== undefined && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(entry.key)) push(DIAG.SD11, ...)",
+   "where": "app.scenedoc",
+   "line": 358,
+   "file": "js",
+   "near": "ensureArr",
+   "via": "json",
+   "shared": true
+  }
+ }
+}

@@ -42,8 +42,12 @@ CORE = {
                                "dev.editor", "dev.signature", "dev.toast", "dev.floweditor", "dev.deploy"],
                     "how": "docs/apps/development/how-it-works.md",
                     "parity": "dev.md"},
-    # Peers has no ledger yet; its multi-peer tasks run inside Applications'.
-    "peers": {"root": "peer.peer", "lib": "peer"},
+    # The multi-peer tasks (peers.mjs) also run inside Applications'; the
+    # Peers page's own tasks are peers_app.mjs, which includes them.
+    "peers": {"root": "peer.peer", "lib": "peer", "guide": "docs/apps/peers/guide.md",
+              "how": "docs/apps/peers/how-it-works.md", "parity": "peer.md",
+              # the peer panel, mounted by a computed call (installControl)
+              "follow": ["peer.headsup"], "spec": "peers_app.mjs"},
 }
 
 
@@ -81,7 +85,7 @@ def get(app):
         return c
     if app in CORE:
         c = dict(CORE[app])
-        c.update(external=False, repo=REPO, ledgers=HERE / "ledgers", spec=HERE / "apps" / f"{app}.mjs",
+        c.update(external=False, repo=REPO, ledgers=HERE / "ledgers", spec=HERE / "apps" / c.get("spec", f"{app}.mjs"),
                  store_roots=[REPO], libs=[], dylibs={})
         c.setdefault("lib", c["root"].split(".")[0])
         return c
