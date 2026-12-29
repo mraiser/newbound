@@ -1810,7 +1810,7 @@ function findGroups() {
       if (!p || !p.label) return;
       jumps.push({ title: p.label, sub: a.name, ui: 'chevron-right', go: a.id + '#tab=' + encodeURIComponent(p.id), match: a.name, app: a.id });
     });
-    if (k.settings) jumps.push({ title: a.name + ' settings', sub: a.name + ' · ⚙', ui: 'settings', go: a.id + '#settings', match: 'settings', app: a.id });
+    if (k.settings) jumps.push({ title: a.name + ' settings', sub: a.name, ui: 'settings', go: a.id + '#settings', match: 'settings', app: a.id });
   });
   var ag = findRank(acts, q);
   if (ag.length) out.push({ label: 'Things to do', items: ag.slice(0, 5) });

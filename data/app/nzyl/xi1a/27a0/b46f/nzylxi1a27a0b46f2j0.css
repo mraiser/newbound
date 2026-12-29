@@ -126,9 +126,7 @@
 .nba-ib:hover { background: var(--panel-2); color: var(--text); }
 .nba-ib:hover img, .nba-ib:focus-visible img { opacity: 1; }
 .nba-ib.nba-sm { width: 28px; height: 28px; }
-/* ⚙ draws low in its em box: lifted 1 px, which puts its ink on the ✕'s
-   centre line here (measured from pixels at 1× and 2×) */
-.nba-gear { font: 19px/1 var(--mono); padding: 0 0 2px; } /* design-ok: the same 19 px ⚙ as app:header, lifted 2 px (measured) */
+/* ⚙ (Alert settings) is the kit's settings.svg, like ✕ and ←: no glyph rule */
 /* quiet buttons: Mark all read, Clear all, Undo */
 .nba-q {
   height: 28px;

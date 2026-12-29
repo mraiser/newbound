@@ -57,7 +57,7 @@ Pass only what the app has. Everything is optional except `title`.
 | `tabs`, `active` | ▸ and the tabs; a tab with `href` is a link |
 | `path` | An opened item in place of the tabs: `[{"label": "Daily backup"}]`; earlier steps may have `href` |
 | `action` | The one page action (main button). `icon` is SVG markup or an image URL. It can change after the page loads (`setAction`, below) |
-| `settings` | ⚙ |
+| `settings` | ⚙, the kit's `settings.svg` icon at 18 px like search's (never a font glyph, which each OS draws its own way); a press sends `nb-header-settings` |
 | `help` | `?`: `true` opens the kit's help panel with the app's own guide (below). A URL is still a plain link, for an app with no guide in its library yet |
 
 **Show details** (§X.13) is not a key either: every header has the switch. It shows and changes the one Newbound-wide setting (below). While the page has no ⓘ on screen, it is dimmed, with "Nothing to explain on this page" as its tooltip and description. It still works there, since the setting is Newbound's.

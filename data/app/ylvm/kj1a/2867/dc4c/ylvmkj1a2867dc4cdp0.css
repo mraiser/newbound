@@ -39,9 +39,9 @@
   text-decoration: none;
 }
 .nb-hdr .nb-home:hover { background: var(--panel-2); color: var(--text); }
-/* ⌂ and ⚙ draw low in their em box: lift them 2 px so their middle meets the
-   title's (measured at 2×) */
-.nb-hdr .nb-home, .nb-hdr .nb-hdr-gear { padding: 0 0 var(--space-4); }
+/* ⌂ draws low in its em box: lift it 2 px so its middle meets the title's
+   (measured at 2×). ⚙ is an icon (settings.svg), centered like search's. */
+.nb-hdr .nb-home { padding: 0 0 var(--space-4); }
 
 .nb-hdr-path {
   display: flex;
@@ -141,7 +141,10 @@
 }
 .nb-hdr-right [hidden] { display: none; }
 
-/* icon buttons: ? and ⚙ (the bell is app.alerts', Newbound search app.ui's) */
+/* icon buttons: ? and ⚙ (the bell is app.alerts', Newbound search app.ui's).
+   ⚙ is the kit's settings.svg, the same icon family and size as search's
+   (18 px, dimmed until hover), so it looks the same on every OS; a font
+   glyph took each OS's own drawing. */
 .nb-hdr-ib {
   width: 32px;
   height: 32px;
@@ -162,7 +165,6 @@
 /* ? while its help panel is open (§X.13), like the bell while its panel is */
 .nb-hdr-help[aria-expanded='true'] { background: var(--panel-2); color: var(--text); }
 .nb-hdr-ib:hover img, .nb-hdr-ib:focus-visible img { opacity: 1; }
-.nb-hdr-gear { font: 19px/1 var(--mono); }
 
 /* the bell, its line and badge come from app.alerts (NBAlerts.mountBell), which
    draws and styles them the same in this header and on Peers' plate. */

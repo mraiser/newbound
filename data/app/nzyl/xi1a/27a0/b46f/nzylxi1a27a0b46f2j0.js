@@ -594,7 +594,7 @@ function mount(box, opts){
 // until app.ui has loaded on this page, place the panel as on a wide window.
 var PHONE = { matches: false };
 var ICONS = '../app/asset/app/icons/';
-var IMG = { close: ICONS+'ui/dark/close.svg', check: ICONS+'ui/dark/check.svg', back: ICONS+'ui/dark/arrow-left.svg', bell: ICONS+'ui/dark/bell.svg', app: ICONS+'application.svg',
+var IMG = { close: ICONS+'ui/dark/close.svg', settings: ICONS+'ui/dark/settings.svg', check: ICONS+'ui/dark/check.svg', back: ICONS+'ui/dark/arrow-left.svg', bell: ICONS+'ui/dark/bell.svg', app: ICONS+'application.svg',
   play: ICONS+'ui/dark/play.svg', info: ICONS+'ui/dark/info.svg' };
 var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 var FILTER = 'all', UNDO = null, NAMES = {}, READS = {}, DROPPED = {}, KEYED = false, TICK = null, SCRIM = null, CUR = null;
@@ -643,7 +643,7 @@ function titleRow(){
   var unread = shown().some(function(r){ return !r.read; });
   return '<div class="nba-pop-h"><h2 class="nba-pop-t" id="nba-pop-t">Alerts</h2>'
     + '<button type="button" class="nba-q nba-mark" data-nba-a="markall" data-k="p:markall"'+(unread ? '' : ' disabled')+'>Mark all read</button>'
-    + '<button type="button" class="nba-ib nba-gear" data-nba-a="settings" data-k="p:settings" aria-label="Alert settings" title="Alert settings">&#9881;</button>'
+    + '<button type="button" class="nba-ib nba-gear" data-nba-a="settings" data-k="p:settings" aria-label="Alert settings" title="Alert settings">'+img(IMG.settings)+'</button>'
     + '<button type="button" class="nba-ib" data-nba-a="close" data-k="p:close" aria-label="Close" title="Close">'+img(IMG.close)+'</button></div>';
 }
 function filterRow(){
@@ -659,7 +659,7 @@ function filterRow(){
 }
 function listBody(){
   if (!kept().length)
-    return '<div class="nba-empty">'+img(IMG.bell)+'<div class="nba-eh">No alerts</div><div class="nba-help">When something needs you, it shows up here. Choose which apps can alert you with ⚙ above.</div></div>';
+    return '<div class="nba-empty">'+img(IMG.bell)+'<div class="nba-eh">No alerts</div><div class="nba-help">When something needs you, it shows up here. Choose which apps can alert you in Alert settings, above.</div></div>';
   var list = shown();
   if (!list.length)
     return '<div class="nba-empty"><div class="nba-eh">No '+esc(NAMES[FILTER] ? NAMES[FILTER].name : FILTER)+' alerts</div><div class="nba-help">Pick All to see the rest.</div></div>';

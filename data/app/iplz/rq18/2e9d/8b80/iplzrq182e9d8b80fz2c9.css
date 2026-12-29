@@ -1063,6 +1063,8 @@ body.nb-details .nb-info { display: inline-grid; }
   border: 0;
   border-radius: var(--radius-round);
   background: transparent;
+  color: var(--text-dim);
+  font: 400 13px/1 var(--sans);
   cursor: pointer;
 }
 .nb-you-av {
