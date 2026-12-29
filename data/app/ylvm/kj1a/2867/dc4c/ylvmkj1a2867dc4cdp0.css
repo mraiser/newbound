@@ -86,6 +86,21 @@
   white-space: nowrap;
 }
 .nb-hdr-steps > :last-child { color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+/* phones (v1.16): an opened item shows only its last step, whole where it
+   fits, "…" when even that doesn't; the title and the ▸ go (the title stays
+   the page's heading for screen readers). ⌂ still goes to all apps */
+.nb-hdr-last .nb-hdr-path > .nb-hdr-sep, .nb-hdr-last .nb-hdr-steps > :not(:last-child) { display: none; }
+.nb-hdr-last .nb-hdr-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px; /* design-ok: visually hidden words, as app.ui's .nb-sr-only: the heading stays for screen readers */
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 
 /* tabs (§X.3): 14/500, sentence case; the active one is white with a 2 px
    amber line on the header's bottom edge */

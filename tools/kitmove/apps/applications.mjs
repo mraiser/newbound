@@ -9,6 +9,7 @@ import { themeGroups, themeTasks } from './themes.mjs';
 import { partsGroups, partsTasks } from './parts.mjs';
 import { gapsTasks } from './gaps.mjs';
 import { alignTasks } from './gaps_align.mjs';
+import { v16Tasks } from './v16.mjs';
 
 const CORE = ['app', 'dev', 'security'];
 
@@ -750,4 +751,6 @@ export const tasks = [
   // the kit gaps PR (ui.version 5): gaps.mjs, on the same KM Parts page
   ...gapsTasks,
   ...alignTasks,
+  // DESIGN.md v1.16 (one Cancel while deleting, the phone path): v16.mjs
+  ...v16Tasks,
 ];

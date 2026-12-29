@@ -372,6 +372,62 @@ var GAP_PARTS = {
       b.appendChild(del);
       ui.drawer({ title: 'Edit user', body: b, foot: [{ label: 'Cancel', kind: 'quiet' }, { label: 'Save', kind: 'main' }] });
     });
+  },
+  // v1.16: one Cancel while deleting. Security's Edit user drawer, and a
+  // popover, each with a type-the-name delete confirm
+  deldrawer: function(ui, page, kind) {
+    kmHead(page, 'People', 'Accounts that sign in to this device.');
+    var bar = document.createElement('div');
+    bar.className = 'km-bar';
+    bar.innerHTML = '<button type="button" class="nb-btn secondary km-edit">Edit user…</button><button type="button" class="nb-btn secondary km-cam">Camera settings</button>';
+    page.appendChild(bar);
+    window.kmParts.log = [];
+    function delBtn(label, name, fail) {
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'nb-btn danger';
+      del.textContent = label;
+      del.addEventListener('click', function() {
+        ui.confirmDelete(del, { name: name, onDelete: function(done) { setTimeout(function() {
+          if (window.kmParts.failDelete) done('Couldn’t delete: Kitchen Pi didn’t answer.');
+          else { done(); window.kmParts.log.push('deleted ' + name); if (window.kmParts.d) window.kmParts.d.close(); } }, 150); } });
+      });
+      return del;
+    }
+    function edit() {
+      var b = document.createElement('div');
+      b.appendChild(ui.field({ label: 'Name', value: 'Carol Example' }));
+      b.appendChild(ui.field({ label: 'Password', type: 'password', help: 'Leave it empty to keep the current one.' }));
+      b.appendChild(delBtn('Delete user…', 'carol'));
+      window.kmParts.d = ui.drawer({ title: 'Edit user', body: b,
+        foot: [{ label: 'Cancel', kind: 'quiet' }, { label: 'Save', kind: 'main', onClick: function(close) { window.kmParts.log.push('saved'); close(); } }] });
+    }
+    function camera() {
+      var b = document.createElement('div');
+      b.appendChild(ui.field({ label: 'Name', value: 'Kitchen' }));
+      b.appendChild(delBtn('Remove camera…', 'Kitchen'));
+      window.kmParts.p = ui.pop(bar.querySelector('.km-cam'), { title: 'Camera settings', body: b, foot: [{ label: 'Cancel', kind: 'quiet' }, { label: 'Save', kind: 'main' }] });
+    }
+    bar.querySelector('.km-edit').addEventListener('click', edit);
+    bar.querySelector('.km-cam').addEventListener('click', camera);
+    if (kind === 'drawer') edit();
+    if (kind === 'pop') camera();
+  },
+  // v1.16: on phones an opened item shows only its last step. The header
+  // gets a path: kind 'one' Files' "My share", 'two' two steps (a short last
+  // one: KM Parts' header has Automations' right side), 'long' a name too
+  // long for a phone
+  path: function(ui, page, kind) {
+    var steps = kind === 'two' ? [{ label: 'My share' }, { label: 'Logs' }]
+      : kind === 'long' ? [{ label: 'Back up the kitchen camera’s recordings to the big NAS every night' }] : [{ label: 'My share' }];
+    kmHead(page, steps[steps.length - 1].label, 'Opened from the list.');
+    window.kmParts.steps = [];
+    (function set() {
+      var H = kmHdr();
+      if (!H || !H.setPath) { setTimeout(set, 100); return; }
+      H.setPath(steps);
+      window.kmParts.pathSet = true;
+    })();
   }
 };
 me.uiReady = function(ui) {
@@ -379,6 +435,8 @@ me.uiReady = function(ui) {
   if (!(ui.version >= 2)) { main.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
   window.kmParts = { ui: ui };
   document.addEventListener('nb-header-action', function(e) { if (window.kmParts.onAction) window.kmParts.onAction(e); });
+  document.addEventListener('nb-header-title', function() { (window.kmParts.steps = window.kmParts.steps || []).push('title'); });
+  document.addEventListener('nb-header-step', function(e) { (window.kmParts.steps = window.kmParts.steps || []).push('step ' + e.detail.index); });
   ui.route(function(a) {
     var part = a.part || 'state', kind = a.kind || '';
     window.kmParts.onAction = null;
@@ -387,6 +445,7 @@ me.uiReady = function(ui) {
       kmHdr().setAction({ label: 'New automation', icon: '../app/asset/app/icons/ui/dark/add.svg' });
       window.kmParts.actionChanged = false;
     }
+    if (window.kmParts.pathSet && kmHdr()) { kmHdr().setPath([]); window.kmParts.pathSet = false; }
     main.replaceChildren();
     var page = document.createElement('div');
     page.className = 'km-page';

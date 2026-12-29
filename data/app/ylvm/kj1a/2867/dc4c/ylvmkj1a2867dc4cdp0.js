@@ -140,6 +140,13 @@ function layout() {
   tabsEl.hidden = !hasTabs || own;
   stepsEl.hidden = !hasPath;
   sep.hidden = !(hasPath || (hasTabs && !own));
+  // on phones an opened item shows only its last step, whole where it fits
+  // (v1.16): "⌂ My share", not "Fi… ▸ My s…". The title stays the page's
+  // heading for screen readers, out of the tab order while it can't be seen
+  var last = hasPath && phone.matches;
+  hdr.classList.toggle('nb-hdr-last', last);
+  var back = titleEl.querySelector('a');
+  if (back) { if (last) back.tabIndex = -1; else back.removeAttribute('tabindex'); }
   // on phones, with the tabs in their own row, the page action sits at that
   // row's right end, as its icon (§X.2)
   var inRow = own && !actionEl.hidden;
@@ -189,7 +196,7 @@ function fitRow() {
 if (window.ResizeObserver) new ResizeObserver(function() { fitRow(); }).observe(tabrow);
 
 me.api = {
-  setTitle: function(t) { D.title = t; renderTitle(); },
+  setTitle: function(t) { D.title = t; renderTitle(); layout(); },
   setActive: function(id) {
     active = id;
     ME.querySelectorAll('.nb-hdr-tab').forEach(function(b) {

@@ -1979,6 +1979,11 @@ fieldset.nb-checks legend { padding: 0; margin: 0 0 var(--space-4); font: 400 13
 .nb-pop-b > p + p, .nb-drawer-b > p + p { margin-top: var(--space-8); }
 .nb-pop-b .nb-field:last-child, .nb-drawer-b .nb-field:last-child { margin-bottom: 0; }
 .nb-foot { flex: none; display: flex; justify-content: flex-end; gap: var(--space-8); padding: var(--space-12) var(--space-16); border-top: 1px solid var(--line-soft); }
+/* one Cancel while deleting (§X.12, v1.16): while a delete confirm
+   (ui.confirmDelete) is open in a drawer or popover, its footer (Cancel,
+   Save) hides, so the confirm's Delete and Cancel are the only buttons; it
+   comes back when the confirm goes, however it goes */
+.nb-drawer:has(.nb-cdel) > .nb-foot, .nb-pop:has(.nb-cdel) > .nb-foot { display: none; }
 .nb-pop-scrim { position: fixed; inset: 0; z-index: 9993; background: var(--scrim); }
 .nb-pop-scrim[hidden] { display: none; }
 
