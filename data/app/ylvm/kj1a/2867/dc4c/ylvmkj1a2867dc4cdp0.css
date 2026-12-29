@@ -90,6 +90,8 @@
    fits, "…" when even that doesn't; the title and the ▸ go (the title stays
    the page's heading for screen readers). ⌂ still goes to all apps */
 .nb-hdr-last .nb-hdr-path > .nb-hdr-sep, .nb-hdr-last .nb-hdr-steps > :not(:last-child) { display: none; }
+/* and ⌂ makes way for ‹ ("Back to Files"), in the same 32 px spot */
+.nb-hdr-back[hidden], .nb-hdr-last .nb-home { display: none; }
 .nb-hdr-last .nb-hdr-title {
   position: absolute;
   width: 1px;

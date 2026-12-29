@@ -39,15 +39,17 @@ const LEFT = `(() => {
   const h = document.querySelector('.nb-hdr'), R = (e) => e.getBoundingClientRect();
   const vis = (e) => { if (!e || !e.getClientRects().length) return false; const r = R(e); return r.width > 2 && r.height > 2; };
   const title = h.querySelector('.nb-hdr-title'), steps = [...h.querySelectorAll('.nb-hdr-steps > *')];
-  const shown = [...h.querySelectorAll('.nb-home, .nb-hdr-title, .nb-hdr-path > .nb-hdr-sep, .nb-hdr-steps > *')].filter(vis).map((e) =>
-    e.matches('.nb-home') ? '⌂' : e.textContent.trim());
+  const shown = [...h.querySelectorAll('.nb-home, .nb-hdr-back, .nb-hdr-title, .nb-hdr-path > .nb-hdr-sep, .nb-hdr-steps > *')].filter(vis).map((e) =>
+    e.matches('.nb-home') ? '⌂' : e.matches('.nb-hdr-back') ? '‹' : e.textContent.trim());
+  const backB = h.querySelector('.nb-hdr-back'), first = [h.querySelector('.nb-home'), backB].filter(vis)[0];
   const last = steps[steps.length - 1], home = h.querySelector('.nb-home');
   const right = [...h.querySelectorAll('.nb-hdr-right > *')].filter(vis).map(R).reduce((m, r) => Math.min(m, r.left), innerWidth);
   const titleLink = title.querySelector('a');
   return { shown, cut: last ? last.scrollWidth > last.clientWidth : null, lastRight: last && vis(last) ? Math.round(R(last).right) : null,
     rightStart: Math.round(right), h1: title.tagName + ':' + title.textContent, titleTab: titleLink ? titleLink.tabIndex : null,
     home: home && (home.getAttribute('aria-label') || home.title), homeLeft: home && Math.round(R(home).left),
-    lastLeft: last && vis(last) ? Math.round(R(last).left) : null, homeRight: home && Math.round(R(home).right),
+    lastLeft: last && vis(last) ? Math.round(R(last).left) : null, firstLeft: first && Math.round(R(first).left), firstRight: first && Math.round(R(first).right),
+    back: backB && vis(backB) ? backB.getAttribute('aria-label') : null, backMid: backB && vis(backB) ? Math.round((R(backB).top + R(backB).height / 2) * 2) / 2 : null,
     lastMid: last && vis(last) ? Math.round((R(last).top + R(last).height / 2) * 2) / 2 : null, hdrMid: Math.round((R(h).top + R(h).height / 2) * 2) / 2 };
 })()`;
 
@@ -128,7 +130,7 @@ export const v16Tasks = [
   // ---------------------------------------------------------------- the phone path
   {
     id: 'kit-phone-path', group: 'parts', features: [], timeout: 240,
-    title: 'Phones show the last step, whole (v1.16, §X.2): "⌂ My share" at 390 and 375 px, not "Fi… ▸ My s…"; the title stays the heading for screen readers; a name too long ends with "…" before the header\'s right side; wide windows keep the whole path',
+    title: 'Phones show the last step, whole (v1.16, §X.2): "‹ My share" at 390 and 375 px, not "Fi… ▸ My s…" (‹ in ⌂\'s place goes back a step: option A, waits for Alex); the title stays the heading for screen readers; a name too long ends with "…" before the header\'s right side; wide windows keep the whole path',
     run: async (t) => {
       const bad = [];
       for (const w of [390, 375]) {
@@ -141,11 +143,18 @@ export const v16Tasks = [
           await t.sleep(300);
           const l = await t.eval(LEFT);
           const want = kind === 'two' ? 'Logs' : null;
-          const ok = l.shown.length === 2 && l.shown[0] === '⌂' && (want ? l.shown[1] === want && !l.cut : l.cut)
-            && l.lastRight <= l.rightStart - 12 && l.lastLeft === l.homeRight + 12 && l.titleTab === -1 && /^H1:/.test(l.h1)
-            && Math.abs(l.lastMid - l.hdrMid) <= 1;
+          // A (waits for Alex): ‹ in ⌂'s place, named for the step before
+          const ok = l.shown.length === 2 && l.shown[0] === '‹' && (want ? l.shown[1] === want && !l.cut : l.cut)
+            && l.back === (kind === 'two' ? 'Back to My share' : 'Back to Automations') && l.firstLeft === 16
+            && l.lastRight <= l.rightStart - 12 && l.lastLeft === l.firstRight + 12 && l.titleTab === -1 && /^H1:/.test(l.h1)
+            && Math.abs(l.lastMid - l.hdrMid) <= 1 && Math.abs(l.backMid - l.hdrMid) <= 1;
           if (!ok) bad.push(w + ' ' + kind + ': ' + JSON.stringify(l));
           await t.shot('path-' + kind + '-' + w);
+          // ‹ goes back one step: the step before, or the app's list (the title)
+          await t.eval(`window.kmParts.steps = []`);
+          await t.eval(`document.querySelector('.nb-hdr-back').click()`);
+          const went = await t.eval(`window.kmParts.steps.join(',')`);
+          if (went !== (kind === 'two' ? 'step 0' : 'title')) bad.push(w + ' ' + kind + ' ‹ sent ' + JSON.stringify(went));
         }
         // Files' header on a share, with Upload
         await fresh(t, 'part=state&kind=empty');
@@ -153,13 +162,13 @@ export const v16Tasks = [
         await t.until(() => t.eval("!!document.querySelector('.nb-hdr .nb-find') && document.querySelectorAll('.nb-hdr-steps > *').length === 1"), 'Files\' header', 15000);
         await t.sleep(500);
         const f = await t.eval(LEFT);
-        if (!(f.shown.join('|') === '⌂|My share' && !f.cut && f.lastRight <= f.rightStart - 12 && f.home === 'All apps' && /Files/.test(f.h1))) bad.push(w + ' Files: ' + JSON.stringify(f));
+        if (!(f.shown.join('|') === '‹|My share' && !f.cut && f.lastRight <= f.rightStart - 12 && f.back === 'Back to Files' && /Files/.test(f.h1))) bad.push(w + ' Files: ' + JSON.stringify(f));
         await t.shot('path-files-' + w);
         // back on the list (no path): the title comes back
         await t.eval(`document.querySelector('.nb-hdr').parentElement.api.setPath([])`);
         await t.sleep(200);
         const back = await t.eval(LEFT);
-        if (!(back.shown.join('|') === '⌂|Files' && back.titleTab === null)) bad.push(w + ' list again: ' + JSON.stringify(back));
+        if (!(back.shown.join('|') === '⌂|Files' && back.titleTab === null && back.home === 'All apps' && !back.back)) bad.push(w + ' list again: ' + JSON.stringify(back));
       }
       // a wide window keeps the whole path, with the title as the step back
       await t.viewport(1440, 900, false);
@@ -167,7 +176,7 @@ export const v16Tasks = [
       await t.until(() => t.eval('!!window.kmParts.pathSet'), 'the path');
       await t.sleep(300);
       const wide = await t.eval(LEFT);
-      if (!(wide.shown.length === 6 && wide.shown[3] === 'My share' && wide.shown[5] === 'Logs' && wide.titleTab !== -1)) bad.push('1440: ' + JSON.stringify(wide));
+      if (!(wide.shown.length === 6 && wide.shown[0] === '⌂' && wide.shown[3] === 'My share' && wide.shown[5] === 'Logs' && wide.titleTab !== -1 && !wide.back)) bad.push('1440: ' + JSON.stringify(wide));
       await t.shot('path-two-1440');
       t.expect(!bad.length, bad.join(' | '));
     },

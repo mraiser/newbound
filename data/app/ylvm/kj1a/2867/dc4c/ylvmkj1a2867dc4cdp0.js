@@ -42,6 +42,25 @@ var gear = ME.querySelector('.nb-hdr-gear');
 var help = ME.querySelector('.nb-hdr-help');
 var right = ME.querySelector('.nb-hdr-right');
 var bell = null;    // app.alerts draws it (with its line and badge) at the end of the right side
+// ‹, in ⌂'s place while an item is open on a phone (v1.16): back one step
+var backEl = document.createElement('button');
+backEl.type = 'button';
+backEl.className = 'nb-hdr-ib nb-hdr-back';
+backEl.hidden = true;
+backEl.innerHTML = '<img src="../app/asset/app/icons/ui/dark/arrow-left.svg" alt="">';
+ME.querySelector('.nb-hdr-path').insertAdjacentElement('beforebegin', backEl);
+backEl.addEventListener('click', function() {
+  // the step before the last one, or the title (the app's list)
+  if (path.length > 1) {
+    var s = path[path.length - 2];
+    if (s.href) { location.href = s.href; return; }
+    send('nb-header-step', { index: path.length - 2 });
+  }
+  else {
+    if (D.titleHref) { location.href = D.titleHref; return; }
+    send('nb-header-title', {});
+  }
+});
 // Phone or not is app.ui's call (its one 760 px breakpoint, DESIGN.md §X.15);
 // until app.ui has loaded on this page, lay out as a wide window.
 var phone = { matches: false };
@@ -147,6 +166,13 @@ function layout() {
   hdr.classList.toggle('nb-hdr-last', last);
   var back = titleEl.querySelector('a');
   if (back) { if (last) back.tabIndex = -1; else back.removeAttribute('tabindex'); }
+  // and ⌂ makes way for ‹, named for where it goes ("Back to Files")
+  backEl.hidden = !last;
+  if (last) {
+    var to = 'Back to ' + (path.length > 1 ? path[path.length - 2].label : (D.title || 'the list'));
+    backEl.setAttribute('aria-label', to);
+    backEl.title = to;
+  }
   // on phones, with the tabs in their own row, the page action sits at that
   // row's right end, as its icon (§X.2)
   var inRow = own && !actionEl.hidden;
