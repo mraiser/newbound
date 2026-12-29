@@ -84,7 +84,7 @@ To change how a device connects (its address, port or key), use the **Peers** ap
 
 ### Help
 
-`?` in the title bar opens **Security help** on the right. For now it says the documentation is a work in progress: each app's guide will show there once it ships with the app and opens offline.
+`?` in the title bar opens this guide on the right, at the part about what's on screen. It's stored on this device, so it works offline. Its search looks through the guides of every app here.
 
 ## The groups
 

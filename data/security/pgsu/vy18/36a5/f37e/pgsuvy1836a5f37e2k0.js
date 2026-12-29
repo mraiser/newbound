@@ -38,17 +38,7 @@ me.uiReady = function(ui) {
   // After the connection bar's "Back online." (app:header, §X.19) the page
   // loads again, for whatever it missed.
   document.addEventListener('nb-refresh', function() { location.reload(); });
-  // ? opens Security's help on the right (#help)
-  ME.addEventListener('click', function(e) {
-    var h = e.target.closest && e.target.closest('.nb-hdr a[aria-label="Help"]');
-    if (!h) return;
-    e.preventDefault();
-    me.toggleHelp();
-  });
-  ui.route(function(a) {
-    if (a.help) { if (!me.helpDrawer) me.openHelp(); }
-    else if (me.helpDrawer) me.helpDrawer.close();
-  });
+  // ? and #help are the kit's help panel (ui.help), with Security's guide.
   drawPage(ui);
   drawUserForm(ui);
   me.loadSettings();
@@ -58,24 +48,6 @@ me.uiReady = function(ui) {
   });
   me.loadGroups();
 };
-
-// Help (?): the guide will show on the right, inside Newbound and offline
-// (§X.13). Until each app's guide ships with its library, the panel says so.
-me.helpDrawer = null;
-me.openHelp = function() {
-  if (me.helpDrawer || !me.ui) return;
-  if (me.userDrawer) closeUser();
-  var body = document.createElement('p');
-  body.textContent = 'Product and technical documentation will show here. It’s a work in progress.';
-  var d = me.ui.drawer({ title: 'Security help', body: body, from: ME.querySelector('.nb-hdr a[aria-label="Help"]'), onClose: function() {
-    if (me.helpDrawer === d) me.helpDrawer = null;
-    if (location.hash == '#help') history.replaceState(null, '', location.pathname + location.search);
-  } });
-  if (!d) return;
-  me.helpDrawer = d;
-  if (location.hash != '#help') history.replaceState(null, '', location.pathname + location.search + '#help');
-};
-me.toggleHelp = function() { if (me.helpDrawer) me.helpDrawer.close(); else me.openHelp(); };
 
 // --- The page: the switch, Users with its filter and Add user, two tables ---
 
