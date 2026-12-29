@@ -478,6 +478,39 @@ export const tasks = [
     },
   },
   {
+    id: 'confirm-escape', group: 'main', features: ['SEC-20', 'SEC-L05'],
+    title: 'Escape on "Remove admin access?" answers only that question: Edit user stays open with what was typed, and nothing is saved',
+    run: async (t) => {
+      await home(t);
+      await openUser(t, 'Test Admin', 'admin');
+      await t.fill('textbox', /^Display name$/, 'Edited');
+      await t.click('checkbox', /^admin/);
+      await t.click('button', 'Save', { settle: 800 });
+      await t.find('alertdialog', 'Remove admin access?');
+      await t.press('Escape');
+      await t.gone('alertdialog', 'Remove admin access?');
+      const u = await t.http('A', '/security/users');
+      t.expect((u.data.admin.groups || []).includes('admin') && u.data.admin.displayname === 'Test Admin', 'Escape saved: ' + JSON.stringify(u.data.admin));
+      await t.find('dialog', /Edit user/, { timeout: 2000 });
+      t.expect((await t.eval(`__km.one('textbox',/^Display name$/).value`)) === 'Edited', 'what was typed is gone');
+    },
+  },
+  {
+    id: 'switch-fails', group: 'main', features: ['SEC-L04', 'SEC-03'],
+    title: 'A switch change the device refuses says why, and the setting stays as it was',
+    run: async (t) => {
+      await home(t);
+      await t.intercept([{ cmd: 'app.settings', action: 'fail', msg: 'Simulated failure' }]);
+      await t.click('switch', 'Security', { settle: 1200 });
+      t.expect(await shown(t, /Simulated failure/), 'a refused switch shows no reason');
+      await t.intercept([]);
+      const st = await t.http('A', '/app/settings');
+      t.expect(st.status === 'ok' && st.data.security === true, 'the setting changed: ' + JSON.stringify(st).slice(0, 200));
+      t.ctx.note = 'switch after: ' + ((await t.state('switch', 'Security')).checked ? 'on' : 'off');
+      await t.shot('switch-failed');
+    },
+  },
+  {
     id: 'power', group: 'power', features: ['SEC-02', 'SEC-03'],
     title: 'The switch turns security off and on at once; off hides the users and lets anyone in',
     run: async (t) => {

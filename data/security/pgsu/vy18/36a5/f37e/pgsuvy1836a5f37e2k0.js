@@ -318,6 +318,19 @@ function drawUserForm(ui) {
 
 function closeUser() { if (me.userDrawer) me.userDrawer.close(); }
 
+// Escape on "Remove admin access?" answers that question only: the kit's
+// drawer would also take that Escape and close Edit user with its edits.
+window.addEventListener('keydown', function(e) {
+  if (e.key != 'Escape' || !me.userDrawer) return;
+  var c = document.querySelector('[role=alertdialog]');
+  if (!c || !c.getClientRects().length) return;
+  var no = [].filter.call(c.querySelectorAll('button'), function(b) { return b.textContent.trim() == 'Cancel'; })[0];
+  if (!no) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  no.click();
+}, true);
+
 function openUser(id) {
   var ui = me.ui;
   var user = me.users[id];
