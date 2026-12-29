@@ -1614,6 +1614,8 @@ window.addEventListener('resize', function() { if (!me.phone.matches) tableMenuC
 // (elements, or a function returning them) are what must not be cut (the
 // row's h1 if not given). `measure`, if given, returns how many px the full
 // header is short instead (a header whose right side isn't in its row).
+// `force`, if given, keeps it compact while it returns true (app:header
+// while its tabs have their own row, v1.15).
 // It checks again when the row's width changes, when what's in the row
 // changes and once the fonts are in; f.check(true) checks again from the
 // start (a new title, other tabs).
@@ -1641,7 +1643,7 @@ me.fit = function(el, o) {
   }
   function check(fresh) {
     if (fresh) need = 0;
-    if (me.phone.matches) { set(true); return; }
+    if (me.phone.matches || (o.force && o.force())) { set(true); return; }
     var w = row.clientWidth;
     if (!w) return;
     if (compact && need && w < need) return;
