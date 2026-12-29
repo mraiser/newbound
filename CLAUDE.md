@@ -10,16 +10,23 @@ an LLM-ready system prompt for writing code against it).
 
 ## Rules
 
-- **Branches always; nothing merges to master without the owner's
-  express permission** (his rule, 2026-08-09).
+- **Work on the checkout's current branch** (the owner's rule,
+  2026-12-29). Never create a branch, a clone, or a worktree to hold a
+  change: the owner only sees what is on the current branch of the
+  repos registered in `dev.git`. At most, warn him that the branch holds
+  unrelated changes. If the checkout is on master, stop and ask.
+  **Nothing merges to master without the owner's express permission**
+  (his rule, 2026-08-09).
 - **Never edit `data/*` files by hand** — it is a structured store
   where each file's path comes from its record ID (some IDs are
   content hashes, most aren't). Edits go through the `dev.code`
   commands; `.mcp.json` attaches `newbound mcp` so they're native
   tools in a coding session
   (`lib-control-command`; every declared param required).
-- Mutating experiments run against a disposable copy of the checkout,
-  never a live instance.
+- Mutating or destructive *tests* run against a disposable copy of the
+  checkout, never a live instance. The disposable is for running the
+  test only: the change itself is made and committed on the current
+  branch of the live checkout, and is not done until it is there.
 - **This repo never references libraries outside `newbound_core`.** The
   workspace `exclude` line naming overlay/FFI crates (`agent`, `kb`,
   `scratch`, `hollis`, …) is builder-written local state — `newbound
