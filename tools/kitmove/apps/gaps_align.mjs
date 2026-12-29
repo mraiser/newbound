@@ -59,10 +59,17 @@ const TABROW = `(() => { ${H}
     words: d(Math.max(...tabs.map((x) => mid(W(x)))) - Math.min(...tabs.map((x) => mid(W(x))))), // the chosen tab: Graphite underlines it on the row's bottom edge; Half-Light makes it a pill, centered in the row
     line: !on ? 0 : getComputedStyle(on).borderBottomStyle !== 'none' && parseFloat(getComputedStyle(on).borderBottomWidth) > 0 ? d(R(on).bottom - R(row).bottom) : d(mid(R(on)) - mid(R(row)) + 0.5) }; })()`;
 
+// the header row itself: every control on its center line, the title whole, the 16 px edges
+const HDR = `(() => { ${H}
+  const h = document.querySelector('.nb-hdr'), m = mid(R(h)) - 0.5, tl = document.querySelector('.nb-hdr-title');
+  const items = [...document.querySelectorAll('.nb-hdr .nb-home, .nb-hdr-title, .nb-hdr-right > *')].filter((e) => e.getClientRects().length);
+  return { center: Math.max(...items.map((e) => d(mid(R(e)) - m))), cut: tl.scrollWidth > tl.clientWidth ? 9 : 0,
+    edge: d(innerWidth - Math.max(...items.map((e) => R(e).right)) - 16), home: d(R(document.querySelector('.nb-hdr .nb-home')).left - 16) }; })()`;
+
 export const alignTasks = [
   {
-    id: 'kit-gaps-align', group: 'parts', features: [], timeout: 900,
-    title: 'Alignment audit of the kit gaps\' new elements in every state, both looks, 1440, 1023 and 390: the busy action\'s ring and words, the spot\'s banner (words, buttons, ✕, dot, edges), the two-line cell and its header, icon cells, the phone list, the tight tab row; nothing more than 0.5 px off',
+    id: 'kit-gaps-align', group: 'parts', features: [], timeout: 2400,
+    title: 'Alignment audit of the kit gaps\' new elements in every state, both looks, 1440, 1023, 820, 800, 760 and 390: the busy action\'s ring and words, the spot\'s banner (words, buttons, ✕, dot, edges), the two-line cell and its header, icon cells, the phone list, the tight tab row; nothing more than 0.5 px off',
     run: async (t) => {
       const out = {}, bad = [];
       const put = (k, o) => { out[k] = o; for (const [x, v] of Object.entries(o)) if (v > 0.5) bad.push(`${k}.${x} ${v}`); };
@@ -71,7 +78,7 @@ export const alignTasks = [
           await t.viewport(1440, 900, false);
           await fresh(t, 'part=count');
           await theme(t, look);
-          for (const [w, h, mobile] of [[1440, 900, false], [1023, 800, false], [390, 844, true]]) {
+          for (const [w, h, mobile] of [[1440, 900, false], [1023, 800, false], [820, 800, false], [800, 800, false], [760, 800, false], [390, 844, true]]) {
             await t.viewport(w, h, mobile);
             const tag = look + '-' + w;
             // the page action: at rest (Save + its icon), busy, busy with the keyboard on it
@@ -85,7 +92,6 @@ export const alignTasks = [
             await t.eval(`document.querySelector('.nb-hdr-action').focus()`);
             await t.press('Shift');
             put(tag + ' busy focused', await t.eval(ACTION));
-            if (w === 1023) continue;
             // the spot: a banner with a title, a button and ✕; one with a dot and a button
             await fresh(t, 'part=slot&kind=missed');
             put(tag + ' slot missed', await t.eval(SLOT));
@@ -100,16 +106,33 @@ export const alignTasks = [
             await t.page.hover(4, h - 4);
             put(tag + (mobile ? ' list icon' : ' table icon'), await t.eval(mobile ? LIST : ICON));
           }
-          // the tight phone tab row (Automations' four tabs and its action)
-          for (const w of [390, 375]) {
-            await t.viewport(w, 812, true);
+          // Automations' four tabs and its action: the tab row of pick A (820, 800, 760) and the tight phone row (390, 375)
+          for (const [w, mobile] of [[820, false], [800, false], [760, false], [390, true], [375, true]]) {
+            await t.viewport(w, 812, mobile);
             await fresh(t, 'part=state&kind=empty');
             await t.eval(`(() => { const box = document.createElement('div');
               box.innerHTML = '<div class="data-control" data-control=\\'app:header:{"title":"Automations","tabs":[{"id":"all","label":"All"},{"id":"runs","label":"Runs"},{"id":"credentials","label":"Credentials"},{"id":"connections","label":"Connections"}],"active":"all","action":{"label":"New automation","icon":"../app/asset/app/icons/ui/dark/add.svg"},"settings":true}\\'></div>';
               document.querySelector('.nb-hdr').parentElement.replaceWith(box); activateControls(box); })()`);
-            await t.until(() => t.eval(`document.querySelectorAll('.nb-hdr-tabrow .nb-hdr-tab').length === 4`), 'the tab row', 15000);
-            await t.sleep(400);
-            put(look + '-' + w + ' tab row', await t.eval(TABROW));
+            await t.until(() => t.eval(`document.querySelectorAll('.nb-hdr-tab').length === 4 && !!document.querySelector('.nb-hdr .nb-find')`), 'Automations\' header', 15000);
+            await t.sleep(600);
+            // at 820, 800 and 760 pick A puts the tabs in their own row; kit-tabs-row checks that, this measures it
+            const inRow = await t.eval(`document.querySelectorAll('.nb-hdr-tabrow:not([hidden]) .nb-hdr-tab').length === 4`);
+            // A goes by fit: with a mouse (narrower right side) the compact header can fit at 820 with its
+            // tabs; then they stay in the header. Measure whichever layout is on screen; HDR checks the title isn't cut.
+            if (inRow) put(look + '-' + w + ' tab row', await t.eval(TABROW));
+            else {
+              out[look + '-' + w + ' four tabs fit in the header'] = { title: 0 };
+              put(look + '-' + w + ' header, four tabs', await t.eval(HDR));
+              // a header that needs the row here with a mouse too: five tabs
+              await t.eval(`(() => { const box = document.createElement('div');
+                box.innerHTML = '<div class="data-control" data-control=\\'app:header:{"title":"Automations","tabs":[{"id":"all","label":"All"},{"id":"runs","label":"Runs"},{"id":"credentials","label":"Credentials"},{"id":"connections","label":"Connections"},{"id":"schedules","label":"Schedules"}],"active":"all","action":{"label":"New automation","icon":"../app/asset/app/icons/ui/dark/add.svg"},"settings":true}\\'></div>';
+                document.querySelector('.nb-hdr').parentElement.replaceWith(box); activateControls(box); })()`);
+              await t.until(() => t.eval(`document.querySelectorAll('.nb-hdr-tab').length === 5 && !!document.querySelector('.nb-hdr .nb-find')`), 'five tabs', 15000);
+              await t.sleep(600);
+              if (!(await t.eval(`document.querySelectorAll('.nb-hdr-tabrow:not([hidden]) .nb-hdr-tab').length === 5`))) bad.push(look + '-' + w + ': five tabs aren\'t in their own row');
+              else put(look + '-' + w + ' tab row, five tabs', await t.eval(TABROW));
+            }
+            put(look + '-' + w + ' header', await t.eval(HDR));
           }
         }
       } finally {

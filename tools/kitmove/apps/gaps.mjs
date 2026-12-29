@@ -13,6 +13,7 @@
 //   kit-slot-alerts   the alerts ask uses the same spot
 //   kit-one-open      one popover, drawer, menu, ⓘ or You menu at a time
 //   kit-fit-zero      a title squeezed to 0 px goes compact
+//   kit-tabs-row      pick A: the tabs get their own row when even compact cuts the title
 //   kit-tabrow        the phone tab row fits four tabs and the action
 //   kit-no-jump       nothing moves while the header and its banner load
 //   kit-gaps-looks    the new looks in Graphite and Half-Light at 1440, 1023, 390
@@ -388,6 +389,61 @@ export const gapsTasks = [
       t.ctx.note = seen.join(' ') + ' | under 900: ' + under.join(' ');
       await t.viewport(1440, 900, false);
       t.expect(!bad.length, 'the title is squeezed or the tabs run under the action: ' + bad.join(' | '));
+    },
+  },
+  {
+    id: 'kit-tabs-row', group: 'parts', features: [], timeout: 300,
+    title: 'Alex\'s pick A: when even the compact header would cut the title (Automations\' four tabs, 760 to about 840 px), the tabs get their own row, as on phones, the action at its end as its icon; by fit, not by a width; back in the header as soon as it fits, with no flip-flop; Half-Light styles it',
+    run: async (t) => {
+      const M = `(() => { const tl = document.querySelector('.nb-hdr-title'), h = document.querySelector('.nb-hdr'), row = document.querySelector('.nb-hdr-tabrow'), a = document.querySelector('.nb-hdr-action');
+        const R = (e) => e.getBoundingClientRect();
+        return { cut: tl.scrollWidth > tl.clientWidth || h.scrollWidth > h.clientWidth, titleW: Math.round(R(tl).width), own: !row.hidden && row.querySelectorAll('.nb-hdr-tab').length === 4,
+          inHeader: document.querySelectorAll('.nb-hdr .nb-hdr-tab').length, actInRow: !!a.closest('.nb-hdr-tabrow'), actW: Math.round(R(a).width), actRight: Math.round(innerWidth - R(a).right),
+          compact: !!document.querySelector('.nb-compact .nb-hdr'), rowOver: row.hidden ? 0 : row.scrollWidth - row.clientWidth,
+          rowBg: getComputedStyle(row).backgroundColor, theme: document.documentElement.getAttribute('data-theme') }; })()`;
+      const bad = [], seen = [];
+      const at = async (w) => { await t.viewport(w, 900, false); await t.sleep(350); const x = await t.eval(M); await t.sleep(250); const y = await t.eval(M);
+        seen.push(w + (x.own ? ' row' : ' hdr') + (x.cut ? ' CUT' : ''));
+        if (x.own !== y.own) bad.push(w + ': flips between the header and the row');
+        return y; };
+      try {
+        for (const look of ['graphite', 'half-light']) {
+          await t.viewport(1440, 900, false);
+          await fresh(t, 'part=state&kind=empty');
+          await notNow(t);
+          await theme(t, look);
+          await fresh(t, 'part=state&kind=empty');
+          await automationsHeader(t);
+          // narrowing, then widening again, without a reload
+          for (const w of [1440, 1024, 900, 860, 840, 820, 800, 780, 760, 780, 800, 820, 840, 860, 900, 1024, 1440]) {
+            const x = await at(w);
+            if (x.cut) bad.push(look + ' ' + w + ': the title is cut ' + JSON.stringify(x));
+            if (x.own && !(x.actInRow && x.actW === 32 && x.actRight === 16 && x.compact && x.inHeader === 0 && x.rowOver <= 0)) bad.push(look + ' ' + w + ': the row isn\'t laid out as on phones ' + JSON.stringify(x));
+            if (w >= 900 && x.own) bad.push(look + ' ' + w + ': the tabs left the header though the compact header fits');
+          }
+          // loaded straight at 820, 760 and 800 (the bell, You and the search box arrive after the first look): the row
+          let x;
+          for (const w of [820, 760, 800]) {
+            await t.viewport(w, 900, false);
+            await fresh(t, 'part=state&kind=empty');
+            await automationsHeader(t);
+            await t.sleep(600);
+            x = await t.eval(M);
+            if (!x.own || x.cut) bad.push(look + ' ' + w + ' on load: ' + JSON.stringify(x));
+          }
+          if (look === 'half-light' && x.rowBg !== 'rgba(0, 0, 0, 0)') bad.push('Half-Light: the tab row has a bar ' + x.rowBg);
+          await t.shot('tabs-row-800-' + look);
+          await t.viewport(820, 900, false);
+          await t.sleep(400);
+          await t.shot('tabs-row-820-' + look);
+        }
+      } finally {
+        await t.viewport(1440, 900, false);
+        await fresh(t, 'part=state&kind=empty');
+        await theme(t, 'graphite');
+      }
+      t.ctx.note = seen.join(', ');
+      t.expect(!bad.length, bad.join(' | '));
     },
   },
   {
