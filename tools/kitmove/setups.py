@@ -113,7 +113,7 @@ PARTS_CSS = """.km-page { padding: var(--space-24); }
 .km-counts { display: flex; flex-wrap: wrap; gap: var(--space-24); }
 .km-ct { display: inline-flex; align-items: center; gap: var(--space-8); font-size: 13px; color: var(--text); }
 .km-line { margin-top: var(--space-24); font-size: 13px; color: var(--text-dim); }
-@media (max-width: 759px) { .km-page { padding: var(--space-16); } .km-sideh { flex: 1; min-width: 0; } .km-sideh + .km-page { display: none; } }"""
+@media (max-width: 759px) { .km-page { padding: var(--space-16); } .km-sideh { flex: 1; min-width: 0; } .km-sideh + .km-page { display: none; } .km-chats.km-open .km-sideh { display: none; } .km-chats.km-open .km-sideh + .km-page { display: block; flex: 1; } }"""
 PARTS_JS = r"""var me = this;
 var ME = document.getElementById(me.UUID);
 var N = Date.parse('2026-12-28T10:00:00Z'), DAY = 86400000;
@@ -372,6 +372,96 @@ var GAP_PARTS = {
       b.appendChild(del);
       ui.drawer({ title: 'Edit user', body: b, foot: [{ label: 'Cancel', kind: 'quiet' }, { label: 'Save', kind: 'main' }] });
     });
+  },
+  // v1.16: one Cancel while deleting. Security's Edit user drawer, and a
+  // popover, each with a type-the-name delete confirm
+  deldrawer: function(ui, page, kind) {
+    kmHead(page, 'People', 'Accounts that sign in to this device.');
+    var bar = document.createElement('div');
+    bar.className = 'km-bar';
+    bar.innerHTML = '<button type="button" class="nb-btn secondary km-edit">Edit user…</button><button type="button" class="nb-btn secondary km-cam">Camera settings</button>';
+    page.appendChild(bar);
+    window.kmParts.log = [];
+    function delBtn(label, name, fail) {
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'nb-btn danger';
+      del.textContent = label;
+      del.addEventListener('click', function() {
+        ui.confirmDelete(del, { name: name, onDelete: function(done) { setTimeout(function() {
+          if (window.kmParts.failDelete) done('Couldn’t delete: Kitchen Pi didn’t answer.');
+          else { done(); window.kmParts.log.push('deleted ' + name); if (window.kmParts.d) window.kmParts.d.close(); } }, 150); } });
+      });
+      return del;
+    }
+    function edit() {
+      var b = document.createElement('div');
+      b.appendChild(ui.field({ label: 'Name', value: 'Carol Example' }));
+      b.appendChild(ui.field({ label: 'Password', type: 'password', help: 'Leave it empty to keep the current one.' }));
+      b.appendChild(delBtn('Delete user…', 'carol'));
+      window.kmParts.d = ui.drawer({ title: 'Edit user', body: b,
+        foot: [{ label: 'Cancel', kind: 'quiet' }, { label: 'Save', kind: 'main', onClick: function(close) { window.kmParts.log.push('saved'); close(); } }] });
+    }
+    function camera() {
+      var b = document.createElement('div');
+      b.appendChild(ui.field({ label: 'Name', value: 'Kitchen' }));
+      b.appendChild(delBtn('Remove camera…', 'Kitchen'));
+      window.kmParts.p = ui.pop(bar.querySelector('.km-cam'), { title: 'Camera settings', body: b, foot: [{ label: 'Cancel', kind: 'quiet' }, { label: 'Save', kind: 'main' }] });
+    }
+    bar.querySelector('.km-edit').addEventListener('click', edit);
+    bar.querySelector('.km-cam').addEventListener('click', camera);
+    if (kind === 'drawer') edit();
+    if (kind === 'pop') camera();
+  },
+  // v1.16: a Peerchat/Calls-style list and its item. On phones the list is
+  // the first page; a chat opens full screen with its name as the header's
+  // path, and ‹ ("Back to <title>") comes back to the list
+  chats: function(ui, page) {
+    page.className = 'km-side km-chats';
+    var holder = document.createElement('div');
+    holder.className = 'km-sideh';
+    page.appendChild(holder);
+    var right = document.createElement('div');
+    right.className = 'km-page km-chat';
+    page.appendChild(right);
+    window.kmParts.opened = null;
+    function show(r) {
+      window.kmParts.opened = r ? r.id : null;
+      page.classList.toggle('km-open', !!r);
+      right.replaceChildren();
+      if (r) kmHead(right, r.title, r.meta || 'Online');
+      if (kmHdr()) kmHdr().setPath(r ? [{ label: r.title }] : []);
+      window.kmParts.pathSet = !!r;
+    }
+    window.kmParts.side = ui.side(holder, {
+      label: 'Chats', find: { placeholder: 'Search chats' },
+      sections: [{ label: 'Today', rows: [{ id: 'marc', title: 'Marc', time: '10:02', dot: 'ok' }, { id: 'kp', title: 'Kitchen Pi', meta: 'offline', time: '09:40', dot: 'off' },
+        { id: 'fam', title: 'Family photos from the summer trip', time: '08:15' }] }],
+      onSelect: function(r) { show(r); }
+    });
+    window.kmParts.backs = 0;
+    document.querySelector('.nb-hdr').parentElement.addEventListener('nb-header-title', function() {
+      if (!document.querySelector('.km-chats')) return;
+      window.kmParts.backs++;
+      show(null);
+      var b = holder.querySelector('.nb-row.on .nb-row-b, .nb-row-b'); if (b) b.focus();
+    });
+  },
+  // v1.16: on phones an opened item shows only its last step. The header
+  // gets a path: kind 'one' Files' "My share", 'two' two steps (a short last
+  // one: KM Parts' header has Automations' right side), 'long' a name too
+  // long for a phone
+  path: function(ui, page, kind) {
+    var steps = kind === 'two' ? [{ label: 'My share' }, { label: 'Logs' }]
+      : kind === 'long' ? [{ label: 'Back up the kitchen camera’s recordings to the big NAS every night' }] : [{ label: 'My share' }];
+    kmHead(page, steps[steps.length - 1].label, 'Opened from the list.');
+    window.kmParts.steps = [];
+    (function set() {
+      var H = kmHdr();
+      if (!H || !H.setPath) { setTimeout(set, 100); return; }
+      H.setPath(steps);
+      window.kmParts.pathSet = true;
+    })();
   }
 };
 me.uiReady = function(ui) {
@@ -379,6 +469,8 @@ me.uiReady = function(ui) {
   if (!(ui.version >= 2)) { main.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
   window.kmParts = { ui: ui };
   document.addEventListener('nb-header-action', function(e) { if (window.kmParts.onAction) window.kmParts.onAction(e); });
+  document.addEventListener('nb-header-title', function() { (window.kmParts.steps = window.kmParts.steps || []).push('title'); });
+  document.addEventListener('nb-header-step', function(e) { (window.kmParts.steps = window.kmParts.steps || []).push('step ' + e.detail.index); });
   ui.route(function(a) {
     var part = a.part || 'state', kind = a.kind || '';
     window.kmParts.onAction = null;
@@ -387,6 +479,7 @@ me.uiReady = function(ui) {
       kmHdr().setAction({ label: 'New automation', icon: '../app/asset/app/icons/ui/dark/add.svg' });
       window.kmParts.actionChanged = false;
     }
+    if (window.kmParts.pathSet && kmHdr()) { kmHdr().setPath([]); window.kmParts.pathSet = false; }
     main.replaceChildren();
     var page = document.createElement('div');
     page.className = 'km-page';
