@@ -60,6 +60,7 @@
    "test": {
     "status": "tested",
     "refs": [
+     "browser: apps/security.mjs › switch-fails",
      "browser: apps/security.mjs › power"
     ],
     "note": "*none*"
@@ -381,6 +382,7 @@
    "test": {
     "status": "tested",
     "refs": [
+     "browser: apps/security.mjs › confirm-escape",
      "browser: apps/security.mjs › admin-loss"
     ],
     "note": "*none*"
@@ -548,6 +550,7 @@
    "test": {
     "status": "tested",
     "refs": [
+     "browser: apps/security.mjs › switch-fails",
      "browser: apps/security.mjs › states",
      "browser: apps/security.mjs › save-fails"
     ],
@@ -568,7 +571,8 @@
     "status": "tested",
     "refs": [
      "browser: apps/security.mjs › open-user",
-     "browser: apps/security.mjs › new-group-dropped"
+     "browser: apps/security.mjs › new-group-dropped",
+     "browser: apps/security.mjs › confirm-escape"
     ],
     "note": ""
    },
@@ -627,8 +631,10 @@
     "code"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/security.mjs › help-panel"
+    ],
     "note": ""
    },
    "code": [
