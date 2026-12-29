@@ -98,7 +98,7 @@
   },
   {
    "id": "SEC-05",
-   "text": "Each row shows the display name, the ID and the groups, or \"no groups\".",
+   "text": "Each row shows the display name with the ID under it, and the groups, or \"no groups\". The list sorts by name or by ID.",
    "sources": [
     "docs"
    ],
@@ -390,9 +390,7 @@
    "code": [
     "security.security command security.current_user()",
     "security.security command security.setuser(dynamic)",
-    "security.security handler keydown (window)",
-    "security.security link ../app/login.html",
-    "security.security shortcut Escape"
+    "security.security link ../app/login.html"
    ],
    "parity": []
   },
@@ -577,9 +575,7 @@
     "note": ""
    },
    "code": [
-    "security.security handler keydown (window)",
-    "security.security kit_api ui.drawer",
-    "security.security shortcut Escape"
+    "security.security kit_api ui.drawer"
    ],
    "parity": []
   },

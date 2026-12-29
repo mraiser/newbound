@@ -38,7 +38,7 @@
    "kind": "command",
    "key": "security.groups",
    "where": "security.security",
-   "line": 213,
+   "line": 216,
    "file": "js",
    "near": "loadGroups",
    "lib": "security",
@@ -57,7 +57,7 @@
    "kind": "command",
    "key": "security.users",
    "where": "security.security",
-   "line": 282,
+   "line": 285,
    "file": "js",
    "near": "buildUsers",
    "lib": "security",
@@ -76,7 +76,7 @@
    "kind": "command",
    "key": "security.setuser",
    "where": "security.security",
-   "line": 463,
+   "line": 453,
    "file": "js",
    "near": "saveUser",
    "lib": "security",
@@ -100,15 +100,15 @@
    "returntype": "JSONObject",
    "count": 2,
    "lines": [
-    463,
-    549
+    453,
+    539
    ]
   },
   "security.security command security.deleteuser(dynamic)": {
    "kind": "command",
    "key": "security.deleteuser",
    "where": "security.security",
-   "line": 519,
+   "line": 509,
    "file": "js",
    "near": "deleteUser",
    "lib": "security",
@@ -129,7 +129,7 @@
    "kind": "command",
    "key": "security.current_user",
    "where": "security.security",
-   "line": 55,
+   "line": 56,
    "file": "js",
    "near": "uiReady",
    "lib": "security",
@@ -146,15 +146,15 @@
    "returntype": "JSONObject",
    "count": 2,
    "lines": [
-    55,
-    432
+    56,
+    422
    ]
   },
   "security.security command app.settings()": {
    "kind": "command",
    "key": "app.settings",
    "where": "security.security",
-   "line": 162,
+   "line": 165,
    "file": "js",
    "near": "loadSettings",
    "lib": "app",
@@ -177,7 +177,7 @@
    "kind": "command",
    "key": "app.settings",
    "where": "security.security",
-   "line": 185,
+   "line": 188,
    "file": "js",
    "near": "setSecurity",
    "lib": "app",
@@ -199,7 +199,7 @@
    "kind": "link",
    "key": "../app/asset/app/icons/ui/dark/add.svg",
    "where": "security.security",
-   "line": 87,
+   "line": 88,
    "file": "js",
    "near": "addButton",
    "shared": false
@@ -208,21 +208,21 @@
    "kind": "link",
    "key": "../app/login.html",
    "where": "security.security",
-   "line": 433,
+   "line": 423,
    "file": "js",
    "near": "leaveIfSignedOut",
    "shared": false,
    "count": 2,
    "lines": [
-    433,
-    467
+    423,
+    457
    ]
   },
   "security.security handler nb-refresh (document)": {
    "kind": "handler",
    "key": "nb-refresh (document)",
    "where": "security.security",
-   "line": 39,
+   "line": 40,
    "file": "js",
    "near": "uiReady",
    "event": "nb-refresh",
@@ -233,7 +233,7 @@
    "kind": "handler",
    "key": "click (ME)",
    "where": "security.security",
-   "line": 41,
+   "line": 42,
    "file": "js",
    "near": "uiReady",
    "event": "click",
@@ -244,7 +244,7 @@
    "kind": "handler",
    "key": "click (b)",
    "where": "security.security",
-   "line": 88,
+   "line": 89,
    "file": "js",
    "near": "addButton",
    "event": "click",
@@ -255,7 +255,7 @@
    "kind": "handler",
    "key": "click .sec-power-text",
    "where": "security.security",
-   "line": 109,
+   "line": 110,
    "file": "js",
    "near": "drawPage",
    "event": "click",
@@ -266,7 +266,7 @@
    "kind": "handler",
    "key": "change (me.filterF.input)",
    "where": "security.security",
-   "line": 122,
+   "line": 123,
    "file": "js",
    "near": "drawPage",
    "event": "change",
@@ -277,7 +277,7 @@
    "kind": "handler",
    "key": "keydown (me.addF.input)",
    "where": "security.security",
-   "line": 127,
+   "line": 128,
    "file": "js",
    "near": "drawPage",
    "event": "keydown",
@@ -288,7 +288,7 @@
    "kind": "handler",
    "key": "input (me.addF.input)",
    "where": "security.security",
-   "line": 129,
+   "line": 130,
    "file": "js",
    "near": "drawPage",
    "event": "input",
@@ -299,7 +299,7 @@
    "kind": "handler",
    "key": "keydown .sec-table[data-list=\"",
    "where": "security.security",
-   "line": 146,
+   "line": 149,
    "file": "js",
    "near": "drawPage",
    "event": "keydown",
@@ -310,7 +310,7 @@
    "kind": "handler",
    "key": "keydown (me.groupF.input)",
    "where": "security.security",
-   "line": 314,
+   "line": 317,
    "file": "js",
    "near": "drawUserForm",
    "event": "keydown",
@@ -321,29 +321,18 @@
    "kind": "handler",
    "key": "input (me.groupF.input)",
    "where": "security.security",
-   "line": 315,
+   "line": 318,
    "file": "js",
    "near": "drawUserForm",
    "event": "input",
    "target": "(me.groupF.input)",
    "shared": false
   },
-  "security.security handler keydown (window)": {
-   "kind": "handler",
-   "key": "keydown (window)",
-   "where": "security.security",
-   "line": 323,
-   "file": "js",
-   "near": "closeUser",
-   "event": "keydown",
-   "target": "(window)",
-   "shared": false
-  },
   "security.security handler click .sec-delete": {
    "kind": "handler",
    "key": "click .sec-delete",
    "where": "security.security",
-   "line": 502,
+   "line": 492,
    "file": "js",
    "near": "deleteReset",
    "event": "click",
@@ -354,56 +343,46 @@
    "kind": "shortcut",
    "key": "Enter",
    "where": "security.security",
-   "line": 127,
+   "line": 128,
    "file": "js",
    "near": "drawPage",
    "keyname": "Enter",
    "shared": false,
    "count": 2,
    "lines": [
-    127,
-    314
+    128,
+    317
    ]
   },
   "security.security shortcut  ": {
    "kind": "shortcut",
    "key": " ",
    "where": "security.security",
-   "line": 147,
+   "line": 150,
    "file": "js",
    "near": "drawPage",
    "keyname": " ",
-   "shared": false
-  },
-  "security.security shortcut Escape": {
-   "kind": "shortcut",
-   "key": "Escape",
-   "where": "security.security",
-   "line": 324,
-   "file": "js",
-   "near": "closeUser",
-   "keyname": "Escape",
    "shared": false
   },
   "security.security route #hash": {
    "kind": "route",
    "key": "#hash",
    "where": "security.security",
-   "line": 71,
+   "line": 72,
    "file": "js",
    "near": "openHelp",
    "shared": false,
    "count": 2,
    "lines": [
-    71,
-    75
+    72,
+    76
    ]
   },
   "security.security kit_api ui.route": {
    "kind": "kit_api",
    "key": "ui.route",
    "where": "security.security",
-   "line": 47,
+   "line": 48,
    "file": "js",
    "near": "uiReady",
    "shared": false
@@ -412,21 +391,21 @@
    "kind": "kit_api",
    "key": "ui.drawer",
    "where": "security.security",
-   "line": 69,
+   "line": 70,
    "file": "js",
    "near": "openHelp",
    "shared": false,
    "count": 2,
    "lines": [
-    69,
-    360
+    70,
+    350
    ]
   },
   "security.security kit_api ui.sw": {
    "kind": "kit_api",
    "key": "ui.sw",
    "where": "security.security",
-   "line": 104,
+   "line": 105,
    "file": "js",
    "near": "drawPage",
    "shared": false
@@ -435,55 +414,55 @@
    "kind": "kit_api",
    "key": "ui.infoButton",
    "where": "security.security",
-   "line": 112,
+   "line": 113,
    "file": "js",
    "near": "drawPage",
    "shared": false,
    "count": 2,
    "lines": [
-    112,
-    116
+    113,
+    117
    ]
   },
   "security.security kit_api ui.field": {
    "kind": "kit_api",
    "key": "ui.field",
    "where": "security.security",
-   "line": 120,
+   "line": 121,
    "file": "js",
    "near": "drawPage",
    "shared": false,
    "count": 5,
    "lines": [
-    120,
-    124,
-    303,
-    308,
-    312
+    121,
+    125,
+    306,
+    311,
+    315
    ]
   },
   "security.security kit_api ui.clearFieldError": {
    "kind": "kit_api",
    "key": "ui.clearFieldError",
    "where": "security.security",
-   "line": 129,
+   "line": 130,
    "file": "js",
    "near": "drawPage",
    "shared": false,
    "count": 5,
    "lines": [
-    129,
-    315,
-    352,
-    546,
-    574
+    130,
+    318,
+    342,
+    536,
+    564
    ]
   },
   "security.security kit_api ui.table": {
    "kind": "kit_api",
    "key": "ui.table",
    "where": "security.security",
-   "line": 135,
+   "line": 136,
    "file": "js",
    "near": "drawPage",
    "shared": false
@@ -492,38 +471,38 @@
    "kind": "kit_api",
    "key": "ui.loading",
    "where": "security.security",
-   "line": 161,
+   "line": 164,
    "file": "js",
    "near": "loadSettings",
    "shared": false,
    "count": 2,
    "lines": [
-    161,
-    280
+    164,
+    283
    ]
   },
   "security.security kit_api ui.state": {
    "kind": "kit_api",
    "key": "ui.state",
    "where": "security.security",
-   "line": 165,
+   "line": 168,
    "file": "js",
    "near": "loadSettings",
    "shared": false,
    "count": 5,
    "lines": [
-    165,
-    170,
-    206,
-    208,
-    286
+    168,
+    173,
+    209,
+    211,
+    289
    ]
   },
   "security.security kit_api ui.announce": {
    "kind": "kit_api",
    "key": "ui.announce",
    "where": "security.security",
-   "line": 192,
+   "line": 195,
    "file": "js",
    "near": "setSecurity",
    "shared": false
@@ -532,7 +511,7 @@
    "kind": "kit_api",
    "key": "ui.when",
    "where": "security.security",
-   "line": 199,
+   "line": 202,
    "file": "js",
    "near": "failDetails",
    "shared": false
@@ -541,7 +520,7 @@
    "kind": "kit_api",
    "key": "ui.check",
    "where": "security.security",
-   "line": 387,
+   "line": 377,
    "file": "js",
    "near": "buildGroupList",
    "shared": false
@@ -550,22 +529,22 @@
    "kind": "kit_api",
    "key": "ui.toast",
    "where": "security.security",
-   "line": 469,
+   "line": 459,
    "file": "js",
    "near": "saveUser",
    "shared": false,
    "count": 3,
    "lines": [
-    469,
-    529,
-    556
+    459,
+    519,
+    546
    ]
   },
   "security.security kit_api ui.confirm": {
    "kind": "kit_api",
    "key": "ui.confirm",
    "where": "security.security",
-   "line": 479,
+   "line": 469,
    "file": "js",
    "near": "saveUser",
    "shared": false
@@ -574,7 +553,7 @@
    "kind": "kit_api",
    "key": "ui.confirmDelete",
    "where": "security.security",
-   "line": 515,
+   "line": 505,
    "file": "js",
    "near": "deleteReset",
    "shared": false
@@ -583,24 +562,24 @@
    "kind": "kit_api",
    "key": "ui.fieldError",
    "where": "security.security",
-   "line": 540,
+   "line": 530,
    "file": "js",
    "near": "addUser",
    "shared": false,
    "count": 5,
    "lines": [
-    540,
-    543,
-    551,
-    568,
-    571
+    530,
+    533,
+    541,
+    558,
+    561
    ]
   },
   "security.security message Saved.": {
    "kind": "message",
    "key": "Saved.",
    "where": "security.security",
-   "line": 469,
+   "line": 459,
    "file": "js",
    "near": "saveUser",
    "via": "toast",
@@ -610,7 +589,7 @@
    "kind": "message",
    "key": "confirm(dynamic text)",
    "where": "security.security",
-   "line": 479,
+   "line": 469,
    "file": "js",
    "near": "saveUser",
    "via": "confirm",

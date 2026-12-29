@@ -31,7 +31,7 @@ The list has two parts:
 - **People**: accounts that sign in to this device. The ID is the username they sign in with.
 - **Connected devices**: other Newbound devices connected in the **Peers** app. Their ID is the device's ID.
 
-Each row shows the name, the ID and the groups. Click a row to change it, or reach it with Tab and press Enter or Space. To see only the members of one group, choose it in **Filter by group**.
+Each row shows the name with the ID under it, and the groups. The **Name · ID** header sorts by either. Click a row to change it, or reach it with Tab and press Enter or Space. To see only the members of one group, choose it in **Filter by group**.
 
 ### Add a person
 
@@ -109,7 +109,7 @@ The switch
 The list
 
 - `SEC-04` Users are split into **People** and **Connected devices**, each with a count.
-- `SEC-05` Each row shows the display name, the ID and the groups, or "no groups".
+- `SEC-05` Each row shows the display name with the ID under it, and the groups, or "no groups". The list sorts by name or by ID.
 - `SEC-06` **Filter by group** shows only that group's members, and the counts read like "2 of 5". Filtering by `anonymous` also shows users with no groups.
 - `SEC-07` An empty part says "No people yet. Add one above.", "No devices yet. Pair one in the Peers app." or, when filtered, "None in this group."
 - `SEC-22` With the keyboard, Enter or Space opens a row, and Enter in **Add user** or **New group** adds the name.

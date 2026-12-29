@@ -20,6 +20,7 @@ export const groups = {
   // each of these changes the device, so it gets a device of its own
   filter: { A: { apps: CORE } },
   adduser: { A: { apps: CORE } },
+  sortid: { A: { apps: CORE } },
   edit: { A: { apps: CORE } },
   delete: { A: { apps: CORE } },
   deleteself: { A: { apps: CORE } },
@@ -309,6 +310,27 @@ export const tasks = [
       t.expect(f && pwLine(f).length > 'password='.length + 8, 'users/carol.properties has no random password');
       await t.press('Escape');
       await findRow(t, /^carol carol no groups$/);
+    },
+  },
+  {
+    // carol's name sorts first, her ID between admin and tester: the two
+    // orders differ. The ID sorts from the Name · ID header (kit v5's sub).
+    id: 'sort-by-id', group: 'sortid', features: ['SEC-05'],
+    title: 'People sort by name, then by ID from the header',
+    run: async (t) => {
+      await home(t);
+      await t.fill('textbox', 'Add user', 'carol');
+      await t.click('button', 'Add user', { settle: 1500 });
+      await t.find('dialog', /Edit user/);
+      await t.press('Escape');
+      await findRow(t, /^carol carol no groups$/);
+      const people = async () => (await rowNames(t)).filter((n) => !/[0-9a-f]{8}-/.test(n));
+      const byName = await people();
+      t.expect(JSON.stringify(byName) === JSON.stringify(['carol carol no groups', 'Test Admin admin admin', 'Test User tester testers']), 'by name: ' + JSON.stringify(byName));
+      await t.click('button', 'ID', { settle: 600 });
+      const byId = await people();
+      t.expect(JSON.stringify(byId) === JSON.stringify(['Test Admin admin admin', 'carol carol no groups', 'Test User tester testers']), 'by ID: ' + JSON.stringify(byId));
+      await t.shot('by-id');
     },
   },
   {
