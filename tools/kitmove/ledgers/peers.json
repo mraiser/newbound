@@ -657,6 +657,25 @@
    "parity": []
   },
   {
+   "id": "PEERS-33",
+   "text": "`?` opens **Peers help** on the right, with this guide, and the buttons at the top right move clear of it. `?` again, ✕ or Escape closes it; so does the `?` key when you aren't typing. Opening it closes a peer's panel. The address `#help` opens it.",
+   "sources": [
+    "docs",
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/peers_app.mjs › help"
+    ],
+    "note": "the panel is the kit's (ui.help)"
+   },
+   "code": [
+    "peer.peer handler click (btn)"
+   ],
+   "parity": []
+  },
+  {
    "id": "PEERS-L01",
    "text": "After the title, a pill says how many peers are online: \"● 3 of 6 online\" (connected now, out of every peer added).",
    "sources": [
@@ -968,18 +987,20 @@
   },
   {
    "id": "PEERS-L15",
-   "text": "? opens Peers help.",
+   "text": "? opens the Peers guide in the kit's help panel, beside the page (the right plate keeps clear of it); ? again, the ? key, Escape and #help work, and opening it closes a peer's panel.",
    "sources": [
     "code"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: apps/peers_app.mjs › help"
+    ],
     "note": ""
    },
    "code": [
     "peer.peer element button.nb-ib “Help”",
-    "peer.peer handler click .peers-help"
+    "peer.peer handler click (btn)"
    ],
    "parity": []
   },
@@ -1893,9 +1914,7 @@
   "app.https route #hash": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
   "app.scenedoc dynamic_call json(an array)`);\n        if (entry.key !== undefined && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(entry.key)) push(DIAG.SD11, ...)": "internal: the 3D scene host (Marc's), unchanged by the move",
   "peer.peer link ../app/index.html": "internal: the older-Newbound message links All apps (docs/kit.md)",
-  "peer.peer handler click .peers-help": [
-   "PEERS-L15"
-  ],
+  "peer.peer handler click .peers-help": "gone: ? now goes through hookHelp(btn): the kit's help panel (app.ui's ui.help, ui.version 6) with the Peers guide from this library; task help",
   "peer.peer handler click (t)": [
    "PEERS-09",
    "PEERS-L09"
@@ -2135,6 +2154,10 @@
   ],
   "peer.peer timer setTimeout 5000 in startPeers": [
    "PEERS-04"
+  ],
+  "peer.peer handler click (btn)": [
+   "PEERS-L15",
+   "PEERS-33"
   ]
  },
  "contracts": [

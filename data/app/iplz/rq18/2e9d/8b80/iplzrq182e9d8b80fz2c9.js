@@ -33,7 +33,10 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 // ui.topBanner), ui.when's year, one floating piece at a time, the [hidden]
 // rule, and uiReady once the header is in. An app checks the version it
 // needs: >= 4 for the parts of 4, >= 5 for these.
-me.version = 5;
+// 6: help (§X.13): ui.help, the one help panel ? opens, with the app's own
+// guide from its library; ui.md, the Markdown the guides are written in; a
+// drawer beside the page (ui.drawer's beside).
+me.version = 6;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
 // Show details is one setting for all of Newbound, saved per browser in
@@ -2642,12 +2645,25 @@ me.rowMenu = function(btn, items) {
 // first goes back to the button.
 var POP = null;
 var POP_ICONS = '../app/asset/app/icons/ui/dark/';
+// --beside-edge: where a beside drawer's edge is, from the right of the
+// window, for a page's own fixed pieces outside the frame (Peers' plates).
+// Measured, so a theme's float (Half-Light's 12 px margin) counts without the
+// theme knowing; again when the window or the theme changes.
+function besideEdge() {
+  var d = document.documentElement;
+  if (!POP || !POP.o.beside || POP.kind !== 'drawer') { d.style.removeProperty('--beside-edge'); return; }
+  var m = parseFloat(getComputedStyle(POP.el).marginRight) || 0;
+  d.style.setProperty('--beside-edge', 'calc(var(--drawer-width) + ' + m + 'px)');
+}
+window.addEventListener('resize', function() { if (POP && POP.o.beside) besideEdge(); });
+document.addEventListener('nb-theme', function() { if (POP && POP.o.beside) besideEdge(); });
 function popClose(back) {
   if (!POP) return;
   var p = POP;
   POP = null;
   p.el.remove();
   if (p.scrim) p.scrim.remove();
+  if (p.o.beside) { document.documentElement.classList.remove('nb-beside'); besideEdge(); }
   if (p.btn && p.btn.getAttribute('aria-haspopup')) p.btn.setAttribute('aria-expanded', 'false');
   if (back && p.from && p.from.isConnected) p.from.focus();
   if (p.o.onClose) p.o.onClose();
@@ -2719,6 +2735,9 @@ function popOpen(kind, btn, o) {
   document.body.appendChild(el);
   var from = btn || o.from || (document.activeElement !== document.body ? document.activeElement : null);
   POP = { kind: kind, el: el, btn: btn, from: from, scrim: scrim, o: o, foot: !!(o.foot && o.foot.length) };
+  // beside (ui.version 6): the page frame makes room for the drawer, so
+  // nothing on the page is under it (help's Show me)
+  if (o.beside && kind === 'drawer') { document.documentElement.classList.add('nb-beside'); besideEdge(); }
   if (btn) { btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'true'); }
   el.querySelector('.' + pre + '-h .nb-ib').addEventListener('click', handle.close);
   popPlace();
@@ -2755,6 +2774,673 @@ document.addEventListener('pointerdown', function(e) {
 window.addEventListener('resize', popPlace);
 me.phone.addEventListener('change', popPlace);
 document.addEventListener('nb-header-alerts', function(e) { if (e.detail && e.detail.open) popClose(false); });
+
+
+// --- Help: ? (DESIGN.md §X.13), ui.version 6 ---
+// One help panel for all of Newbound. ? in the header (app:header with
+// "help": true) opens it: a kit drawer beside the page with the app's own
+// guide, read from its library (data/<lib>/_ASSETS/help/guide.md and
+// how-it-works.md, copies of docs/apps/<app>/), so it works offline and
+// matches the version on this device. It opens at the section for what's on
+// screen: the app says which with ui.help.here(section); otherwise the first
+// step of "How to use it". Its address is #help (#help=<section>), so back,
+// forward and Newbound search reach it.
+//   ui.help.mount({btn})   the header's ? (app:header calls it)
+//   ui.help.open(section)  ui.help.close()  ui.help.toggle()  ui.help.isOpen()
+//   ui.help.here(section)  the section for what's on screen now (a heading's
+//                          words or its id: "Turn an app on or off" or
+//                          "turn-an-app-on-or-off")
+//   ui.md(text, {link})    the Markdown the guides are written in, as DOM
+// The panel: search over every active app's guide on this device; Guide and
+// How it works; Contents; the section; Show me on a step whose bold words
+// name a button, link, tab or switch on the page (a ring on it, and on a
+// phone the sheet steps aside); Related (the section's links to other help);
+// feature IDs (APPS-01) only with Show details. An app with no guide yet
+// shows its own description, and says so.
+var HELP = { mounted: false, btn: null, app: '', drawer: null, top: null, foot: null, here: null, sec: null, tab: 'guide', toc: false, q: '', apps: null, docs: {}, idx: null, ring: null, away: null, routing: false, onOpen: null };
+var HELP_DIRS = { applications: 'app', development: 'dev', peers: 'peer', security: 'security' };
+function helpHere() { return (location.pathname.split('/')[1] || '').toLowerCase(); }
+function helpSlug(t) {
+  return String(t || '').toLowerCase().replace(/[`*_]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+function helpText(url, cb) {
+  var done = false, ctl = window.AbortController ? new AbortController() : null;
+  var to = setTimeout(function() { if (ctl) ctl.abort(); end(null); }, 8000);
+  function end(t) { if (done) return; done = true; clearTimeout(to); cb(t); }
+  try {
+    fetch(url, { credentials: 'same-origin', signal: ctl ? ctl.signal : undefined })
+      .then(function(r) { return r.ok ? r.text() : null; })
+      .then(function(t) { end(t && t.trim() ? t : null); }, function() { end(null); });
+  } catch (x) { end(null); }
+}
+// the apps on this device (app.apps answers anyone), once per page
+function helpApps(cb) {
+  if (HELP.apps) return cb(HELP.apps);
+  json('../app/apps', '', function(r) {
+    HELP.apps = r && r.status == 'ok' && Array.isArray(r.data) ? r.data : [];
+    cb(HELP.apps);
+  });
+}
+function helpAppOf(id, cb) {
+  helpApps(function(list) { cb(list.filter(function(a) { return a && String(a.id).toLowerCase() === id; })[0] || null); });
+}
+function helpLib(a) { return (a && (a.ctldb || (String(a.libraries || '').split(',')[0]) || a.id)) || ''; }
+// a guide, split into its sections: {title, sections: [{id, level, title, lines, kids}]}
+function helpParse(text) {
+  var doc = { title: '', sections: [] }, cur = null, lines = String(text).replace(/\r\n?/g, '\n').split('\n'), fence = false;
+  lines.forEach(function(ln) {
+    if (/^\s*```/.test(ln)) fence = !fence;
+    var m = !fence && /^(#{1,3})\s+(.*)$/.exec(ln);
+    if (m && m[1].length === 1 && !doc.title) { doc.title = m[2].trim(); cur = { id: 'top', level: 1, title: doc.title, lines: [], kids: [] }; doc.sections.push(cur); return; }
+    if (m && m[1].length > 1) {
+      var t = m[2].trim(), id = helpSlug(t) || 'section', n = 2;
+      while (doc.sections.some(function(s) { return s.id === id; })) id = helpSlug(t) + '-' + (n++);
+      cur = { id: id, level: m[1].length, title: t.replace(/[`*]/g, ''), lines: [], kids: [] };
+      if (cur.level === 3) {
+        for (var i = doc.sections.length - 1; i >= 0; i--) if (doc.sections[i].level === 2) { doc.sections[i].kids.push(cur); cur.parent = doc.sections[i]; break; }
+      }
+      doc.sections.push(cur);
+      return;
+    }
+    if (!cur) { cur = { id: 'top', level: 1, title: '', lines: [], kids: [] }; doc.sections.push(cur); }
+    cur.lines.push(ln);
+  });
+  return doc;
+}
+function helpDoc(lib, kind, cb) {
+  var k = lib + '/' + kind;
+  if (k in HELP.docs) return cb(HELP.docs[k]);
+  if (!/^[A-Za-z0-9_.-]+$/.test(lib)) return cb(null);
+  helpText('../app/asset/' + lib + '/help/' + kind + '.md', function(t) {
+    HELP.docs[k] = t ? helpParse(t) : null;
+    cb(HELP.docs[k]);
+  });
+}
+function helpFind(doc, s) {
+  if (!doc || !s) return null;
+  var id = helpSlug(s);
+  return doc.sections.filter(function(x) { return x.id === id; })[0] || null;
+}
+// where ? opens when the app hasn't said: the first step of "How to use it"
+function helpDefault(doc) {
+  var how = doc.sections.filter(function(s) { return s.level === 2 && /^how to use it$/i.test(s.title); })[0];
+  if (how && how.kids.length) return how.kids[0];
+  return doc.sections.filter(function(s) { return s.id !== 'top' || s.lines.some(function(l) { return l.trim(); }); })[0] || doc.sections[0];
+}
+
+// --- Markdown (only what the guides use), built as DOM: no HTML from the text ---
+var MD_FID = /^[A-Z][A-Z0-9]*-L?\d+[a-z]?$/;
+function mdInline(s, box, o) {
+  var re = /(`+)([\s\S]*?)\1|\*\*([\s\S]+?)\*\*|(^|[^\w*])\*([^*\s](?:[\s\S]*?[^*\s])?)\*(?!\w)|\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, last = 0, m;
+  function text(t) { if (t) box.appendChild(document.createTextNode(t)); }
+  while ((m = re.exec(s))) {
+    var at = m.index;
+    if (m[5] != null) at += m[4].length;
+    text(s.substring(last, at));
+    var el;
+    if (m[1]) {
+      el = document.createElement('code');
+      el.textContent = m[2];
+      if (MD_FID.test(m[2].trim())) el.className = 'nb-help-fid';
+    } else if (m[3] != null) { el = document.createElement('strong'); mdInline(m[3], el, o); }
+    else if (m[5] != null) { el = document.createElement('em'); mdInline(m[5], el, o); }
+    else {
+      el = (o && o.link && o.link(m[7], m[6])) || null;
+      if (!el) { el = document.createElement('span'); mdInline(m[6], el, o); }
+      else if (!el.childNodes.length) mdInline(m[6], el, o);
+    }
+    box.appendChild(el);
+    last = re.lastIndex;
+  }
+  text(s.substring(last));
+  return box;
+}
+function mdCells(ln) {
+  return ln.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map(function(c) { return c.trim().replace(/\\\|/g, '|'); });
+}
+me.md = function(text, o) {
+  o = o || {};
+  var out = document.createDocumentFragment(), lines = String(text || '').replace(/\r\n?/g, '\n').split('\n'), i = 0;
+  function blank(l) { return !l || !l.trim(); }
+  function isList(l) { return /^\s*([-*+]|\d+[.)])\s+/.test(l); }
+  function isTable(k) { return /^\s*\|/.test(lines[k] || '') && /^\s*\|?\s*:?-{2,}/.test(lines[k + 1] || ''); }
+  function special(l, k) { return /^\s*```/.test(l) || /^\s*!\[[^\]]*\]\([^)\s]+\)\s*$/.test(l) || /^#{1,6}\s/.test(l) || isList(l) || /^\s*>/.test(l) || /^\s*(---|\*\*\*)\s*$/.test(l) || isTable(k); }
+  function list(indent) {
+    var m0 = /^(\s*)([-*+]|\d+[.)])\s+/.exec(lines[i]), ol = /\d/.test(m0[2]);
+    var el = document.createElement(ol ? 'ol' : 'ul');
+    if (ol && parseInt(m0[2], 10) !== 1) el.start = parseInt(m0[2], 10);
+    var li = null, buf = [];
+    function flush() { if (li && buf.length) { mdInline(buf.join(' '), li, o); buf = []; } }
+    while (i < lines.length) {
+      var l = lines[i], m = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec(l);
+      if (m && m[1].length === indent && /\d/.test(m[2]) === ol) { flush(); li = document.createElement('li'); el.appendChild(li); buf = [m[3]]; i++; continue; }
+      if (m && m[1].length > indent && li) { flush(); li.appendChild(list(m[1].length)); continue; }
+      if (!blank(l) && li && !m && /^\s+/.test(l) && !special(l.trim(), i)) { buf.push(l.trim()); i++; continue; }
+      if (blank(l) && li && isList(lines[i + 1] || '') && /^(\s*)/.exec(lines[i + 1])[1].length >= indent) { i++; continue; }
+      break;
+    }
+    flush();
+    return el;
+  }
+  while (i < lines.length) {
+    var l = lines[i];
+    if (blank(l)) { i++; continue; }
+    if (/^\s*```/.test(l)) {
+      var pre = document.createElement('pre'), code = document.createElement('code'), body = [];
+      i++;
+      while (i < lines.length && !/^\s*```/.test(lines[i])) body.push(lines[i++]);
+      i++;
+      code.textContent = body.join('\n');
+      pre.appendChild(code);
+      out.appendChild(pre);
+      continue;
+    }
+    var h = /^(#{1,6})\s+(.*)$/.exec(l);
+    if (h) { var hx = document.createElement('h' + Math.min(6, h[1].length)); mdInline(h[2].trim(), hx, o); out.appendChild(hx); i++; continue; }
+    if (/^\s*(---|\*\*\*)\s*$/.test(l)) { out.appendChild(document.createElement('hr')); i++; continue; }
+    // a line that is only ![words](file): a picture or a video (o.media draws it)
+    var mm = /^\s*!\[([^\]]*)\]\(([^)\s]+)\)\s*$/.exec(l);
+    if (mm) {
+      var media = (o.media && o.media(mm[2], mm[1])) || null;
+      if (!media) { media = document.createElement('p'); media.textContent = mm[1]; }
+      out.appendChild(media);
+      i++;
+      continue;
+    }
+    if (isTable(i)) {
+      var tw = document.createElement('div'), t = document.createElement('table'), th = document.createElement('thead'), tb = document.createElement('tbody'), tr = document.createElement('tr');
+      tw.className = 'nb-help-tw';
+      mdCells(l).forEach(function(c) { var x = document.createElement('th'); mdInline(c, x, o); tr.appendChild(x); });
+      th.appendChild(tr);
+      i += 2;
+      while (i < lines.length && /^\s*\|/.test(lines[i])) {
+        var r = document.createElement('tr');
+        mdCells(lines[i++]).forEach(function(c) { var x = document.createElement('td'); mdInline(c, x, o); r.appendChild(x); });
+        tb.appendChild(r);
+      }
+      t.appendChild(th); t.appendChild(tb); tw.appendChild(t);
+      out.appendChild(tw);
+      continue;
+    }
+    if (isList(l)) { out.appendChild(list(/^(\s*)/.exec(l)[1].length)); continue; }
+    if (/^\s*>/.test(l)) {
+      var q = [], bq = document.createElement('blockquote');
+      while (i < lines.length && /^\s*>/.test(lines[i])) q.push(lines[i++].replace(/^\s*>\s?/, ''));
+      bq.appendChild(me.md(q.join('\n'), o));
+      out.appendChild(bq);
+      continue;
+    }
+    var p = [];
+    while (i < lines.length && !blank(lines[i]) && !(p.length && special(lines[i], i))) p.push(lines[i++].trim());
+    var pe = document.createElement('p');
+    mdInline(p.join(' '), pe, o);
+    out.appendChild(pe);
+  }
+  return out;
+};
+
+// --- the panel ---
+function helpTab() { return HELP.tab === 'how' ? 'how-it-works' : 'guide'; }
+function helpEl(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+// the address: #help, #help=<section>, next to what the app keeps there
+function helpAddress(sec) {
+  var a = parseAddress(location.hash);
+  if (sec === false) delete a.help; else a.help = sec || true;
+  var h = writeAddress(a);
+  try { history.replaceState(history.state, '', location.pathname + location.search + (h ? '#' + h : '')); } catch (x) {}
+}
+// a link in a guide: another section, the other tab, another app's guide; a
+// page that isn't in Newbound (the reference, kit.md) stays words only
+function helpLink(url, label) {
+  var m, a;
+  if (/^https?:\/\//i.test(url)) {
+    a = helpEl('a', 'nb-help-out');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    return a;
+  }
+  var to = null;
+  if ((m = /^#(.+)$/.exec(url))) to = { tab: HELP.tab, sec: m[1] };
+  else if ((m = /^(?:\.\/)?(guide|how-it-works)\.md(?:#(.*))?$/.exec(url))) to = { tab: m[1] === 'guide' ? 'guide' : 'how', sec: m[2] || null };
+  else if ((m = /^\.\.\/([a-z0-9_-]+)\/(guide|how-it-works)\.md(?:#(.*))?$/.exec(url))) to = { app: HELP_DIRS[m[1]] || m[1], tab: m[2] === 'guide' ? 'guide' : 'how', sec: m[3] || null };
+  if (!to) return null;
+  a = helpEl('a', 'nb-help-link');
+  a.href = to.app ? '../' + to.app + '/index.html#help' + (to.sec ? '=' + encodeURIComponent(to.sec) : '') : '#help' + (to.sec ? '=' + encodeURIComponent(to.sec) : '');
+  a.addEventListener('click', function(e) {
+    if (to.app && to.app !== HELP.app) return;    // another app's help: its page, at #help=…
+    e.preventDefault();
+    HELP.tab = to.tab; HELP.sec = to.sec ? helpSlug(to.sec) : null; HELP.toc = false;
+    helpDraw(true);
+  });
+  a._helpTo = to;
+  return a;
+}
+// Pictures and videos in a guide: ![words](videos/read-a-run.mp4) on a line of
+// its own, the file beside the guide in the library (_ASSETS/help/…), so it
+// plays offline. A video's captions are the .vtt of the same name, shown by
+// default and read out as its transcript.
+function helpTime(s) { s = Math.floor(s || 0); return Math.floor(s / 60) + ':' + two(s % 60); }
+function helpCues(vtt) {
+  var out = [], blocks = String(vtt || '').replace(/\r\n?/g, '\n').split(/\n\n+/);
+  blocks.forEach(function(b) {
+    var ls = b.split('\n'), k = 0;
+    while (k < ls.length && ls[k].indexOf('-->') < 0) k++;
+    if (k >= ls.length) return;
+    var t = /^\s*(?:(\d+):)?(\d+):(\d+)/.exec(ls[k]);
+    var at = t ? (parseInt(t[1] || '0', 10) * 3600 + parseInt(t[2], 10) * 60 + parseInt(t[3], 10)) : 0;
+    var words = ls.slice(k + 1).join(' ').replace(/<[^>]*>/g, '').trim();
+    if (words) out.push({ at: at, text: words });
+  });
+  return out;
+}
+function helpMedia(url, words) {
+  var m = /^(?:\.\/)?((?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+)\.(mp4|webm|png|jpe?g|webp|svg)$/i.exec(url);
+  if (!m || !HELP.lib) return null;
+  var base = '../app/asset/' + HELP.lib + '/help/' + m[1], kind = m[2].toLowerCase();
+  if (kind !== 'mp4' && kind !== 'webm') {
+    var pic = helpEl('img', 'nb-help-pic');
+    pic.src = base + '.' + kind;
+    pic.alt = words || '';
+    pic.loading = 'lazy';
+    return pic;
+  }
+  var fig = helpEl('figure', 'nb-help-video'), v = document.createElement('video');
+  v.controls = true;
+  v.preload = 'metadata';
+  v.setAttribute('playsinline', '');
+  v.src = base + '.' + kind;
+  v.setAttribute('aria-label', words || 'Video');
+  var tr = document.createElement('track');
+  tr.kind = 'captions'; tr.srclang = 'en'; tr.label = 'English'; tr.src = base + '.vtt'; tr.default = true;
+  v.appendChild(tr);
+  fig.appendChild(v);
+  var cap = helpEl('figcaption'), title = helpEl('span', 'nb-help-vt', words || ''), meta = helpEl('span', 'nb-help-vm');
+  cap.appendChild(title); cap.appendChild(meta);
+  var tbtn = kitButton('Transcript', 'quiet', function() {
+    var open = tbtn.getAttribute('aria-expanded') === 'true';
+    tbtn.setAttribute('aria-expanded', String(!open));
+    trn.hidden = open;
+  });
+  tbtn.setAttribute('aria-expanded', 'false');
+  tbtn.hidden = true;
+  cap.appendChild(tbtn);
+  fig.appendChild(cap);
+  var trn = helpEl('div', 'nb-help-trn');
+  trn.hidden = true;
+  fig.appendChild(trn);
+  var len = '';
+  v.addEventListener('loadedmetadata', function() { if (isFinite(v.duration)) { len = helpTime(v.duration); meta.textContent = len + (tbtn.hidden ? '' : ' · Captions'); } });
+  helpText(base + '.vtt', function(vtt) {
+    var cues = vtt ? helpCues(vtt) : [];
+    if (!cues.length) return;
+    tbtn.hidden = false;
+    if (len) meta.textContent = len + ' · Captions';
+    cues.forEach(function(c) {
+      var p = helpEl('p'), b = helpEl('button', 'nb-help-at', helpTime(c.at));
+      b.type = 'button';
+      b.setAttribute('aria-label', 'Play from ' + helpTime(c.at));
+      b.addEventListener('click', function() { try { v.currentTime = c.at; v.play(); } catch (x) {} });
+      p.appendChild(b);
+      p.appendChild(document.createTextNode(c.text));
+      trn.appendChild(p);
+    });
+  });
+  return fig;
+}
+
+// what a step's bold words could be on the page: a visible control with that name
+function helpControl(name) {
+  name = String(name || '').trim().toLowerCase().replace(/…$/, '');
+  if (!name || name.length > 40) return null;
+  var els = document.querySelectorAll('button, a[href], [role="tab"], [role="switch"], [role="button"], summary, .nb-hdr-tab');
+  for (var i = 0; i < els.length; i++) {
+    var e = els[i];
+    if (e.closest('.nb-drawer, .nb-pop, .nb-help-bar') || !e.getClientRects().length) continue;
+    var cs = getComputedStyle(e);
+    if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+    var n = (e.getAttribute('aria-label') || e.textContent || '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/…$/, '');
+    if (n === name) return e;
+  }
+  return null;
+}
+// the ring sits on the control, wherever the page scrolls it
+function helpPlaceRing() {
+  if (!HELP.ring || !HELP.target) return;
+  if (!HELP.target.isConnected) { helpUnring(); return; }
+  var r = HELP.target.getBoundingClientRect(), ring = HELP.ring[0], tip = HELP.ring[1], vw = document.documentElement.clientWidth;
+  ring.style.left = Math.round(r.left - 6) + 'px'; ring.style.top = Math.round(r.top - 6) + 'px';
+  ring.style.width = Math.round(r.width + 12) + 'px'; ring.style.height = Math.round(r.height + 12) + 'px';
+  tip.style.left = Math.round(Math.max(8, Math.min(r.left - 6, vw - tip.offsetWidth - 8))) + 'px';
+  tip.style.top = Math.round(r.bottom + 12) + 'px';
+}
+function helpUnring() {
+  HELP.target = null;
+  if (HELP.ring) { HELP.ring.forEach(function(x) { x.remove(); }); HELP.ring = null; }
+  if (HELP.away) { HELP.away.remove(); HELP.away = null; if (HELP.drawer) HELP.drawer.el.classList.remove('nb-help-aside'); if (POP && POP.scrim && POP.el === (HELP.drawer && HELP.drawer.el)) POP.scrim.hidden = !me.phone.matches; }
+  document.querySelectorAll('.nb-help-show[aria-pressed="true"]').forEach(function(b) { b.setAttribute('aria-pressed', 'false'); b.textContent = 'Show me'; });
+}
+function helpRing(target, label, btn) {
+  helpUnring();
+  if (!target || !target.isConnected) return;
+  try { target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (x) {}
+  var ring = helpEl('div', 'nb-help-ring'), tip = helpEl('div', 'nb-help-tip', label);
+  ring.setAttribute('aria-hidden', 'true');
+  tip.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(ring); document.body.appendChild(tip);
+  HELP.ring = [ring, tip];
+  HELP.target = target;
+  helpPlaceRing();
+  if (btn) { btn.setAttribute('aria-pressed', 'true'); btn.textContent = 'Showing'; }
+  // on a phone the sheet covers the page: it steps aside, with a bar back
+  if (me.phone.matches && HELP.drawer) {
+    HELP.drawer.el.classList.add('nb-help-aside');
+    if (POP && POP.scrim) POP.scrim.hidden = true;
+    var bar = helpEl('div', 'nb-help-bar');
+    bar.setAttribute('role', 'status');
+    bar.appendChild(helpEl('span', null, 'Showing: ' + label));
+    var back = kitButton('Back to help', 'secondary', function() { helpUnring(); var b = HELP.drawer && HELP.drawer.el.querySelector('.nb-help-show'); if (b) b.focus(); });
+    bar.appendChild(back);
+    document.body.appendChild(bar);
+    HELP.away = bar;
+    back.focus();
+  }
+}
+// Show me: a step (a list item) whose bold words name a control on the page
+// (not the app's own name: "Open **Applications**" while you're in it)
+function helpShowMe(box, own) {
+  box.querySelectorAll('li').forEach(function(li) {
+    if (li.querySelector(':scope > .nb-help-show')) return;
+    var strongs = li.querySelectorAll(':scope > strong'), target = null, label = '';
+    for (var i = 0; i < strongs.length && !target; i++) {
+      label = strongs[i].textContent;
+      if (own && label.trim().toLowerCase() === own) continue;
+      target = helpControl(label);
+    }
+    if (!target) return;
+    var b = kitButton('Show me', 'secondary', function() {
+      if (b.getAttribute('aria-pressed') === 'true') { helpUnring(); return; }
+      helpRing(helpControl(label) || target, label, b);
+    });
+    b.classList.add('nb-help-show');
+    b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-label', 'Show me ' + label);
+    li.appendChild(b);
+  });
+}
+function helpSection(doc, s, box) {
+  var sec = helpEl('section', 'nb-help-sec');
+  sec.setAttribute('aria-labelledby', uid('help-h'));
+  var h = helpEl('h3', null);
+  h.id = sec.getAttribute('aria-labelledby');
+  mdInline(s.title, h, {});
+  sec.appendChild(h);
+  var links = [];
+  var body = me.md(s.lines.join('\n'), { media: helpMedia, link: function(url, label) { var a = helpLink(url, label); if (a && a._helpTo) links.push({ url: url, label: label, to: a._helpTo }); return a; } });
+  sec.appendChild(body);
+  // a part with its own steps under it lists them
+  if (s.kids.length) {
+    var ul = helpEl('ul', 'nb-help-kids');
+    s.kids.forEach(function(k) {
+      var li = helpEl('li'), a = helpEl('a', 'nb-help-link', k.title);
+      a.href = '#help=' + k.id;
+      a.addEventListener('click', function(e) { e.preventDefault(); HELP.sec = k.id; helpDraw(true); });
+      li.appendChild(a); ul.appendChild(li);
+    });
+    sec.appendChild(ul);
+  }
+  box.appendChild(sec);
+  helpShowMe(sec, String(doc.title || '').trim().toLowerCase());
+  // Related: where this section's links go, once each
+  var seen = {}, rel = links.filter(function(x) { if (seen[x.url]) return false; seen[x.url] = 1; return true; });
+  if (rel.length) {
+    var rb = helpEl('div', 'nb-help-rel');
+    rb.appendChild(helpEl('div', 'nb-mlabel', 'Related'));
+    rel.forEach(function(x) {
+      var to = x.to, a = helpLink(x.url, x.label), other = to.app && to.app !== HELP.app;
+      var app = other && (HELP.apps || []).filter(function(p) { return String(p.id).toLowerCase() === to.app; })[0];
+      a.className = 'nb-help-relrow';
+      a.appendChild(helpEl('span', 'nb-help-relt', x.label.replace(/[`*]/g, '')));
+      a.appendChild(helpEl('span', 'nb-help-relwhere', other ? 'Help · ' + ((app && app.name) || to.app) : (to.tab === 'how' ? 'How it works' : 'This guide')));
+      rb.appendChild(a);
+    });
+    box.appendChild(rb);
+  }
+}
+function helpDrawDoc(doc, box, moved) {
+  var here = helpFind(doc, HELP.here) || helpDefault(doc), s = helpFind(doc, HELP.sec) || here;
+  // How it works opens at its top: the page's own first words, then its parts
+  if (HELP.tab === 'how') s = helpFind(doc, HELP.sec) || doc.sections.filter(function(x) { return x.id !== 'top' || x.lines.some(function(l) { return l.trim(); }); })[0] || doc.sections[0];
+  var where = helpEl('div', 'nb-help-where');
+  var toc = kitButton('Contents', 'quiet', function() { HELP.toc = !HELP.toc; helpDraw(); });
+  toc.setAttribute('aria-expanded', String(HELP.toc));
+  toc.insertAdjacentHTML('beforeend', kitIcon(HELP.toc ? 'chevron-up' : 'chevron-down'));
+  where.appendChild(toc);
+  if (HELP.tab === 'guide' && s === here) where.appendChild(helpEl('span', 'nb-help-hereis', 'For this page'));
+  else if (HELP.tab === 'guide') where.appendChild(kitButton('Back to this page', 'quiet', function() { HELP.sec = null; HELP.toc = false; helpDraw(true); }));
+  box.appendChild(where);
+  if (HELP.toc) {
+    var nav = helpEl('nav', 'nb-help-toc');
+    nav.setAttribute('aria-label', 'Contents');
+    doc.sections.forEach(function(x) {
+      if (x.id === 'top' && !x.lines.some(function(l) { return l.trim(); })) return;
+      var b = helpEl('button', 'nb-help-tocrow' + (x.level === 3 ? ' sub' : ''), x.id === 'top' ? doc.title : x.title);
+      b.type = 'button';
+      if (x === s) b.setAttribute('aria-current', 'true');
+      b.addEventListener('click', function() { HELP.sec = x.id; HELP.toc = false; helpDraw(true); });
+      nav.appendChild(b);
+    });
+    box.appendChild(nav);
+  }
+  helpSection(doc, s, box);
+  if (moved !== false) helpAddress(HELP.tab === 'guide' && s === here ? true : s.id);
+}
+function helpNoGuide(box, a) {
+  var d = helpEl('div', 'nb-help-none');
+  if (a && a.desc) d.appendChild(helpEl('p', null, a.desc));
+  d.appendChild(helpEl('p', 'nb-help', (a && a.name ? a.name + '’s' : 'This app’s') + ' guide isn’t in this version yet, so there’s nothing more to show here.'));
+  box.appendChild(d);
+}
+// search: every active app's guide on this device, this app first
+function helpIndex(cb) {
+  if (HELP.idx) return cb(HELP.idx);
+  helpApps(function(list) {
+    var apps = list.filter(function(a) { return a && a.active !== false && a.id; }), left = apps.length, idx = [];
+    if (!left) { HELP.idx = idx; return cb(idx); }
+    apps.forEach(function(a) {
+      helpDoc(helpLib(a), 'guide', function(doc) {
+        if (doc) doc.sections.forEach(function(s) {
+          if (s.id === 'top' && !s.lines.length) return;
+          idx.push({ app: String(a.id).toLowerCase(), name: a.name || a.id, sec: s.id, title: s.id === 'top' ? doc.title : s.title, text: helpPlain(s.lines) });
+        });
+        if (--left === 0) { HELP.idx = idx; cb(idx); }
+      });
+    });
+  });
+}
+// a section's words for search: no Markdown marks, no feature IDs
+function helpPlain(lines) {
+  return lines.map(function(l) {
+    return l.replace(/^\s*([-*+]|\d+[.)])\s+/, '').replace(/^\s*>\s?/, '').replace(/^\s*\|?\s*:?-{2,}.*$/, '');
+  }).join(' ')
+    .replace(/`[A-Z][A-Z0-9]*-L?\d+[a-z]?`\s*/g, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/[`*]/g, '')
+    .replace(/\s*\|\s*/g, ' · ').replace(/^ · | · $/g, '')
+    .replace(/\s+/g, ' ').trim();
+}
+function helpMark(el, t, q) {
+  var i = t.toLowerCase().indexOf(q);
+  if (i < 0 || !q) { el.textContent = t; return el; }
+  el.appendChild(document.createTextNode(t.substring(0, i)));
+  el.appendChild(helpEl('mark', null, t.substring(i, i + q.length)));
+  el.appendChild(document.createTextNode(t.substring(i + q.length)));
+  return el;
+}
+function helpResults(box) {
+  var q = HELP.q.trim().toLowerCase();
+  box.appendChild(helpEl('div', 'nb-help-wait', 'Looking…'));
+  helpIndex(function(idx) {
+    if (!HELP.drawer || HELP.q.trim().toLowerCase() !== q) return;
+    box.textContent = '';
+    var hits = idx.filter(function(e) { return e.title.toLowerCase().indexOf(q) > -1 || e.text.toLowerCase().indexOf(q) > -1; });
+    hits.sort(function(a, b) { return (b.title.toLowerCase().indexOf(q) > -1) - (a.title.toLowerCase().indexOf(q) > -1); });
+    if (!hits.length) {
+      var n = helpEl('div', 'nb-help-none');
+      n.appendChild(helpEl('p', null, 'No help matches “' + HELP.q.trim() + '”.'));
+      n.appendChild(helpEl('p', 'nb-help', 'Try a word you see on the screen.'));
+      box.appendChild(n);
+      return;
+    }
+    var order = [], by = {};
+    hits.forEach(function(e) { if (!by[e.app]) { by[e.app] = []; order.push(e.app); } if (by[e.app].length < 5) by[e.app].push(e); });
+    order.sort(function(a, b) { return (b === HELP.app) - (a === HELP.app); });
+    order.forEach(function(app) {
+      box.appendChild(helpEl('div', 'nb-mlabel nb-help-grp', by[app][0].name + (app === HELP.app ? ' · this app' : '')));
+      by[app].forEach(function(e) {
+        var a = helpEl('a', 'nb-help-hit');
+        a.href = app === HELP.app ? '#help=' + e.sec : '../' + app + '/index.html#help=' + e.sec;
+        a.appendChild(helpMark(helpEl('span', 'nb-help-hit-t'), e.title, q));
+        var i = e.text.toLowerCase().indexOf(q), from = i < 0 ? 0 : Math.max(0, i - 40);
+        if (from) { var sp = e.text.indexOf(' ', from); if (sp > -1 && sp < i) from = sp + 1; }
+        var snip = (from ? '…' : '') + e.text.substring(from, from + 110) + (from + 110 < e.text.length ? '…' : '');
+        a.appendChild(helpMark(helpEl('span', 'nb-help-hit-s'), snip, q));
+        if (app === HELP.app) a.addEventListener('click', function(ev) { ev.preventDefault(); HELP.q = ''; HELP.tab = 'guide'; HELP.sec = e.sec; helpDraw(true); });
+        box.appendChild(a);
+      });
+    });
+  });
+}
+function helpDraw(moved) {
+  if (!HELP.drawer) return;
+  helpUnring();
+  var el = HELP.drawer.el, body = HELP.drawer.body, top = HELP.top;
+  body.textContent = '';
+  body.scrollTop = 0;
+  helpAppOf(HELP.app, function(a) {
+    var name = (a && a.name) || HELP.app;
+    el.querySelector('h2').textContent = name + ' help';
+    HELP.lib = helpLib(a) || HELP.app;
+    helpDoc(HELP.lib, 'guide', function(doc) {
+      if (!HELP.drawer || HELP.drawer.body !== body) return;
+      top.hidden = !doc;
+      if (!doc) { helpNoGuide(body, a); helpFoot(a, false); return; }
+      helpDoc(helpLib(a) || HELP.app, 'how-it-works', function(how) {
+        if (!HELP.drawer || HELP.drawer.body !== body) return;
+        HELP.tabsEl.hidden = !!HELP.q || !how;
+        HELP.tabsEl.querySelectorAll('[role="tab"]').forEach(function(t) {
+          var on = t.dataset.tab === HELP.tab;
+          t.setAttribute('aria-selected', String(on));
+          t.tabIndex = on ? 0 : -1;
+        });
+        if (HELP.q.trim()) helpResults(body);
+        else helpDrawDoc(HELP.tab === 'how' && how ? how : doc, body, moved);
+        helpFoot(a, true);
+      });
+    });
+  });
+}
+function helpFoot(a, has) {
+  var f = HELP.foot;
+  f.textContent = '';
+  f.appendChild(helpEl('span', 'nb-dot'));
+  f.appendChild(helpEl('span', null, has ? 'On this device, works offline' : 'On this device'));
+  if (a && a.version != null && a.version !== '') f.appendChild(helpEl('span', 'nb-help-ver', (a.name || a.id) + ' ' + a.version));
+}
+function helpOpen(sec) {
+  if (HELP.drawer) { if (sec !== undefined) { HELP.sec = sec ? helpSlug(sec) : null; HELP.tab = 'guide'; HELP.q = ''; if (HELP.input) HELP.input.value = ''; helpDraw(); } return; }
+  if (HELP.onOpen) { try { HELP.onOpen(); } catch (x) {} }
+  HELP.app = helpHere();
+  HELP.sec = sec ? helpSlug(sec) : null;
+  HELP.tab = 'guide'; HELP.toc = false; HELP.q = '';
+  var d = me.drawer({ title: 'Help', body: helpEl('div', 'nb-help-body'), from: HELP.btn, beside: true, onClose: function() {
+    if (HELP.drawer !== d) return;
+    HELP.drawer = null;
+    helpUnring();
+    if (HELP.btn) HELP.btn.setAttribute('aria-expanded', 'false');
+    helpAddress(false);
+  } });
+  if (!d) return;
+  HELP.drawer = d;
+  d.el.classList.add('nb-helppanel');
+  // the search and the tabs stay put while the section scrolls
+  var top = helpEl('div', 'nb-help-top'), find = helpEl('label', 'nb-help-find'), input = helpEl('input');
+  find.insertAdjacentHTML('beforeend', kitIcon('search'));
+  input.type = 'search';
+  input.placeholder = 'Search all help on this device';
+  input.setAttribute('aria-label', 'Search help');
+  input.autocomplete = 'off';
+  find.appendChild(input);
+  var t = null;
+  input.addEventListener('input', function() {
+    clearTimeout(t);
+    t = setTimeout(function() { HELP.q = input.value; helpDraw(false); }, 120);
+  });
+  input.addEventListener('keydown', function(e) { if (e.key === 'Escape' && input.value) { e.preventDefault(); e.stopPropagation(); input.value = ''; HELP.q = ''; helpDraw(false); } });
+  top.appendChild(find);
+  var tabs = helpEl('div', 'nb-help-tabs');
+  tabs.setAttribute('role', 'tablist');
+  tabs.setAttribute('aria-label', 'Help');
+  [['guide', 'Guide'], ['how', 'How it works']].forEach(function(x) {
+    var b = helpEl('button', 'nb-help-tab', x[1]);
+    b.type = 'button';
+    b.setAttribute('role', 'tab');
+    b.dataset.tab = x[0];
+    b.addEventListener('click', function() { HELP.tab = x[0]; HELP.sec = null; HELP.toc = false; helpDraw(true); });
+    b.addEventListener('keydown', function(e) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      var o = tabs.querySelector('[data-tab="' + (x[0] === 'guide' ? 'how' : 'guide') + '"]');
+      o.click(); o.focus();
+    });
+    tabs.appendChild(b);
+  });
+  top.appendChild(tabs);
+  d.el.insertBefore(top, d.body);
+  var foot = helpEl('div', 'nb-help-foot');
+  d.el.appendChild(foot);
+  HELP.top = top; HELP.tabsEl = tabs; HELP.input = input; HELP.foot = foot;
+  if (HELP.btn) HELP.btn.setAttribute('aria-expanded', 'true');
+  helpDraw(true);
+  input.focus();
+}
+function helpClose() { if (HELP.drawer) HELP.drawer.close(); }
+me.help = {
+  mount: function(o) {
+    o = o || {};
+    if (o.btn) { HELP.btn = o.btn; HELP.btn.setAttribute('aria-expanded', String(!!HELP.drawer)); }
+    // a page's own panel that isn't a kit piece (Peers' HUD) closes first,
+    // whichever way help opens: ?, the key or #help
+    if (o.onOpen) HELP.onOpen = o.onOpen;
+    if (HELP.mounted) return;
+    HELP.mounted = true;
+    me.route(function(a) {
+      if (a.help) { var s = a.help === true ? null : a.help; if (!HELP.drawer) helpOpen(s); else if (s && helpSlug(s) !== HELP.sec) helpOpen(s); }
+      else if (HELP.drawer) helpClose();
+    });
+    // ? opens and closes it when nothing is being typed (/ stays the page's
+    // own search, or Newbound search, §X.18)
+    document.addEventListener('keydown', function(e) {
+      if (e.ctrlKey || e.metaKey || e.altKey || kitTyping(e.target)) return;
+      if (e.key === '?') { e.preventDefault(); me.help.toggle(); }
+    });
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && HELP.away) { e.preventDefault(); e.stopImmediatePropagation(); helpUnring(); } }, true);
+    document.addEventListener('pointerdown', function(e) { if (HELP.ring && !HELP.away && !(e.target.closest && e.target.closest('.nb-help-show'))) helpUnring(); }, true);
+    window.addEventListener('resize', helpPlaceRing);
+    document.addEventListener('scroll', helpPlaceRing, true);
+  },
+  open: function(sec) { helpOpen(sec == null ? null : sec); },
+  close: helpClose,
+  toggle: function() { if (HELP.drawer) helpClose(); else helpOpen(null); },
+  isOpen: function() { return !!HELP.drawer; },
+  here: function(sec) {
+    HELP.here = sec ? helpSlug(sec) : null;
+    if (HELP.drawer && !HELP.sec && HELP.tab === 'guide' && !HELP.q) helpDraw(true);
+  }
+};
 
 try { document.dispatchEvent(new CustomEvent('nb-ui-ready')); } catch (x) {}
 

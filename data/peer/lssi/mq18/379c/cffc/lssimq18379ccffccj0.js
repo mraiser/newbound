@@ -90,14 +90,25 @@ function kitPlates(ui){
     if (sw.swSet) sw.swSet(on);
   });
   if (ui.you && ui.you.mount) ui.you.mount(plate);
-  ME.querySelector('.peers-help').addEventListener('click', function(){ openHelp(this); });
+  hookHelp(ME.querySelector('.peers-help'));
   var at = ME.querySelector('.peers-under-at');
   var bar = ui.connbar && ui.connbar.mount ? ui.connbar.mount(at) : null;
   if (ui.slot && ui.slot.mount) ui.slot.mount(bar || at);
 }
 
-// ? (§X.2): Peers help, the same "work in progress" panel as Applications'
-// until the offline guide ships.
+// ? (§X.2): the kit's help panel (app.ui's ui.help, ui.version 6) with the
+// Peers guide from this library; opening it, by ?, the key or #help, closes a
+// peer's panel and the moon settings first, one floating piece at a time.
+function hookHelp(btn){
+  if (UI.help) {
+    UI.help.mount({ btn: btn, onOpen: function(){ closeMoonSettings(false); closePanel(); } });
+    btn.addEventListener('click', function(){ UI.help.toggle(); });
+    return;
+  }
+  btn.addEventListener('click', function(){ openHelp(this); });
+}
+// An app.ui older than version 6 has no ui.help: a short panel and the
+// online guide, as before.
 function openHelp(from){
   if (!UI) return;
   closeMoonSettings(false);

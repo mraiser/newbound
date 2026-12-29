@@ -1,7 +1,7 @@
 var me = this;
 var ME = document.getElementById(me.UUID);
 // app.header: the shared header (DESIGN.md §X.2). The host passes what it has:
-//   data-control='app:header:{"title":"Security","help":"https://…",
+//   data-control='app:header:{"title":"Security","help":true,
 //     "tabs":[{"id":"all","label":"All"}],"active":"all",   or "path":[{"label":"Daily backup"}],
 //     "action":{"label":"New automation","icon":"<svg…>"}, "settings":true}'
 // and listens on this element for nb-header-tab, nb-header-step, nb-header-title,
@@ -340,9 +340,30 @@ if (D.settings) {
   gear.addEventListener('click', function() { send('nb-header-settings', {}); });
 }
 
+// ? (§X.13): "help": true (or an address, "#help") opens the kit's help
+// panel (app.ui's ui.help, ui.version 6) with the app's own guide, and
+// closes it; #help is its address. A URL is still a plain link, for an app
+// that has no guide in its library yet.
 if (D.help) {
   help.hidden = false;
-  help.href = D.help;
+  if (D.help === true || String(D.help).charAt(0) === '#') {
+    help.href = '#help';
+    help.removeAttribute('target');
+    help.removeAttribute('rel');
+    help.setAttribute('aria-expanded', 'false');
+    help.addEventListener('click', function(e) {
+      var ui = document.body.ui;
+      if (!ui || !ui.help) return;     // an older app.ui: #help stays the page's own address
+      e.preventDefault();
+      ui.help.toggle();
+    });
+    var hookHelp = function() {
+      var ui = document.body.ui;
+      if (ui && ui.help) ui.help.mount({ btn: help });
+    };
+    if (document.body.ui && document.body.ui.help) hookHelp();
+    else document.addEventListener('nb-ui-ready', hookHelp);
+  } else help.href = D.help;
 }
 
 // ⌂ mounts app.alerts after this runs, so wait for it to say it's ready.

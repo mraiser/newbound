@@ -635,10 +635,7 @@
     "note": ""
    },
    "code": [
-    "security.security handler click (ME)",
-    "security.security kit_api ui.drawer",
-    "security.security kit_api ui.route",
-    "security.security route #hash"
+    "security.security kit_api ui.drawer"
    ],
    "parity": []
   }
@@ -886,9 +883,7 @@
    "SEC-14"
   ],
   "security.security handler nb-refresh (document)": "kit: after the connection bar says \"Back online.\" (app:header, §X.19) the page loads again",
-  "security.security handler click (ME)": [
-   "SEC-L08"
-  ],
+  "security.security handler click (ME)": "gone: ? and #help moved into the kit (app:header toggles app.ui's ui.help, ui.version 6) with Security's real guide; task help-panel",
   "security.security handler click (b)": [
    "SEC-08",
    "SEC-12"
@@ -920,12 +915,8 @@
    "SEC-15",
    "SEC-16"
   ],
-  "security.security route #hash": [
-   "SEC-L08"
-  ],
-  "security.security kit_api ui.route": [
-   "SEC-L08"
-  ],
+  "security.security route #hash": "gone: ? and #help moved into the kit (app:header toggles app.ui's ui.help, ui.version 6) with Security's real guide; task help-panel",
+  "security.security kit_api ui.route": "gone: ? and #help moved into the kit (app:header toggles app.ui's ui.help, ui.version 6) with Security's real guide; task help-panel",
   "security.security kit_api ui.drawer": [
    "SEC-L06",
    "SEC-13",

@@ -138,6 +138,10 @@ Updating peers
 - `PEERS-31` Each library says **Updated** or shows an error with **Retry**, and each peer ends with a summary such as "2 updated. Left out: automations." It never says everything was updated when one was left out.
 - `PEERS-32` With nothing to update, the dialog says "All connected peers are up to date".
 
+Help
+
+- `PEERS-33` `?` opens **Peers help** on the right, with this guide, and the buttons at the top right move clear of it. `?` again, ✕ or Escape closes it; so does the `?` key when you aren't typing. Opening it closes a peer's panel. The address `#help` opens it.
+
 ## Your data
 
 - Connections go directly between your devices. No outside server is involved.
