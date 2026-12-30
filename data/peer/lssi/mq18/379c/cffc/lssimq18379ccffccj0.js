@@ -2815,7 +2815,9 @@ function makeConnectionCode(cb){
     });
     var o = { v: 1, name: me.info.name, uuid: me.info.uuid, publickey: me.info.publickey || '',
               port: me.info.p2p_port, lan: lan, public: pub, net: pa ? pa.net : 'unknown' };
-    var about = { net: o.net, hasPublic: pub.length > 0, hasKey: !!o.publickey, lookupFailed: !pa };
+    var about = { net: o.net, hasPublic: pub.length > 0, hasKey: !!o.publickey, lookupFailed: !pa,
+                  // the servers that answered: they surely got the question
+                  seenBy: ((pa && pa.mappings) || []).map(function(m){ return m.server; }).filter(Boolean) };
     var text = JSON.stringify(o);
     if (typeof CompressionStream == 'undefined') return cb(null, text, about);
     var st = new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'));
@@ -2979,8 +2981,32 @@ function renderMyCode(){
       strict: 'Connecting still works if the other side’s network isn’t strict. If both are, connect through a device you both already use.',
       none: 'Couldn’t look it up (offline, or the address checkers are turned off in Settings). This code only works on the same local network.'
     }[net]);
+    codeStunLine(about);
   });
 }
+
+// Made by others (§X.23): one line under the code says who was asked for this
+// device's internet address, and About these servers opens the notice
+// (peer.notices, the kit's ui.madeByOthers). Only servers that answered are
+// named (offline, nothing was sent); no line when none did.
+function codeStunOwner(s){
+  var h = String(s).replace(/:\d+$/, '').replace(/^\[|\]$/g, '').toLowerCase();
+  return /google\.com$/.test(h) ? 'Google' : /cloudflare\.com$/.test(h) ? 'Cloudflare' : /nextcloud\.com$/.test(h) ? 'Nextcloud' : h;
+}
+function codeStunLine(about){
+  var p = codeEl('.codestun'), ui = document.body.api && document.body.api.ui;
+  p.hidden = !about.seenBy.length || !(ui && ui.madeByOthers);
+  if (p.hidden) return;
+  var who = [];
+  about.seenBy.forEach(function(s){ var o = codeStunOwner(s); if (who.indexOf(o) == -1) who.push(o); });
+  var list = who.length < 3 ? who.join(' and ') : who.slice(0, -1).join(', ') + ' and ' + who[who.length - 1];
+  codeText(codeEl('.codestuntext'), 'To make it, Newbound asked public servers run by ' + list + ' for this device’s internet address. They saw that address and nothing else.');
+}
+ME.querySelector('.codestunabout').addEventListener('click', function(e){
+  e.preventDefault();
+  var ui = document.body.api && document.body.api.ui;
+  if (ui && ui.madeByOthers) ui.madeByOthers({ app: 'peer', name: 'Peers', from: this });
+});
 
 ME.querySelector('.codecopy').addEventListener('click', function(){
   var btn = this, text = me.myCode;
