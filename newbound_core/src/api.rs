@@ -195,6 +195,11 @@ pub mod app {
             ::flowlang::rustcmd::RustCmd::call("owihoq1a2bb339d35t1", d).get_object("a")
         }
 
+        pub fn notices() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("hyritv1a2c8e3310cs1", d).get_object("a")
+        }
+
     }
     pub mod appcard {
         use ::ndata::dataobject::DataObject;
@@ -636,6 +641,11 @@ pub mod dev {
             let mut d = DataObject::new();
             d.put_string("action", &action);
             ::flowlang::rustcmd::RustCmd::call("ljhjot1a2c4188346h1", d).get_object("a")
+        }
+
+        pub fn notices() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("nuyxxr1a2c8e3320bk5", d).get_object("a")
         }
 
     }
