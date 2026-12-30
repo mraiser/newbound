@@ -197,7 +197,7 @@
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
 }
-.nb-hdr-addon[aria-expanded='true'] { background: var(--accent-tint); color: var(--accent); }
+.nb-hdr-addon[aria-expanded='true'] { background: var(--panel-2); color: var(--text); }
 /* ← Help before an add-on drawer's title when help opened it; its line after it */
 .nb-drawer-h .nb-hdr-addon-back { flex: none; padding: 0 var(--space-8); margin-left: calc(-1 * var(--space-8)); }
 .nb-drawer-h .nb-hdr-addon-back img { width: 16px; height: 16px; opacity: .7; }
