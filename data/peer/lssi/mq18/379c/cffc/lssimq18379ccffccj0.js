@@ -1695,6 +1695,8 @@ function openMoonSettings(){
   ME.querySelector('.moonset-scrim').hidden = !(document.body.ui && document.body.ui.phone && document.body.ui.phone.matches);
   if (gearEl()) gearEl().setAttribute('aria-expanded', 'true');
   renderMoonSettings();
+  // This app (§X.12, v1.17) ends the drawer, as in every app
+  if (UI && UI.thisApp && !moonSetEl.querySelector('.nb-this')) UI.thisApp(moonSetEl, { id: 'peer' });
   moonSetEl.querySelector('.moonset-x').focus();
 }
 function closeMoonSettings(restore){

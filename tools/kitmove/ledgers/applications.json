@@ -164,6 +164,7 @@
    },
    "code": [
     "app.appinfo command app.libs()",
+    "app.appinfo kit_api ui.appDetails",
     "app.appinfo kit_api ui.infoButton"
    ],
    "parity": [
@@ -238,7 +239,8 @@
    },
    "code": [
     "app.appinfo element button.app-edit-button “Edit in Development”",
-    "app.appinfo handler click .app-edit-button"
+    "app.appinfo handler click .app-edit-button",
+    "app.appinfo kit_api ui.appEditHref"
    ],
    "parity": [
     "Details: what it is, version, libraries, app ID, author, from which peer; Open, Edit in Development, Turn on / off, Install"
@@ -263,7 +265,8 @@
     "app.appinfo element button.app-activate-button “Turn on”",
     "app.appinfo element button.app-deactivate-button “Turn off”",
     "app.appinfo handler click .app-activate-button",
-    "app.appinfo handler click .app-deactivate-button"
+    "app.appinfo handler click .app-deactivate-button",
+    "app.appinfo kit_api ui.appTurnOff"
    ],
    "parity": [
     "Open; ⋯ and right-click: Open, Details, move, room color, Turn off / on, Install, Uninstall…",
@@ -2011,7 +2014,17 @@
   ],
   "app.app message Newbound won’t start with this computer anymore.": [
    "APPS-46"
-  ]
+  ],
+  "app.appinfo kit_api ui.appDetails": [
+   "APPS-07"
+  ],
+  "app.appinfo kit_api ui.appEditHref": [
+   "APPS-10"
+  ],
+  "app.appinfo kit_api ui.appTurnOff": [
+   "APPS-11"
+  ],
+  "app.app kit_api ui.thisApp": "kit: This app ends Applications' settings (the kit's ui.thisApp, kit ui.version 7, DESIGN.md v1.17); gear tasks gear-apps-settings, gear-kit-drawer"
  },
  "contracts": [
   {

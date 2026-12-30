@@ -1017,6 +1017,17 @@ function openPanel(btn, page){
   return true;
 }
 // Alert settings on the page's bell if it has one, else under `at`.
+// This app's Alerts row opens Alert settings at that app's first kind: it
+// comes into view and gets the focus (none: the page opens as usual)
+var WANT_APP = null;
+function wantApp(){
+  if (!WANT_APP || !PANEL || PANEL.page != 'settings') return null;
+  var k = KINDS.filter(function(x){ return x.app == WANT_APP; })[0];
+  var t = k && PANEL.el.querySelector('[data-k="k:'+k.kind.replace(/"/g, '')+'"]');
+  if (t) t.scrollIntoView({ block: 'center' });
+  return t || null;
+}
+function wantFocus(){ var t = wantApp(); if (t) t.focus(); WANT_APP = null; }
 function settingsAt(at){
   for (var i = 0; i < BELLS.length; i++) { var x = BELLS[i].btn; if (x.isConnected && !x.hidden && x.offsetParent !== null) return openPanel(x, 'settings'); }
   return at ? openPanel(at, 'settings') : false;
@@ -1103,7 +1114,7 @@ window.NBAlerts = {
   bell: attach,                                             // bell(button, {sep, under, onToggle(open)})
   mountBell: mount,                                         // mountBell(box, {under, onToggle(open)}): draws line + bell + badge, returns the button
   panel: function(btn, page){ return openPanel(btn, page); },
-  settings: function(at){ return settingsAt(at); },          // Alert settings: on the bell, else under `at`
+  settings: function(at, app){ WANT_APP = app || null; var r = settingsAt(at); wantFocus(); return r; },   // Alert settings: on the bell, else under `at`; at `app`'s kinds (This app)
   closePanel: function(){ closePanel(true); },
   settled: function(cb){ if (SETTLED) cb(); else SETTLERS.push(cb); }    // cb once this page's ask is decided (kit gaps)
 };
