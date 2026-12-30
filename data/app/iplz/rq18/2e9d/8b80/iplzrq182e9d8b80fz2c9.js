@@ -3261,7 +3261,7 @@ function helpMbo(box, a) {
     var ul = helpEl('ul');
     d.items.forEach(function(it) {
       var li = helpEl('li');
-      li.innerHTML = '<b>' + escHTML(it.name) + '</b> (' + escHTML(it.license) + '). ' + escHTML(it.summary) + (it.outy ? ' Connects out: ' + escHTML(mboLc(it.out)) + '.' : ' Connects to nothing.');
+      li.innerHTML = '<b>' + escHTML(it.name) + '</b> (' + escHTML(it.license) + '). ' + escHTML(it.summary) + (mboOut(it) ? ' Connects out: ' + escHTML(mboLc(it.out)) + '.' : ' Connects to nothing.');
       ul.appendChild(li);
     });
     sec.appendChild(ul);
@@ -3684,18 +3684,21 @@ me.noticesAll = function(cb) {
         }
         if (--left) return;
         var items = order.map(function(k) { return byId[k]; });
-        items.sort(function(x, y) { return (y.outy ? 1 : 0) - (x.outy ? 1 : 0); });
+        items.sort(function(x, y) { return (mboOut(y) ? 1 : 0) - (mboOut(x) ? 1 : 0); });
         cb({ items: items, apps: apps.filter(function(a) { return items.some(function(i) { return i.by.indexOf(a.name || a.id) > -1; }); }), device: device,
              term: terms.services && terms.software ? 'both' : terms.services ? 'services' : 'software' });
       });
     });
   });
 };
+// a thing that can connect out (now or once something is turned on): its out isn't "No"
+function mboOut(it) { return !!(it && it.out && !/^no$/i.test(String(it.out).trim())); }
+me.noticesOut = mboOut;
 function mboCount(n) { return (['', 'one thing', 'two things', 'three things', 'four things', 'five things'][n] || n + ' things'); }
 function mboLc(s) { s = String(s || ''); return s.charAt(0).toLowerCase() + s.slice(1); }
 // "Three things Call notes uses. Connects out: at install (GitHub); at download (Hugging Face)."
 me.noticesLine = function(d, name) {
-  var n = d.items.length, c = mboCount(n), out = d.items.filter(function(i) { return i.outy; });
+  var n = d.items.length, c = mboCount(n), out = d.items.filter(mboOut);
   return c.charAt(0).toUpperCase() + c.slice(1) + ' ' + name + ' uses. '
     + (out.length ? 'Connects out: ' + out.map(function(i) { return mboLc(i.out); }).join('; ') + '.' : 'Nothing connects out.');
 };

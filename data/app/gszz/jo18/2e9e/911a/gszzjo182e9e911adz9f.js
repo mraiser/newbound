@@ -196,11 +196,11 @@ onSettingsOpen(function() {
   if (!sec || !me.ui || !me.ui.noticesAll) return;
   me.ui.noticesAll(function(r) {
     if (!r.items.length) { sec.hidden = true; return; }
-    var n = r.items.length, out = r.items.filter(function(i) { return i.outy; }).length;
+    var n = r.items.length, out = r.items.filter(me.ui.noticesOut || function(i) { return i.outy; }).length;
     var names = r.apps.map(function(a) { return a.name || a.id; });
     var said = names.length < 3 ? names.join(' and ') : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
     sec.querySelector('.ss-mbo-line').textContent = n + (n == 1 ? ' thing' : ' things') + ' on this device, used by ' + said + '. '
-      + (out ? out + ' of them ' + (out == 1 ? 'connects' : 'connect') + ' out.' : 'None of them connects out.');
+      + (out ? out + ' of them can connect out.' : 'None of them connects out.');
     sec.hidden = false;
   });
 });
