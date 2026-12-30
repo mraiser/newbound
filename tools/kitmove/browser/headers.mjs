@@ -34,7 +34,7 @@ const PROBE = `(() => {
   const mid = hb.top + hdr.clientTop + hdr.clientHeight / 2;
   const shown = (e) => e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
   const SEL = { action: '.nb-hdr-action', find: '.nb-find', details: '.nb-hdr-sw', settings: '.nb-hdr-gear',
-    help: '.nb-hdr-help', bell: '.nb-hdr-bell', you: '.nb-you' };
+    help: '.nb-hdr-help', addons: '.nb-hdr-addon', bell: '.nb-hdr-bell', you: '.nb-you' };
   const look = (e) => {
     const cs = getComputedStyle(e);
     return { font: cs.fontFamily.split(',')[0].replace(/["']/g, '') + ' ' + cs.fontWeight + ' ' + cs.fontSize,
@@ -51,6 +51,12 @@ const PROBE = `(() => {
     }
     const svg = e.querySelector('svg');
     if (svg && shown(svg)) { const b = svg.getBoundingClientRect(); return { svg: true, w: Math.round(b.width), h: Math.round(b.height) }; }
+    // a header add-on's icon: its library's svg as a mask
+    const mask = e.querySelector('.nb-hdr-addon-ic');
+    if (mask && shown(mask)) {
+      const b = mask.getBoundingClientRect(), cs = getComputedStyle(mask);
+      return { mask: (cs.webkitMaskImage || cs.maskImage || '').replace(/["')]/g, '').split('/').slice(-2).join('/'), w: Math.round(b.width), h: Math.round(b.height), color: cs.backgroundColor };
+    }
     let t = '';
     for (const n of e.childNodes) if (n.nodeType === 3) t += n.textContent;
     t = t.trim();
@@ -82,7 +88,7 @@ const PROBE = `(() => {
 
 // Allowed to differ between apps: the page action's words (so its width),
 // and nothing else.
-const SKIP = { action: ['label', 'w'], settings: [], help: [], find: [], details: [], bell: ['label'], you: [] };
+const SKIP = { action: ['label', 'w'], settings: [], help: [], find: [], details: [], addons: [], bell: ['label'], you: [] };
 // Rules every app keeps, whatever the others do.
 function rules(app, r) {
   const bad = [];
@@ -93,7 +99,8 @@ function rules(app, r) {
     if (!g.icon || !g.icon.img || !/(^|\/)ui\/[^/]+\/settings\.svg$/.test(g.icon.img)) bad.push(`⚙ is ${JSON.stringify(g.icon)}, not the kit's settings.svg icon`);
     if (g.label !== 'Settings') bad.push(`⚙ is named “${g.label}”, not “Settings”`);
   }
-  const want = ['action', 'find', 'details', 'settings', 'help', 'bell', 'you'];
+  // header add-ons (ui.version 8) after ?'s line, before the bell
+  const want = ['action', 'find', 'details', 'settings', 'help', 'addons', 'bell', 'you'];
   const ord = r.order.filter((x) => want.includes(x));
   const sorted = [...ord].sort((a, b) => want.indexOf(a) - want.indexOf(b));
   if (ord.join() !== sorted.join()) bad.push(`the right side's order is ${ord.join(' · ')}`);

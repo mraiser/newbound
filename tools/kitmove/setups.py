@@ -590,6 +590,48 @@ def gear_app(insts, on, lib, name):
     return republish(insts, on, lib, name)
 
 
+ADDON_ICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4Z" fill="none" '
+              'stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>')
+
+
+def addon_app(insts, on, lib, name):
+    """A published app on the kit whose library adds a header add-on
+    (_ASSETS/header.json, ui.version 8): a button after ?'s line that opens
+    the library's `pane` control in the drawer beside the page. Its own page
+    has ? too, so the add-on and help share the drawer. The pane counts how
+    often it is mounted (window.kmPaneMounts) and has a text box whose words
+    must survive closing and opening again."""
+    import json as _json
+    i = insts[on]
+    publish_app(insts, on, lib, name, "An app that adds a header add-on, made by the kit-move suite")
+    html = ("<div class='data-control' data-control='app:ui:{}'></div>\n"
+            "<div class='data-control' data-control='app:header:{\"title\":\"" + name + "\",\"help\":true}'></div>\n"
+            "<div class='nb-frame'><main data-region='center'><p id='km-state' role='status'>KM Addon ready</p></main></div>")
+    r = i.call("dev", "code", "patch_control_facet", {"lib": lib, "ctl": "main", "facet": "html", "old_snippet": "",
+                                                      "new_snippet": html, "base": "", "label": "kitmove addon app",
+                                                      "author": "", "nn_sessionid": ""})
+    if r.get("status") != "ok":
+        raise RuntimeError(f"addon app html on {on}: {r}")
+    r = i.call("dev", "code", "create_control", {"lib": lib, "name": "pane", "desc": "What the header add-on opens", "author": "", "nn_sessionid": ""})
+    if r.get("status") != "ok":
+        raise RuntimeError(f"addon pane on {on}: {r}")
+    pane = {"html": "<div class='km-pane'><p>KM pane body</p><label>Note <input type='text' class='km-note'></label></div>",
+            "js": "var me = this;\nwindow.kmPaneMounts = (window.kmPaneMounts || 0) + 1;\n"}
+    for facet, src in pane.items():
+        r = i.call("dev", "code", "patch_control_facet", {"lib": lib, "ctl": "pane", "facet": facet, "old_snippet": "",
+                                                          "new_snippet": src, "base": "", "label": "kitmove addon pane",
+                                                          "author": "", "nn_sessionid": ""})
+        if r.get("status") != "ok":
+            raise RuntimeError(f"addon pane {facet} on {on}: {r}")
+    header = {"addons": [{"id": lib + ".pane", "label": "KM Pane", "title": "KM pane", "icon": "km-pane.svg",
+                          "control": lib + ":pane", "needs": ["admin"]}]}
+    for fname, content in (("header.json", _json.dumps(header)), ("km-pane.svg", ADDON_ICON)):
+        r = i.call("dev", "code", "write_asset", {"lib": lib, "name": fname, "content": content, "tempfile": ""})
+        if r.get("status") != "ok":
+            raise RuntimeError(f"addon asset {fname} on {on}: {r}")
+    return republish(insts, on, lib, name)
+
+
 def kit_meta(insts, on, lib, meta):
     """The kit metadata an app's library ships (kit v1 "App metadata"): the
     `kit` key in its meta.json, written into this sandbox's copy (no dev.code

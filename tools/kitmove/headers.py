@@ -3,8 +3,9 @@
 Starts one sandbox with the core apps and every other app it is given, signs
 in as admin, and opens each app's page in each look (Graphite, Half-Light)
 at each width. On every page with the kit's header (.nb-hdr) it reads the
-right side: the page action, Newbound search, Show details, ⚙, ?, the bell
-and You, with each part's box, font, color and icon. Then it checks:
+right side: the page action, Newbound search, Show details, ⚙, ?, header
+add-ons, the bell and You, with each part's box, font, color and icon. Then
+it checks:
 
   - each part looks the same in every app whose header is in the same state
     (full or compact) as Applications' (only the page action's words may
