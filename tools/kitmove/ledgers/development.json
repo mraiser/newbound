@@ -2,10 +2,10 @@
  "app": "development",
  "root": "dev.dev",
  "follow": [
-  "dev.shelf",
+  "dev.libs",
   "dev.card",
   "dev.jump",
-  "dev.workbench",
+  "dev.ctls",
   "dev.preview",
   "dev.flowedit3d",
   "dev.sceneeditor",
@@ -27,7 +27,7 @@
  "features": [
   {
    "id": "DEV-01",
-   "text": "Development opens on **The shelf**. The bar at the top shows **shelf**, the library and the control, and clicking **shelf** or the library returns there. The chip at the right shows the signed-in user's ID.",
+   "text": "Development opens on **Libraries**. The header shows **Development**, then the library and the control, and clicking **Development** or the library returns there. **You**, at the right, is the signed-in person's menu.",
    "sources": [
     "docs"
    ],
@@ -41,7 +41,7 @@
    "code": [
     "dev.frame handler hashchange (window)",
     "dev.frame route #hash",
-    "dev.shelf route #hash"
+    "dev.libs route #hash"
    ],
    "parity": [
     "Header, everywhere: ⌂, Development, path library ▸ control ▸ command, each step goes back",
@@ -66,7 +66,7 @@
   },
   {
    "id": "DEV-03",
-   "text": "**jump to anything** (Ctrl+K or ⌘K) matches library and control names, and from three characters also searches commands, facets and assets. A content match opens its control on the right tab or command.",
+   "text": "In Development, **Newbound search** (Ctrl K or ⌘K) also matches library and control names, and from three characters also searches commands, facets and assets. A code match opens its control on the right tab or command.",
    "sources": [
     "docs"
    ],
@@ -78,6 +78,8 @@
     "note": "*none*"
    },
    "code": [
+    "dev.ctls handler click (chip)",
+    "dev.ctls handler click (main)",
     "dev.jump command app.exec()",
     "dev.jump command app.libs()",
     "dev.jump command app.read()",
@@ -85,9 +87,7 @@
     "dev.jump handler nb-ui-ready (document)",
     "dev.jump route #hash",
     "dev.jump timer setTimeout 60 in reveal",
-    "dev.jump timer setTimeout CONTENT_DELAY in askContent",
-    "dev.workbench handler click (chip)",
-    "dev.workbench handler click (main)"
+    "dev.jump timer setTimeout CONTENT_DELAY in askContent"
    ],
    "parity": [
     "Header, everywhere: Jump to anything, `/` and Ctrl K: names at once; from three letters also commands, code and data; arrows, Enter, Escape; \"N more\""
@@ -95,7 +95,7 @@
   },
   {
    "id": "DEV-04",
-   "text": "An address ending in `#/bench/<lib>/<control id>` opens that control, and `/cmd/<name>` or `/facet/<name>` after it opens that command or facet. **Edit** in Applications uses it.",
+   "text": "An address ending in `#/ctls/<lib>/<control id>` opens that control, and `/cmd/<name>` or `/facet/<name>` after it opens that command or facet. **Edit** in Applications uses it.",
    "sources": [
     "docs"
    ],
@@ -107,17 +107,17 @@
     "note": "*none*"
    },
    "code": [
+    "dev.ctls handler click (chip)",
+    "dev.ctls handler click (main)",
     "dev.frame handler hashchange (window)",
     "dev.frame route #hash",
-    "dev.frame timer setTimeout 60 in revealInBench",
-    "dev.workbench handler click (chip)",
-    "dev.workbench handler click (main)"
+    "dev.frame timer setTimeout 60 in revealInCtls"
    ],
    "parity": []
   },
   {
    "id": "DEV-05",
-   "text": "Each library card shows its name, number of controls, version, root and, unless it's open to everyone, its security groups (\"admin\" when only admins can use it).",
+   "text": "Each library card shows its name, number of controls, version, project and, unless it's open to everyone, its security groups (\"admin\" when only admins can use it).",
    "sources": [
     "docs"
    ],
@@ -129,8 +129,8 @@
     "note": "*none*"
    },
    "code": [
-    "dev.shelf command app.libs()",
-    "dev.shelf command app.read()"
+    "dev.libs command app.libs()",
+    "dev.libs command app.read()"
    ],
    "parity": [
     "Library gallery: Card: name ›, controls · version, lock and groups (nothing when open to everyone, \"admin\" when empty), project; description as tooltip"
@@ -138,7 +138,7 @@
   },
   {
    "id": "DEV-06",
-   "text": "**Find a library…** and **All roots** filter the cards. With no match, it says \"No libraries match. Try another name or root.\"",
+   "text": "**Find a library…** and **All projects** filter the cards. With no match, it says \"No libraries match. Try another name or project.\"",
    "sources": [
     "docs"
    ],
@@ -150,11 +150,11 @@
     "note": "*none*"
    },
    "code": [
-    "dev.shelf command app.libs()",
-    "dev.shelf element input.sh-search “Find a library”",
-    "dev.shelf element select.sh-root “Filter by root”",
-    "dev.shelf handler change .sh-root",
-    "dev.shelf handler input .sh-search"
+    "dev.libs command app.libs()",
+    "dev.libs element input.libs-search “Find a library”",
+    "dev.libs element select.libs-project “Filter by project”",
+    "dev.libs handler change .libs-project",
+    "dev.libs handler input .libs-search"
    ],
    "parity": [
     "Library gallery: Find a library across the page, project filter at its right, \"No libraries match\""
@@ -177,15 +177,15 @@
    "code": [
     "dev.frame handler nb-header-action .fr-hdr",
     "dev.frame link ../app/asset/app/icons/ui/dark/add.svg",
-    "dev.shelf command app.libs()",
-    "dev.shelf command dev.add_library(lib)",
-    "dev.shelf element button.sh-btn “Cancel”",
-    "dev.shelf element button.sh-btn “Create library”",
-    "dev.shelf element button.sh-btn “New library”",
-    "dev.shelf element input.sh-newlib-name “New library name”",
-    "dev.shelf handler click .sh-newlib-cancel",
-    "dev.shelf handler click .sh-newlib-open",
-    "dev.shelf handler submit .sh-newlib"
+    "dev.libs command app.libs()",
+    "dev.libs command dev.add_library(lib)",
+    "dev.libs element button.libs-btn “Cancel”",
+    "dev.libs element button.libs-btn “Create library”",
+    "dev.libs element button.libs-btn “New library”",
+    "dev.libs element input.libs-newlib-name “New library name”",
+    "dev.libs handler click .libs-newlib-cancel",
+    "dev.libs handler click .libs-newlib-open",
+    "dev.libs handler submit .libs-newlib"
    ],
    "parity": [
     "Library gallery: Heading, one line, Plugins with its count at the right: page. New library",
@@ -206,9 +206,9 @@
    "code": [
     "dev.card element button.nb-card “↗”",
     "dev.card handler click .nb-card",
-    "dev.shelf command app.read()",
-    "dev.shelf dynamic_control installControl(el, \"dev\", name)",
-    "dev.shelf handler click (card)"
+    "dev.libs command app.read()",
+    "dev.libs dynamic_control installControl(el, \"dev\", name)",
+    "dev.libs handler click (card)"
    ],
    "parity": [
     "One library: All libraries, name, controls · version, ✕, description, security line",
@@ -218,7 +218,7 @@
   },
   {
    "id": "DEV-09",
-   "text": "**New control** uses the same name rules, refuses a name the library already has, and opens the new control in the workbench, admins only.",
+   "text": "**New control** uses the same name rules, refuses a name the library already has, and opens the new control on its page, admins only.",
    "sources": [
     "docs"
    ],
@@ -233,14 +233,14 @@
    "code": [
     "dev.frame handler nb-header-action .fr-hdr",
     "dev.frame link ../app/asset/app/icons/ui/dark/add.svg",
-    "dev.shelf command app.read()",
-    "dev.shelf command dev.create_control(lib,name,desc,author)",
-    "dev.shelf element button.sh-btn “Cancel”",
-    "dev.shelf element button.sh-btn “Create control”",
-    "dev.shelf element button.sh-btn “New control”",
-    "dev.shelf element input.sh-newctl-name “New control name”",
-    "dev.shelf handler click .sh-lib",
-    "dev.shelf handler submit .sh-newctl"
+    "dev.libs command app.read()",
+    "dev.libs command dev.create_control(lib,name,desc,author)",
+    "dev.libs element button.libs-btn “Cancel”",
+    "dev.libs element button.libs-btn “Create control”",
+    "dev.libs element button.libs-btn “New control”",
+    "dev.libs element input.libs-newctl-name “New control name”",
+    "dev.libs handler click .libs-lib",
+    "dev.libs handler submit .libs-newctl"
    ],
    "parity": [
     "One library: New control"
@@ -261,9 +261,9 @@
     "why": "partly: tests/development.rs deletes a control through the command; the card's \"really delete?\" click and the refusal for a published app's main control aren't run"
    },
    "code": [
-    "dev.shelf command dev.delete_control(lib,ctl,author)",
-    "dev.shelf handler click .fh-del-btn",
-    "dev.shelf timer setTimeout 2500 in showFan"
+    "dev.libs command dev.delete_control(lib,ctl,author)",
+    "dev.libs handler click .fh-del-btn",
+    "dev.libs timer setTimeout 2500 in showFan"
    ],
    "parity": [
     "One library: Control cards on paper: name, groups with icons, description, six dots; Delete behind the ⋯ (bench 5.6); the main control of a published app can't be deleted"
@@ -284,27 +284,27 @@
     "why": "partly: the library's meta through the command (replace, never clear); the control's and the command's meta, and the panel, aren't run"
    },
    "code": [
-    "dev.shelf command dev.set_library_meta(lib,desc,groups)",
-    "dev.shelf command dev.set_tags(lib,ctl,cmd,tags,author)",
-    "dev.shelf element button “meta”",
-    "dev.shelf element button.sh-btn “Cancel”",
-    "dev.shelf element button.sh-btn “Close metadata”",
-    "dev.shelf element button.sh-btn “Save metadata”",
-    "dev.shelf element input.fm-tags",
-    "dev.shelf element textarea.fm-desc",
-    "dev.shelf handler click .sh-lib",
-    "dev.shelf handler submit (.onsubmit)",
-    "dev.workbench command dev.set_command_meta(lib,ctl,cmd,desc,groups,label,author)",
-    "dev.workbench command dev.set_control_meta(lib,ctl,desc,groups)",
-    "dev.workbench command dev.set_tags(lib,ctl,cmd,tags,author)",
-    "dev.workbench element button.wm-apply “set”",
-    "dev.workbench element button.wm-edit “meta ▸”",
-    "dev.workbench element input.wm-desc",
-    "dev.workbench element input.wm-tags",
-    "dev.workbench handler click (metaBtn)",
-    "dev.workbench handler click .cm-apply",
-    "dev.workbench handler click .wm-edit",
-    "dev.workbench handler submit .wm-form"
+    "dev.ctls command dev.set_command_meta(lib,ctl,cmd,desc,groups,label,author)",
+    "dev.ctls command dev.set_control_meta(lib,ctl,desc,groups)",
+    "dev.ctls command dev.set_tags(lib,ctl,cmd,tags,author)",
+    "dev.ctls element button.wm-apply “set”",
+    "dev.ctls element button.wm-edit “meta ▸”",
+    "dev.ctls element input.wm-desc",
+    "dev.ctls element input.wm-tags",
+    "dev.ctls handler click (metaBtn)",
+    "dev.ctls handler click .cm-apply",
+    "dev.ctls handler click .wm-edit",
+    "dev.ctls handler submit .wm-form",
+    "dev.libs command dev.set_library_meta(lib,desc,groups)",
+    "dev.libs command dev.set_tags(lib,ctl,cmd,tags,author)",
+    "dev.libs element button “meta”",
+    "dev.libs element button.libs-btn “Cancel”",
+    "dev.libs element button.libs-btn “Close metadata”",
+    "dev.libs element button.libs-btn “Save metadata”",
+    "dev.libs element input.fm-tags",
+    "dev.libs element textarea.fm-desc",
+    "dev.libs handler click .libs-lib",
+    "dev.libs handler submit (.onsubmit)"
    ],
    "parity": [
     "One library: Meta (description, tags; a description can't be cleared)",
@@ -326,23 +326,23 @@
     "note": "W `dev_code_asset_write_list_delete` (commands only)"
    },
    "code": [
-    "dev.shelf command dev.delete_asset(lib,name)",
-    "dev.shelf command dev.list_assets(lib)",
-    "dev.shelf command dev.rename_asset(lib,from,to)",
-    "dev.shelf command dev.write_asset(lib,name,content,tempfile)",
-    "dev.shelf element button “assets”",
-    "dev.shelf element button.sh-btn “Close assets”",
-    "dev.shelf element button.sh-btn “Write asset”",
-    "dev.shelf element input.fa-name",
-    "dev.shelf element input.fa-tempfile",
-    "dev.shelf element textarea.fa-content",
-    "dev.shelf handler click (ren)",
-    "dev.shelf handler click .fh-del-btn",
-    "dev.shelf handler click .sh-lib",
-    "dev.shelf handler submit (.onsubmit)",
-    "dev.shelf kit_api ui.escHTML",
-    "dev.shelf kit_api ui.prompt",
-    "dev.shelf timer setTimeout 2500 in refresh"
+    "dev.libs command dev.delete_asset(lib,name)",
+    "dev.libs command dev.list_assets(lib)",
+    "dev.libs command dev.rename_asset(lib,from,to)",
+    "dev.libs command dev.write_asset(lib,name,content,tempfile)",
+    "dev.libs element button “assets”",
+    "dev.libs element button.libs-btn “Close assets”",
+    "dev.libs element button.libs-btn “Write asset”",
+    "dev.libs element input.fa-name",
+    "dev.libs element input.fa-tempfile",
+    "dev.libs element textarea.fa-content",
+    "dev.libs handler click (ren)",
+    "dev.libs handler click .fh-del-btn",
+    "dev.libs handler click .libs-lib",
+    "dev.libs handler submit (.onsubmit)",
+    "dev.libs kit_api ui.escHTML",
+    "dev.libs kit_api ui.prompt",
+    "dev.libs timer setTimeout 2500 in refresh"
    ],
    "parity": [
     "One library: Assets: list with size, open, Rename, Delete; Write an asset from text or a file on the device"
@@ -350,7 +350,7 @@
   },
   {
    "id": "DEV-13",
-   "text": "**rust settings** shows and saves the library's root, crate types, **ffi** switch and dependencies.",
+   "text": "**rust settings** shows and saves the library's project (`root` in `meta.json`), crate types, **ffi** switch and dependencies.",
    "sources": [
     "docs"
    ],
@@ -360,18 +360,18 @@
     "note": "*none*"
    },
    "code": [
-    "dev.shelf command dev.get_library_config(id)",
-    "dev.shelf command dev.save_library_config(data)",
-    "dev.shelf element button “rust settings”",
-    "dev.shelf element button.sh-btn “Cancel”",
-    "dev.shelf element button.sh-btn “Close Rust settings”",
-    "dev.shelf element button.sh-btn “Save settings”",
-    "dev.shelf element input.fs-ffi",
-    "dev.shelf element input.fs-root",
-    "dev.shelf element input.fs-types",
-    "dev.shelf element textarea.fs-deps",
-    "dev.shelf handler click .sh-lib",
-    "dev.shelf handler submit (.onsubmit)"
+    "dev.libs command dev.get_library_config(id)",
+    "dev.libs command dev.save_library_config(data)",
+    "dev.libs element button “rust settings”",
+    "dev.libs element button.libs-btn “Cancel”",
+    "dev.libs element button.libs-btn “Close Rust settings”",
+    "dev.libs element button.libs-btn “Save settings”",
+    "dev.libs element input.fs-ffi",
+    "dev.libs element input.fs-project",
+    "dev.libs element input.fs-types",
+    "dev.libs element textarea.fs-deps",
+    "dev.libs handler click .libs-lib",
+    "dev.libs handler submit (.onsubmit)"
    ],
    "parity": [
     "One library: Rust settings: project, crate types, load without a restart (ffi), uses libraries, dependencies"
@@ -389,12 +389,12 @@
     "note": "*none*"
    },
    "code": [
-    "dev.shelf command dev.rebuild_lib(lib)",
-    "dev.shelf element button “rebuild”",
-    "dev.shelf element button.sh-btn “Close rebuild”",
-    "dev.shelf element button.sh-btn “Rebuild now”",
-    "dev.shelf handler click .sh-lib",
-    "dev.shelf handler submit (.onsubmit)"
+    "dev.libs command dev.rebuild_lib(lib)",
+    "dev.libs element button “rebuild”",
+    "dev.libs element button.libs-btn “Close rebuild”",
+    "dev.libs element button.libs-btn “Rebuild now”",
+    "dev.libs handler click .libs-lib",
+    "dev.libs handler submit (.onsubmit)"
    ],
    "parity": [
     "One library: Rebuild, with its result; Archive: version, author, zip, or none yet"
@@ -412,11 +412,11 @@
     "note": "*none*"
    },
    "code": [
-    "dev.shelf command dev.lib_info(lib)",
-    "dev.shelf element button “archive”",
-    "dev.shelf element button.sh-btn “Close archive”",
-    "dev.shelf handler click .sh-lib",
-    "dev.shelf link ../ + (dynamic)"
+    "dev.libs command dev.lib_info(lib)",
+    "dev.libs element button “archive”",
+    "dev.libs element button.libs-btn “Close archive”",
+    "dev.libs handler click .libs-lib",
+    "dev.libs link ../ + (dynamic)"
    ],
    "parity": [
     "One library: Rebuild, with its result; Archive: version, author, zip, or none yet"
@@ -437,11 +437,11 @@
     "why": "partly: the refusal while a control is left and the delete after, through the command; the \"really delete?\" click isn't run"
    },
    "code": [
-    "dev.shelf command dev.delete_library(lib,author)",
-    "dev.shelf element button.fh-del-btn “delete library”",
-    "dev.shelf handler click (.onclick)",
-    "dev.shelf route #hash",
-    "dev.shelf timer setTimeout 2500 in wireLibDelete"
+    "dev.libs command dev.delete_library(lib,author)",
+    "dev.libs element button.fh-del-btn “delete library”",
+    "dev.libs handler click (.onclick)",
+    "dev.libs route #hash",
+    "dev.libs timer setTimeout 2500 in wireLibDelete"
    ],
    "parity": [
     "One library: Delete library, refused while it has controls"
@@ -459,31 +459,34 @@
     "note": "*none*"
    },
    "code": [
-    "dev.shelf command dev.available()",
-    "dev.shelf command dev.list_plugins()",
-    "dev.shelf command dev.remove_plugin(name,author)",
-    "dev.shelf command dev.set_plugin(name,target_lib,target_ctl,plugin_lib,plugin_ctl,selector,author)",
-    "dev.shelf element button.sh-btn “Add registration”",
-    "dev.shelf element button.sh-btn “Cancel”",
-    "dev.shelf element button.sh-btn “Close plugins”",
-    "dev.shelf element button.sh-btn “Plugins”",
-    "dev.shelf element button.sh-btn “Save registration”",
-    "dev.shelf element input.sh-plug-name “Registration entry name”",
-    "dev.shelf element input.sh-plug-pctl “Plugin control”",
-    "dev.shelf element input.sh-plug-plib “Plugin library”",
-    "dev.shelf element input.sh-plug-sel “Slot CSS selector”",
-    "dev.shelf element input.sh-plug-tctl “Target control”",
-    "dev.shelf element input.sh-plug-tlib “Target library”",
-    "dev.shelf element select.sh-plug-pick “Plugin to add”",
-    "dev.shelf handler change .sh-plug-pick",
-    "dev.shelf handler click (edit)",
-    "dev.shelf handler click (rm)",
-    "dev.shelf handler click .sh-plug-add",
-    "dev.shelf handler click .sh-plug-cancel",
-    "dev.shelf handler click .sh-plugins-close",
-    "dev.shelf handler click .sh-plugins-open",
-    "dev.shelf handler submit .sh-plugins",
-    "dev.shelf timer setTimeout 2500 in renderPlugins"
+    "dev.ctls command dev.list_plugins()",
+    "dev.ctls command dev.set_plugin(name,target_lib,target_ctl,plugin_lib,plugin_ctl,selector,author)",
+    "dev.ctls dynamic_control installControl(slot, e.plugin_lib, e.plugin_ctl)",
+    "dev.libs command dev.available()",
+    "dev.libs command dev.list_plugins()",
+    "dev.libs command dev.remove_plugin(name,author)",
+    "dev.libs command dev.set_plugin(name,target_lib,target_ctl,plugin_lib,plugin_ctl,selector,author)",
+    "dev.libs element button.libs-btn “Add registration”",
+    "dev.libs element button.libs-btn “Cancel”",
+    "dev.libs element button.libs-btn “Close plugins”",
+    "dev.libs element button.libs-btn “Plugins”",
+    "dev.libs element button.libs-btn “Save registration”",
+    "dev.libs element input.libs-plug-name “Registration entry name”",
+    "dev.libs element input.libs-plug-pctl “Plugin control”",
+    "dev.libs element input.libs-plug-plib “Plugin library”",
+    "dev.libs element input.libs-plug-sel “Slot CSS selector”",
+    "dev.libs element input.libs-plug-tctl “Target control”",
+    "dev.libs element input.libs-plug-tlib “Target library”",
+    "dev.libs element select.libs-plug-pick “Plugin to add”",
+    "dev.libs handler change .libs-plug-pick",
+    "dev.libs handler click (edit)",
+    "dev.libs handler click (rm)",
+    "dev.libs handler click .libs-plug-add",
+    "dev.libs handler click .libs-plug-cancel",
+    "dev.libs handler click .libs-plugins-close",
+    "dev.libs handler click .libs-plugins-open",
+    "dev.libs handler submit .libs-plugins",
+    "dev.libs timer setTimeout 2500 in renderPlugins"
    ],
    "parity": [
     "Library gallery: Heading, one line, Plugins with its count at the right: page. New library",
@@ -502,13 +505,13 @@
     "note": "*none*"
    },
    "code": [
-    "dev.workbench command app.read()",
-    "dev.workbench handler click (chip)",
-    "dev.workbench handler keydown .wb-chips",
-    "dev.workbench shortcut ArrowLeft",
-    "dev.workbench shortcut ArrowRight",
-    "dev.workbench shortcut End",
-    "dev.workbench shortcut Home"
+    "dev.ctls command app.read()",
+    "dev.ctls handler click (chip)",
+    "dev.ctls handler keydown .ctls-chips",
+    "dev.ctls shortcut ArrowLeft",
+    "dev.ctls shortcut ArrowRight",
+    "dev.ctls shortcut End",
+    "dev.ctls shortcut Home"
    ],
    "parity": [
     "One control: Facet tabs html, css, js, data, scene, commands; \"none\", count, \"unsaved\"; arrows, Ctrl 1 to 6"
@@ -526,9 +529,9 @@
     "note": "*none*"
    },
    "code": [
-    "dev.editor link ../app/asset/dev/vendor/nb_codemirror/cm6.js",
-    "dev.workbench command dev.patch_control_facet(lib,ctl,facet,old_snippet,new_snippet,base,label,author)",
-    "dev.workbench command dev.read_control_facet(lib,ctl,facet)"
+    "dev.ctls command dev.patch_control_facet(lib,ctl,facet,old_snippet,new_snippet,base,label,author)",
+    "dev.ctls command dev.read_control_facet(lib,ctl,facet)",
+    "dev.editor link ../app/asset/dev/vendor/nb_codemirror/cm6.js"
    ],
    "parity": [
     "One control: Editor, full height; an empty facet can be started by typing; data is read only"
@@ -546,11 +549,11 @@
     "note": "*none*"
    },
    "code": [
-    "dev.editor link ../app/asset/dev/vendor/nb_codemirror/cm6.js",
-    "dev.workbench command dev.patch_control_facet(lib,ctl,facet,old_snippet,new_snippet,base,label,author)",
-    "dev.workbench element button.wb-save “Save control”",
-    "dev.workbench element input.wb-label “label this patch (optional)”",
-    "dev.workbench handler click .wb-save"
+    "dev.ctls command dev.patch_control_facet(lib,ctl,facet,old_snippet,new_snippet,base,label,author)",
+    "dev.ctls element button.ctls-save “Save control”",
+    "dev.ctls element input.ctls-label “label this patch (optional)”",
+    "dev.ctls handler click .ctls-save",
+    "dev.editor link ../app/asset/dev/vendor/nb_codemirror/cm6.js"
    ],
    "parity": [
     "One control: State, Label this patch, Save control Ctrl S"
@@ -568,18 +571,18 @@
     "note": "*none*"
    },
    "code": [
+    "dev.ctls command dev.patch_control_facet(lib,ctl,facet,old_snippet,new_snippet,base,label,author)",
+    "dev.ctls command dev.read_control_facet(lib,ctl,facet)",
+    "dev.ctls element button.wc-mine “overwrite anyway”",
+    "dev.ctls element button.wc-theirs “load theirs”",
+    "dev.ctls handler click (.onclick)",
+    "dev.ctls handler click (chip)",
     "dev.sceneeditor command dev.read_control_scene(lib,ctl)",
     "dev.sceneeditor command dev.write_control_scene(lib,ctl,scene,base,label,author)",
     "dev.sceneeditor element button.se-mine “overwrite anyway”",
     "dev.sceneeditor element button.se-theirs “load theirs”",
     "dev.sceneeditor handler click .se-mine",
-    "dev.sceneeditor handler click .se-theirs",
-    "dev.workbench command dev.patch_control_facet(lib,ctl,facet,old_snippet,new_snippet,base,label,author)",
-    "dev.workbench command dev.read_control_facet(lib,ctl,facet)",
-    "dev.workbench element button.wc-mine “overwrite anyway”",
-    "dev.workbench element button.wc-theirs “load theirs”",
-    "dev.workbench handler click (.onclick)",
-    "dev.workbench handler click (chip)"
+    "dev.sceneeditor handler click .se-theirs"
    ],
    "parity": [
     "One control: Changed under you: Load theirs (yours becomes a stash chip) or Overwrite anyway"
@@ -597,21 +600,21 @@
     "note": "*none*"
    },
    "code": [
-    "dev.sceneeditor command dev.write_control_scene(lib,ctl,scene,base,label,author)",
-    "dev.workbench command dev.delete_command(lib,ctl,cmd,author)",
-    "dev.workbench command dev.list_control_patches(lib,ctl,limit)",
-    "dev.workbench command dev.patch_command_body(lib,ctl,cmd,old_snippet,new_snippet,label,author)",
-    "dev.workbench command dev.patch_control_facet(lib,ctl,facet,old_snippet,new_snippet,base,label,author)",
-    "dev.workbench command dev.read_control_facet(lib,ctl,facet)",
-    "dev.workbench command dev.remove_event_handler(lib,ctl,name,author)",
-    "dev.workbench command dev.remove_timer(lib,ctl,name,author)",
-    "dev.workbench command dev.set_command_imports(lib,ctl,cmd,imports,label,author)",
-    "dev.workbench command dev.set_command_meta(lib,ctl,cmd,desc,groups,label,author)",
-    "dev.workbench command dev.set_event_handler(dynamic)",
-    "dev.workbench command dev.set_timer(dynamic)",
-    "dev.workbench command dev.upsert_command(lib,ctl,cmd,lang,return_type,params,imports,code_body,label,author)",
-    "dev.workbench command dev.write_control_scene(lib,ctl,scene,base,label,author)",
-    "dev.workbench handler click (undo)"
+    "dev.ctls command dev.delete_command(lib,ctl,cmd,author)",
+    "dev.ctls command dev.list_control_patches(lib,ctl,limit)",
+    "dev.ctls command dev.patch_command_body(lib,ctl,cmd,old_snippet,new_snippet,label,author)",
+    "dev.ctls command dev.patch_control_facet(lib,ctl,facet,old_snippet,new_snippet,base,label,author)",
+    "dev.ctls command dev.read_control_facet(lib,ctl,facet)",
+    "dev.ctls command dev.remove_event_handler(lib,ctl,name,author)",
+    "dev.ctls command dev.remove_timer(lib,ctl,name,author)",
+    "dev.ctls command dev.set_command_imports(lib,ctl,cmd,imports,label,author)",
+    "dev.ctls command dev.set_command_meta(lib,ctl,cmd,desc,groups,label,author)",
+    "dev.ctls command dev.set_event_handler(dynamic)",
+    "dev.ctls command dev.set_timer(dynamic)",
+    "dev.ctls command dev.upsert_command(lib,ctl,cmd,lang,return_type,params,imports,code_body,label,author)",
+    "dev.ctls command dev.write_control_scene(lib,ctl,scene,base,label,author)",
+    "dev.ctls handler click (undo)",
+    "dev.sceneeditor command dev.write_control_scene(lib,ctl,scene,base,label,author)"
    ],
    "parity": [
     "One control: Patches: newest first, author, facet, label, time, revert, stash chips, the one line at the right"
@@ -629,9 +632,9 @@
     "note": "*none*"
    },
    "code": [
-    "dev.workbench command app.read()",
-    "dev.workbench element button.wm-details “Details and config”",
-    "dev.workbench handler click .wm-details"
+    "dev.ctls command app.read()",
+    "dev.ctls element button.wm-details “Details and config”",
+    "dev.ctls handler click .wm-details"
    ],
    "parity": [
     "One control: Control box: kind, `lib.control`, hint, description, Details and config (rest, config keys, tags), security, Hide preview, Meta, Publish, Timers and events, Change control security"
@@ -649,12 +652,12 @@
     "note": "*none*"
    },
    "code": [
-    "dev.shelf command app.libs()",
-    "dev.shelf command dev.set_groups(lib,ctl,cmd,groups,author)",
-    "dev.workbench command app.read()",
-    "dev.workbench element button.wcc-sec",
-    "dev.workbench handler click .wcc-sec",
-    "dev.workbench handler submit .wm-groups-form"
+    "dev.ctls command app.read()",
+    "dev.ctls element button.wcc-sec",
+    "dev.ctls handler click .wcc-sec",
+    "dev.ctls handler submit .wm-groups-form",
+    "dev.libs command app.libs()",
+    "dev.libs command dev.set_groups(lib,ctl,cmd,groups,author)"
    ],
    "parity": [
     "One library: Change library security: groups, known groups, question with before and after, applies after a restart",
@@ -674,33 +677,33 @@
     "note": "*none*"
    },
    "code": [
-    "dev.shelf command dev.set_groups(lib,ctl,cmd,groups,author)",
-    "dev.shelf command security.groups()",
-    "dev.shelf element button “change library security”",
-    "dev.shelf element button.sh-btn “Cancel”",
-    "dev.shelf element button.sh-btn “Change library security…”",
-    "dev.shelf element button.sh-btn “Close groups”",
-    "dev.shelf element input.fg-input",
-    "dev.shelf handler click (no)",
-    "dev.shelf handler click (yes)",
-    "dev.shelf handler click .sh-lib",
-    "dev.shelf handler submit (.onsubmit)",
-    "dev.workbench command app.read()",
-    "dev.workbench command dev.set_groups(lib,ctl,cmd,groups,author)",
-    "dev.workbench command security.groups()",
-    "dev.workbench element button.wcc-sec",
-    "dev.workbench element button.wcc-sec-apply “change command security…”",
-    "dev.workbench element button.wm-groups-apply “change control security…”",
-    "dev.workbench element button.wm-groups-btn “change control security ▸”",
-    "dev.workbench element input.wcc-sec-in “security groups of this command”",
-    "dev.workbench element input.wm-groups-in “security groups of this control”",
-    "dev.workbench handler click (no)",
-    "dev.workbench handler click (yes)",
-    "dev.workbench handler click .cm-groups-apply",
-    "dev.workbench handler click .wcc-sec",
-    "dev.workbench handler click .wm-groups-btn",
-    "dev.workbench handler submit .wcc-sec-form",
-    "dev.workbench handler submit .wm-groups-form"
+    "dev.ctls command app.read()",
+    "dev.ctls command dev.set_groups(lib,ctl,cmd,groups,author)",
+    "dev.ctls command security.groups()",
+    "dev.ctls element button.wcc-sec",
+    "dev.ctls element button.wcc-sec-apply “change command security…”",
+    "dev.ctls element button.wm-groups-apply “change control security…”",
+    "dev.ctls element button.wm-groups-btn “change control security ▸”",
+    "dev.ctls element input.wcc-sec-in “security groups of this command”",
+    "dev.ctls element input.wm-groups-in “security groups of this control”",
+    "dev.ctls handler click (no)",
+    "dev.ctls handler click (yes)",
+    "dev.ctls handler click .cm-groups-apply",
+    "dev.ctls handler click .wcc-sec",
+    "dev.ctls handler click .wm-groups-btn",
+    "dev.ctls handler submit .wcc-sec-form",
+    "dev.ctls handler submit .wm-groups-form",
+    "dev.libs command dev.set_groups(lib,ctl,cmd,groups,author)",
+    "dev.libs command security.groups()",
+    "dev.libs element button “change library security”",
+    "dev.libs element button.libs-btn “Cancel”",
+    "dev.libs element button.libs-btn “Change library security…”",
+    "dev.libs element button.libs-btn “Close groups”",
+    "dev.libs element input.fg-input",
+    "dev.libs handler click (no)",
+    "dev.libs handler click (yes)",
+    "dev.libs handler click .libs-lib",
+    "dev.libs handler submit (.onsubmit)"
    ],
    "parity": [
     "One library: Change library security: groups, known groups, question with before and after, applies after a restart",
@@ -720,13 +723,13 @@
     "note": "*none*"
    },
    "code": [
+    "dev.ctls handler click (b)",
     "dev.editor link ../app/asset/dev/vendor/nb_codemirror/cm6.js",
     "dev.preview handler click (el)",
     "dev.preview handler keydown (el)",
     "dev.preview handler mouseenter (el)",
     "dev.preview shortcut  ",
-    "dev.preview shortcut Enter",
-    "dev.workbench handler click (b)"
+    "dev.preview shortcut Enter"
    ],
    "parity": [
     "One control: Preview: Static, Live, width, full page (Escape leaves), Live preview and where, Reload in Live, nothing to render, click an element to see its lines, name tag while pointing, hint"
@@ -744,8 +747,8 @@
     "note": "*none*"
    },
    "code": [
-    "dev.workbench handler click (b)",
-    "dev.workbench handler click (re)"
+    "dev.ctls handler click (b)",
+    "dev.ctls handler click (re)"
    ],
    "parity": [
     "One control: Preview: Static, Live, width, full page (Escape leaves), Live preview and where, Reload in Live, nothing to render, click an element to see its lines, name tag while pointing, hint"
@@ -753,7 +756,7 @@
   },
   {
    "id": "DEV-28",
-   "text": "**hide preview** / **show preview**, the width and the preview mode are remembered by this browser. ⛶ fills the workbench, and Escape leaves full screen.",
+   "text": "**hide preview** / **show preview**, the width and the preview mode are remembered by this browser. ⛶ fills the page, and Escape leaves full screen.",
    "sources": [
     "docs"
    ],
@@ -763,17 +766,17 @@
     "note": "*none*"
    },
    "code": [
-    "dev.workbench element button.wm-preview “hide preview”",
-    "dev.workbench handler click (b)",
-    "dev.workbench handler click (full)",
-    "dev.workbench handler click .wm-preview",
-    "dev.workbench handler dblclick .wb-resize",
-    "dev.workbench handler keydown (host)",
-    "dev.workbench handler pointercancel .wb-resize",
-    "dev.workbench handler pointerdown .wb-resize",
-    "dev.workbench handler pointermove .wb-resize",
-    "dev.workbench handler pointerup .wb-resize",
-    "dev.workbench shortcut Escape"
+    "dev.ctls element button.wm-preview “hide preview”",
+    "dev.ctls handler click (b)",
+    "dev.ctls handler click (full)",
+    "dev.ctls handler click .wm-preview",
+    "dev.ctls handler dblclick .ctls-resize",
+    "dev.ctls handler keydown (host)",
+    "dev.ctls handler pointercancel .ctls-resize",
+    "dev.ctls handler pointerdown .ctls-resize",
+    "dev.ctls handler pointermove .ctls-resize",
+    "dev.ctls handler pointerup .ctls-resize",
+    "dev.ctls shortcut Escape"
    ],
    "parity": [
     "One control: Preview: Static, Live, width, full page (Escape leaves), Live preview and where, Reload in Live, nothing to render, click an element to see its lines, name tag while pointing, hint",
@@ -793,35 +796,35 @@
     "note": "*none*"
    },
    "code": [
-    "dev.workbench command app.read()",
-    "dev.workbench command dev.remove_event_handler(lib,ctl,name,author)",
-    "dev.workbench command dev.remove_timer(lib,ctl,name,author)",
-    "dev.workbench command dev.set_event_handler(dynamic)",
-    "dev.workbench command dev.set_timer(dynamic)",
-    "dev.workbench element button.wm-wiring “timers/events ▸”",
-    "dev.workbench element button.ww-add “set a handler ▸”",
-    "dev.workbench element button.ww-add “set a timer ▸”",
-    "dev.workbench element button.ww-apply “set handler”",
-    "dev.workbench element button.ww-apply “set timer”",
-    "dev.workbench element input.we-bot",
-    "dev.workbench element input.we-event",
-    "dev.workbench element input.we-name",
-    "dev.workbench element input.wt-interval",
-    "dev.workbench element input.wt-name",
-    "dev.workbench element input.wt-repeat",
-    "dev.workbench element input.wt-start",
-    "dev.workbench element select.we-cmd",
-    "dev.workbench element select.wt-cmd",
-    "dev.workbench element select.wt-intervalunit",
-    "dev.workbench element select.wt-startunit",
-    "dev.workbench handler click (del)",
-    "dev.workbench handler click .wm-wiring",
-    "dev.workbench handler click .wpi-edit",
-    "dev.workbench handler click .ww-event-add",
-    "dev.workbench handler click .ww-timer-add",
-    "dev.workbench handler submit .ww-event-form",
-    "dev.workbench handler submit .ww-timer-form",
-    "dev.workbench timer setTimeout 2500 in wiringRow"
+    "dev.ctls command app.read()",
+    "dev.ctls command dev.remove_event_handler(lib,ctl,name,author)",
+    "dev.ctls command dev.remove_timer(lib,ctl,name,author)",
+    "dev.ctls command dev.set_event_handler(dynamic)",
+    "dev.ctls command dev.set_timer(dynamic)",
+    "dev.ctls element button.wm-wiring “timers/events ▸”",
+    "dev.ctls element button.ww-add “set a handler ▸”",
+    "dev.ctls element button.ww-add “set a timer ▸”",
+    "dev.ctls element button.ww-apply “set handler”",
+    "dev.ctls element button.ww-apply “set timer”",
+    "dev.ctls element input.we-bot",
+    "dev.ctls element input.we-event",
+    "dev.ctls element input.we-name",
+    "dev.ctls element input.wt-interval",
+    "dev.ctls element input.wt-name",
+    "dev.ctls element input.wt-repeat",
+    "dev.ctls element input.wt-start",
+    "dev.ctls element select.we-cmd",
+    "dev.ctls element select.wt-cmd",
+    "dev.ctls element select.wt-intervalunit",
+    "dev.ctls element select.wt-startunit",
+    "dev.ctls handler click (del)",
+    "dev.ctls handler click .wm-wiring",
+    "dev.ctls handler click .wpi-edit",
+    "dev.ctls handler click .ww-event-add",
+    "dev.ctls handler click .ww-timer-add",
+    "dev.ctls handler submit .ww-event-form",
+    "dev.ctls handler submit .ww-timer-form",
+    "dev.ctls timer setTimeout 2500 in wiringRow"
    ],
    "parity": [
     "One control: Control box: kind, `lib.control`, hint, description, Details and config (rest, config keys, tags), security, Hide preview, Meta, Publish, Timers and events, Change control security",
@@ -840,21 +843,21 @@
     "note": "*none*"
    },
    "code": [
-    "dev.workbench command dev.get_meta_identity()",
-    "dev.workbench command dev.get_publish_context(lib,control_id)",
-    "dev.workbench command dev.publish_state(libs,detail)",
-    "dev.workbench command dev.publishapp(data)",
-    "dev.workbench command dev.set_meta_identity(displayname,organization,author)",
-    "dev.workbench element button.wm-publish “publish ▸”",
-    "dev.workbench element button.wp-go “publish”",
-    "dev.workbench element button.wpi-edit “identity ▸”",
-    "dev.workbench element button.wpi-save “set identity”",
-    "dev.workbench element input.wpi-name",
-    "dev.workbench element input.wpi-org",
-    "dev.workbench handler click .wm-publish",
-    "dev.workbench handler click .wp-go",
-    "dev.workbench handler click .wpi-edit",
-    "dev.workbench handler submit .wpi-form"
+    "dev.ctls command dev.get_meta_identity()",
+    "dev.ctls command dev.get_publish_context(lib,control_id)",
+    "dev.ctls command dev.publish_state(libs,detail)",
+    "dev.ctls command dev.publishapp(data)",
+    "dev.ctls command dev.set_meta_identity(displayname,organization,author)",
+    "dev.ctls element button.wm-publish “publish ▸”",
+    "dev.ctls element button.wp-go “publish”",
+    "dev.ctls element button.wpi-edit “identity ▸”",
+    "dev.ctls element button.wpi-save “set identity”",
+    "dev.ctls element input.wpi-name",
+    "dev.ctls element input.wpi-org",
+    "dev.ctls handler click .wm-publish",
+    "dev.ctls handler click .wp-go",
+    "dev.ctls handler click .wpi-edit",
+    "dev.ctls handler submit .wpi-form"
    ],
    "parity": [
     "One control: Control box: kind, `lib.control`, hint, description, Details and config (rest, config keys, tags), security, Hide preview, Meta, Publish, Timers and events, Change control security",
@@ -913,10 +916,10 @@
     "note": "S `dev_code_read_commands` (`list_commands`, `read_command` only)"
    },
    "code": [
-    "dev.workbench command app.read()",
-    "dev.workbench handler click (detailsBtn)",
-    "dev.workbench handler click (main)",
-    "dev.workbench handler click (metaBtn)"
+    "dev.ctls command app.read()",
+    "dev.ctls handler click (detailsBtn)",
+    "dev.ctls handler click (main)",
+    "dev.ctls handler click (metaBtn)"
    ],
    "parity": [
     "Commands: List by name: language, signature, return, security, description, Details, Meta, Delete"
@@ -934,20 +937,20 @@
     "note": "*none*"
    },
    "code": [
-    "dev.workbench command dev.upsert_command(lib,ctl,cmd,lang,return_type,params,imports,code_body,label,author)",
-    "dev.workbench command dev.write_flow_body(lib,ctl,cmd,body,base,label,author)",
-    "dev.workbench element button.wb-newbtn “+ new command”",
-    "dev.workbench element button.wc-cancel “Cancel”",
-    "dev.workbench element button.wc-create “Create command”",
-    "dev.workbench element input.wc-name",
-    "dev.workbench element input.wc-params",
-    "dev.workbench element select.wc-lang “Rust Python JavaScript TypeScript Flow”",
-    "dev.workbench element select.wc-ret",
-    "dev.workbench handler change .wc-lang",
-    "dev.workbench handler click .wb-newbtn",
-    "dev.workbench handler click .wc-cancel",
-    "dev.workbench handler submit .wb-newcmd",
-    "dev.workbench route #hash"
+    "dev.ctls command dev.upsert_command(lib,ctl,cmd,lang,return_type,params,imports,code_body,label,author)",
+    "dev.ctls command dev.write_flow_body(lib,ctl,cmd,body,base,label,author)",
+    "dev.ctls element button.ctls-newbtn “+ new command”",
+    "dev.ctls element button.wc-cancel “Cancel”",
+    "dev.ctls element button.wc-create “Create command”",
+    "dev.ctls element input.wc-name",
+    "dev.ctls element input.wc-params",
+    "dev.ctls element select.wc-lang “Rust Python JavaScript TypeScript Flow”",
+    "dev.ctls element select.wc-ret",
+    "dev.ctls handler change .wc-lang",
+    "dev.ctls handler click .ctls-newbtn",
+    "dev.ctls handler click .wc-cancel",
+    "dev.ctls handler submit .ctls-newcmd",
+    "dev.ctls route #hash"
    ],
    "parity": [
     "Commands: New command: name, params, returns, language"
@@ -965,26 +968,26 @@
     "note": "*none*"
    },
    "code": [
+    "dev.ctls command dev.patch_command_body(lib,ctl,cmd,old_snippet,new_snippet,label,author)",
+    "dev.ctls command dev.read_command(lib,ctl,cmd)",
+    "dev.ctls command dev.set_command_imports(lib,ctl,cmd,imports,label,author)",
+    "dev.ctls command dev.upsert_command(lib,ctl,cmd,lang,return_type,params,imports,code_body,label,author)",
+    "dev.ctls element button.wcc-save",
+    "dev.ctls element input.ctls-label “label this patch (optional)”",
+    "dev.ctls element textarea.wcc-imports “file-level use/import statements (the impl record's import field) — saved via set_command_imports”",
+    "dev.ctls handler click (main)",
+    "dev.ctls handler click .wcc-save",
+    "dev.ctls handler input .wcc-imports",
+    "dev.ctls handler keydown .ctls-cmd-code",
+    "dev.ctls shortcut ctrl+meta+S",
+    "dev.ctls shortcut ctrl+meta+s",
     "dev.editor link ../app/asset/dev/vendor/nb_codemirror/cm6.js",
     "dev.signature handler change (sel)",
     "dev.signature handler click (add)",
     "dev.signature handler click (del)",
     "dev.signature handler input (inp)",
     "dev.signature handler keydown (sel)",
-    "dev.signature handler mousedown (sel)",
-    "dev.workbench command dev.patch_command_body(lib,ctl,cmd,old_snippet,new_snippet,label,author)",
-    "dev.workbench command dev.read_command(lib,ctl,cmd)",
-    "dev.workbench command dev.set_command_imports(lib,ctl,cmd,imports,label,author)",
-    "dev.workbench command dev.upsert_command(lib,ctl,cmd,lang,return_type,params,imports,code_body,label,author)",
-    "dev.workbench element button.wcc-save",
-    "dev.workbench element input.wb-label “label this patch (optional)”",
-    "dev.workbench element textarea.wcc-imports “file-level use/import statements (the impl record's import field) — saved via set_command_imports”",
-    "dev.workbench handler click (main)",
-    "dev.workbench handler click .wcc-save",
-    "dev.workbench handler input .wcc-imports",
-    "dev.workbench handler keydown .wb-cmd-code",
-    "dev.workbench shortcut ctrl+meta+S",
-    "dev.workbench shortcut ctrl+meta+s"
+    "dev.signature handler mousedown (sel)"
    ],
    "parity": [
     "Commands: Code pane: back, language, name, security (opens its form), Saved or Unsaved, Save, params, returns, imports, build error, the three choices when leaving"
@@ -1002,14 +1005,14 @@
     "note": "*none*"
    },
    "code": [
-    "dev.workbench element button.wcc-back “‹ commands”",
-    "dev.workbench element button.wcc-guard-discard “Discard changes”",
-    "dev.workbench element button.wcc-guard-keep “keep editing”",
-    "dev.workbench element button.wcc-guard-save “Save and go back”",
-    "dev.workbench handler click .wcc-back",
-    "dev.workbench handler click .wcc-guard-discard",
-    "dev.workbench handler click .wcc-guard-keep",
-    "dev.workbench handler click .wcc-guard-save"
+    "dev.ctls element button.wcc-back “‹ commands”",
+    "dev.ctls element button.wcc-guard-discard “Discard changes”",
+    "dev.ctls element button.wcc-guard-keep “keep editing”",
+    "dev.ctls element button.wcc-guard-save “Save and go back”",
+    "dev.ctls handler click .wcc-back",
+    "dev.ctls handler click .wcc-guard-discard",
+    "dev.ctls handler click .wcc-guard-keep",
+    "dev.ctls handler click .wcc-guard-save"
    ],
    "parity": [
     "Commands: Code pane: back, language, name, security (opens its form), Saved or Unsaved, Save, params, returns, imports, build error, the three choices when leaving"
@@ -1027,22 +1030,22 @@
     "note": "*none*"
    },
    "code": [
-    "dev.workbench command dev.delete_command(lib,ctl,cmd,author)",
-    "dev.workbench command dev.list_control_patches(lib,ctl,limit)",
-    "dev.workbench command dev.set_command_meta(lib,ctl,cmd,desc,groups,label,author)",
-    "dev.workbench command dev.set_groups(lib,ctl,cmd,groups,author)",
-    "dev.workbench command dev.set_tags(lib,ctl,cmd,tags,author)",
-    "dev.workbench command dev.upsert_command(lib,ctl,cmd,lang,return_type,params,imports,code_body,label,author)",
-    "dev.workbench command dev.write_flow_body(lib,ctl,cmd,body,base,label,author)",
-    "dev.workbench element button.wb-toast-act",
-    "dev.workbench element button.wb-toast-x “dismiss”",
-    "dev.workbench handler click (.onclick)",
-    "dev.workbench handler click (cancel)",
-    "dev.workbench handler click (del)",
-    "dev.workbench handler click (go)",
-    "dev.workbench handler click (undo)",
-    "dev.workbench handler click .wb-toast-x",
-    "dev.workbench handler keydown (confirm)"
+    "dev.ctls command dev.delete_command(lib,ctl,cmd,author)",
+    "dev.ctls command dev.list_control_patches(lib,ctl,limit)",
+    "dev.ctls command dev.set_command_meta(lib,ctl,cmd,desc,groups,label,author)",
+    "dev.ctls command dev.set_groups(lib,ctl,cmd,groups,author)",
+    "dev.ctls command dev.set_tags(lib,ctl,cmd,tags,author)",
+    "dev.ctls command dev.upsert_command(lib,ctl,cmd,lang,return_type,params,imports,code_body,label,author)",
+    "dev.ctls command dev.write_flow_body(lib,ctl,cmd,body,base,label,author)",
+    "dev.ctls element button.ctls-toast-act",
+    "dev.ctls element button.ctls-toast-x “dismiss”",
+    "dev.ctls handler click (.onclick)",
+    "dev.ctls handler click (cancel)",
+    "dev.ctls handler click (del)",
+    "dev.ctls handler click (go)",
+    "dev.ctls handler click (undo)",
+    "dev.ctls handler click .ctls-toast-x",
+    "dev.ctls handler keydown (confirm)"
    ],
    "parity": [
     "Commands: Delete, then Revert from the message or its patch"
@@ -1064,6 +1067,9 @@
     "app.scenehost dynamic_control installControl(homeEl, lib, ctl)",
     "app.scenehost link ../app/asset/app/vendor/nb_three/scenestage.js",
     "app.scenehost timer requestAnimationFrame  in frame",
+    "dev.ctls handler click (main)",
+    "dev.ctls handler submit .ctls-newcmd",
+    "dev.ctls route #hash",
     "dev.flowedit3d command dev.read_flow_body(lib,ctl,cmd)",
     "dev.floweditor element button.fe-back “←”",
     "dev.floweditor handler click (g)",
@@ -1074,10 +1080,7 @@
     "dev.floweditor handler dblclick (g)",
     "dev.frame command app.read()",
     "dev.frame handler hashchange (window)",
-    "dev.frame route #hash",
-    "dev.workbench handler click (main)",
-    "dev.workbench handler submit .wb-newcmd",
-    "dev.workbench route #hash"
+    "dev.frame route #hash"
    ],
    "parity": []
   },
@@ -1240,7 +1243,7 @@
   },
   {
    "id": "DEV-42",
-   "text": "**▤ session** runs `lib.control.command` with JSON arguments and keeps each call as a cell. Commands whose names begin with a read word run at once, and others ask you to type the name. This browser keeps the last 40 cells.",
+   "text": "**Session** runs `lib.control.command` with JSON arguments and keeps each call as a cell. Commands whose names begin with a read word run at once, and others ask you to type the name. This browser keeps the last 40 cells.",
    "sources": [
     "docs"
    ],
@@ -1276,7 +1279,7 @@
   },
   {
    "id": "DEV-43",
-   "text": "**⎇ git** lists each repository on this device with its branch and state. Clicking a commit count lists those commits.",
+   "text": "**Git** lists each repository on this device with its branch and state. Clicking a commit count lists those commits.",
    "sources": [
     "docs"
    ],
@@ -1383,7 +1386,7 @@
   },
   {
    "id": "DEV-L01",
-   "text": "**⇪ deploy** at the top opens the deploy panel (`#/deploy`), where build targets are listed, edited and built into images, with each run's log and artifacts; the bar then reads deploy ▸ targets.",
+   "text": "**Deploy** in the header opens the deploy panel (`#/deploy`), where build targets are listed, edited and built into images, with each run's log and artifacts; the header path then reads Development ▸ Deploy.",
    "sources": [
     "code"
    ],
@@ -1402,7 +1405,7 @@
   },
   {
    "id": "DEV-L02",
-   "text": "In **jump to anything**, Escape closes the list and leaves the field, and clicking anywhere else closes it too.",
+   "text": "In Newbound search, Escape closes the list and goes back where you were, and clicking outside closes it too.",
    "sources": [
     "code"
    ],
@@ -1416,7 +1419,7 @@
   },
   {
    "id": "DEV-L03",
-   "text": "Under the rows, **jump to anything** says what is happening: \"searching content…\", \"no content matches\", \"nothing matches\", \"N more content matches — refine the query\", or \"content search unavailable\" with the reason.",
+   "text": "In Newbound search, Development's groups say what is happening: \"searching content…\", \"no content matches\", \"nothing matches\", \"N more content matches — refine the query\", or \"content search unavailable\" with the reason.",
    "sources": [
     "code"
    ],
@@ -1559,7 +1562,7 @@
   },
   {
    "id": "DEV-L10",
-   "text": "In an open library, **All libraries** or ✕ goes back to the shelf, and typing in **Find a library…** or choosing a root goes back to the shelf and filters it.",
+   "text": "In an open library, **All libraries** or ✕ goes back to Libraries, and typing in **Find a library…** or choosing a project goes back to Libraries and filters it.",
    "sources": [
     "code"
    ],
@@ -1569,15 +1572,15 @@
     "note": ""
    },
    "code": [
-    "dev.shelf element button.sh-btn “All libraries”",
-    "dev.shelf element button.sh-btn “Close library”",
-    "dev.shelf element input.sh-search “Find a library”",
-    "dev.shelf element select.sh-root “Filter by root”",
-    "dev.shelf handler change .sh-root",
-    "dev.shelf handler click .sh-back",
-    "dev.shelf handler click .sh-close",
-    "dev.shelf handler input .sh-search",
-    "dev.shelf route #hash"
+    "dev.libs element button.libs-btn “All libraries”",
+    "dev.libs element button.libs-btn “Close library”",
+    "dev.libs element input.libs-search “Find a library”",
+    "dev.libs element select.libs-project “Filter by project”",
+    "dev.libs handler change .libs-project",
+    "dev.libs handler click .libs-back",
+    "dev.libs handler click .libs-close",
+    "dev.libs handler input .libs-search",
+    "dev.libs route #hash"
    ],
    "parity": [
     "One library: All libraries, name, controls · version, ✕, description, security line"
@@ -1595,11 +1598,11 @@
     "note": ""
    },
    "code": [
-    "dev.shelf command dev.get_library_config(id)",
-    "dev.shelf command dev.save_library_config(data)",
-    "dev.shelf element button.sh-btn “Save settings”",
-    "dev.shelf element input.fs-uses",
-    "dev.shelf handler submit (.onsubmit)"
+    "dev.libs command dev.get_library_config(id)",
+    "dev.libs command dev.save_library_config(data)",
+    "dev.libs element button.libs-btn “Save settings”",
+    "dev.libs element input.fs-uses",
+    "dev.libs handler submit (.onsubmit)"
    ],
    "parity": [
     "One library: Rust settings: project, crate types, load without a restart (ffi), uses libraries, dependencies"
@@ -1635,8 +1638,8 @@
     "note": ""
    },
    "code": [
-    "dev.shelf command security.groups()",
-    "dev.shelf element input.fg-input"
+    "dev.libs command security.groups()",
+    "dev.libs element input.fg-input"
    ],
    "parity": [
     "One library: Change library security: groups, known groups, question with before and after, applies after a restart"
@@ -1654,7 +1657,7 @@
     "note": ""
    },
    "code": [
-    "dev.shelf command app.libs()"
+    "dev.libs command app.libs()"
    ],
    "parity": [
     "Library gallery: Card: name ›, controls · version, lock and groups (nothing when open to everyone, \"admin\" when empty), project; description as tooltip"
@@ -1672,18 +1675,18 @@
     "note": ""
    },
    "code": [
-    "dev.shelf command dev.set_plugin(name,target_lib,target_ctl,plugin_lib,plugin_ctl,selector,author)",
-    "dev.shelf element button.sh-btn “Add registration”",
-    "dev.shelf element input.sh-plug-name “Registration entry name”",
-    "dev.shelf element input.sh-plug-pctl “Plugin control”",
-    "dev.shelf element input.sh-plug-plib “Plugin library”",
-    "dev.shelf element input.sh-plug-sel “Slot CSS selector”",
-    "dev.shelf element input.sh-plug-tctl “Target control”",
-    "dev.shelf element input.sh-plug-tlib “Target library”",
-    "dev.shelf element select.sh-plug-pick “Plugin to add”",
-    "dev.shelf handler change .sh-plug-pick",
-    "dev.shelf handler click .sh-plug-add",
-    "dev.shelf handler submit .sh-plugins"
+    "dev.libs command dev.set_plugin(name,target_lib,target_ctl,plugin_lib,plugin_ctl,selector,author)",
+    "dev.libs element button.libs-btn “Add registration”",
+    "dev.libs element input.libs-plug-name “Registration entry name”",
+    "dev.libs element input.libs-plug-pctl “Plugin control”",
+    "dev.libs element input.libs-plug-plib “Plugin library”",
+    "dev.libs element input.libs-plug-sel “Slot CSS selector”",
+    "dev.libs element input.libs-plug-tctl “Target control”",
+    "dev.libs element input.libs-plug-tlib “Target library”",
+    "dev.libs element select.libs-plug-pick “Plugin to add”",
+    "dev.libs handler change .libs-plug-pick",
+    "dev.libs handler click .libs-plug-add",
+    "dev.libs handler submit .libs-plugins"
    ],
    "parity": [
     "Library gallery: Plugins: list with Edit and Remove; Add a plugin (pick one that says it's a plugin, or type one), six fields"
@@ -1701,13 +1704,13 @@
     "note": ""
    },
    "code": [
-    "dev.workbench handler dblclick .wb-resize",
-    "dev.workbench handler keydown .wb-resize",
-    "dev.workbench shortcut Enter",
-    "dev.workbench shortcut shift+ArrowLeft",
-    "dev.workbench shortcut shift+ArrowRight",
-    "dev.workbench shortcut shift+End",
-    "dev.workbench shortcut shift+Home"
+    "dev.ctls handler dblclick .ctls-resize",
+    "dev.ctls handler keydown .ctls-resize",
+    "dev.ctls shortcut Enter",
+    "dev.ctls shortcut shift+ArrowLeft",
+    "dev.ctls shortcut shift+ArrowRight",
+    "dev.ctls shortcut shift+End",
+    "dev.ctls shortcut shift+Home"
    ],
    "parity": [
     "One control: Preview edge: drag, double-click, arrows, Shift, Home, End, Enter; hide and show; starts hidden without html and js"
@@ -1725,11 +1728,11 @@
     "note": ""
    },
    "code": [
-    "dev.workbench command dev.publish_state(libs,detail)",
-    "dev.workbench handler change .wp-fields",
-    "dev.workbench handler click (more)",
-    "dev.workbench handler click .wm-publish",
-    "dev.workbench handler click .wp-go"
+    "dev.ctls command dev.publish_state(libs,detail)",
+    "dev.ctls handler change .wp-fields",
+    "dev.ctls handler click (more)",
+    "dev.ctls handler click .wm-publish",
+    "dev.ctls handler click .wp-go"
    ],
    "parity": [
     "One control: Publish: address note, who signs and Change, what changed since the last publish and in which controls, name, description, picture, first page, libraries, price, for sale, next version, log"
@@ -1747,8 +1750,8 @@
     "note": ""
    },
    "code": [
-    "dev.workbench command dev.patch_command_body(lib,ctl,cmd,old_snippet,new_snippet,label,author)",
-    "dev.workbench handler click .wcc-save"
+    "dev.ctls command dev.patch_command_body(lib,ctl,cmd,old_snippet,new_snippet,label,author)",
+    "dev.ctls handler click .wcc-save"
    ],
    "parity": [
     "Commands: Code pane: back, language, name, security (opens its form), Saved or Unsaved, Save, params, returns, imports, build error, the three choices when leaving"
@@ -1766,9 +1769,9 @@
     "note": ""
    },
    "code": [
-    "dev.workbench command security.groups()",
-    "dev.workbench handler click .wcc-sec",
-    "dev.workbench handler click .wm-groups-btn"
+    "dev.ctls command security.groups()",
+    "dev.ctls handler click .wcc-sec",
+    "dev.ctls handler click .wm-groups-btn"
    ],
    "parity": [
     "Commands: Meta: description, tags, Draft it with the agent, security of the command"
@@ -1786,8 +1789,8 @@
     "note": ""
    },
    "code": [
-    "dev.workbench handler keydown (confirm)",
-    "dev.workbench shortcut Escape"
+    "dev.ctls handler keydown (confirm)",
+    "dev.ctls shortcut Escape"
    ],
    "parity": [
     "Commands: Delete, then Revert from the message or its patch"
@@ -2634,7 +2637,7 @@
   },
   {
    "id": "DEV-L57",
-   "text": "Development keeps slots for plugins (the optional Agent uses them): a plugin can add its own facet tab next to the six (`me.facetTabs.add`, announced with an `nb-facet-tabs` event), add to a command's **meta** panel (the `nb-command-meta` event), and mount in the workbench's and the session's plugin slots; the workbench and the command also tell a plugin what is open (viewctx `workbench` and `command`). Without a plugin nothing shows.",
+   "text": "Development keeps slots for plugins (the optional Agent uses them): a plugin can add its own facet tab next to the six (`me.facetTabs.add`, announced with an `nb-facet-tabs` event), add to a command's **meta** panel (the `nb-command-meta` event), and mount in the control page's and the session's plugin slots; the control page and the command also tell a plugin what is open (viewctx `ctls` and `command`). Without a plugin nothing shows.",
    "sources": [
     "code"
    ],
@@ -2667,9 +2670,9 @@
     "note": "added by Marc after the ledger review (dev.dev.dirty_libs); seen in the gallery pictures only"
    },
    "code": [
-    "dev.shelf command dev.dirty_libs(libs,refresh)",
-    "dev.shelf element button.sh-btn “Show only libraries that differ from their last package on this device”",
-    "dev.shelf handler click .sh-dirty-only"
+    "dev.libs command dev.dirty_libs(libs,refresh)",
+    "dev.libs element button.libs-btn “Show only libraries that differ from their last package on this device”",
+    "dev.libs handler click .libs-dirty-only"
    ]
   },
   {
@@ -2687,6 +2690,27 @@
     "dev.frame link ../app/index.html",
     "dev.frame link ../peer/index.html",
     "dev.frame timer setTimeout 8000 in ready"
+   ]
+  },
+  {
+   "id": "DEV-L60",
+   "text": "After the Shelf/Workbench rename, what a device or browser kept under the old names still works: an old address (`#/shelf…`, `#/bench/…`) opens the same place under `#/libs…` / `#/ctls/…`, a plugin registered for the old control (`workbench`, `.wb-plugins`) moves to `ctls` / `.ctls-plugins` and still mounts, and this browser's `bench.` settings and stashes move to `dev.session…` and `ctls.…`, each once.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tools/kitmove/apps/development.mjs::rename-addresses",
+     "tools/kitmove/apps/development.mjs::rename-plugin",
+     "tools/kitmove/apps/development.mjs::rename-keys"
+    ],
+    "note": "K rename-addresses, rename-plugin, rename-keys (fail before the rename, pass after)"
+   },
+   "code": [
+    "dev.ctls command dev.list_plugins()",
+    "dev.ctls command dev.set_plugin(name,target_lib,target_ctl,plugin_lib,plugin_ctl,selector,author)",
+    "dev.ctls dynamic_control installControl(slot, e.plugin_lib, e.plugin_ctl)"
    ]
   }
  ],
@@ -3263,9 +3287,6 @@
    "DEV-43",
    "DEV-L01"
   ],
-  "dev.frame timer setTimeout 60 in revealInBench": [
-   "DEV-04"
-  ],
   "dev.frame route #hash": [
    "DEV-01",
    "DEV-04",
@@ -3291,348 +3312,6 @@
   "dev.frame element button.fr-conn “Signed-in user”": [
    "DEV-01"
   ],
-  "dev.shelf dynamic_control installControl(el, \"dev\", name)": [
-   "DEV-08"
-  ],
-  "dev.shelf dynamic_call json(c2, ...)": "internal: jsonP() promise wrapper around api.js json(); its URLs (app.read, app.libs, security.groups) are listed as commands",
-  "dev.shelf dynamic_call json(the instance re-reads it on restart)\");\n    };\n  }\n\n                                                                        \n                                                                            \n                                                                       \n                                                                        \n  function wireLibGroups(lib) {\n    const form = host.querySelector(\".fh-groups\");\n    const input = form.querySelector(\".fg-input\");\n    const note = form.querySelector(\".fg-note\");\n    const apply = form.querySelector(\".fg-apply\");\n    onOpen.groups = async () => {\n                                                                        \n      input.value = lib.groups ?? libReaders(lib).join(\", ...)": "internal: the scanner reads the toast text \"…(the instance re-reads it on restart)\" at the end of the library meta save as a json(...) call; that toast belongs to meta (DEV-11)",
-  "dev.shelf dynamic_call invokeCommand(l2, c2, m2)": "internal: invokeP()/invoke() wrappers around api.js invokeCommand (adds timing); the dev.code / dev.plugins / dev.libsettings / dev.dev calls they carry are the shelf's commands (DEV-07…DEV-17)",
-  "dev.shelf command dev.set_library_meta(lib,desc,groups)": [
-   "DEV-11"
-  ],
-  "dev.shelf command dev.set_tags(lib,ctl,cmd,tags,author)": [
-   "DEV-11"
-  ],
-  "dev.shelf command dev.set_groups(lib,ctl,cmd,groups,author)": [
-   "DEV-24",
-   "DEV-25"
-  ],
-  "dev.shelf command dev.delete_library(lib,author)": [
-   "DEV-16"
-  ],
-  "dev.shelf command dev.delete_control(lib,ctl,author)": [
-   "DEV-10"
-  ],
-  "dev.shelf command dev.create_control(lib,name,desc,author)": [
-   "DEV-09"
-  ],
-  "dev.shelf command dev.add_library(lib)": [
-   "DEV-07"
-  ],
-  "dev.shelf command dev.list_assets(lib)": [
-   "DEV-12"
-  ],
-  "dev.shelf command dev.write_asset(lib,name,content,tempfile)": [
-   "DEV-12"
-  ],
-  "dev.shelf command dev.rename_asset(lib,from,to)": [
-   "DEV-12"
-  ],
-  "dev.shelf command dev.delete_asset(lib,name)": [
-   "DEV-12"
-  ],
-  "dev.shelf command dev.set_plugin(name,target_lib,target_ctl,plugin_lib,plugin_ctl,selector,author)": [
-   "DEV-17",
-   "DEV-L15"
-  ],
-  "dev.shelf command dev.remove_plugin(name,author)": [
-   "DEV-17"
-  ],
-  "dev.shelf command app.read()": [
-   "DEV-05",
-   "DEV-08",
-   "DEV-09"
-  ],
-  "dev.shelf command app.libs()": [
-   "DEV-05",
-   "DEV-06",
-   "DEV-07",
-   "DEV-24",
-   "DEV-L14"
-  ],
-  "dev.shelf command security.groups()": [
-   "DEV-25",
-   "DEV-L13"
-  ],
-  "dev.shelf link ../ + (dynamic)": [
-   "DEV-15"
-  ],
-  "dev.shelf handler click (card)": [
-   "DEV-08"
-  ],
-  "dev.shelf handler input .sh-search": [
-   "DEV-06",
-   "DEV-L10"
-  ],
-  "dev.shelf handler change .sh-root": [
-   "DEV-06",
-   "DEV-L10"
-  ],
-  "dev.shelf handler click .sh-lib": [
-   "DEV-09",
-   "DEV-11",
-   "DEV-12",
-   "DEV-13",
-   "DEV-14",
-   "DEV-15",
-   "DEV-25"
-  ],
-  "dev.shelf handler click .sh-back": [
-   "DEV-L10"
-  ],
-  "dev.shelf handler click .sh-close": [
-   "DEV-L10"
-  ],
-  "dev.shelf handler click (yes)": [
-   "DEV-25"
-  ],
-  "dev.shelf handler click (no)": [
-   "DEV-25"
-  ],
-  "dev.shelf handler click (ren)": [
-   "DEV-12"
-  ],
-  "dev.shelf handler click .fh-del-btn": [
-   "DEV-10",
-   "DEV-12"
-  ],
-  "dev.shelf handler submit .sh-newctl": [
-   "DEV-09"
-  ],
-  "dev.shelf handler click .sh-newlib-open": [
-   "DEV-07"
-  ],
-  "dev.shelf handler click .sh-newlib-cancel": [
-   "DEV-07"
-  ],
-  "dev.shelf handler submit .sh-newlib": [
-   "DEV-07"
-  ],
-  "dev.shelf handler change .sh-plug-pick": [
-   "DEV-17",
-   "DEV-L15"
-  ],
-  "dev.shelf handler click (edit)": [
-   "DEV-17"
-  ],
-  "dev.shelf handler click (rm)": [
-   "DEV-17"
-  ],
-  "dev.shelf handler click .sh-plugins-open": [
-   "DEV-17"
-  ],
-  "dev.shelf handler click .sh-plugins-close": [
-   "DEV-17"
-  ],
-  "dev.shelf handler click .sh-plug-add": [
-   "DEV-17",
-   "DEV-L15"
-  ],
-  "dev.shelf handler click .sh-plug-cancel": [
-   "DEV-17"
-  ],
-  "dev.shelf handler submit .sh-plugins": [
-   "DEV-17",
-   "DEV-L15"
-  ],
-  "dev.shelf handler click (.onclick)": [
-   "DEV-16"
-  ],
-  "dev.shelf handler submit (.onsubmit)": [
-   "DEV-11",
-   "DEV-12",
-   "DEV-13",
-   "DEV-14",
-   "DEV-25",
-   "DEV-L11"
-  ],
-  "dev.shelf timer setTimeout 2500 in wireLibDelete": [
-   "DEV-16"
-  ],
-  "dev.shelf timer setTimeout 2500 in refresh": [
-   "DEV-12"
-  ],
-  "dev.shelf timer setTimeout 2500 in renderPlugins": [
-   "DEV-17"
-  ],
-  "dev.shelf timer setTimeout 2500 in showFan": [
-   "DEV-10"
-  ],
-  "dev.shelf route #hash": [
-   "DEV-01",
-   "DEV-16",
-   "DEV-L10"
-  ],
-  "dev.shelf element button.sh-btn “Plugins”": [
-   "DEV-17"
-  ],
-  "dev.shelf element button.sh-btn “New library”": [
-   "DEV-07"
-  ],
-  "dev.shelf element input.sh-newlib-name “New library name”": [
-   "DEV-07"
-  ],
-  "dev.shelf element button.sh-btn “Create library”": [
-   "DEV-07"
-  ],
-  "dev.shelf element button.sh-btn “Cancel”": [
-   "DEV-07",
-   "DEV-09",
-   "DEV-11",
-   "DEV-13",
-   "DEV-17",
-   "DEV-25"
-  ],
-  "dev.shelf element button.sh-btn “Add registration”": [
-   "DEV-17",
-   "DEV-L15"
-  ],
-  "dev.shelf element button.sh-btn “Close plugins”": [
-   "DEV-17"
-  ],
-  "dev.shelf element select.sh-plug-pick “Plugin to add”": [
-   "DEV-17",
-   "DEV-L15"
-  ],
-  "dev.shelf element input.sh-plug-name “Registration entry name”": [
-   "DEV-17",
-   "DEV-L15"
-  ],
-  "dev.shelf element input.sh-plug-sel “Slot CSS selector”": [
-   "DEV-17",
-   "DEV-L15"
-  ],
-  "dev.shelf element input.sh-plug-tlib “Target library”": [
-   "DEV-17",
-   "DEV-L15"
-  ],
-  "dev.shelf element input.sh-plug-tctl “Target control”": [
-   "DEV-17",
-   "DEV-L15"
-  ],
-  "dev.shelf element input.sh-plug-plib “Plugin library”": [
-   "DEV-17",
-   "DEV-L15"
-  ],
-  "dev.shelf element input.sh-plug-pctl “Plugin control”": [
-   "DEV-17",
-   "DEV-L15"
-  ],
-  "dev.shelf element button.sh-btn “Save registration”": [
-   "DEV-17"
-  ],
-  "dev.shelf element input.sh-search “Find a library”": [
-   "DEV-06",
-   "DEV-L10"
-  ],
-  "dev.shelf element select.sh-root “Filter by root”": [
-   "DEV-06",
-   "DEV-L10"
-  ],
-  "dev.shelf element button.sh-btn “All libraries”": [
-   "DEV-L10"
-  ],
-  "dev.shelf element button.sh-btn “New control”": [
-   "DEV-09"
-  ],
-  "dev.shelf element button.sh-btn “Close library”": [
-   "DEV-L10"
-  ],
-  "dev.shelf element button “meta”": [
-   "DEV-11"
-  ],
-  "dev.shelf element button “change library security”": [
-   "DEV-25"
-  ],
-  "dev.shelf element button “assets”": [
-   "DEV-12"
-  ],
-  "dev.shelf element button “rust settings”": [
-   "DEV-13"
-  ],
-  "dev.shelf element button “rebuild”": [
-   "DEV-14"
-  ],
-  "dev.shelf element button “archive”": [
-   "DEV-15"
-  ],
-  "dev.shelf element button.fh-del-btn “delete library”": [
-   "DEV-16"
-  ],
-  "dev.shelf element button.sh-btn “Close metadata”": [
-   "DEV-11"
-  ],
-  "dev.shelf element textarea.fm-desc": [
-   "DEV-11"
-  ],
-  "dev.shelf element input.fm-tags": [
-   "DEV-11"
-  ],
-  "dev.shelf element button.sh-btn “Save metadata”": [
-   "DEV-11"
-  ],
-  "dev.shelf element button.sh-btn “Close groups”": [
-   "DEV-25"
-  ],
-  "dev.shelf element input.fg-input": [
-   "DEV-25",
-   "DEV-L13"
-  ],
-  "dev.shelf element button.sh-btn “Change library security…”": [
-   "DEV-25"
-  ],
-  "dev.shelf element button.sh-btn “Close assets”": [
-   "DEV-12"
-  ],
-  "dev.shelf element input.fa-name": [
-   "DEV-12"
-  ],
-  "dev.shelf element textarea.fa-content": [
-   "DEV-12"
-  ],
-  "dev.shelf element input.fa-tempfile": [
-   "DEV-12"
-  ],
-  "dev.shelf element button.sh-btn “Write asset”": [
-   "DEV-12"
-  ],
-  "dev.shelf element button.sh-btn “Close Rust settings”": [
-   "DEV-13"
-  ],
-  "dev.shelf element input.fs-root": [
-   "DEV-13"
-  ],
-  "dev.shelf element input.fs-types": [
-   "DEV-13"
-  ],
-  "dev.shelf element input.fs-ffi": [
-   "DEV-13"
-  ],
-  "dev.shelf element input.fs-uses": [
-   "DEV-L11"
-  ],
-  "dev.shelf element textarea.fs-deps": [
-   "DEV-13"
-  ],
-  "dev.shelf element button.sh-btn “Save settings”": [
-   "DEV-13",
-   "DEV-L11"
-  ],
-  "dev.shelf element button.sh-btn “Close rebuild”": [
-   "DEV-14"
-  ],
-  "dev.shelf element button.sh-btn “Rebuild now”": [
-   "DEV-14"
-  ],
-  "dev.shelf element button.sh-btn “Close archive”": [
-   "DEV-15"
-  ],
-  "dev.shelf element input.sh-newctl-name “New control name”": [
-   "DEV-09"
-  ],
-  "dev.shelf element button.sh-btn “Create control”": [
-   "DEV-09"
-  ],
   "dev.card handler click .nb-card": [
    "DEV-08"
   ],
@@ -3644,470 +3323,12 @@
   "dev.libsettings command dev.save_library_config(dynamic)": "dead: send_save_library_config() call in the legacy \"Configure Library Settings\" page; no control mounts dev.libsettings (no installControl/data-control for it in dev or any store on this device, and runtime/dev/plugins.json doesn't register it). The shelf's **rust settings** panel calls the same dev.libsettings commands directly (DEV-13); this old form never sent ffi or uses",
   "dev.libsettings kit_api ui.snackbarMsg": "dead: old app.ui snackbar call in the legacy \"Configure Library Settings\" page; no control mounts dev.libsettings (no installControl/data-control for it in dev or any store on this device, and runtime/dev/plugins.json doesn't register it). The shelf's **rust settings** panel calls the same dev.libsettings commands directly (DEV-13)",
   "dev.libsettings element button.regularbutton “Configure Library Settings”": "dead: toggle of the legacy \"Configure Library Settings\" page; no control mounts dev.libsettings (no installControl/data-control for it in dev or any store on this device, and runtime/dev/plugins.json doesn't register it). The shelf's **rust settings** panel calls the same dev.libsettings commands directly (DEV-13)",
-  "dev.libsettings element input#libraryRoot “Library Root:”": "dead: Library Root field of the legacy \"Configure Library Settings\" page; no control mounts dev.libsettings (no installControl/data-control for it in dev or any store on this device, and runtime/dev/plugins.json doesn't register it). The shelf's **rust settings** panel calls the same dev.libsettings commands directly (DEV-13)",
   "dev.libsettings element input#libTypeRlib": "dead: crate-type checkbox of the legacy \"Configure Library Settings\" page; no control mounts dev.libsettings (no installControl/data-control for it in dev or any store on this device, and runtime/dev/plugins.json doesn't register it). The shelf's **rust settings** panel calls the same dev.libsettings commands directly (DEV-13); the shelf uses a comma field instead",
   "dev.libsettings element input#libTypeDylib": "dead: crate-type checkbox of the legacy \"Configure Library Settings\" page; no control mounts dev.libsettings (no installControl/data-control for it in dev or any store on this device, and runtime/dev/plugins.json doesn't register it). The shelf's **rust settings** panel calls the same dev.libsettings commands directly (DEV-13); the shelf uses a comma field instead",
   "dev.libsettings element input#libTypeStaticlib": "dead: crate-type checkbox of the legacy \"Configure Library Settings\" page; no control mounts dev.libsettings (no installControl/data-control for it in dev or any store on this device, and runtime/dev/plugins.json doesn't register it). The shelf's **rust settings** panel calls the same dev.libsettings commands directly (DEV-13); the shelf uses a comma field instead",
   "dev.libsettings element textarea#libraryDependencies “Library Dependencies (Cargo.toml format):”": "dead: dependencies box of the legacy \"Configure Library Settings\" page; no control mounts dev.libsettings (no installControl/data-control for it in dev or any store on this device, and runtime/dev/plugins.json doesn't register it). The shelf's **rust settings** panel calls the same dev.libsettings commands directly (DEV-13)",
   "dev.libsettings element button.regularbutton “Cancel”": "dead: Cancel of the legacy \"Configure Library Settings\" page; no control mounts dev.libsettings (no installControl/data-control for it in dev or any store on this device, and runtime/dev/plugins.json doesn't register it). The shelf's **rust settings** panel calls the same dev.libsettings commands directly (DEV-13)",
   "dev.libsettings element button.coloredbutton “Save Settings”": "dead: Save Settings of the legacy \"Configure Library Settings\" page; no control mounts dev.libsettings (no installControl/data-control for it in dev or any store on this device, and runtime/dev/plugins.json doesn't register it). The shelf's **rust settings** panel calls the same dev.libsettings commands directly (DEV-13)",
-  "dev.workbench dynamic_control installControl(el, \"dev\", name)": "internal: mount() helper, the platform mounter for the child controls dev.editor (DEV-19, DEV-34), dev.signature (DEV-34), dev.sceneeditor (DEV-31) and dev.preview (DEV-26); no behavior of its own",
-  "dev.workbench dynamic_call json(c2, ...)": "internal: jsonP() promise wrapper over json(); its two URLs (../app/read, ../security/groups) are listed as commands app.read and security.groups",
-  "dev.workbench command dev.read_control_facet(lib,ctl,facet)": [
-   "DEV-19",
-   "DEV-21",
-   "DEV-22"
-  ],
-  "dev.workbench command dev.list_control_patches(lib,ctl,limit)": [
-   "DEV-22",
-   "DEV-36"
-  ],
-  "dev.workbench command dev.set_control_meta(lib,ctl,desc,groups)": [
-   "DEV-11"
-  ],
-  "dev.workbench command dev.set_tags(lib,ctl,cmd,tags,author)": [
-   "DEV-11",
-   "DEV-36"
-  ],
-  "dev.workbench command dev.set_groups(lib,ctl,cmd,groups,author)": [
-   "DEV-25",
-   "DEV-36"
-  ],
-  "dev.workbench command dev.read_command(lib,ctl,cmd)": [
-   "DEV-34"
-  ],
-  "dev.workbench command dev.delete_command(lib,ctl,cmd,author)": [
-   "DEV-22",
-   "DEV-36"
-  ],
-  "dev.workbench command dev.remove_timer(lib,ctl,name,author)": [
-   "DEV-22",
-   "DEV-29"
-  ],
-  "dev.workbench command dev.remove_event_handler(lib,ctl,name,author)": [
-   "DEV-22",
-   "DEV-29"
-  ],
-  "dev.workbench command dev.get_meta_identity()": [
-   "DEV-30"
-  ],
-  "dev.workbench command dev.set_meta_identity(displayname,organization,author)": [
-   "DEV-30"
-  ],
-  "dev.workbench dynamic_call invokeCommand(l2, c2, m2)": "internal: invokeP()/invoke()/code() wrappers over invokeCommand; every call they carry is listed as its own command (dev.code.*, and dev.editcontrol.get_publish_context, dev.editcontrol.publishapp and dev.dev.publish_state through invoke())",
-  "dev.workbench command app.read()": [
-   "DEV-18",
-   "DEV-23",
-   "DEV-24",
-   "DEV-25",
-   "DEV-29",
-   "DEV-32"
-  ],
-  "dev.workbench command security.groups()": [
-   "DEV-25",
-   "DEV-L19"
-  ],
-  "dev.workbench handler click (yes)": [
-   "DEV-25"
-  ],
-  "dev.workbench handler click (no)": [
-   "DEV-25"
-  ],
-  "dev.workbench handler click (chip)": [
-   "DEV-03",
-   "DEV-04",
-   "DEV-18",
-   "DEV-21"
-  ],
-  "dev.workbench handler keydown .wb-chips": [
-   "DEV-18"
-  ],
-  "dev.workbench handler click .wb-save": [
-   "DEV-20"
-  ],
-  "dev.workbench handler click (undo)": [
-   "DEV-22",
-   "DEV-36"
-  ],
-  "dev.workbench handler click .wm-details": [
-   "DEV-23"
-  ],
-  "dev.workbench handler click .wm-edit": [
-   "DEV-11"
-  ],
-  "dev.workbench handler submit .wm-form": [
-   "DEV-11"
-  ],
-  "dev.workbench handler click .wm-groups-btn": [
-   "DEV-25",
-   "DEV-L19"
-  ],
-  "dev.workbench handler submit .wm-groups-form": [
-   "DEV-24",
-   "DEV-25"
-  ],
-  "dev.workbench handler click .wpi-edit": [
-   "DEV-29",
-   "DEV-30"
-  ],
-  "dev.workbench handler submit .wpi-form": [
-   "DEV-30"
-  ],
-  "dev.workbench handler click .wm-publish": [
-   "DEV-30",
-   "DEV-L17"
-  ],
-  "dev.workbench handler click (more)": [
-   "DEV-L17"
-  ],
-  "dev.workbench handler change .wp-fields": [
-   "DEV-L17"
-  ],
-  "dev.workbench handler click .wp-go": [
-   "DEV-30",
-   "DEV-L17"
-  ],
-  "dev.workbench handler click (del)": [
-   "DEV-29",
-   "DEV-36"
-  ],
-  "dev.workbench handler click .wm-wiring": [
-   "DEV-29"
-  ],
-  "dev.workbench handler click .ww-timer-add": [
-   "DEV-29"
-  ],
-  "dev.workbench handler click .ww-event-add": [
-   "DEV-29"
-  ],
-  "dev.workbench handler submit .ww-timer-form": [
-   "DEV-29"
-  ],
-  "dev.workbench handler submit .ww-event-form": [
-   "DEV-29"
-  ],
-  "dev.workbench handler click .wcc-sec": [
-   "DEV-24",
-   "DEV-25",
-   "DEV-L19"
-  ],
-  "dev.workbench handler submit .wcc-sec-form": [
-   "DEV-25"
-  ],
-  "dev.workbench handler click .wcc-back": [
-   "DEV-35"
-  ],
-  "dev.workbench handler click .wcc-guard-save": [
-   "DEV-35"
-  ],
-  "dev.workbench handler click .wcc-guard-discard": [
-   "DEV-35"
-  ],
-  "dev.workbench handler click .wcc-guard-keep": [
-   "DEV-35"
-  ],
-  "dev.workbench handler click .wcc-save": [
-   "DEV-34",
-   "DEV-L18"
-  ],
-  "dev.workbench handler input .wcc-imports": [
-   "DEV-34"
-  ],
-  "dev.workbench handler keydown .wb-cmd-code": [
-   "DEV-34"
-  ],
-  "dev.workbench handler click .wb-newbtn": [
-   "DEV-33"
-  ],
-  "dev.workbench handler click .wc-cancel": [
-   "DEV-33"
-  ],
-  "dev.workbench handler change .wc-lang": [
-   "DEV-33"
-  ],
-  "dev.workbench handler submit .wb-newcmd": [
-   "DEV-33",
-   "DEV-37"
-  ],
-  "dev.workbench handler click .wb-toast-x": [
-   "DEV-36"
-  ],
-  "dev.workbench handler click (main)": [
-   "DEV-03",
-   "DEV-04",
-   "DEV-32",
-   "DEV-34",
-   "DEV-37"
-  ],
-  "dev.workbench handler click (detailsBtn)": [
-   "DEV-32"
-  ],
-  "dev.workbench handler click (metaBtn)": [
-   "DEV-11",
-   "DEV-32"
-  ],
-  "dev.workbench handler click .cm-groups-apply": [
-   "DEV-25"
-  ],
-  "dev.workbench handler click .cm-apply": [
-   "DEV-11"
-  ],
-  "dev.workbench handler click (cancel)": [
-   "DEV-36"
-  ],
-  "dev.workbench handler keydown (confirm)": [
-   "DEV-36",
-   "DEV-L20"
-  ],
-  "dev.workbench handler click (go)": [
-   "DEV-36"
-  ],
-  "dev.workbench handler click .wm-preview": [
-   "DEV-28"
-  ],
-  "dev.workbench handler pointerdown .wb-resize": [
-   "DEV-28"
-  ],
-  "dev.workbench handler pointermove .wb-resize": [
-   "DEV-28"
-  ],
-  "dev.workbench handler pointerup .wb-resize": [
-   "DEV-28"
-  ],
-  "dev.workbench handler pointercancel .wb-resize": [
-   "DEV-28"
-  ],
-  "dev.workbench handler dblclick .wb-resize": [
-   "DEV-28",
-   "DEV-L16"
-  ],
-  "dev.workbench handler keydown .wb-resize": [
-   "DEV-L16"
-  ],
-  "dev.workbench handler keydown (host)": [
-   "DEV-28"
-  ],
-  "dev.workbench handler click (b)": [
-   "DEV-26",
-   "DEV-27",
-   "DEV-28"
-  ],
-  "dev.workbench handler click (full)": [
-   "DEV-28"
-  ],
-  "dev.workbench handler click (re)": [
-   "DEV-27"
-  ],
-  "dev.workbench handler click (.onclick)": [
-   "DEV-21",
-   "DEV-36"
-  ],
-  "dev.workbench shortcut ArrowRight": [
-   "DEV-18"
-  ],
-  "dev.workbench shortcut ArrowLeft": [
-   "DEV-18"
-  ],
-  "dev.workbench shortcut Home": [
-   "DEV-18"
-  ],
-  "dev.workbench shortcut End": [
-   "DEV-18"
-  ],
-  "dev.workbench shortcut libraries": "internal: the scanner reads `ev.target.dataset?.key === \"libraries\"` (the publish panel's libraries field changed) as a key shortcut; that change re-runs the change check (DEV-L17), listed as handler change .wp-fields",
-  "dev.workbench shortcut ctrl+meta+s": [
-   "DEV-34"
-  ],
-  "dev.workbench shortcut ctrl+meta+S": [
-   "DEV-34"
-  ],
-  "dev.workbench shortcut Escape": [
-   "DEV-28",
-   "DEV-L20"
-  ],
-  "dev.workbench shortcut shift+ArrowLeft": [
-   "DEV-L16"
-  ],
-  "dev.workbench shortcut shift+ArrowRight": [
-   "DEV-L16"
-  ],
-  "dev.workbench shortcut shift+Home": [
-   "DEV-L16"
-  ],
-  "dev.workbench shortcut shift+End": [
-   "DEV-L16"
-  ],
-  "dev.workbench shortcut Enter": [
-   "DEV-L16"
-  ],
-  "dev.workbench timer setTimeout 2500 in wiringRow": [
-   "DEV-29"
-  ],
-  "dev.workbench route #hash": [
-   "DEV-33",
-   "DEV-37"
-  ],
-  "dev.workbench element button.wm-details “Details and config”": [
-   "DEV-23"
-  ],
-  "dev.workbench element button.wm-preview “hide preview”": [
-   "DEV-28"
-  ],
-  "dev.workbench element button.wm-edit “meta ▸”": [
-   "DEV-11"
-  ],
-  "dev.workbench element button.wm-publish “publish ▸”": [
-   "DEV-30"
-  ],
-  "dev.workbench element button.wm-wiring “timers/events ▸”": [
-   "DEV-29"
-  ],
-  "dev.workbench element button.wm-groups-btn “change control security ▸”": [
-   "DEV-25"
-  ],
-  "dev.workbench element input.wm-desc": [
-   "DEV-11"
-  ],
-  "dev.workbench element input.wm-tags": [
-   "DEV-11"
-  ],
-  "dev.workbench element button.wm-apply “set”": [
-   "DEV-11"
-  ],
-  "dev.workbench element input.wm-groups-in “security groups of this control”": [
-   "DEV-25"
-  ],
-  "dev.workbench element button.wm-groups-apply “change control security…”": [
-   "DEV-25"
-  ],
-  "dev.workbench element button.wpi-edit “identity ▸”": [
-   "DEV-30"
-  ],
-  "dev.workbench element input.wpi-name": [
-   "DEV-30"
-  ],
-  "dev.workbench element input.wpi-org": [
-   "DEV-30"
-  ],
-  "dev.workbench element button.wpi-save “set identity”": [
-   "DEV-30"
-  ],
-  "dev.workbench element button.wp-go “publish”": [
-   "DEV-30"
-  ],
-  "dev.workbench element button.ww-add “set a timer ▸”": [
-   "DEV-29"
-  ],
-  "dev.workbench element input.wt-name": [
-   "DEV-29"
-  ],
-  "dev.workbench element select.wt-cmd": [
-   "DEV-29"
-  ],
-  "dev.workbench element input.wt-start": [
-   "DEV-29"
-  ],
-  "dev.workbench element select.wt-startunit": [
-   "DEV-29"
-  ],
-  "dev.workbench element input.wt-repeat": [
-   "DEV-29"
-  ],
-  "dev.workbench element input.wt-interval": [
-   "DEV-29"
-  ],
-  "dev.workbench element select.wt-intervalunit": [
-   "DEV-29"
-  ],
-  "dev.workbench element button.ww-apply “set timer”": [
-   "DEV-29"
-  ],
-  "dev.workbench element button.ww-add “set a handler ▸”": [
-   "DEV-29"
-  ],
-  "dev.workbench element input.we-name": [
-   "DEV-29"
-  ],
-  "dev.workbench element input.we-bot": [
-   "DEV-29"
-  ],
-  "dev.workbench element input.we-event": [
-   "DEV-29"
-  ],
-  "dev.workbench element select.we-cmd": [
-   "DEV-29"
-  ],
-  "dev.workbench element button.ww-apply “set handler”": [
-   "DEV-29"
-  ],
-  "dev.workbench element input.wb-label “label this patch (optional)”": [
-   "DEV-20",
-   "DEV-34"
-  ],
-  "dev.workbench element button.wb-save “Save control”": [
-   "DEV-20"
-  ],
-  "dev.workbench element button.wc-theirs “load theirs”": [
-   "DEV-21"
-  ],
-  "dev.workbench element button.wc-mine “overwrite anyway”": [
-   "DEV-21"
-  ],
-  "dev.workbench element button.wb-newbtn “+ new command”": [
-   "DEV-33"
-  ],
-  "dev.workbench element input.wc-name": [
-   "DEV-33"
-  ],
-  "dev.workbench element input.wc-params": [
-   "DEV-33"
-  ],
-  "dev.workbench element select.wc-ret": [
-   "DEV-33"
-  ],
-  "dev.workbench element select.wc-lang “Rust Python JavaScript TypeScript Flow”": [
-   "DEV-33"
-  ],
-  "dev.workbench element button.wc-create “Create command”": [
-   "DEV-33"
-  ],
-  "dev.workbench element button.wc-cancel “Cancel”": [
-   "DEV-33"
-  ],
-  "dev.workbench element button.wcc-back “‹ commands”": [
-   "DEV-35"
-  ],
-  "dev.workbench element button.wcc-sec": [
-   "DEV-24",
-   "DEV-25"
-  ],
-  "dev.workbench element button.wcc-save": [
-   "DEV-34"
-  ],
-  "dev.workbench element button.wcc-guard-save “Save and go back”": [
-   "DEV-35"
-  ],
-  "dev.workbench element button.wcc-guard-discard “Discard changes”": [
-   "DEV-35"
-  ],
-  "dev.workbench element button.wcc-guard-keep “keep editing”": [
-   "DEV-35"
-  ],
-  "dev.workbench element input.wcc-sec-in “security groups of this command”": [
-   "DEV-25"
-  ],
-  "dev.workbench element button.wcc-sec-apply “change command security…”": [
-   "DEV-25"
-  ],
-  "dev.workbench element textarea.wcc-imports “file-level use/import statements (the impl record's import field) — saved via set_command_imports”": [
-   "DEV-34"
-  ],
-  "dev.workbench element button.wb-toast-act": [
-   "DEV-36"
-  ],
-  "dev.workbench element button.wb-toast-x “dismiss”": [
-   "DEV-36"
-  ],
   "dev.flowedit3d dynamic_call json(c2, ...)": "internal: the jsonP wrapper (line 124) around json(); used only by readRec/libsOf for ../app/read and ../app/libs, which feed the command-call picker (DEV-L30)",
   "dev.flowedit3d dynamic_call invokeCommand(l2, c2, m2)": "internal: the invokeP wrapper (line 59) every backend call goes through (codeCmd, crate_versions, run_flow)",
   "dev.flowedit3d command dev.read_flow_body(lib,ctl,cmd)": [
@@ -4851,26 +4072,6 @@
   ],
   "app.scenehost timer setTimeout  in inst_boot": "internal: defers binding a hosted control's behaviors by one tick so ones set in its ready() are found (DEV-37, DEV-L42)",
   "app.scenedoc dynamic_call json(an array)`);\n        if (entry.key !== undefined && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(entry.key)) push(DIAG.SD11, ...)": "internal: the scanner reads the SD-11 diagnostic message text `…expected json (an array)` as a json() call; it is the scene doc's collection check that feeds the scene editor's ✓ diagnostics (DEV-31)",
-  "dev.shelf command dev.list_plugins()": [
-   "DEV-17"
-  ],
-  "dev.shelf command dev.available()": [
-   "DEV-17"
-  ],
-  "dev.shelf command dev.get_library_config(id)": [
-   "DEV-13",
-   "DEV-L11"
-  ],
-  "dev.shelf command dev.rebuild_lib(lib)": [
-   "DEV-14"
-  ],
-  "dev.shelf command dev.lib_info(lib)": [
-   "DEV-15"
-  ],
-  "dev.workbench command dev.publish_state(libs,detail)": [
-   "DEV-30",
-   "DEV-L17"
-  ],
   "dev.editor dynamic_call json(), ...)": "internal: the scanner reads CodeMirror's json() language factory (the JSON grammar for the read-only data views, editor.js:25) as an api.js json() call; no request is made",
   "dev.editor link ../app/asset/dev/vendor/nb_codemirror/cm6.js": [
    "DEV-19",
@@ -5045,57 +4246,6 @@
   "dev.deploy element input.dp-search “Filter log lines”": [
    "DEV-L54"
   ],
-  "dev.shelf command dev.save_library_config(data)": [
-   "DEV-13",
-   "DEV-L11"
-  ],
-  "dev.workbench command dev.patch_control_facet(lib,ctl,facet,old_snippet,new_snippet,base,label,author)": [
-   "DEV-19",
-   "DEV-20",
-   "DEV-21",
-   "DEV-22"
-  ],
-  "dev.workbench command dev.set_command_meta(lib,ctl,cmd,desc,groups,label,author)": [
-   "DEV-11",
-   "DEV-22",
-   "DEV-36"
-  ],
-  "dev.workbench command dev.write_control_scene(lib,ctl,scene,base,label,author)": [
-   "DEV-22"
-  ],
-  "dev.workbench command dev.patch_command_body(lib,ctl,cmd,old_snippet,new_snippet,label,author)": [
-   "DEV-22",
-   "DEV-34",
-   "DEV-L18"
-  ],
-  "dev.workbench command dev.set_command_imports(lib,ctl,cmd,imports,label,author)": [
-   "DEV-22",
-   "DEV-34"
-  ],
-  "dev.workbench command dev.upsert_command(lib,ctl,cmd,lang,return_type,params,imports,code_body,label,author)": [
-   "DEV-22",
-   "DEV-33",
-   "DEV-34",
-   "DEV-36"
-  ],
-  "dev.workbench command dev.write_flow_body(lib,ctl,cmd,body,base,label,author)": [
-   "DEV-33",
-   "DEV-36"
-  ],
-  "dev.workbench command dev.set_timer(dynamic)": [
-   "DEV-22",
-   "DEV-29"
-  ],
-  "dev.workbench command dev.set_event_handler(dynamic)": [
-   "DEV-22",
-   "DEV-29"
-  ],
-  "dev.workbench command dev.get_publish_context(lib,control_id)": [
-   "DEV-30"
-  ],
-  "dev.workbench command dev.publishapp(data)": [
-   "DEV-30"
-  ],
   "dev.flowedit3d command dev.write_flow_body(lib,ctl,cmd,body,base,label,author,nn_sessionid)": [
    "DEV-39"
   ],
@@ -5118,21 +4268,6 @@
   ],
   "app.home command app.read(lib,id)": "kit: shared core control app.home (⌂ All apps, first-visit runtime library); held by Applications' ledger (APPS-37, APPS-42)",
   "app.home storage runtime record tasklists": "kit: shared core control app.home (⌂ All apps, first-visit runtime library); held by Applications' ledger (APPS-37, APPS-42)",
-  "dev.shelf command dev.dirty_libs(libs,refresh)": [
-   "DEV-L58"
-  ],
-  "dev.shelf handler click .sh-dirty-only": [
-   "DEV-L58"
-  ],
-  "dev.shelf element button.sh-btn “Show only libraries that differ from their last package on this device”": [
-   "DEV-L58"
-  ],
-  "dev.shelf kit_api ui.prompt": [
-   "DEV-12"
-  ],
-  "dev.shelf kit_api ui.escHTML": [
-   "DEV-12"
-  ],
   "dev.jump handler nb-ui-ready (document)": [
    "DEV-03"
   ],
@@ -5204,6 +4339,907 @@
   ],
   "dev.frame element button.nb-btn": [
    "DEV-L57"
+  ],
+  "dev.frame timer setTimeout 60 in revealInCtls": [
+   "DEV-04"
+  ],
+  "dev.libs dynamic_control installControl(el, \"dev\", name)": [
+   "DEV-08"
+  ],
+  "dev.libs dynamic_call json(c2, ...)": "internal: jsonP() promise wrapper around api.js json(); its URLs (app.read, app.libs, security.groups) are listed as commands",
+  "dev.libs dynamic_call json(the instance re-reads it on restart)\");\n    };\n  }\n\n                                                                        \n                                                                            \n                                                                       \n                                                                        \n  function wireLibGroups(lib) {\n    const form = host.querySelector(\".fh-groups\");\n    const input = form.querySelector(\".fg-input\");\n    const note = form.querySelector(\".fg-note\");\n    const apply = form.querySelector(\".fg-apply\");\n    onOpen.groups = async () => {\n                                                                        \n      input.value = lib.groups ?? libReaders(lib).join(\", ...)": "internal: the scanner reads the toast text \"…(the instance re-reads it on restart)\" at the end of the library meta save as a json(...) call; that toast belongs to meta (DEV-11)",
+  "dev.libs dynamic_call invokeCommand(l2, c2, m2)": "internal: invokeP()/invoke() wrappers around api.js invokeCommand (adds timing); the dev.code / dev.plugins / dev.libsettings / dev.dev calls they carry are the shelf's commands (DEV-07…DEV-17)",
+  "dev.libs command dev.set_library_meta(lib,desc,groups)": [
+   "DEV-11"
+  ],
+  "dev.libs command dev.set_tags(lib,ctl,cmd,tags,author)": [
+   "DEV-11"
+  ],
+  "dev.libs command dev.set_groups(lib,ctl,cmd,groups,author)": [
+   "DEV-24",
+   "DEV-25"
+  ],
+  "dev.libs command dev.delete_library(lib,author)": [
+   "DEV-16"
+  ],
+  "dev.libs command dev.delete_control(lib,ctl,author)": [
+   "DEV-10"
+  ],
+  "dev.libs command dev.create_control(lib,name,desc,author)": [
+   "DEV-09"
+  ],
+  "dev.libs command dev.add_library(lib)": [
+   "DEV-07"
+  ],
+  "dev.libs command dev.list_assets(lib)": [
+   "DEV-12"
+  ],
+  "dev.libs command dev.write_asset(lib,name,content,tempfile)": [
+   "DEV-12"
+  ],
+  "dev.libs command dev.rename_asset(lib,from,to)": [
+   "DEV-12"
+  ],
+  "dev.libs command dev.delete_asset(lib,name)": [
+   "DEV-12"
+  ],
+  "dev.libs command dev.set_plugin(name,target_lib,target_ctl,plugin_lib,plugin_ctl,selector,author)": [
+   "DEV-17",
+   "DEV-L15"
+  ],
+  "dev.libs command dev.remove_plugin(name,author)": [
+   "DEV-17"
+  ],
+  "dev.libs command app.read()": [
+   "DEV-05",
+   "DEV-08",
+   "DEV-09"
+  ],
+  "dev.libs command app.libs()": [
+   "DEV-05",
+   "DEV-06",
+   "DEV-07",
+   "DEV-24",
+   "DEV-L14"
+  ],
+  "dev.libs command security.groups()": [
+   "DEV-25",
+   "DEV-L13"
+  ],
+  "dev.libs link ../ + (dynamic)": [
+   "DEV-15"
+  ],
+  "dev.libs handler click (card)": [
+   "DEV-08"
+  ],
+  "dev.libs handler input .libs-search": [
+   "DEV-06",
+   "DEV-L10"
+  ],
+  "dev.libs handler change .libs-project": [
+   "DEV-06",
+   "DEV-L10"
+  ],
+  "dev.libs handler click .libs-lib": [
+   "DEV-09",
+   "DEV-11",
+   "DEV-12",
+   "DEV-13",
+   "DEV-14",
+   "DEV-15",
+   "DEV-25"
+  ],
+  "dev.libs handler click .libs-back": [
+   "DEV-L10"
+  ],
+  "dev.libs handler click .libs-close": [
+   "DEV-L10"
+  ],
+  "dev.libs handler click (yes)": [
+   "DEV-25"
+  ],
+  "dev.libs handler click (no)": [
+   "DEV-25"
+  ],
+  "dev.libs handler click (ren)": [
+   "DEV-12"
+  ],
+  "dev.libs handler click .fh-del-btn": [
+   "DEV-10",
+   "DEV-12"
+  ],
+  "dev.libs handler submit .libs-newctl": [
+   "DEV-09"
+  ],
+  "dev.libs handler click .libs-newlib-open": [
+   "DEV-07"
+  ],
+  "dev.libs handler click .libs-newlib-cancel": [
+   "DEV-07"
+  ],
+  "dev.libs handler submit .libs-newlib": [
+   "DEV-07"
+  ],
+  "dev.libs handler change .libs-plug-pick": [
+   "DEV-17",
+   "DEV-L15"
+  ],
+  "dev.libs handler click (edit)": [
+   "DEV-17"
+  ],
+  "dev.libs handler click (rm)": [
+   "DEV-17"
+  ],
+  "dev.libs handler click .libs-plugins-open": [
+   "DEV-17"
+  ],
+  "dev.libs handler click .libs-plugins-close": [
+   "DEV-17"
+  ],
+  "dev.libs handler click .libs-plug-add": [
+   "DEV-17",
+   "DEV-L15"
+  ],
+  "dev.libs handler click .libs-plug-cancel": [
+   "DEV-17"
+  ],
+  "dev.libs handler submit .libs-plugins": [
+   "DEV-17",
+   "DEV-L15"
+  ],
+  "dev.libs handler click (.onclick)": [
+   "DEV-16"
+  ],
+  "dev.libs handler submit (.onsubmit)": [
+   "DEV-11",
+   "DEV-12",
+   "DEV-13",
+   "DEV-14",
+   "DEV-25",
+   "DEV-L11"
+  ],
+  "dev.libs timer setTimeout 2500 in wireLibDelete": [
+   "DEV-16"
+  ],
+  "dev.libs timer setTimeout 2500 in refresh": [
+   "DEV-12"
+  ],
+  "dev.libs timer setTimeout 2500 in renderPlugins": [
+   "DEV-17"
+  ],
+  "dev.libs timer setTimeout 2500 in showFan": [
+   "DEV-10"
+  ],
+  "dev.libs route #hash": [
+   "DEV-01",
+   "DEV-16",
+   "DEV-L10"
+  ],
+  "dev.libs element button.libs-btn “Plugins”": [
+   "DEV-17"
+  ],
+  "dev.libs element button.libs-btn “New library”": [
+   "DEV-07"
+  ],
+  "dev.libs element input.libs-newlib-name “New library name”": [
+   "DEV-07"
+  ],
+  "dev.libs element button.libs-btn “Create library”": [
+   "DEV-07"
+  ],
+  "dev.libs element button.libs-btn “Cancel”": [
+   "DEV-07",
+   "DEV-09",
+   "DEV-11",
+   "DEV-13",
+   "DEV-17",
+   "DEV-25"
+  ],
+  "dev.libs element button.libs-btn “Add registration”": [
+   "DEV-17",
+   "DEV-L15"
+  ],
+  "dev.libs element button.libs-btn “Close plugins”": [
+   "DEV-17"
+  ],
+  "dev.libs element select.libs-plug-pick “Plugin to add”": [
+   "DEV-17",
+   "DEV-L15"
+  ],
+  "dev.libs element input.libs-plug-name “Registration entry name”": [
+   "DEV-17",
+   "DEV-L15"
+  ],
+  "dev.libs element input.libs-plug-sel “Slot CSS selector”": [
+   "DEV-17",
+   "DEV-L15"
+  ],
+  "dev.libs element input.libs-plug-tlib “Target library”": [
+   "DEV-17",
+   "DEV-L15"
+  ],
+  "dev.libs element input.libs-plug-tctl “Target control”": [
+   "DEV-17",
+   "DEV-L15"
+  ],
+  "dev.libs element input.libs-plug-plib “Plugin library”": [
+   "DEV-17",
+   "DEV-L15"
+  ],
+  "dev.libs element input.libs-plug-pctl “Plugin control”": [
+   "DEV-17",
+   "DEV-L15"
+  ],
+  "dev.libs element button.libs-btn “Save registration”": [
+   "DEV-17"
+  ],
+  "dev.libs element input.libs-search “Find a library”": [
+   "DEV-06",
+   "DEV-L10"
+  ],
+  "dev.libs element select.libs-project “Filter by project”": [
+   "DEV-06",
+   "DEV-L10"
+  ],
+  "dev.libs element button.libs-btn “All libraries”": [
+   "DEV-L10"
+  ],
+  "dev.libs element button.libs-btn “New control”": [
+   "DEV-09"
+  ],
+  "dev.libs element button.libs-btn “Close library”": [
+   "DEV-L10"
+  ],
+  "dev.libs element button “meta”": [
+   "DEV-11"
+  ],
+  "dev.libs element button “change library security”": [
+   "DEV-25"
+  ],
+  "dev.libs element button “assets”": [
+   "DEV-12"
+  ],
+  "dev.libs element button “rust settings”": [
+   "DEV-13"
+  ],
+  "dev.libs element button “rebuild”": [
+   "DEV-14"
+  ],
+  "dev.libs element button “archive”": [
+   "DEV-15"
+  ],
+  "dev.libs element button.fh-del-btn “delete library”": [
+   "DEV-16"
+  ],
+  "dev.libs element button.libs-btn “Close metadata”": [
+   "DEV-11"
+  ],
+  "dev.libs element textarea.fm-desc": [
+   "DEV-11"
+  ],
+  "dev.libs element input.fm-tags": [
+   "DEV-11"
+  ],
+  "dev.libs element button.libs-btn “Save metadata”": [
+   "DEV-11"
+  ],
+  "dev.libs element button.libs-btn “Close groups”": [
+   "DEV-25"
+  ],
+  "dev.libs element input.fg-input": [
+   "DEV-25",
+   "DEV-L13"
+  ],
+  "dev.libs element button.libs-btn “Change library security…”": [
+   "DEV-25"
+  ],
+  "dev.libs element button.libs-btn “Close assets”": [
+   "DEV-12"
+  ],
+  "dev.libs element input.fa-name": [
+   "DEV-12"
+  ],
+  "dev.libs element textarea.fa-content": [
+   "DEV-12"
+  ],
+  "dev.libs element input.fa-tempfile": [
+   "DEV-12"
+  ],
+  "dev.libs element button.libs-btn “Write asset”": [
+   "DEV-12"
+  ],
+  "dev.libs element button.libs-btn “Close Rust settings”": [
+   "DEV-13"
+  ],
+  "dev.libs element input.fs-project": [
+   "DEV-13"
+  ],
+  "dev.libs element input.fs-types": [
+   "DEV-13"
+  ],
+  "dev.libs element input.fs-ffi": [
+   "DEV-13"
+  ],
+  "dev.libs element input.fs-uses": [
+   "DEV-L11"
+  ],
+  "dev.libs element textarea.fs-deps": [
+   "DEV-13"
+  ],
+  "dev.libs element button.libs-btn “Save settings”": [
+   "DEV-13",
+   "DEV-L11"
+  ],
+  "dev.libs element button.libs-btn “Close rebuild”": [
+   "DEV-14"
+  ],
+  "dev.libs element button.libs-btn “Rebuild now”": [
+   "DEV-14"
+  ],
+  "dev.libs element button.libs-btn “Close archive”": [
+   "DEV-15"
+  ],
+  "dev.libs element input.libs-newctl-name “New control name”": [
+   "DEV-09"
+  ],
+  "dev.libs element button.libs-btn “Create control”": [
+   "DEV-09"
+  ],
+  "dev.libsettings element input#libraryRoot “Library project:”": "dead: Library Root field of the legacy \"Configure Library Settings\" page; no control mounts dev.libsettings (no installControl/data-control for it in dev or any store on this device, and runtime/dev/plugins.json doesn't register it). The shelf's **rust settings** panel calls the same dev.libsettings commands directly (DEV-13)",
+  "dev.ctls dynamic_control installControl(el, \"dev\", name)": "internal: mount() helper, the platform mounter for the child controls dev.editor (DEV-19, DEV-34), dev.signature (DEV-34), dev.sceneeditor (DEV-31) and dev.preview (DEV-26); no behavior of its own",
+  "dev.ctls dynamic_call json(c2, ...)": "internal: jsonP() promise wrapper over json(); its two URLs (../app/read, ../security/groups) are listed as commands app.read and security.groups",
+  "dev.ctls command dev.read_control_facet(lib,ctl,facet)": [
+   "DEV-19",
+   "DEV-21",
+   "DEV-22"
+  ],
+  "dev.ctls command dev.list_control_patches(lib,ctl,limit)": [
+   "DEV-22",
+   "DEV-36"
+  ],
+  "dev.ctls command dev.set_control_meta(lib,ctl,desc,groups)": [
+   "DEV-11"
+  ],
+  "dev.ctls command dev.set_tags(lib,ctl,cmd,tags,author)": [
+   "DEV-11",
+   "DEV-36"
+  ],
+  "dev.ctls command dev.set_groups(lib,ctl,cmd,groups,author)": [
+   "DEV-25",
+   "DEV-36"
+  ],
+  "dev.ctls command dev.read_command(lib,ctl,cmd)": [
+   "DEV-34"
+  ],
+  "dev.ctls command dev.delete_command(lib,ctl,cmd,author)": [
+   "DEV-22",
+   "DEV-36"
+  ],
+  "dev.ctls command dev.remove_timer(lib,ctl,name,author)": [
+   "DEV-22",
+   "DEV-29"
+  ],
+  "dev.ctls command dev.remove_event_handler(lib,ctl,name,author)": [
+   "DEV-22",
+   "DEV-29"
+  ],
+  "dev.ctls command dev.get_meta_identity()": [
+   "DEV-30"
+  ],
+  "dev.ctls command dev.set_meta_identity(displayname,organization,author)": [
+   "DEV-30"
+  ],
+  "dev.ctls dynamic_call invokeCommand(l2, c2, m2)": "internal: invokeP()/invoke()/code() wrappers over invokeCommand; every call they carry is listed as its own command (dev.code.*, and dev.editcontrol.get_publish_context, dev.editcontrol.publishapp and dev.dev.publish_state through invoke())",
+  "dev.ctls command app.read()": [
+   "DEV-18",
+   "DEV-23",
+   "DEV-24",
+   "DEV-25",
+   "DEV-29",
+   "DEV-32"
+  ],
+  "dev.ctls command security.groups()": [
+   "DEV-25",
+   "DEV-L19"
+  ],
+  "dev.ctls handler click (yes)": [
+   "DEV-25"
+  ],
+  "dev.ctls handler click (no)": [
+   "DEV-25"
+  ],
+  "dev.ctls handler click (chip)": [
+   "DEV-03",
+   "DEV-04",
+   "DEV-18",
+   "DEV-21"
+  ],
+  "dev.ctls handler keydown .ctls-chips": [
+   "DEV-18"
+  ],
+  "dev.ctls handler click .ctls-save": [
+   "DEV-20"
+  ],
+  "dev.ctls handler click (undo)": [
+   "DEV-22",
+   "DEV-36"
+  ],
+  "dev.ctls handler click .wm-details": [
+   "DEV-23"
+  ],
+  "dev.ctls handler click .wm-edit": [
+   "DEV-11"
+  ],
+  "dev.ctls handler submit .wm-form": [
+   "DEV-11"
+  ],
+  "dev.ctls handler click .wm-groups-btn": [
+   "DEV-25",
+   "DEV-L19"
+  ],
+  "dev.ctls handler submit .wm-groups-form": [
+   "DEV-24",
+   "DEV-25"
+  ],
+  "dev.ctls handler click .wpi-edit": [
+   "DEV-29",
+   "DEV-30"
+  ],
+  "dev.ctls handler submit .wpi-form": [
+   "DEV-30"
+  ],
+  "dev.ctls handler click .wm-publish": [
+   "DEV-30",
+   "DEV-L17"
+  ],
+  "dev.ctls handler click (more)": [
+   "DEV-L17"
+  ],
+  "dev.ctls handler change .wp-fields": [
+   "DEV-L17"
+  ],
+  "dev.ctls handler click .wp-go": [
+   "DEV-30",
+   "DEV-L17"
+  ],
+  "dev.ctls handler click (del)": [
+   "DEV-29",
+   "DEV-36"
+  ],
+  "dev.ctls handler click .wm-wiring": [
+   "DEV-29"
+  ],
+  "dev.ctls handler click .ww-timer-add": [
+   "DEV-29"
+  ],
+  "dev.ctls handler click .ww-event-add": [
+   "DEV-29"
+  ],
+  "dev.ctls handler submit .ww-timer-form": [
+   "DEV-29"
+  ],
+  "dev.ctls handler submit .ww-event-form": [
+   "DEV-29"
+  ],
+  "dev.ctls handler click .wcc-sec": [
+   "DEV-24",
+   "DEV-25",
+   "DEV-L19"
+  ],
+  "dev.ctls handler submit .wcc-sec-form": [
+   "DEV-25"
+  ],
+  "dev.ctls handler click .wcc-back": [
+   "DEV-35"
+  ],
+  "dev.ctls handler click .wcc-guard-save": [
+   "DEV-35"
+  ],
+  "dev.ctls handler click .wcc-guard-discard": [
+   "DEV-35"
+  ],
+  "dev.ctls handler click .wcc-guard-keep": [
+   "DEV-35"
+  ],
+  "dev.ctls handler click .wcc-save": [
+   "DEV-34",
+   "DEV-L18"
+  ],
+  "dev.ctls handler input .wcc-imports": [
+   "DEV-34"
+  ],
+  "dev.ctls handler keydown .ctls-cmd-code": [
+   "DEV-34"
+  ],
+  "dev.ctls handler click .ctls-newbtn": [
+   "DEV-33"
+  ],
+  "dev.ctls handler click .wc-cancel": [
+   "DEV-33"
+  ],
+  "dev.ctls handler change .wc-lang": [
+   "DEV-33"
+  ],
+  "dev.ctls handler submit .ctls-newcmd": [
+   "DEV-33",
+   "DEV-37"
+  ],
+  "dev.ctls handler click .ctls-toast-x": [
+   "DEV-36"
+  ],
+  "dev.ctls handler click (main)": [
+   "DEV-03",
+   "DEV-04",
+   "DEV-32",
+   "DEV-34",
+   "DEV-37"
+  ],
+  "dev.ctls handler click (detailsBtn)": [
+   "DEV-32"
+  ],
+  "dev.ctls handler click (metaBtn)": [
+   "DEV-11",
+   "DEV-32"
+  ],
+  "dev.ctls handler click .cm-groups-apply": [
+   "DEV-25"
+  ],
+  "dev.ctls handler click .cm-apply": [
+   "DEV-11"
+  ],
+  "dev.ctls handler click (cancel)": [
+   "DEV-36"
+  ],
+  "dev.ctls handler keydown (confirm)": [
+   "DEV-36",
+   "DEV-L20"
+  ],
+  "dev.ctls handler click (go)": [
+   "DEV-36"
+  ],
+  "dev.ctls handler click .wm-preview": [
+   "DEV-28"
+  ],
+  "dev.ctls handler pointerdown .ctls-resize": [
+   "DEV-28"
+  ],
+  "dev.ctls handler pointermove .ctls-resize": [
+   "DEV-28"
+  ],
+  "dev.ctls handler pointerup .ctls-resize": [
+   "DEV-28"
+  ],
+  "dev.ctls handler pointercancel .ctls-resize": [
+   "DEV-28"
+  ],
+  "dev.ctls handler dblclick .ctls-resize": [
+   "DEV-28",
+   "DEV-L16"
+  ],
+  "dev.ctls handler keydown .ctls-resize": [
+   "DEV-L16"
+  ],
+  "dev.ctls handler keydown (host)": [
+   "DEV-28"
+  ],
+  "dev.ctls handler click (b)": [
+   "DEV-26",
+   "DEV-27",
+   "DEV-28"
+  ],
+  "dev.ctls handler click (full)": [
+   "DEV-28"
+  ],
+  "dev.ctls handler click (re)": [
+   "DEV-27"
+  ],
+  "dev.ctls handler click (.onclick)": [
+   "DEV-21",
+   "DEV-36"
+  ],
+  "dev.ctls shortcut ArrowRight": [
+   "DEV-18"
+  ],
+  "dev.ctls shortcut ArrowLeft": [
+   "DEV-18"
+  ],
+  "dev.ctls shortcut Home": [
+   "DEV-18"
+  ],
+  "dev.ctls shortcut End": [
+   "DEV-18"
+  ],
+  "dev.ctls shortcut libraries": "internal: the scanner reads `ev.target.dataset?.key === \"libraries\"` (the publish panel's libraries field changed) as a key shortcut; that change re-runs the change check (DEV-L17), listed as handler change .wp-fields",
+  "dev.ctls shortcut ctrl+meta+s": [
+   "DEV-34"
+  ],
+  "dev.ctls shortcut ctrl+meta+S": [
+   "DEV-34"
+  ],
+  "dev.ctls shortcut Escape": [
+   "DEV-28",
+   "DEV-L20"
+  ],
+  "dev.ctls shortcut shift+ArrowLeft": [
+   "DEV-L16"
+  ],
+  "dev.ctls shortcut shift+ArrowRight": [
+   "DEV-L16"
+  ],
+  "dev.ctls shortcut shift+Home": [
+   "DEV-L16"
+  ],
+  "dev.ctls shortcut shift+End": [
+   "DEV-L16"
+  ],
+  "dev.ctls shortcut Enter": [
+   "DEV-L16"
+  ],
+  "dev.ctls timer setTimeout 2500 in wiringRow": [
+   "DEV-29"
+  ],
+  "dev.ctls route #hash": [
+   "DEV-33",
+   "DEV-37"
+  ],
+  "dev.ctls element button.wm-details “Details and config”": [
+   "DEV-23"
+  ],
+  "dev.ctls element button.wm-preview “hide preview”": [
+   "DEV-28"
+  ],
+  "dev.ctls element button.wm-edit “meta ▸”": [
+   "DEV-11"
+  ],
+  "dev.ctls element button.wm-publish “publish ▸”": [
+   "DEV-30"
+  ],
+  "dev.ctls element button.wm-wiring “timers/events ▸”": [
+   "DEV-29"
+  ],
+  "dev.ctls element button.wm-groups-btn “change control security ▸”": [
+   "DEV-25"
+  ],
+  "dev.ctls element input.wm-desc": [
+   "DEV-11"
+  ],
+  "dev.ctls element input.wm-tags": [
+   "DEV-11"
+  ],
+  "dev.ctls element button.wm-apply “set”": [
+   "DEV-11"
+  ],
+  "dev.ctls element input.wm-groups-in “security groups of this control”": [
+   "DEV-25"
+  ],
+  "dev.ctls element button.wm-groups-apply “change control security…”": [
+   "DEV-25"
+  ],
+  "dev.ctls element button.wpi-edit “identity ▸”": [
+   "DEV-30"
+  ],
+  "dev.ctls element input.wpi-name": [
+   "DEV-30"
+  ],
+  "dev.ctls element input.wpi-org": [
+   "DEV-30"
+  ],
+  "dev.ctls element button.wpi-save “set identity”": [
+   "DEV-30"
+  ],
+  "dev.ctls element button.wp-go “publish”": [
+   "DEV-30"
+  ],
+  "dev.ctls element button.ww-add “set a timer ▸”": [
+   "DEV-29"
+  ],
+  "dev.ctls element input.wt-name": [
+   "DEV-29"
+  ],
+  "dev.ctls element select.wt-cmd": [
+   "DEV-29"
+  ],
+  "dev.ctls element input.wt-start": [
+   "DEV-29"
+  ],
+  "dev.ctls element select.wt-startunit": [
+   "DEV-29"
+  ],
+  "dev.ctls element input.wt-repeat": [
+   "DEV-29"
+  ],
+  "dev.ctls element input.wt-interval": [
+   "DEV-29"
+  ],
+  "dev.ctls element select.wt-intervalunit": [
+   "DEV-29"
+  ],
+  "dev.ctls element button.ww-apply “set timer”": [
+   "DEV-29"
+  ],
+  "dev.ctls element button.ww-add “set a handler ▸”": [
+   "DEV-29"
+  ],
+  "dev.ctls element input.we-name": [
+   "DEV-29"
+  ],
+  "dev.ctls element input.we-bot": [
+   "DEV-29"
+  ],
+  "dev.ctls element input.we-event": [
+   "DEV-29"
+  ],
+  "dev.ctls element select.we-cmd": [
+   "DEV-29"
+  ],
+  "dev.ctls element button.ww-apply “set handler”": [
+   "DEV-29"
+  ],
+  "dev.ctls element input.ctls-label “label this patch (optional)”": [
+   "DEV-20",
+   "DEV-34"
+  ],
+  "dev.ctls element button.ctls-save “Save control”": [
+   "DEV-20"
+  ],
+  "dev.ctls element button.wc-theirs “load theirs”": [
+   "DEV-21"
+  ],
+  "dev.ctls element button.wc-mine “overwrite anyway”": [
+   "DEV-21"
+  ],
+  "dev.ctls element button.ctls-newbtn “+ new command”": [
+   "DEV-33"
+  ],
+  "dev.ctls element input.wc-name": [
+   "DEV-33"
+  ],
+  "dev.ctls element input.wc-params": [
+   "DEV-33"
+  ],
+  "dev.ctls element select.wc-ret": [
+   "DEV-33"
+  ],
+  "dev.ctls element select.wc-lang “Rust Python JavaScript TypeScript Flow”": [
+   "DEV-33"
+  ],
+  "dev.ctls element button.wc-create “Create command”": [
+   "DEV-33"
+  ],
+  "dev.ctls element button.wc-cancel “Cancel”": [
+   "DEV-33"
+  ],
+  "dev.ctls element button.wcc-back “‹ commands”": [
+   "DEV-35"
+  ],
+  "dev.ctls element button.wcc-sec": [
+   "DEV-24",
+   "DEV-25"
+  ],
+  "dev.ctls element button.wcc-save": [
+   "DEV-34"
+  ],
+  "dev.ctls element button.wcc-guard-save “Save and go back”": [
+   "DEV-35"
+  ],
+  "dev.ctls element button.wcc-guard-discard “Discard changes”": [
+   "DEV-35"
+  ],
+  "dev.ctls element button.wcc-guard-keep “keep editing”": [
+   "DEV-35"
+  ],
+  "dev.ctls element input.wcc-sec-in “security groups of this command”": [
+   "DEV-25"
+  ],
+  "dev.ctls element button.wcc-sec-apply “change command security…”": [
+   "DEV-25"
+  ],
+  "dev.ctls element textarea.wcc-imports “file-level use/import statements (the impl record's import field) — saved via set_command_imports”": [
+   "DEV-34"
+  ],
+  "dev.ctls element button.ctls-toast-act": [
+   "DEV-36"
+  ],
+  "dev.ctls element button.ctls-toast-x “dismiss”": [
+   "DEV-36"
+  ],
+  "dev.libs command dev.list_plugins()": [
+   "DEV-17"
+  ],
+  "dev.libs command dev.available()": [
+   "DEV-17"
+  ],
+  "dev.libs command dev.get_library_config(id)": [
+   "DEV-13",
+   "DEV-L11"
+  ],
+  "dev.libs command dev.rebuild_lib(lib)": [
+   "DEV-14"
+  ],
+  "dev.libs command dev.lib_info(lib)": [
+   "DEV-15"
+  ],
+  "dev.ctls command dev.publish_state(libs,detail)": [
+   "DEV-30",
+   "DEV-L17"
+  ],
+  "dev.libs command dev.save_library_config(data)": [
+   "DEV-13",
+   "DEV-L11"
+  ],
+  "dev.ctls command dev.patch_control_facet(lib,ctl,facet,old_snippet,new_snippet,base,label,author)": [
+   "DEV-19",
+   "DEV-20",
+   "DEV-21",
+   "DEV-22"
+  ],
+  "dev.ctls command dev.set_command_meta(lib,ctl,cmd,desc,groups,label,author)": [
+   "DEV-11",
+   "DEV-22",
+   "DEV-36"
+  ],
+  "dev.ctls command dev.write_control_scene(lib,ctl,scene,base,label,author)": [
+   "DEV-22"
+  ],
+  "dev.ctls command dev.patch_command_body(lib,ctl,cmd,old_snippet,new_snippet,label,author)": [
+   "DEV-22",
+   "DEV-34",
+   "DEV-L18"
+  ],
+  "dev.ctls command dev.set_command_imports(lib,ctl,cmd,imports,label,author)": [
+   "DEV-22",
+   "DEV-34"
+  ],
+  "dev.ctls command dev.upsert_command(lib,ctl,cmd,lang,return_type,params,imports,code_body,label,author)": [
+   "DEV-22",
+   "DEV-33",
+   "DEV-34",
+   "DEV-36"
+  ],
+  "dev.ctls command dev.write_flow_body(lib,ctl,cmd,body,base,label,author)": [
+   "DEV-33",
+   "DEV-36"
+  ],
+  "dev.ctls command dev.set_timer(dynamic)": [
+   "DEV-22",
+   "DEV-29"
+  ],
+  "dev.ctls command dev.set_event_handler(dynamic)": [
+   "DEV-22",
+   "DEV-29"
+  ],
+  "dev.ctls command dev.get_publish_context(lib,control_id)": [
+   "DEV-30"
+  ],
+  "dev.ctls command dev.publishapp(data)": [
+   "DEV-30"
+  ],
+  "dev.libs command dev.dirty_libs(libs,refresh)": [
+   "DEV-L58"
+  ],
+  "dev.libs handler click .libs-dirty-only": [
+   "DEV-L58"
+  ],
+  "dev.libs element button.libs-btn “Show only libraries that differ from their last package on this device”": [
+   "DEV-L58"
+  ],
+  "dev.libs kit_api ui.prompt": [
+   "DEV-12"
+  ],
+  "dev.libs kit_api ui.escHTML": [
+   "DEV-12"
+  ],
+  "dev.ctls dynamic_control installControl(slot, e.plugin_lib, e.plugin_ctl)": [
+   "DEV-L60",
+   "DEV-17"
+  ],
+  "dev.ctls command dev.set_plugin(name,target_lib,target_ctl,plugin_lib,plugin_ctl,selector,author)": [
+   "DEV-L60",
+   "DEV-17"
+  ],
+  "dev.ctls command dev.list_plugins()": [
+   "DEV-L60",
+   "DEV-17"
   ]
  },
  "contracts": [

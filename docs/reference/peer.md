@@ -4,7 +4,7 @@
 
 The peer-to-peer layer: transports (tcp/udp/relay), remote command execution, discovery, and the peer constellation app with its heads-up display.
 
-Version 166 · Root: `newbound_core` · App `/peer/`, boot control `peer`
+Version 190 · Project: `newbound_core` · App `/peer/`, boot control `peer`
 
 [← Index](README.md)
 
@@ -12,15 +12,147 @@ Version 166 · Root: `newbound_core` · App `/peer/`, boot control `peer`
 
 | Control | Commands |
 |---|---|
-| `peer` | [discovery](#peerpeerdiscovery), [info](#peerpeerinfo), [local](#peerpeerlocal), [peers](#peerpeerpeers), [remote](#peerpeerremote) |
+| `moons` | [ask](#peermoonsask), [kinds](#peermoonskinds) |
+| `peer` | [connect](#peerpeerconnect), [connect_back](#peerpeerconnect_back), [discovery](#peerpeerdiscovery), [info](#peerpeerinfo), [local](#peerpeerlocal), [peer_key](#peerpeerpeer_key), [peers](#peerpeerpeers), [public_address](#peerpeerpublic_address), [remote](#peerpeerremote), [tiles](#peerpeertiles), [watch_links](#peerpeerwatch_links) |
 | `reboot` | [init](#peerrebootinit), [reboot](#peerrebootreboot) |
-| `service` | [close_stream](#peerserviceclose_stream), [discovery](#peerservicediscovery), [exec](#peerserviceexec), [get_stream](#peerserviceget_stream), [init](#peerserviceinit), [listen](#peerservicelisten), [listen_udp](#peerservicelisten_udp), [maintenance](#peerservicemaintenance), [new_stream](#peerservicenew_stream), [session_expire](#peerservicesession_expire), [stream_write](#peerservicestream_write), [tcp_connect](#peerservicetcp_connect), [udp_connect](#peerserviceudp_connect) |
+| `service` | [close_stream](#peerserviceclose_stream), [connection_status](#peerserviceconnection_status), [discovery](#peerservicediscovery), [exec](#peerserviceexec), [exec_via](#peerserviceexec_via), [get_stream](#peerserviceget_stream), [init](#peerserviceinit), [listen](#peerservicelisten), [listen_udp](#peerservicelisten_udp), [maintenance](#peerservicemaintenance), [new_stream](#peerservicenew_stream), [session_expire](#peerservicesession_expire), [stream_write](#peerservicestream_write), [tcp_connect](#peerservicetcp_connect), [udp_connect](#peerserviceudp_connect) |
 
 Controls without commands: `headsup`, `peer_model`, `peer_select`.
+
+## Control `moons`
+
+Moons: the small counts that orbit each peer's orb in Peers. Apps declare them in data/&lt;lib>/_ASSETS/moons.json and answer with a small pure-read provider command; peer.moons.kinds lists them, peer.moons.ask asks one peer for all of them (empty parameters; the far side's Security decides). Admin only.
+
+### peer.moons.ask
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Asks one peer for every peer-scope moon installed here: {&lt;moon id>: {state: show|none|blocked|absent|offline|error, show, n, badge, mark, lines}}. Providers are called with empty parameters; the far side's Security decides. Counts are only held in this reply. Admin only.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `uuid` | String | yes | The peer to ask (its device id). |
+
+**HTTP:** `GET /app/exec?lib=peer&id=uwznrg1a2b3146627z0&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=peer' \
+  --data-urlencode 'id=uwznrg1a2b3146627z0' \
+  --data-urlencode 'args={"uuid":"<uuid>"}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"peer","id":"uwznrg1a2b3146627z0","args":{"uuid":"<uuid>"}}}
+```
+
+**MCP tool:** `peer-moons-ask`
+
+**See also:** [kinds](#peermoonskinds)
+
+### peer.moons.kinds
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Every moon this device's installed apps declare in data/&lt;lib>/_ASSETS/moons.json, checked: [{moon, lib, name, what, cmd, scope, color, icon, open?}]. A pure read. Admin only.
+
+No parameters.
+
+**HTTP:** `GET /app/exec?lib=peer&id=oxnmpr1a2b3143df9w0&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=peer' \
+  --data-urlencode 'id=oxnmpr1a2b3143df9w0' \
+  --data-urlencode 'args={}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"peer","id":"oxnmpr1a2b3143df9w0","args":{}}}
+```
+
+**MCP tool:** `peer-moons-kinds`
+
+**See also:** [ask](#peermoonsask)
 
 ## Control `peer`
 
 The peer app's boot (routed at /peer/): the constellation — the peer feed and force layout driving the scene facet through the player brick — plus the add-connection and update dialogs. COMMAND HOST: peers, info, local, remote, discovery.
+
+### peer.peer.connect
+
+**Language:** rust · **Returns:** `JSONObject` · **Groups:** (not set) · **Readers:** `[]`
+
+Knocks on a known peer until the first direct connection is made: UDP HELO rounds to every target (the handshake proves the peer's key), then TCP, in a background thread. Used by Add Connection right after a device is added, by code or by address. targets is remembered on the peer's record as `knock` (and `knock_since`), and peer.service.maintenance keeps knocking "Stay connected" peers that have a knock list and no link at all: every 30 s for the first 10 minutes, then 1, 2, 4, 8, 15 and 30 minutes; a changed list, a dropped link or a restart starts the 30 s phase again. Only known peers: an unknown uuid is refused, so this can never make the device send to arbitrary addresses. One attempt in flight per peer. Returns {status, started, reason?, targets}.
+
+Inputs:
+- `uuid` (*string*): The peer's device ID. It must already be a known user (Add Connection creates it first).
+- `targets` (*any*): A JSON array of IP strings and/or {ip, udp_port} objects (a public UDP mapping from a connection code), at most 8. Absent or empty: use what's stored.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `uuid` | String | yes |  |
+| `targets` | Any | no |  |
+
+**HTTP:** `GET /peer/connect`
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/peer/connect" \
+  --data-urlencode 'uuid=<uuid>'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"peer","cmd":"connect","params":{"uuid":"<uuid>"}}
+```
+
+**MCP tool:** `peer-peer-connect`
+
+**See also:** [connect_back](#peerpeerconnect_back), [peers](#peerpeerpeers)
+
+### peer.peer.connect_back
+
+**Language:** rust · **Returns:** `JSONObject` · **Groups:** (not set) · **Readers:** `[]`
+
+Called by a remote peer over the P2P network (normally through a relay) to ask this instance to try a direct connection back to it: a few rounds of UDP HELO to every target, then TCP to each candidate IP, in a background thread. The peer to connect to is the authenticated caller of the P2P session (nn_session.username), never a parameter. Addresses are only hints - both handshakes prove the peer's key, so a wrong or false address just fails. Rate-limited to one request per peer per minute and at most 8 targets; loopback, link-local, multicast and broadcast addresses are dropped. Returns {status, started, candidates?, reason?}. peer.service.maintenance sends this to "Stay connected" peers that are reachable only by relay while it tries their addresses itself; the module also holds the shared helpers (routable_ip, direct_candidates, attempt_direct, and record_seen/seen_for for the addresses other peers report).
+
+Inputs:
+- `addresses` (*array*): Targets for the caller: IP strings (tried over UDP and TCP at `port`) and/or {ip, udp_port} objects (an observed UDP mapping, e.g. the caller's public NAT address, tried over UDP at that port).
+- `port` (*number*): The caller's P2P port (TCP and UDP).
+- `nn_session` (*object*): Supplied by the P2P session; identifies the calling peer.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `addresses` | JSONArray | yes |  |
+| `port` | Integer | yes |  |
+| `nn_session` | JSONObject | server |  |
+
+**HTTP:** `GET /peer/connect_back`
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/peer/connect_back" \
+  --data-urlencode 'addresses=[]' \
+  --data-urlencode 'port=0'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"peer","cmd":"connect_back","params":{"addresses":[],"port":0}}
+```
+
+**MCP tool:** `peer-peer-connect_back`
+
+**See also:** [connect](#peerpeerconnect), [local](#peerpeerlocal), [peers](#peerpeerpeers), [public_address](#peerpeerpublic_address), [remote](#peerpeerremote)
 
 ### peer.peer.discovery
 
@@ -45,13 +177,11 @@ cmd {"pid":"1","bot":"peer","cmd":"discovery","params":{}}
 
 **MCP tool:** `peer-peer-discovery`
 
-**See also:** [info](#peerpeerinfo), [local](#peerpeerlocal), [peers](#peerpeerpeers), [remote](#peerpeerremote)
-
 ### peer.peer.info
 
 **Language:** rust · **Returns:** `JSONObject` · **Groups:** (not set) · **Readers:** `[]`
 
-Reports this instance's system and network information as a JSONObject: local IP addresses, machine and application identifiers, and service ports. Takes the String `nn_sessionid` supplied by the frame, plus `uuid` (Any) and `salt` (Any) — when `uuid` carries a list of peer ids their connection details are resolved and included, obscured using `salt`. Nulls for both give local information only.
+Reports this instance's system and network information as a JSONObject: local IP addresses, machine and application identifiers, service ports and its own public key (`publickey`). Takes the String `nn_sessionid` supplied by the frame, plus `uuid` (Any) and `salt` (Any) — when `uuid` carries a list of salted peer-id hashes, the matching peers' connection details are included under `connections`, the public keys this instance holds for them under `keys` ({uuid: publickey}), which is how a trusted peer vouches for a key (see peer.peer.peer_key), and where this instance sees them on its live direct links under `seen` ({uuid: {ip, udp_port?, age_ms}} - udp_port is the peer's observed UDP source port, i.e. its NAT mapping). A caller that includes its own id's hash learns where this instance sees it. `seen` entries are hints for direct-connection attempts only; the handshake still has to prove the key. Nulls for both give local information only.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -74,7 +204,7 @@ cmd {"pid":"1","bot":"peer","cmd":"info","params":{}}
 
 **MCP tool:** `peer-peer-info`
 
-**See also:** [discovery](#peerpeerdiscovery), [local](#peerpeerlocal), [peers](#peerpeerpeers), [remote](#peerpeerremote)
+**See also:** [local](#peerpeerlocal), [peers](#peerpeerpeers)
 
 ### peer.peer.local
 
@@ -106,7 +236,39 @@ cmd {"pid":"1","bot":"peer","cmd":"local","params":{"request":{}}}
 
 **MCP tool:** `peer-peer-local`
 
-**See also:** [discovery](#peerpeerdiscovery), [info](#peerpeerinfo), [peers](#peerpeerpeers), [remote](#peerpeerremote)
+**See also:** [connect_back](#peerpeerconnect_back), [info](#peerpeerinfo), [remote](#peerpeerremote)
+
+### peer.peer.peer_key
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Manages the public key on a peer's user record and how it was obtained (key_source: offline | vouched | tofu | verified). action set pins the given 64-hex publickey as an offline-exchanged key (replacing any other; live connections are dropped when it differs); verify marks the key on record as checked by the user; forget removes the key so the next contact starts over (drops live connections); lookup asks every connected peer that may vouch (an admin here, or one already holding all of the target's groups) for the key through peer.info and pins it when the record has none. Returns FLAT {status, id, publickey?, key_source?, key_voucher?, disconnected?, lookup? {asked, answered, found, conflict}}. Also the home of the shared helpers valid_key, stamp, drop_connections, can_vouch, apply_vouch and vouch_lookup used by peer.service.maintenance and the handshakes. Admin-only.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `uuid` | String | yes | UUID of the peer whose key record to change. The peer must already be a local user record. |
+| `action` | String | yes | set = pin the given publickey as an offline-exchanged key (replaces any other key and drops that peer's live connections when it differs); verify = mark the key already on record as checked by the user; forget = remove the key so the next contact starts over (drops live connections); lookup = ask connected, eligible peers for this peer's key and pin it when the record has none. |
+| `publickey` | String | yes | 64 hex digits. Required for set. For verify it may carry the key the user was looking at (refused if the record has since changed) or be empty. Pass an empty string for forget and lookup. |
+
+**HTTP:** `GET /peer/peer_key`
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/peer/peer_key" \
+  --data-urlencode 'uuid=<uuid>' \
+  --data-urlencode 'action=<action>' \
+  --data-urlencode 'publickey=<publickey>'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"peer","cmd":"peer_key","params":{"uuid":"<uuid>","action":"<action>","publickey":"<publickey>"}}
+```
+
+**MCP tool:** `peer-peer-peer_key`
+
+**See also:** [peers](#peerpeerpeers)
 
 ### peer.peer.peers
 
@@ -131,7 +293,37 @@ cmd {"pid":"1","bot":"peer","cmd":"peers","params":{}}
 
 **MCP tool:** `peer-peer-peers`
 
-**See also:** [discovery](#peerpeerdiscovery), [info](#peerpeerinfo), [local](#peerpeerlocal), [remote](#peerpeerremote)
+**See also:** [connect](#peerpeerconnect), [connect_back](#peerpeerconnect_back), [info](#peerpeerinfo), [peer_key](#peerpeerpeer_key)
+
+### peer.peer.public_address
+
+**Language:** rust · **Returns:** `JSONObject` · **Groups:** (not set) · **Readers:** `[]`
+
+Looks up this device's public address as the internet sees it, by asking public STUN servers from the P2P UDP socket itself, so the answer is the address and port other devices must knock on. Used for the connection code a person sends to another device. Servers come from the stun_servers line in config.properties (comma-separated host:port; absent means Google, Cloudflare and Nextcloud's public servers; off turns lookups off). Only runs when called: nothing calls it on a timer, so no outside server is contacted unless someone asks. Answers are cached for 120 seconds and recorded as where this device is seen from outside (connect_back's udp_mappings). Returns {mappings: [{ip, udp_port, server}], net: normal|strict|unknown|off, asked, answered, checked, servers}. net is strict when two servers saw different ports (the router picks a new port per destination), which plain knocking can't get through.
+
+Inputs:
+- `refresh` (*any*): true forces a new lookup instead of the cached answer; absent means false.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `refresh` | Any | no |  |
+
+**HTTP:** `GET /peer/public_address`
+
+```bash
+curl -b nb.cookies \
+  "http://localhost:8080/peer/public_address"
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"peer","cmd":"public_address","params":{}}
+```
+
+**MCP tool:** `peer-peer-public_address`
+
+**See also:** [connect_back](#peerpeerconnect_back)
 
 ### peer.peer.remote
 
@@ -160,7 +352,53 @@ cmd {"pid":"1","bot":"peer","cmd":"remote","params":{}}
 
 **MCP tool:** `peer-peer-remote`
 
-**See also:** [discovery](#peerpeerdiscovery), [info](#peerpeerinfo), [local](#peerpeerlocal), [peers](#peerpeerpeers)
+**See also:** [connect_back](#peerpeerconnect_back), [local](#peerpeerlocal)
+
+### peer.peer.tiles
+
+**Language:** rust · **Returns:** `JSONObject` · **Groups:** (not set) · **Readers:** `[]`
+
+The dashboard tiles this instance offers - what the Peers HUD lists under Add Control. A control that can sit on a peer's dashboard declares itself with a `tile` facet: JSON text {title (required), desc?, big? (false = a 150px icon tile, true = a full-width row), groups?, plus any fields the control reads from its mount data}. The facet ships with the library, so the list is derived from what is installed: nothing registers at boot, and a removed library's tiles go with it. Walks every library's controls index and probes each control's &lt;id>.tile attachment (one stat per control). Entries still in the runtime record controls_available are kept while their control is installed and has no facet, so a library that has not adopted the facet keeps its tile. Takes no input. Returns {"&lt;lib>:&lt;ctl>": {title, type ("&lt;lib>:&lt;ctl>"), big, position ("inline"), groups (default ["admin"]), desc?, source (facet | legacy), ...}} - the shape of the old record, which peer.reboot.init still mirrors for viewers on an older Peers app. Read-only. Admin-only.
+
+No parameters.
+
+**HTTP:** `GET /peer/tiles`
+
+```bash
+curl -b nb.cookies \
+  "http://localhost:8080/peer/tiles"
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"peer","cmd":"tiles","params":{}}
+```
+
+**MCP tool:** `peer-peer-tiles`
+
+### peer.peer.watch_links
+
+**Language:** rust · **Returns:** `String` · **Groups:** (not set) · **Readers:** `[]`
+
+Timer (every 30 s): raises Newbound alerts when a device that had connected stays offline for a minute (peer.offline) and when it comes back after that (peer.online). Both kinds are off until switched on in Alert settings (under the bell).
+
+No parameters.
+
+**HTTP:** `GET /peer/watch_links`
+
+```bash
+curl -b nb.cookies \
+  "http://localhost:8080/peer/watch_links"
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"peer","cmd":"watch_links","params":{}}
+```
+
+**MCP tool:** `peer-peer-watch_links`
 
 ## Control `reboot`
 
@@ -170,7 +408,7 @@ COMMAND HOST for reboot and update (init, reboot), with a legacy canvas page.
 
 **Language:** rust · **Returns:** `JSONObject` · **Groups:** (not set) · **Readers:** `[]`
 
-Initializes the system's available controls by ensuring the 'Reboot Device' option is registered. If the option is new, it persists the updated list to the runtime store and returns the full collection of available controls.
+Boot timer: mirrors peer.peer.tiles (the dashboard tiles derived from `tile` facets) into the runtime record controls_available, which a viewer running an older Peers app still reads from this machine. Writes only when the record differs. Returns the list. It no longer registers anything itself: peer:reboot is declared by the reboot control's own tile facet.
 
 No parameters.
 
@@ -258,6 +496,37 @@ cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"peer","id":"vmxtup18d3d
 
 **See also:** [get_stream](#peerserviceget_stream), [new_stream](#peerservicenew_stream), [stream_write](#peerservicestream_write)
 
+### peer.service.connection_status
+
+**Language:** rust · **Returns:** `JSONArray` · **Groups:** (not set) · **Readers:** `[]`
+
+Read-only snapshot of this instance's live P2P connections, as an array of {conid, uuid, name, mode (TCP/UDP/RELAY), route, alive, idle_ms, capabilities, tx, rx, kex, exchange_pending}. tx/rx report each direction's cipher: "legacy" (static-key AES) or "aead (next counter N)" after the per-connection ChaCha20-Poly1305 upgrade. kex names the key exchange behind the send key: "static x25519" (legacy, no upgrade yet), "x25519" (aead2) or "x25519+mlkem1024" (aead3, the post-quantum hybrid both ends must offer). Key material is never returned. uuid filters to one peer; pass "" for all connections. Admin-only by default.
+
+Inputs:
+- `uuid` (*string*): Peer uuid to filter on, or "" for every connection.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `uuid` | String | yes |  |
+
+**HTTP:** `GET /app/exec?lib=peer&id=ullvoq1a23895946et9a&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=peer' \
+  --data-urlencode 'id=ullvoq1a23895946et9a' \
+  --data-urlencode 'args={"uuid":"<uuid>"}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"peer","id":"ullvoq1a23895946et9a","args":{"uuid":"<uuid>"}}}
+```
+
+**MCP tool:** `peer-service-connection_status`
+
 ### peer.service.discovery
 
 **Language:** rust · **Returns:** `String` · **Groups:** (not set) · **Readers:** `[]`
@@ -316,6 +585,49 @@ cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"peer","id":"kkuxhx18386
 ```
 
 **MCP tool:** `peer-service-exec`
+
+**See also:** [exec_via](#peerserviceexec_via)
+
+### peer.service.exec_via
+
+**Language:** rust · **Returns:** `JSONObject` · **Groups:** (not set) · **Readers:** `[]`
+
+Like peer.service.exec, but over a chosen transport: runs app.cmd with params on the peer `uuid` using its live connection of the given mode, and returns the peer's response (status/msg/data). Use it to exercise one transport's framing, chunking or cipher upgrade directly. Errs with "No live &lt;MODE> connection to peer" when that transport is not up. Admin-only by default.
+
+Inputs:
+- `uuid` (*string*): The peer's uuid.
+- `mode` (*string*): "tcp", "udp" or "relay"; "" picks the best connection, like exec.
+- `app` (*string*): The library (app) of the command to run on the peer.
+- `cmd` (*string*): The command name.
+- `params` (*object*): The command's parameters.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `uuid` | String | yes |  |
+| `mode` | String | yes |  |
+| `app` | String | yes |  |
+| `cmd` | String | yes |  |
+| `params` | JSONObject | yes |  |
+
+**HTTP:** `GET /app/exec?lib=peer&id=krpvzk1a2389e7eafi28&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=peer' \
+  --data-urlencode 'id=krpvzk1a2389e7eafi28' \
+  --data-urlencode 'args={"uuid":"<uuid>","mode":"<mode>","app":"<app>","cmd":"<cmd>","params":{}}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"peer","id":"krpvzk1a2389e7eafi28","args":{"uuid":"<uuid>","mode":"<mode>","app":"<app>","cmd":"<cmd>","params":{}}}}
+```
+
+**MCP tool:** `peer-service-exec_via`
+
+**See also:** [exec](#peerserviceexec)
 
 ### peer.service.get_stream
 

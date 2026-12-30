@@ -47,7 +47,7 @@ ME.querySelector('.app-run-button').addEventListener('click', function() {
 });
 
 ME.querySelector('.app-edit-button').addEventListener('click', function() {
-  // The app's control in the Development workbench (ui.appEditHref, the same
+  // The app's control on its page in Development (ui.appEditHref, the same
   // place This app's Edit in Development goes).
   window.location.href = document.body.ui.appEditHref(ME.DATA);
 });

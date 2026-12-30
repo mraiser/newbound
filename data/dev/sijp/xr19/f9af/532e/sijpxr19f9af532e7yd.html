@@ -1,38 +1,38 @@
-<section class="nb-workbench">
+<section class="nb-ctls">
   <!-- the plugin slot: the registry (dev.plugins) decides what, if
-       anything, mounts here — the workbench doesn't know or care -->
-  <div class="wb-plugins" hidden></div>
+       anything, mounts here — the control page doesn't know or care -->
+  <div class="ctls-plugins" hidden></div>
   <!-- a second slot, for a plugin that adds facet tabs (the registry
        mounts one plugin per slot; see facetTabs in the js) -->
-  <div class="wb-tab-plugins" hidden></div>
-  <div class="wb-left"></div>
-  <div class="wb-resize" role="separator" aria-orientation="vertical" tabindex="0"
+  <div class="ctls-tab-plugins" hidden></div>
+  <div class="ctls-left"></div>
+  <div class="ctls-resize" role="separator" aria-orientation="vertical" tabindex="0"
        aria-label="preview width" aria-valuemin="240"
        title="drag to resize the preview — double-click to reset"><span class="grip" aria-hidden="true"></span></div>
-  <div class="wb-right">
-    <div class="wb-ctlhead" role="group" aria-label="this control">
-    <div class="wb-ctl-title">
-      <span class="wb-ctl-kind">Control</span>
-      <b class="wb-ctl-id"></b>
-      <span class="wb-ctl-hint">everything in this box applies to the whole control</span>
+  <div class="ctls-right">
+    <div class="ctls-ctlhead" role="group" aria-label="this control">
+    <div class="ctls-ctl-title">
+      <span class="ctls-ctl-kind">Control</span>
+      <b class="ctls-ctl-id"></b>
+      <span class="ctls-ctl-hint">everything in this box applies to the whole control</span>
     </div>
-    <div class="wb-about">
-      <div class="wb-about-line">
+    <div class="ctls-about">
+      <div class="ctls-about-line">
         <p class="wm-view"></p>
-        <button class="wm-details wb-link" aria-expanded="false" hidden>Details and config</button>
+        <button class="wm-details ctls-link" aria-expanded="false" hidden>Details and config</button>
       </div>
-      <div class="wb-about-rest" hidden>
-        <div class="wb-about-body"></div>
+      <div class="ctls-about-rest" hidden>
+        <div class="ctls-about-body"></div>
         <p class="wm-tags-view"></p>
       </div>
     </div>
-    <div class="wb-meta">
-      <span class="wm-groups-view wb-sec" role="status"></span>
-      <button class="wm-preview wb-tog" aria-pressed="true" title="show or hide the preview pane">hide preview</button>
-      <button class="wm-edit wb-tog" aria-expanded="false" hidden>meta <span class="car" aria-hidden="true">▸</span></button>
-      <button class="wm-publish wb-tog" aria-expanded="false" hidden>publish <span class="car" aria-hidden="true">▸</span></button>
-      <button class="wm-wiring wb-tog" aria-expanded="false">timers/events <span class="car" aria-hidden="true">▸</span></button>
-      <button class="wm-groups-btn wb-tog" aria-expanded="false" hidden
+    <div class="ctls-meta">
+      <span class="wm-groups-view ctls-sec" role="status"></span>
+      <button class="wm-preview ctls-tog" aria-pressed="true" title="show or hide the preview pane">hide preview</button>
+      <button class="wm-edit ctls-tog" aria-expanded="false" hidden>meta <span class="car" aria-hidden="true">▸</span></button>
+      <button class="wm-publish ctls-tog" aria-expanded="false" hidden>publish <span class="car" aria-hidden="true">▸</span></button>
+      <button class="wm-wiring ctls-tog" aria-expanded="false">timers/events <span class="car" aria-hidden="true">▸</span></button>
+      <button class="wm-groups-btn ctls-tog" aria-expanded="false" hidden
         title="change who can see and run this CONTROL — writes the groups string and the enforced readers on the control record and its inline data; commands keep their own security">change control security <span class="car" aria-hidden="true">▸</span></button>
       <form class="wm-form" hidden>
         <input class="wm-desc" placeholder="describe this control — agents discover it through desc">
@@ -41,7 +41,7 @@
         <span class="wm-note"></span>
       </form>
       <form class="wm-groups-form" hidden>
-        <span class="wm-groups-scope wb-sec-scope"></span>
+        <span class="wm-groups-scope ctls-sec-scope"></span>
         <input class="wm-groups-in" aria-label="security groups of this control"
           placeholder="groups (comma-delimited, e.g. anonymous) — empty = admin only">
         <button type="submit" class="wm-groups-apply">change control security…</button>
@@ -50,7 +50,7 @@
         <div class="wm-groups-confirm" hidden></div>
       </form>
     </div>
-    <div class="wb-publish" hidden>
+    <div class="ctls-publish" hidden>
       <p class="wp-cap"></p>
       <div class="wp-identity">
         <span class="wpi-view"></span>
@@ -71,7 +71,7 @@
       </div>
       <pre class="wp-log" hidden></pre>
     </div>
-    <div class="wb-wiring" hidden>
+    <div class="ctls-wiring" hidden>
       <p class="ww-cap"></p>
       <div class="ww-grid">
         <section>
@@ -106,31 +106,31 @@
     </div>
     <!-- everything above this line is about the CONTROL; the tabs and the
          pane below them are the control's facets and commands -->
-    <div class="wb-chipbar">
-      <div class="wb-chips" role="tablist" aria-label="facets"></div>
-      <div class="wb-actions">
-        <span class="wb-ctl-state" role="status">no control changes</span>
-        <input class="wb-label" placeholder="label this patch"
+    <div class="ctls-chipbar">
+      <div class="ctls-chips" role="tablist" aria-label="facets"></div>
+      <div class="ctls-actions">
+        <span class="ctls-ctl-state" role="status">no control changes</span>
+        <input class="ctls-label" placeholder="label this patch"
                aria-label="label this patch (optional)"
                title="short label for the journal entry (optional)">
-        <button class="wb-save" disabled
+        <button class="ctls-save" disabled
           title="saves every facet with unsaved changes — one journaled patch per facet">Save control <kbd></kbd></button>
       </div>
     </div>
-    <div class="wb-conflict" role="alert" aria-live="assertive" hidden>
+    <div class="ctls-conflict" role="alert" aria-live="assertive" hidden>
       <span class="wc-msg"></span>
       <button class="wc-theirs">load theirs</button>
       <button class="wc-mine">overwrite anyway</button>
     </div>
-    <div class="wb-pane">
-      <div class="wb-editors"></div>
-      <div class="wb-cmds" hidden>
-        <div class="wb-cmds-head">
-          <p class="wb-note">Commands are the control's verbs — callable from its
+    <div class="ctls-pane">
+      <div class="ctls-editors"></div>
+      <div class="ctls-cmds" hidden>
+        <div class="ctls-cmds-head">
+          <p class="ctls-note">Commands are the control's verbs — callable from its
           js, from other controls, and by agents. Click a command to open it.</p>
-          <button class="wb-newbtn" hidden aria-expanded="false">+ new command</button>
+          <button class="ctls-newbtn" hidden aria-expanded="false">+ new command</button>
         </div>
-        <form class="wb-newcmd" hidden aria-label="new command">
+        <form class="ctls-newcmd" hidden aria-label="new command">
           <label class="wc-field wc-f-name"><span class="wc-lab">Name</span>
             <input class="wc-name" placeholder="e.g. hover" autocomplete="off"></label>
           <label class="wc-field wc-f-params"><span class="wc-lab">Params</span>
@@ -147,19 +147,19 @@
               <option value="flow">Flow</option>
             </select></label>
           <div class="wc-acts">
-            <button type="submit" class="wc-create wb-btn primary">Create command</button>
-            <button type="button" class="wc-cancel wb-btn">Cancel</button>
+            <button type="submit" class="wc-create ctls-btn primary">Create command</button>
+            <button type="button" class="wc-cancel ctls-btn">Cancel</button>
           </div>
           <p class="wc-note" role="alert"></p>
         </form>
-        <div class="wb-cmd-rows"></div>
-        <div class="wb-cmd-code" hidden>
+        <div class="ctls-cmd-rows"></div>
+        <div class="ctls-cmd-code" hidden>
           <div class="wcc-head">
-            <button class="wcc-back wb-tog">‹ commands</button>
-            <span class="wcc-type wb-cmd-type"></span>
+            <button class="wcc-back ctls-tog">‹ commands</button>
+            <span class="wcc-type ctls-cmd-type"></span>
             <span class="wcc-name"></span>
             <span class="wcc-sig"></span>
-            <button type="button" class="wcc-sec wb-sec" aria-expanded="false"></button>
+            <button type="button" class="wcc-sec ctls-sec" aria-expanded="false"></button>
             <span class="wcc-spacer"></span>
             <span class="wcc-status clean" role="status"></span>
             <button class="wcc-save" hidden disabled></button>
@@ -167,13 +167,13 @@
           <div class="wcc-guard" role="alert" hidden>
             <span class="wcc-guard-msg"></span>
             <div class="wcc-guard-acts">
-              <button class="wcc-guard-save wb-btn primary">Save and go back</button>
-              <button class="wcc-guard-discard wb-btn">Discard changes</button>
-              <button class="wcc-guard-keep wb-tog">keep editing</button>
+              <button class="wcc-guard-save ctls-btn primary">Save and go back</button>
+              <button class="wcc-guard-discard ctls-btn">Discard changes</button>
+              <button class="wcc-guard-keep ctls-tog">keep editing</button>
             </div>
           </div>
           <form class="wcc-sec-form" hidden>
-            <span class="wcc-sec-scope wb-sec-scope"></span>
+            <span class="wcc-sec-scope ctls-sec-scope"></span>
             <input class="wcc-sec-in" aria-label="security groups of this command"
               placeholder="groups (comma-delimited, e.g. anonymous) — empty = admin only">
             <button type="submit" class="wcc-sec-apply">change command security…</button>
@@ -199,32 +199,32 @@
           <div class="wcc-editor"></div>
         </div>
       </div>
-      <div class="wb-scene" hidden>
-        <div class="wb-scene-slot"></div>
+      <div class="ctls-scene" hidden>
+        <div class="ctls-scene-slot"></div>
       </div>
-      <div class="wb-three" hidden>
-        <span class="wb-phase">legacy</span>
-        <p class="wb-note">This control carries a legacy <code>three</code>
+      <div class="ctls-three" hidden>
+        <span class="ctls-phase">legacy</span>
+        <p class="ctls-note">This control carries a legacy <code>three</code>
         facet (the pre-redesign 3D format — it runs in the platform's
         <code>app.scenegraph</code>, not here; analysis in
         <code>docs/three-facet-strategy.md</code>). Shown raw, read-only.
         The go-forward 3D facet is <code>scene</code>.</p>
-        <div class="wb-three-slot"></div>
+        <div class="ctls-three-slot"></div>
       </div>
-      <p class="wb-absent" hidden></p>
+      <p class="ctls-absent" hidden></p>
     </div>
   </div>
-  <footer class="wb-history">
+  <footer class="ctls-history">
     <span class="lbl">local history</span>
-    <div class="wb-hist-chips"></div>
-    <span class="wb-hist-cap">saved through <span class="hi">dev.save_control</span>
+    <div class="ctls-hist-chips"></div>
+    <span class="ctls-hist-cap">saved through <span class="hi">dev.save_control</span>
     (fallback) — the shared journal needs the write API on this
     instance</span>
   </footer>
-  <div class="wb-toast" role="status" hidden>
-    <span class="wb-toast-msg"></span>
-    <button class="wb-toast-act wb-btn" hidden></button>
-    <button class="wb-toast-x wb-btn icon" aria-label="dismiss">✕</button>
+  <div class="ctls-toast" role="status" hidden>
+    <span class="ctls-toast-msg"></span>
+    <button class="ctls-toast-act ctls-btn" hidden></button>
+    <button class="ctls-toast-x ctls-btn icon" aria-label="dismiss">✕</button>
   </div>
 </section>
 <div class="data-control" data-control="dev:facets" hidden></div>

@@ -5,7 +5,7 @@
 // its known FIXME. When the record is missing, seed the platform's
 // historical default identity - the "Some Dev" the shipped library
 // meta.json files carry - so a fresh checkout publishes out of the box
-// with no hand-seeding. The workbench publish pane's identity form edits
+// with no hand-seeding. The control page's publish pane's identity form edits
 // it from there; an instance that already has an identity is untouched.
 let store = DataStore::new();
 let mut o = DataObject::new();

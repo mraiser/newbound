@@ -86,10 +86,10 @@ async function init(host, props) {
     if (addForm.hidden) openAdd(null);
     else addForm.hidden = true;
   };
-  // ── import from git (dev.github — moved here from the shelf) ──
+  // ── import from git (dev.github — moved here from Libraries) ──
   // A git url becomes a library: the platform clones and builds it. A
   // DEVELOPMENT act — git is development-only; distribution to peers is
-  // the archive path on each library's fan (on the shelf).
+  // the archive path on each library's fan (in Libraries).
   const importForm = host.querySelector(".gp-import");
   const importList = host.querySelector(".gp-i-list");
   const iNote = host.querySelector(".gp-i-note");
@@ -127,7 +127,7 @@ async function init(host, props) {
       iNote.textContent = text || "import returned nothing";
       return;
     }
-    iNote.textContent = text + " — reload to see it on the shelf";
+    iNote.textContent = text + " — reload to see it in Libraries";
     toast.show("github.import → " + (url.split("/").pop() || url));
   };
 
@@ -466,7 +466,7 @@ async function init(host, props) {
     row.querySelector(".r-edit").onclick = () => openAdd(repo);
     const rm = row.querySelector(".r-rm");
     rm.onclick = async () => {
-      // two-click confirm, the shelf's fh-del idiom
+      // two-click confirm, Libraries' fh-del idiom
       if (rm.textContent !== "really remove?") {
         rm.textContent = "really remove?";
         setTimeout(() => { rm.textContent = "remove"; }, 2500);

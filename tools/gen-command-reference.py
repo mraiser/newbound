@@ -30,14 +30,14 @@ import re
 import sys
 
 # --------------------------------------------------------------------------
-# UI words. A terminology rename is pending: change the words here only.
+# UI words, after the Shelf/Workbench/Root rename (Dec 30, 2026): change them here only.
 # --------------------------------------------------------------------------
 LABELS = {
     "dev_app": "Development",      # the IDE app (library `dev`)
-    "shelf": "Shelf",              # the IDE home: libraries and control cards
-    "workbench": "Workbench",      # the editor surface for one control
+    "libs": "Libraries",           # the IDE home (dev.libs): libraries and control cards
+    "ctls": "control's page",      # one control's editing page (dev.ctls)
     "commands_pane": "commands pane",
-    "root": "Root",                # meta.json `root`: the crate a library builds into
+    "root": "Project",             # meta.json `root`: the crate a library builds into
     "library": "library",
     "libraries": "libraries",
     "control": "control",
@@ -483,8 +483,8 @@ def index_page(libs, statuses, title, regen):
             "%s on a connected peer." % (L["command"], L["command"]), "",
             "**MCP.** `newbound mcp` serves every %s as a tool named `<%s>-<%s>-<%s>`."
             % (L["command"], L["library"], L["control"], L["command"]), "",
-            "**Source.** In the %s app, open the %s on the %s, open the %s on the %s, and pick the "
-            "%s in the %s." % (L["dev_app"], L["library"], L["shelf"], L["control"], L["workbench"],
+            "**Source.** In the %s app, open the %s in %s, open the %s's page, and pick the "
+            "%s in the %s." % (L["dev_app"], L["library"], L["libs"], L["control"],
                                L["command"], L["commands_pane"]), ""]
     return "\n".join(out).rstrip("\n") + "\n"
 

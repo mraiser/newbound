@@ -179,8 +179,8 @@ function open(row) {
   else window.addEventListener("hashchange", () => reveal(row), { once: true });
 }
 
-// The workbench takes no facet or command in its route, so the hit is shown
-// the way a person would show it: once the workbench has drawn its tabs,
+// A control's page takes no facet or command in its route, so the hit is
+// shown the way a person would show it: once the page has drawn its tabs,
 // press the facet's tab, or the commands tab and then the command's row.
 // Gives up quietly after 8 s, or as soon as the user navigates elsewhere.
 function reveal(row) {
@@ -190,13 +190,13 @@ function reveal(row) {
   const tick = () => {
     if (location.hash !== at || Date.now() - t0 > 8000) return;
     const facet = row.cmd ? "cmd" : row.facet;
-    const tab = document.querySelector('.wb-chip[id$="-tab-' + facet + '"]');
+    const tab = document.querySelector('.ctls-chip[id$="-tab-' + facet + '"]');
     if (!tab) return setTimeout(tick, 60);
     if (!tabbed) { tabbed = true; tab.click(); }
     if (!row.cmd) return;
-    const rows = document.querySelector(".wb-cmd-rows");
+    const rows = document.querySelector(".ctls-cmd-rows");
     if (rows && rows.hidden) return;   // a command is already open: leave it
-    const hit = [...document.querySelectorAll(".wb-cmd-main")]
+    const hit = [...document.querySelectorAll(".ctls-cmd-main")]
       .find((b) => b.querySelector(".cname")?.textContent === row.cmd);
     if (hit) hit.click(); else setTimeout(tick, 60);
   };
