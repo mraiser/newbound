@@ -214,6 +214,7 @@ function draw(now) {
   var u = L.u, q = spot(), P = new Float32Array(32), Q = new Float32Array(32);
   P.set([q[0], q[1], roomSize(), Math.max(0, L.I.c) * flame(now)], 0);
   Q.set([L.room.c[0], L.room.c[1], L.room.c[2], 1], 0);
+  TL.halls().forEach(function(t, i) { P.set([t.x, t.y, t.s, t.I], (i + 1) * 4); Q.set([t.col[0], t.col[1], t.col[2], 0], (i + 1) * 4); });
   g.uniform2f(u.R, w, h);
   g.uniform1f(u.D, D);
   g.uniform1f(u.NS, fx.get('smoothing') / 10);
@@ -249,11 +250,178 @@ function draw(now) {
   L.lastDraw = now;
 }
 
+/* ---------- app tiles: each app's own lamp, its sign and its door ----------
+   On the kit's tile (.nb-tile, kit 12; Applications' gallery): an app's lamp
+   comes on when you point at its tile or reach it with the keyboard, and
+   lights the wall around it in the app's own color; the name lights up like
+   a sign over a door, with one flicker; the icon grows and breathes. The
+   door is the stylesheet's. Touch screens can't point, so there every
+   tile's lamp is on. Only apps that are on have a lamp. */
+var touch = window.matchMedia('(hover: none)');
+var TL = {
+  m: new Map(),          /* tile → {v, t, k, col, last} */
+  hot: null, warm: true, last: 0, mo: null, anims: new Set(), kept: new Map(), tries: 0,
+  step: function(now) {
+    var dt = TL.last ? Math.min(.05, (now - TL.last) / 1000) : .016, run = false;
+    TL.last = now;
+    TL.m.forEach(function(o, el) {
+      if (!el.isConnected) { TL.m.delete(el); return; }
+      o.t = el.getAttribute('data-nb-tile') !== 'on' ? 0 : (el === TL.hot || touch.matches) ? 1 : 0;
+      var d = o.t - o.v;
+      if (!fx.motion()) o.v = o.t;
+      else if (Math.abs(d) > .004) { o.v += d * (1 - Math.exp(-dt * 3.2 / ((o.t > o.v ? 180 : 520) / 1000))); run = true; }
+      else o.v = o.t;
+    });
+    return run;
+  },
+  /* where an app's lamp sits: behind its icon, as the icon sits when pointed at */
+  at: function(el) {
+    var f = el.querySelector('.nb-tile-face') || el, b = f.getBoundingClientRect();
+    return [b.left + b.width / 2, b.top + b.height * .47, b.width / 192];
+  },
+  /* the wall's light around a pointed tile (in the ceiling lamps' list) */
+  halls: function() {
+    var out = [];
+    TL.m.forEach(function(o, el) {
+      if (o.v <= .004 || out.length >= 7) return;
+      var q = TL.at(el);
+      if (q[1] < -300 || q[1] > innerHeight + 300) return;
+      out.push({ x: q[0], y: q[1], s: .40 * q[2], I: GAIN * Math.min(50, fx.get('brightness')) / 100 * o.v, col: o.col });
+    });
+    return out;
+  },
+  /* the lamp right behind the icon (the shader's small lamps) */
+  lamps: function() {
+    var p = new Float32Array(96), q = new Float32Array(72), n = 0;
+    if (TL.warm) { TL.warm = false; p.set([-999, -999, 64, 1e-6], 0); q.set([1, 1, 1], 0); return { p: p, q: q }; }
+    TL.m.forEach(function(o, el) {
+      if (o.v <= .004 || n >= 24) return;
+      var a = TL.at(el);
+      p.set([a[0], a[1], 64 * a[2], 1.15 * o.v * .039 * .75], n * 4);
+      q.set(o.col, n * 3);
+      n++;
+    });
+    return n ? { p: p, q: q } : null;
+  }
+};
+L.tiles = TL;
+/* the color Applications gives a tile (--nb-tile-room: the person's pick, else
+   the app's own), if it gives one */
+function tileRoom(el) {
+  var c = getComputedStyle(el).getPropertyValue('--nb-tile-room').trim().toLowerCase();
+  return /^#[0-9a-f]{6}$/.test(c) ? c : null;
+}
+function tileScan() {
+  var more = false;
+  document.querySelectorAll('.nb-tile[data-nb-app]').forEach(function(el) {
+    var o = TL.m.get(el);
+    if (!o) { o = { v: 0, t: 0, col: lightOf(roomHex()) }; TL.m.set(el, o); }
+    var k = TL.kept.get(el);
+    if (!k) { k = {}; TL.kept.set(el, k); }
+    /* the app's own color for its lamp, its glass and its sign: --room on the
+       tile, which the stylesheet's colors follow. Applications' --nb-tile-room
+       first, else the kit's room for the app (ui.room) */
+    var put = function(c) {
+      if (!fx.live() || !c) return;
+      if (k.room === undefined) k.room = el.style.getPropertyValue('--room');
+      if (el.style.getPropertyValue('--room') !== c) el.style.setProperty('--room', c);
+      o.col = lightOf(c);
+      kick();
+    };
+    var c = tileRoom(el);
+    if (c) put(c);
+    else if (!k.asked) {
+      k.asked = true;
+      ui.room.of(el.getAttribute('data-nb-app'), function(c) { if (c && /^#[0-9a-f]{6}$/i.test(c)) put(c.toLowerCase()); });
+    }
+    /* the icon without its tile's outline: the tile shows when you point.
+       The picture this person sees is --nb-tile-icon (else the face's) */
+    var f = el.querySelector('.nb-tile-face');
+    if (!f) return;
+    var src = getComputedStyle(el).getPropertyValue('--nb-tile-icon').trim() || f.style.backgroundImage;
+    var m = /^url\(\s*"?(.*?)"?\s*\)$/.exec(src || '');
+    if (!m) { more = true; return; }
+    if (k.src === src && (k.failed || f.style.backgroundImage === k.out)) return;
+    k.src = src; k.failed = false;
+    if (f.style.backgroundImage !== k.out) k.orig = f.style.backgroundImage;
+    var path = null;
+    try { var u = new URL(m[1], location.href); if (u.origin === location.origin) path = u.pathname; } catch (e) {}
+    if (!path) { k.failed = true; return; }
+    ui.room.glyph(path, function(g) {
+      if (!fx.live() || k.src !== src) return;
+      if (!g) { k.failed = true; return; }
+      f.style.backgroundImage = g;
+      k.out = g;
+    });
+  });
+  /* a tile's icon arrives when its picture has loaded */
+  if (more && TL.tries++ < 40) fx.later(tileScan, 250);
+}
+function tileOf(t) { var e = t && t.closest && t.closest('.nb-tile[data-nb-app]'); return e && TL.m.has(e) ? e : null; }
+function tileHot(el) {
+  if (el === TL.hot) return;
+  var was = TL.hot;
+  TL.hot = el;
+  if (was) { TL.anims.forEach(function(a) { if (a.el === was) { a.cancel(); TL.anims.delete(a); } }); }
+  if (el && el.getAttribute('data-nb-tile') === 'on' && fx.motion()) {
+    /* the sign catches with one flicker; the icon breathes while you point */
+    var nm = el.querySelector('.nb-tile-name'), f = el.querySelector('.nb-tile-face');
+    if (nm && nm.animate) {
+      var a = nm.animate([{ filter: 'brightness(.55)' }, { offset: .12, filter: 'brightness(1.35)' }, { offset: .2, filter: 'brightness(.6)' },
+        { offset: .34, filter: 'brightness(1.25)' }, { offset: .42, filter: 'brightness(.85)' }, { filter: 'none' }], { duration: 620 });
+      a.el = el; TL.anims.add(a);
+      a.onfinish = function() { TL.anims.delete(a); };
+    }
+    if (f && f.animate) {
+      var p = f.animate([{ backgroundSize: '69%' }, { backgroundSize: '75%' }, { backgroundSize: '69%' }],
+        { duration: 1100, delay: 420, iterations: Infinity, easing: 'cubic-bezier(.45,0,.55,1)' });
+      p.el = el; TL.anims.add(p);
+    }
+  }
+  kick();
+}
+function tileStart() {
+  tileScan();
+  /* tiles come after this starts (a gallery draws when its list arrives) */
+  TL.mo = new MutationObserver(function(l) {
+    for (var i = 0; i < l.length; i++) {
+      if (l[i].type === 'attributes') { TL.tries = 0; fx.later(tileScan, 60); return; }
+      for (var j = 0; j < l[i].addedNodes.length; j++) {
+        var n = l[i].addedNodes[j];
+        if (n.nodeType === 1 && (n.matches('.nb-tile') || n.querySelector('.nb-tile'))) { TL.tries = 0; fx.later(tileScan, 60); return; }
+      }
+    }
+  });
+  /* a tile is one when it says which app it is */
+  TL.mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-nb-app'] });
+  fx.on(document, 'pointerover', function(e) { if (e.pointerType !== 'touch') tileHot(tileOf(e.target)); });
+  fx.on(document.documentElement, 'pointerleave', function() { tileHot(null); });
+  fx.on(document, 'focusin', function(e) { var t = tileOf(e.target); if (t && e.target.matches(':focus-visible')) tileHot(t); });
+  fx.on(document, 'focusout', function(e) { if (tileOf(e.target) && !document.querySelector('.nb-tile:hover')) tileHot(null); });
+  fx.on(window, 'scroll', function() { if (TL.m.size) kick(); }, { passive: true });
+  fx.on(touch, 'change', function() { kick(); });
+  /* the person changed a tile's color or picture (Applications home) */
+  fx.on(document, 'nb-home', function() { TL.tries = 0; fx.later(tileScan, 60); });
+}
+function tileStop() {
+  if (TL.mo) TL.mo.disconnect();
+  TL.anims.forEach(function(a) { a.cancel(); });
+  TL.anims.clear();
+  /* every tile as the app drew it */
+  TL.kept.forEach(function(k, el) {
+    if (k.room !== undefined) { if (k.room) el.style.setProperty('--room', k.room); else el.style.removeProperty('--room'); }
+    var f = el.querySelector('.nb-tile-face');
+    if (f && k.out && f.style.backgroundImage === k.out) f.style.backgroundImage = k.orig || '';
+  });
+  TL.kept.clear(); TL.m.clear(); TL.hot = null;
+}
+
 /* ---------- quiet words stay readable under a brighter lamp ----------
    Brighter than the start (50%), the wall right under the lamp gets light
    enough that quiet words (--text-dim, 4.5:1 at 50%) would drop under 4.5:1
    there: they step up with the lamp (the mockup's rule, measured on real
-   pixels: 4.5:1 or more at 70%). */
+   pixels: 4.5:1 or more at 70%). An app's own lamp stays at the start's
+   brightness, so its sign's words keep theirs. */
 function quietWords() {
   var b = fx.get('brightness'), lit = L.mode === 'moving' && b > 50;
   if (!lit) { R.style.removeProperty('--text-dim'); return; }
@@ -269,6 +437,7 @@ return {
   start: function() {
     lampEffect.note = slowHere() ? 'This computer draws it still.' : '';
     setMode(wanted());
+    tileStart();
     fx.on(window, 'resize', function() { kick(); });
     fx.on(document, 'nb-room', function() { recolor(400); });
     fx.on(document, 'nb-ui-ready', function() { kick(); });
@@ -278,6 +447,7 @@ return {
     fx.on(document, 'visibilitychange', function() { if (!document.hidden) { L.lastDraw = 0; kick(); } });
   },
   stop: function() {
+    tileStop();
     R.removeAttribute('data-nb-lamp');
     R.style.removeProperty('--text-dim');
     L.cv = null; L.g = null; L.raf = 0;

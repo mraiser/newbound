@@ -60,7 +60,10 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 // 12: a theme that needs a graphics card (Half-Light's lamp): a computer
 // without one shows Graphite instead, per browser, and the person's theme
 // stays theirs: ui.theme.picked(), device(), force(on), the script's
-// fx.weak(why), 'nb-theme-device'.
+// fx.weak(why), 'nb-theme-device'. An app's tile as a kit part for a theme
+// (.nb-tile, data-nb-app, data-nb-tile, .nb-tile-face/-name/-more/-badge;
+// Applications draws them), ui.room.glyph (an app's icon without its tile),
+// one app.apps for all the rooms a page asks about.
 me.version = 12;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
@@ -2712,7 +2715,8 @@ function whenAllowed(fn) {
 // #rrggbb. This browser keeps a copy per app (localStorage 'nb-rooms'), so the
 // next page has it at once. ui.room: current() → this page's --room,
 // of(app, cb) → cb(color or null) for an app (its id, or its app.apps
-// record); the document gets 'nb-room' {color} when it changes.
+// record); glyph(src, cb) → cb(the app's icon without its tile, or null);
+// the document gets 'nb-room' {color} when it changes.
 var ROOM_KEY = 'nb-rooms', ROOM_HEX = /^#[0-9a-f]{6}$/i;
 // the tile's own colors (outline, plate, paper) are not the glyph's ink
 var ROOM_NOT_INK = ['#1f242a', '#3b4550', '#f6f4ee', '#d9d2c4'];
@@ -2755,8 +2759,16 @@ function roomApply(color) {
   if (color) s.setProperty('--room', color); else s.removeProperty('--room');
   if (was !== (color || '')) document.dispatchEvent(new CustomEvent('nb-room', { detail: { color: me.room.current() } }));
 }
+// one app.apps for every room asked about at once (a gallery of tiles asks
+// for each), then asked again after a few seconds
+var ROOM_LIST = null;
+function roomList(cb) {
+  if (ROOM_LIST && ROOM_LIST.t > Date.now() - 5000) { if (ROOM_LIST.r) cb(ROOM_LIST.r); else ROOM_LIST.w.push(cb); return; }
+  var me2 = ROOM_LIST = { t: Date.now(), r: null, w: [cb] };
+  json('../app/apps', '', function(r) { me2.r = r || {}; me2.w.forEach(function(f) { f(me2.r); }); me2.w = []; });
+}
 function roomFor(app, cb) {
-  json('../app/apps', '', function(r) {
+  roomList(function(r) {
     var list = r && r.status == 'ok' && Array.isArray(r.data) ? r.data : [];
     roomOfRecord(list.filter(function(x) { return x && x.id === app; })[0], function(c) {
       if (app) roomCache(app, c);
@@ -2770,8 +2782,27 @@ function roomSync() {
   roomApply(roomCache(ROOM_APP));
   roomFor(ROOM_APP, function(c) { if (themeNow() !== THEME_DEFAULT) roomApply(c); });
 }
+// An app's icon without its tile's outline and plate (icons.md: the tile is
+// drawn in #3b4550 and #1f242a), for a theme that lights the tile itself:
+// cb(a data: url, or null). Only this device's own svg icons, as for the room.
+var GLYPHS = {};
+function roomGlyph(src, cb) {
+  var img = String(src || '');
+  if (!/^\/[A-Za-z0-9_\/.-]+\.svg$/.test(img) || img.indexOf('..') > -1) return cb(null);
+  if (GLYPHS[img] !== undefined) { if (Array.isArray(GLYPHS[img])) GLYPHS[img].push(cb); else cb(GLYPHS[img]); return; }
+  GLYPHS[img] = [cb];
+  var done = function(v) { var w = GLYPHS[img]; GLYPHS[img] = v; w.forEach(function(f) { f(v); }); };
+  try {
+    fetch(img, { credentials: 'same-origin' }).then(function(r) { return r.ok ? r.text() : ''; }).then(function(t) {
+      if (!/^\s*<svg[\s>]/i.test(t)) return done(null);
+      var g = t.replace(/<rect\b[^>]*(?:fill|stroke)\s*=\s*["'](?:#3b4550|#1f242a)["'][^>]*\/>/gi, '');
+      done('url("data:image/svg+xml,' + encodeURIComponent(g) + '")');
+    }, function() { done(null); });
+  } catch (x) { done(null); }
+}
 me.room = {
   current: function() { return getComputedStyle(document.documentElement).getPropertyValue('--room').trim().toLowerCase(); },
+  glyph: roomGlyph,
   // the app's own room color (its kit.room or its icon's ink), whatever the person picked
   auto: function(a, cb) { roomOfRecord(a, cb || function() {}, true); },
   of: function(app, cb) {

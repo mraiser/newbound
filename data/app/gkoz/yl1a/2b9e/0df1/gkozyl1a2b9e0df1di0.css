@@ -453,6 +453,141 @@
 }
 :root[data-theme="half-light"] .nb-help-ring { box-shadow: 0 0 22px -4px color-mix(in srgb, var(--accent) 70%, transparent); } /* design-ok: Half-Light's ring is a glow */
 
+/* ---- 11c. An app's tile (the kit's .nb-tile, kit 12): Applications ----
+   At rest, the app's icon and its name, in the dark. Pointing (or the
+   keyboard) lights the app's lamp (the script), turns the tile to glass in
+   the app's own color, lights the name like a sign over a door and grows the
+   icon; the door at the bottom stands ajar, and opens when you press. The
+   app's own color is --room on the tile (the script sets it from
+   Applications' --nb-tile-room, else ui.room); without it, the page's. Only an app that is on has a door. */
+:root[data-theme="half-light"] .nb-tile-face {
+  background-color: transparent;
+  background-size: 42%; /* design-ok: Half-Light's icon, 84 px in a 200 px tile (HALF-LIGHT.md, Numbers) */
+  background-position: 50% 50%;
+  transition: background-size .42s cubic-bezier(.3, 1.35, .5, 1), background-position .42s cubic-bezier(.3, 1.35, .5, 1), background-color .18s, box-shadow .18s;
+}
+:root[data-theme="half-light"] .nb-tile:is(:hover, :has(:focus-visible)) .nb-tile-face {
+  background-color: color-mix(in srgb, var(--room, #c9bcae) 7%, transparent);
+  background-size: 69%; /* design-ok: the icon grows to 165% (HALF-LIGHT.md, Numbers) */
+  background-position: 50% 40%; /* design-ok: it steps up to clear the door */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--room, #c9bcae) 45%, transparent), inset 0 0 28px -10px color-mix(in srgb, var(--room, #c9bcae) 60%, transparent); /* design-ok: Half-Light's glass tile, lit in the app's color */
+}
+:root[data-theme="half-light"] .nb-tile[data-nb-tile="on"]:active .nb-tile-face {
+  background-color: color-mix(in srgb, var(--room, #c9bcae) 16%, transparent);
+}
+/* the name: a sign at the top of the tile; it lights up when you point */
+:root[data-theme="half-light"] .nb-tile-name {
+  top: 13px; /* design-ok: the sign hangs 13 px from the tile's top (HL-Design, Sign: from the top) */
+  bottom: auto;
+  left: 0;
+  right: 0;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  height: 26px; /* design-ok: a 16 px name on a sign */
+  margin: 0 auto;
+  padding: 0 13px; /* design-ok: the sign's sides */
+  border-radius: var(--radius-control);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px; /* design-ok: Half-Light's app names, 16 px (HL-Design, round 3) */
+  line-height: 25px; /* design-ok: centered on the sign */
+  transition: color .18s, background-color .18s, box-shadow .18s, text-shadow .18s;
+}
+:root[data-theme="half-light"] .nb-tile[data-nb-tile="on"]:is(:hover, :has(:focus-visible)) .nb-tile-name {
+  color: color-mix(in srgb, var(--room, #c9bcae) 14%, #fff); /* design-ok: the lit sign's words, white with a touch of the room (HL-Design, Lights up) */
+  background: linear-gradient(rgb(255 255 255 / .10), transparent), color-mix(in srgb, var(--room, #c9bcae) 30%, transparent); /* design-ok: Half-Light's lit sign */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--room, #c9bcae) 55%, transparent); /* design-ok: the sign's edge */
+  text-shadow: 0 0 9px color-mix(in srgb, var(--room, #c9bcae) 90%, transparent); /* design-ok: the sign's light */
+}
+/* ⋯ and the badge move to the tile's bottom corners, out of the sign's way */
+:root[data-theme="half-light"] :is(.nb-tile-more, .nb-tile-badge) {
+  top: auto;
+  bottom: var(--space-12);
+}
+:root[data-theme="half-light"] .nb-tile-more {
+  background: transparent;
+}
+/* the door: light behind it, and a leaf on its hinge with a knob */
+:root[data-theme="half-light"] .nb-tile[data-nb-tile="on"] .nb-tile-face::before,
+:root[data-theme="half-light"] .nb-tile[data-nb-tile="on"] .nb-tile-face::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  width: 21px; /* design-ok: Half-Light's door, 34 px high (HALF-LIGHT.md, Numbers) */
+  height: 34px; /* design-ok: Half-Light's door */
+  margin-left: -10.5px; /* design-ok: centered */
+  border-radius: 3px 3px 0 0; /* design-ok: a doorway */
+  pointer-events: none;
+  opacity: 0;
+  scale: .86 .3;
+  transform-origin: 0 100%;
+  transition: opacity .5s, scale .5s cubic-bezier(.3, 1.35, .5, 1), transform .65s cubic-bezier(.3, 1.2, .4, 1);
+}
+:root[data-theme="half-light"] .nb-tile[data-nb-tile="on"] .nb-tile-face::before {
+  background: color-mix(in srgb, var(--room, #c9bcae) 55%, #fff); /* design-ok: the light behind the door, the room's color made bright */
+  box-shadow: 0 2px 12px -1px color-mix(in srgb, var(--room, #c9bcae) 80%, transparent); /* design-ok: the light from the doorway */
+}
+:root[data-theme="half-light"] .nb-tile[data-nb-tile="on"] .nb-tile-face::after {
+  background: radial-gradient(circle at 80% 54%, #fff 0 1.4px, transparent 2px), linear-gradient(100deg, color-mix(in srgb, var(--room, #c9bcae) 34%, #101012), color-mix(in srgb, var(--room, #c9bcae) 16%, #0b0b0d)); /* design-ok: the door's leaf and knob */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--room, #c9bcae) 45%, transparent); /* design-ok: the leaf's edge */
+  transform: perspective(90px) rotateY(0deg);
+}
+:root[data-theme="half-light"] .nb-tile[data-nb-tile="on"]:is(:hover, :has(:focus-visible)) .nb-tile-face::before,
+:root[data-theme="half-light"] .nb-tile[data-nb-tile="on"]:is(:hover, :has(:focus-visible)) .nb-tile-face::after {
+  opacity: 1;
+  scale: 1;
+}
+:root[data-theme="half-light"] .nb-tile[data-nb-tile="on"]:is(:hover, :has(:focus-visible)) .nb-tile-face::after {
+  transform: perspective(90px) rotateY(-31deg); /* design-ok: ajar, 40% open (HALF-LIGHT.md, Numbers) */
+}
+:root[data-theme="half-light"] .nb-tile[data-nb-tile="on"]:active .nb-tile-face::after {
+  transform: perspective(90px) rotateY(-78deg);
+  transition-duration: .2s;
+}
+/* without the moving lamp (the still picture, or the lamp off) the app's
+   lamp is a soft glow behind its tile */
+:root[data-theme="half-light"]:not([data-nb-lamp="lit"]) .nb-tile[data-nb-tile="on"]::before {
+  content: "";
+  position: absolute;
+  inset: -24%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--room, #c9bcae) 30%, transparent), transparent); /* design-ok: an app's lamp, still */
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .52s;
+}
+:root[data-theme="half-light"]:not([data-nb-lamp="lit"]) .nb-tile[data-nb-tile="on"]:is(:hover, :has(:focus-visible))::before {
+  opacity: 1;
+  transition-duration: .18s;
+}
+/* a touch screen can't point: every tile shows what pointing shows */
+@media (any-hover: none) {
+  :root[data-theme="half-light"] .nb-tile .nb-tile-face {
+    background-size: 69%; /* design-ok: as when pointed at */
+    background-position: 50% 40%; /* design-ok: clear of the door */
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--room, #c9bcae) 45%, transparent); /* design-ok: Half-Light's edges on touch screens */
+  }
+  :root[data-theme="half-light"] .nb-tile[data-nb-tile="on"] .nb-tile-name {
+    color: color-mix(in srgb, var(--room, #c9bcae) 14%, #fff); /* design-ok: the lit sign's words */
+    background: color-mix(in srgb, var(--room, #c9bcae) 30%, transparent); /* design-ok: Half-Light's lit sign */
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--room, #c9bcae) 55%, transparent); /* design-ok: the sign's edge */
+  }
+  :root[data-theme="half-light"] .nb-tile[data-nb-tile="on"] .nb-tile-face::before,
+  :root[data-theme="half-light"] .nb-tile[data-nb-tile="on"] .nb-tile-face::after {
+    opacity: 1;
+    scale: 1;
+  }
+  :root[data-theme="half-light"] .nb-tile[data-nb-tile="on"] .nb-tile-face::after {
+    transform: perspective(90px) rotateY(-31deg); /* design-ok: ajar */
+  }
+  :root[data-theme="half-light"]:not([data-nb-lamp="lit"]) .nb-tile[data-nb-tile="on"]::before {
+    opacity: 1;
+  }
+}
+
 /* ---- 12. Touch screens: a finger can't point, so the edges stay ---- */
 @media (any-hover: none) {
   :root[data-theme="half-light"] :is(.nb-btn, .nb-ib, .nb-hdr-ib, .nb-hdr .nb-home, .nb-sysbar-home, .nb-hdr-bell, .nb-compact .nb-find, .nb-hdr-action, .nb-pagefind, .nb-info) {
