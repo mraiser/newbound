@@ -305,11 +305,33 @@
    "via": "json",
    "shared": false
   },
+  "app.app command dev.autostart(action)": {
+   "kind": "command",
+   "key": "dev.autostart",
+   "where": "app.app",
+   "line": 852,
+   "file": "js",
+   "near": "call",
+   "lib": "dev",
+   "ctl": "dev",
+   "cmd": "autostart",
+   "via": "invokeCommand",
+   "sent_params": [
+    "action"
+   ],
+   "shared": false,
+   "resolved": true,
+   "declared_params": [
+    "action"
+   ],
+   "groups": "admin",
+   "returntype": "JSONObject"
+  },
   "app.app dynamic_call invokeCommand('app', 'https', cmd)": {
    "kind": "dynamic_call",
    "key": "invokeCommand('app', 'https', cmd)",
    "where": "app.app",
-   "line": 991,
+   "line": 1137,
    "file": "js",
    "near": "call",
    "via": "invokeCommand",
@@ -466,7 +488,7 @@
    "count": 2,
    "lines": [
     253,
-    1088
+    1234
    ]
   },
   "app.app handler input (?)": {
@@ -661,11 +683,22 @@
    "target": "(window)",
    "shared": false
   },
+  "app.app handler click .ss-start": {
+   "kind": "handler",
+   "key": "click .ss-start",
+   "where": "app.app",
+   "line": 921,
+   "file": "js",
+   "near": "startOn",
+   "event": "click",
+   "target": ".ss-start",
+   "shared": false
+  },
   "app.app handler click .ss-secure": {
    "kind": "handler",
    "key": "click .ss-secure",
    "where": "app.app",
-   "line": 1071,
+   "line": 1217,
    "file": "js",
    "near": "renderSecure",
    "event": "click",
@@ -782,11 +815,31 @@
    "delay": "300",
    "shared": false
   },
+  "app.app timer setTimeout 250 in offer": {
+   "kind": "timer",
+   "key": "setTimeout 250 in offer",
+   "where": "app.app",
+   "line": 958,
+   "file": "js",
+   "near": "offer",
+   "delay": "250",
+   "shared": false
+  },
+  "app.app timer setTimeout 2500 in offer": {
+   "kind": "timer",
+   "key": "setTimeout 2500 in offer",
+   "where": "app.app",
+   "line": 982,
+   "file": "js",
+   "near": "offer",
+   "delay": "2500",
+   "shared": false
+  },
   "app.app timer setTimeout 1000 in watch": {
    "kind": "timer",
    "key": "setTimeout 1000 in watch",
    "where": "app.app",
-   "line": 996,
+   "line": 1142,
    "file": "js",
    "near": "watch",
    "delay": "1000",
@@ -796,7 +849,7 @@
    "kind": "timer",
    "key": "setTimeout 1400 in renderSecure",
    "where": "app.app",
-   "line": 1075,
+   "line": 1221,
    "file": "js",
    "near": "renderSecure",
    "delay": "1400",
@@ -806,7 +859,7 @@
    "kind": "timer",
    "key": "setTimeout 400 in renderSecure",
    "where": "app.app",
-   "line": 1085,
+   "line": 1231,
    "file": "js",
    "near": "renderSecure",
    "delay": "400",
@@ -937,15 +990,35 @@
    "kind": "kit_api",
    "key": "ui.info",
    "where": "app.app",
-   "line": 1034,
+   "line": 894,
    "file": "js",
-   "near": "renderSecure",
+   "near": "renderStart",
    "shared": false,
-   "count": 2,
+   "count": 3,
    "lines": [
-    1034,
-    1064
+    894,
+    1180,
+    1210
    ]
+  },
+  "app.app kit_api ui.topBanner": {
+   "kind": "kit_api",
+   "key": "ui.topBanner",
+   "where": "app.app",
+   "line": 966,
+   "file": "js",
+   "near": "offer",
+   "shared": false
+  },
+  "app.app message Newbound won’t start with this computer anymore.": {
+   "kind": "message",
+   "key": "Newbound won’t start with this computer anymore.",
+   "where": "app.app",
+   "line": 935,
+   "file": "js",
+   "near": "startOn",
+   "via": "ssToast",
+   "shared": false
   },
   "app.app element button.nb-info “About Device name”": {
    "kind": "element",
@@ -1020,7 +1093,7 @@
    "key": "button.nb-btn “Open alert settings”",
    "where": "app.app",
    "file": "html",
-   "line": 44,
+   "line": 54,
    "tag": "button",
    "elid": "",
    "class": "nb-btn secondary ss-al-open",
@@ -1038,7 +1111,7 @@
    "key": "button.nb-info “About Who can open this device”",
    "where": "app.app",
    "file": "html",
-   "line": 56,
+   "line": 66,
    "tag": "button",
    "elid": "",
    "class": "nb-info",
@@ -1054,7 +1127,7 @@
    "key": "input",
    "where": "app.app",
    "file": "html",
-   "line": 60,
+   "line": 70,
    "tag": "input",
    "elid": "",
    "class": "",
@@ -1069,9 +1142,9 @@
    "shared": false,
    "count": 3,
    "lines": [
-    60,
-    68,
-    76
+    70,
+    78,
+    86
    ]
   },
   "app.app element input#ipaddr “Specific IP address”": {
@@ -1079,7 +1152,7 @@
    "key": "input#ipaddr “Specific IP address”",
    "where": "app.app",
    "file": "html",
-   "line": 85,
+   "line": 95,
    "tag": "input",
    "elid": "ipaddr",
    "class": "nb-input ss-mono",
@@ -1095,7 +1168,7 @@
    "key": "button.nb-info “About Port”",
    "where": "app.app",
    "file": "html",
-   "line": 92,
+   "line": 102,
    "tag": "button",
    "elid": "",
    "class": "nb-info",
@@ -1111,7 +1184,7 @@
    "key": "input#portnum “Port”",
    "where": "app.app",
    "file": "html",
-   "line": 94,
+   "line": 104,
    "tag": "input",
    "elid": "portnum",
    "class": "nb-input ss-mono",
@@ -1129,7 +1202,7 @@
    "key": "button.nb-info “About Engine versions”",
    "where": "app.app",
    "file": "html",
-   "line": 135,
+   "line": 145,
    "tag": "button",
    "elid": "",
    "class": "nb-info",
@@ -1145,7 +1218,7 @@
    "key": "input#flowlangver “flowlang”",
    "where": "app.app",
    "file": "html",
-   "line": 141,
+   "line": 151,
    "tag": "input",
    "elid": "flowlangver",
    "class": "nb-input ss-mono",
@@ -1161,7 +1234,7 @@
    "key": "input#ndataver “ndata”",
    "where": "app.app",
    "file": "html",
-   "line": 145,
+   "line": 155,
    "tag": "input",
    "elid": "ndataver",
    "class": "nb-input ss-mono",
@@ -1177,7 +1250,7 @@
    "key": "button.nb-btn “Update and rebuild”",
    "where": "app.app",
    "file": "html",
-   "line": 151,
+   "line": 161,
    "tag": "button",
    "elid": "",
    "class": "nb-btn secondary ss-upd",
@@ -1195,7 +1268,7 @@
    "key": "button.nb-btn “Not now”",
    "where": "app.app",
    "file": "html",
-   "line": 157,
+   "line": 167,
    "tag": "button",
    "elid": "",
    "class": "nb-btn quiet ss-upd-cancel",
@@ -1213,7 +1286,7 @@
    "key": "button.nb-btn “Start rebuild”",
    "where": "app.app",
    "file": "html",
-   "line": 158,
+   "line": 168,
    "tag": "button",
    "elid": "",
    "class": "nb-btn secondary ss-upd-go",
@@ -1231,7 +1304,7 @@
    "key": "button.nb-btn “Show build log”",
    "where": "app.app",
    "file": "html",
-   "line": 164,
+   "line": 174,
    "tag": "button",
    "elid": "",
    "class": "nb-btn quiet ss-loglink",
@@ -1245,8 +1318,8 @@
    "shared": false,
    "count": 2,
    "lines": [
-    164,
-    186
+    174,
+    196
    ]
   },
   "app.app element button.nb-btn “Reinstall…”": {
@@ -1254,7 +1327,7 @@
    "key": "button.nb-btn “Reinstall…”",
    "where": "app.app",
    "file": "html",
-   "line": 172,
+   "line": 182,
    "tag": "button",
    "elid": "",
    "class": "nb-btn danger ss-hr",
@@ -1272,7 +1345,7 @@
    "key": "input.nb-input “Type the device name to confirm”",
    "where": "app.app",
    "file": "html",
-   "line": 177,
+   "line": 187,
    "tag": "input",
    "elid": "",
    "class": "nb-input ss-mono ss-hr-name",
@@ -1290,7 +1363,7 @@
    "key": "button.nb-btn “Cancel”",
    "where": "app.app",
    "file": "html",
-   "line": 179,
+   "line": 189,
    "tag": "button",
    "elid": "",
    "class": "nb-btn quiet ss-hr-cancel",
@@ -1304,8 +1377,8 @@
    "shared": false,
    "count": 2,
    "lines": [
-    179,
-    197
+    189,
+    207
    ]
   },
   "app.app element button.nb-btn “Reinstall now”": {
@@ -1313,7 +1386,7 @@
    "key": "button.nb-btn “Reinstall now”",
    "where": "app.app",
    "file": "html",
-   "line": 180,
+   "line": 190,
    "tag": "button",
    "elid": "",
    "class": "nb-btn danger ss-hr-go",
@@ -1331,7 +1404,7 @@
    "key": "button.nb-btn “Save only”",
    "where": "app.app",
    "file": "html",
-   "line": 198,
+   "line": 208,
    "tag": "button",
    "elid": "",
    "class": "nb-btn quiet ss-save-only",
@@ -1349,7 +1422,7 @@
    "key": "button.nb-btn “Save”",
    "where": "app.app",
    "file": "html",
-   "line": 199,
+   "line": 209,
    "tag": "button",
    "elid": "",
    "class": "nb-btn main ss-save",

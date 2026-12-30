@@ -539,6 +539,85 @@ export const tasks = [
       await t.shot('secure-failed', { full: true });
     },
   },
+  {
+    id: 'start-with-computer', group: 'main', features: ['APPS-46'],
+    title: 'Settings › Start with this computer: off, Turn on, by hand until the next start, sign-in only, Turn off asks first, not available; the ask under the header shows once (the start-up command is answered by the test)',
+    run: async (t) => {
+      // dev.autostart writes this computer's start-up file: every answer
+      // here comes from the test, nothing reaches the machine's systemd.
+      const base = { supported: true, enabled: false, managed: false, linger: true, user: 'tester',
+        unit: 'newbound-0a1b2c3d.service', file: '/home/tester/.config/systemd/user/newbound-0a1b2c3d.service',
+        folder: '/srv/newbound', log: 'journalctl --user -u newbound-0a1b2c3d.service',
+        check: 'systemctl --user status newbound-0a1b2c3d.service' };
+      const A = (extra = {}) => ({ status: 'ok', data: Object.assign({}, base, extra) });
+      const answer = (extra) => t.intercept([{ cmd: 'dev.autostart', action: 'fulfill', body: A(extra) }]);
+      const ON = 'Turn on: start with this computer', OFF_ = 'Turn off: start with this computer';
+      // off
+      await answer({});
+      await t.beforeLoad(`try{localStorage.setItem('nb-autostart-asked','1')}catch(e){}`);
+      await home(t);
+      await openSettings(t);
+      await t.see('Start with this computer');
+      await t.see('Newbound runs only while someone starts it.');
+      await t.find('button', ON);
+      await t.shot('start-off', { full: true });
+      // Turn on: started by hand, so it's on from the next start; Restart now hands over
+      await answer({ enabled: true });
+      await t.click('button', ON);
+      await t.see('On from the next start');
+      await t.see('Restart now to hand it over');
+      await t.find('button', OFF_);
+      await t.shot('start-by-hand', { full: true });
+      // Turn off asks first; Keep it on puts the question away
+      await t.click('button', OFF_);
+      await t.see('it won’t start by itself');
+      await t.find('button', 'Keep it on');
+      await t.shot('start-confirm-off', { full: true });
+      await t.click('button', 'Keep it on');
+      await t.notSee('it won’t start by itself');
+      // Turn off for real
+      await t.click('button', OFF_);
+      await answer({ enabled: false });
+      await t.click('button', OFF_);
+      await t.see('won’t start with this computer anymore');
+      await t.find('button', ON);
+      // on, started by the computer, but only when someone signs in
+      await answer({ enabled: true, managed: true, linger: false });
+      await home(t);
+      await openSettings(t);
+      await t.see('Start when you sign in');
+      await t.see('sudo loginctl enable-linger tester');
+      await t.find('button', 'Check again');
+      await t.shot('start-sign-in', { full: true });
+      // not available: in a container
+      await answer({ supported: false, why: 'container' });
+      await home(t);
+      await openSettings(t);
+      await t.see('The container decides when it starts');
+      t.expect(!(await t.has('button', ON)), 'Turn on offered where it isn’t available');
+      await t.press('Escape');
+    },
+  },
+  {
+    id: 'start-ask', group: 'main', features: ['APPS-46'],
+    title: 'The start-up ask under the header: waits for the alerts ask, shows once, Not now puts it away for this browser',
+    run: async (t) => {
+      await t.intercept([{ cmd: 'dev.autostart', action: 'fulfill', body: { status: 'ok', data: { supported: true, enabled: false, managed: false, linger: true, user: 'tester' } } }]);
+      const ASK = 'Start Newbound with this computer?';
+      // the first visit belongs to the alerts ask (home() answers it Not now)
+      await home(t);
+      await t.sleep(3500);
+      await home(t);
+      await t.see(ASK, { timeout: 10000 });
+      await t.find('button', 'Turn on: start with this computer');
+      await t.shot('start-ask', { full: true });
+      await t.click('button', 'Not now');
+      await t.notSee(ASK);
+      await t.open('/app/index.html');
+      await t.sleep(3500);
+      t.expect(!(await t.has(null, ASK)), 'the start-up ask came back after Not now');
+    },
+  },
   // ---------------------------------------------------------------- alerts
   {
     id: 'alert-banner', group: 'main', features: ['APPS-40'],

@@ -326,6 +326,17 @@
 
 /* --- Alerts: one line that opens Alert settings in the bell's panel (app.alerts).
    The state box, box, note and label rules below are Secure address's too. --- */
+/* Starting up: one row like Alerts (words left, button right), a line under it */
+.system-settings .ss-st-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-12); }
+.system-settings .ss-st-left { min-width: 0; }
+.system-settings .ss-st-name { display: flex; align-items: center; font: 400 13px/20px var(--sans); color: var(--text); }
+.system-settings .ss-st-stat { display: flex; align-items: center; gap: var(--space-8); font: 400 13px/20px var(--sans); color: var(--text-dim); }
+.system-settings .ss-st-line { margin: var(--space-8) 0 0; }
+.system-settings .ss-st-line.ss-st-warn { color: var(--text); }
+.system-settings .ss-st-line.ss-st-err { color: var(--danger-text); }
+.system-settings .ss-st-code { margin-top: var(--space-8); padding: var(--space-8) var(--space-12); border: 1px solid var(--line-soft); border-radius: var(--radius-control); background: var(--ground); font: 400 11px/16px var(--mono); color: var(--text); overflow-wrap: anywhere; }
+.system-settings .ss-st-again { margin-top: var(--space-8); }
+.system-settings .ss-st-confirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-12); margin-top: var(--space-8); font: 400 13px/20px var(--sans); color: var(--text); }
 .system-settings .ss-al-one { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-12); font: 400 13px/20px var(--sans); color: var(--text-dim); }
 .system-settings .ss-al-btns { display: flex; gap: var(--space-8); flex: none; }
 .system-settings .ss-al-state { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-8) var(--space-12); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--ground); }

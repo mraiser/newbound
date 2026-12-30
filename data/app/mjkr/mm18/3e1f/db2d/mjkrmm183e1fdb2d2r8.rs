@@ -278,8 +278,10 @@ pub fn http_listen() {
   // HTTPS on the same port, when the owner turned it on (Settings → Secure address).
   crate::app::https::listener::startup();
 
+  // NEWBOUND_HEADLESS: set by the start-up file (dev.dev.autostart), so a copy
+  // the computer starts never opens a browser, whatever config.properties says.
   #[cfg(not(feature = "webview"))]
-  if !config.has("headless") || !(Data::as_string(config.get_property("headless")) == "true".to_string()) {
+  if std::env::var("NEWBOUND_HEADLESS").is_err() && (!config.has("headless") || !(Data::as_string(config.get_property("headless")) == "true".to_string())) {
     let user_opt = get_user("admin"); // Renamed to avoid conflict
     if user_opt.is_some(){
       thread::spawn(move || {

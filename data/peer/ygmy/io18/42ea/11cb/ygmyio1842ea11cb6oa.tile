@@ -1,1 +1,1 @@
-{"title": "Reboot Device", "desc": "A button that restarts the whole machine, after asking.", "big": false, "groups": ["admin"]}
+{"big":false,"desc":"A button that restarts the whole machine, after asking.","groups":["admin"],"title":"Reboot Device"}
