@@ -10,7 +10,8 @@ import { themeGroups, themeTasks } from './themes.mjs';
 const CORE = ['app', 'dev', 'security'];
 const { ownui, ...themeRules } = themeGroups;
 // `create` makes a library and a control, so it starts on fresh sandboxes.
-export const groups = { main: { A: { apps: CORE } }, create: { A: { apps: CORE } }, ...themeRules };
+// `plugmove` registers a plugin, so it starts on fresh sandboxes too.
+export const groups = { main: { A: { apps: CORE } }, create: { A: { apps: CORE } }, plugmove: { A: { apps: CORE } }, ...themeRules };
 
 const W = {
   home: /^(shelf|librar(y|ies)|libs)$/i,
@@ -23,6 +24,15 @@ const W = {
 async function open(t, hash = '') {
   await t.open('/dev/index.html' + hash, { settle: 2500 });
   if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
+}
+
+// Jump to anything: the bar's own field before the kit move, Newbound
+// search after it (DESIGN.md §X.18, Development's exception).
+async function jump(t, words) {
+  if (await t.has('textbox', /^Jump to/i)) { await t.fill('textbox', /^Jump to/i, words); return 'bar'; }
+  await t.click('button', 'Search Newbound');
+  await t.fill('combobox', 'Search Newbound', words);
+  return 'find';
 }
 
 async function tryClick(t, role, name, shot) {
@@ -84,11 +94,11 @@ export const tasks = [
     title: 'Jump, Git, Deploy, Session and the user menu',
     run: async (t) => {
       await open(t);
-      await t.fill('textbox', /^Jump to/i, 'apps');
+      await jump(t, 'apps');
       await t.sleep(1200);
       await t.shot('jump');
       await t.press('Escape');
-      for (const [name, shot] of [[/git$/i, 'git'], [/deploy$/i, 'deploy'], [/session$/i, 'session'], [/^admin$/, 'user-menu']]) {
+      for (const [name, shot] of [[/git$/i, 'git'], [/deploy$/i, 'deploy'], [/session$/i, 'session'], [/^(admin|You: .*)$/, 'user-menu']]) {
         await open(t);
         await tryClick(t, 'button', name, shot);
       }
@@ -127,9 +137,14 @@ export const tasks = [
     title: 'Jump to anything opens a library; an address opens a control on its command',
     run: async (t) => {
       await open(t);
-      await t.fill('textbox', /^Jump to/i, 'securi');
-      await t.find('option', /security/i);
-      await t.press('Enter');
+      if (await jump(t, 'securi') === 'bar') {
+        await t.find('option', /security/i);
+        await t.press('Enter');
+      } else {
+        // in Newbound search the Security app comes first; the library is
+        // in Development's own group, "Libraries and controls"
+        await t.click('option', /^securi\s*ty\s*Library$/i, { timeout: 10000 });   // the match is marked: “securi|ty”
+      }
       await t.until(() => t.eval(`/^#\\/(shelf|libs?|librar(y|ies))\\/security$/.test(location.hash)`), 'Enter on the first match opens the security library');
       await t.find('button', 'New control');
       // an address with /cmd/<name> opens that control's commands tab and the command
@@ -174,6 +189,74 @@ export const tasks = [
       t.expect(r.status === 'ok' && r.data.list.length === 1 && r.data.list[0].name === 'first', 'kmnew should hold one control, “first”: ' + JSON.stringify(r).slice(0, 300));
     },
   },
+  // ── the Shelf / Workbench / Root rename: what migrates (fail before it) ──
+  {
+    id: 'rename-addresses', group: 'main', features: ['DEV-01', 'DEV-04'], timeout: 150,
+    title: 'Old addresses still work: #/shelf… and #/bench/… open the same place under the new address',
+    run: async (t) => {
+      await open(t, '#/shelf/security');
+      await t.until(() => t.eval(`location.hash === '#/libs/security'`), '#/shelf/security moves to #/libs/security');
+      await t.find('button', 'New control');
+      const id = await t.eval(`(async()=>{const r=await fetch('/app/read?lib=security&id=controls').then(r=>r.json()); return (r.data.list.find(c=>c.name==='security')||{}).id})()`);
+      await open(t, '#/bench/security/' + id + '/cmd/current_user');
+      await t.until(() => t.eval(`location.hash === '#/ctls/security/${id}/cmd/current_user'`), 'the old control address moves to #/ctls/…');
+      await t.find('button', /^Save current_user/, { timeout: 15000 });
+      await open(t, '#/shelf');
+      await t.until(() => t.eval(`location.hash === '#/libs'`), '#/shelf moves to #/libs');
+      await t.find('heading', 'Libraries');
+    },
+  },
+  {
+    id: 'rename-keys', group: 'main', features: ['DEV-28', 'DEV-42'], timeout: 150,
+    title: "This browser's settings move from the old bench.* keys to the new ones, once",
+    run: async (t) => {
+      const id = await (async () => { await open(t); return t.eval(`(async()=>{const r=await fetch('/app/read?lib=app&id=controls').then(r=>r.json()); return (r.data.list.find(c=>c.name==='app')||{}).id})()`); })();
+      const cell = JSON.stringify([{ kind: 'divider', n: 1 }]);
+      await t.eval(`(()=>{localStorage.setItem('bench.session', ${JSON.stringify(cell)}); localStorage.setItem('bench.session.height', '333');
+        localStorage.setItem('bench.preview.w', '512'); localStorage.setItem('bench.preview.mode', 'static');
+        localStorage.setItem('bench.history.app.${id}', '[]'); return true})()`);
+      await open(t, '#/bench/app/' + id);
+      await t.sleep(2500);
+      await t.click('button', /session$/i, { settle: 1200 });
+      const got = await t.eval(`JSON.stringify(Object.fromEntries(['bench.session','bench.session.height','bench.preview.w','bench.preview.mode','bench.history.app.${id}','dev.session','dev.session.height','ctls.preview.w','ctls.preview.mode','ctls.history.app.${id}'].map(k=>[k, localStorage.getItem(k)])))`);
+      const k = JSON.parse(got);
+      t.ctx.note = got;
+      t.expect(k['dev.session'] === cell && k['dev.session.height'] === '333', 'the notebook and its height move to dev.session…: ' + got);
+      t.expect(k['ctls.preview.w'] === '512' && k['ctls.preview.mode'] === 'static' && k[`ctls.history.app.${id}`] === '[]', 'the preview settings and stash move to ctls.…: ' + got);
+      t.expect(['bench.session', 'bench.session.height', 'bench.preview.w', 'bench.preview.mode', `bench.history.app.${id}`].every((x) => k[x] === null), 'the old keys are gone: ' + got);
+    },
+  },
+  {
+    id: 'rename-plugin', group: 'plugmove', features: ['DEV-17', 'DEV-L57'], timeout: 200,
+    title: 'A plugin registered for the old control name moves to the new one, and still mounts',
+    run: async (t) => {
+      // the commands as the page calls them (api.js invokeCommand), signed in as admin
+      await open(t);
+      const call = async (ctl, cmd, args, what) => {
+        const r = await t.eval(`new Promise((res) => invokeCommand('dev', '${ctl}', '${cmd}', ${JSON.stringify(args)}, res))`);
+        t.expect(r && r.status === 'ok', what + ': ' + JSON.stringify(r).slice(0, 300));
+        return r;
+      };
+      await call('code', 'add_library', { lib: 'kmplug' }, 'add_library kmplug');
+      await call('code', 'create_control', { lib: 'kmplug', name: 'main', desc: '', author: '' }, 'create_control kmplug.main');
+      await call('code', 'patch_control_facet', { lib: 'kmplug', ctl: 'main', facet: 'html', old_snippet: '', base: '', label: 'kitmove', author: '',
+        new_snippet: '<span id="kmplug-here">KM plugin here</span>' }, 'kmplug.main html');
+      // as a device registered it before the rename: the old control name and slot
+      await call('code', 'set_plugin', { name: 'km-describe', target_lib: 'dev', target_ctl: 'workbench', plugin_lib: 'kmplug', plugin_ctl: 'main',
+        selector: '.wb-plugins', author: '' }, 'set_plugin (old names)');
+      await open(t);
+      const id = await t.eval(`(async()=>{const r=await fetch('/app/read?lib=app&id=controls').then(r=>r.json()); return (r.data.list.find(c=>c.name==='app')||{}).id})()`);
+      await open(t, '#/bench/app/' + id);
+      await t.until(() => t.eval(`!!document.getElementById('kmplug-here')`), 'the plugin mounts on the control page', 15000);
+      const reg = await call('plugins', 'list_plugins', {}, 'list_plugins');
+      const e = (reg && reg.data && reg.data['km-describe']) || {};
+      t.ctx.note = JSON.stringify(e);
+      t.expect(e.target_ctl === 'ctls' && e.selector === '.ctls-plugins', 'the registration moves to ctls / .ctls-plugins: ' + JSON.stringify(e));
+      await open(t, '#/ctls/app/' + id);
+      await t.until(() => t.eval(`!!document.getElementById('kmplug-here')`), 'after a reload the page itself mounts it', 15000);
+      await t.shot('plugin-moved');
+    },
+  },
   // the theme rules every app on the kit keeps (themes.mjs)
-  ...themeTasks('/dev/index.html', { notOnKit: "Development isn't on the kit yet (it moves in wave 3): its page loads neither app.ui nor the theme lines." }),
+  ...themeTasks('/dev/index.html'),
 ];

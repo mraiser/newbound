@@ -1,5 +1,5 @@
 //! Development's library and control commands, each run on its own
-//! disposable instance: what the shelf's New library, New control, meta,
+//! disposable instance: what Libraries' New library, New control, meta,
 //! delete and delete library buttons rely on (the kit-move ledger's
 //! DEV-07, DEV-09, DEV-10, DEV-11 and DEV-16). The page checks names before
 //! it sends them; these tests hold what the commands themselves do.
@@ -164,4 +164,40 @@ fn dev_library_meta_replaces_but_never_clears_the_description() {
     );
     assert!(!r.get_boolean("changed"), "{}", r.to_string());
     assert_eq!(meta(&inst, "kmmeta").get_string("desc"), "Second words.");
+}
+
+// ---------------------------------------------------------------- DEV-L60 (the rename's tool)
+
+#[test]
+fn dev_rename_control_keeps_the_id_and_refuses_what_it_must() {
+    let inst = Instance::start();
+    let dev = Dev::new();
+    let rename = command_id("dev", "code", "rename_control");
+    let mut admin = inst.login_admin();
+    let mut user = inst.login_user();
+    assert_ok(&admin.exec("dev", &dev.add_library, r#"{"lib":"kmren"}"#), "add_library");
+    let made = assert_ok(&admin.exec("dev", &dev.create_control, r#"{"lib":"kmren","name":"shelf","desc":"","author":"tester"}"#), "create_control shelf");
+    assert_ok(&admin.exec("dev", &dev.create_control, r#"{"lib":"kmren","name":"other","desc":"","author":"tester"}"#), "create_control other");
+    let id = made.get_string("id");
+
+    // Only an admin renames; a refused rename changes nothing.
+    let args = r#"{"lib":"kmren","ctl":"shelf","to":"libs","author":"tester"}"#;
+    assert_denied(&user.exec("dev", &rename, args), "rename_control as a plain user");
+    assert_refused(&admin.exec("dev", &rename, r#"{"lib":"kmren","ctl":"shelf","to":"Bad Name","author":""}"#), "a name outside the rules", "isn't a control name");
+    assert_refused(&admin.exec("dev", &rename, r#"{"lib":"kmren","ctl":"shelf","to":"other","author":""}"#), "a taken name", "already has a control named");
+    assert_refused(&admin.exec("dev", &rename, r#"{"lib":"kmren","ctl":"nope","to":"libs","author":""}"#), "an unknown control", "not found");
+    let mut names = dev.control_names(&mut admin, "kmren");
+    names.sort();
+    assert_eq!(names, vec!["other".to_string(), "shelf".to_string()]);
+
+    // The rename: the index and the record say the new name, under the same id.
+    let r = assert_ok(&admin.exec("dev", &rename, args), "rename_control");
+    assert_eq!(r.get_string("id"), id, "rename_control changed the id: {}", r.to_string());
+    let mut names = dev.control_names(&mut admin, "kmren");
+    names.sort();
+    assert_eq!(names, vec!["libs".to_string(), "other".to_string()]);
+    let p = (id.clone() + "________________")[..16].to_string();
+    let rec = inst.dir.join("data").join("kmren").join(&p[0..4]).join(&p[4..8]).join(&p[8..12]).join(&p[12..16]).join(&id);
+    let rec = DataObject::from_string(&std::fs::read_to_string(&rec).expect("control record"));
+    assert_eq!(rec.get_object("data").get_string("name"), "libs", "the record keeps its old name: {}", rec.to_string());
 }

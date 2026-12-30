@@ -14,12 +14,12 @@ python3 tools/gen-command-reference.py
 
 | Library | Controls | Commands | Description |
 |---|---|---|---|
-| [`app`](app.md) | 3 | 27 | The cross-app runtime: the stock mount and module system (api.js), shared UI chrome, the scene stack, tokens, the client store, and the bridge/player bricks. Every app page is served through this library. |
-| [`dev`](dev.md) | 10 | 116 | Creation and modification — the Development app: the IDE (shelf, workbench, editors, flow, scene), the write API (dev.code), compile and publish, and plugins. |
-| [`peer`](peer.md) | 3 | 20 | The peer-to-peer layer: transports (tcp/udp/relay), remote command execution, discovery, and the peer constellation app with its heads-up display. |
-| [`security`](security.md) | 1 | 6 | Users, groups, and sessions — the security framework woven into every record read and write via readers/writers. |
+| [`app`](app.md) | 5 | 48 | The cross-app runtime: the stock mount and module system (api.js), shared UI chrome, the scene stack, tokens, the client store, and the bridge/player bricks. Every app page is served through this library. |
+| [`dev`](dev.md) | 11 | 150 | Creation and modification — the Development app: the IDE (libraries, controls, editors, flow, scene), the write API (dev.code), compile and publish, and plugins. |
+| [`peer`](peer.md) | 4 | 30 | The peer-to-peer layer: transports (tcp/udp/relay), remote command execution, discovery, and the peer constellation app with its heads-up display. |
+| [`security`](security.md) | 1 | 8 | Users, groups, and sessions — the security framework woven into every record read and write via readers/writers. |
 
-**169 commands.** Descriptions written by the author: 169. Inferred from the code and marked *(inferred)*: 0. Thin author text with inferred detail added: 2. Still missing: 0. See [missing-descriptions.md](missing-descriptions.md).
+**236 commands.** Descriptions written by the author: 228. Inferred from the code and marked *(inferred)*: 0. Thin author text with inferred detail added: 1. Still missing: 8. See [missing-descriptions.md](missing-descriptions.md).
 
 ## Reading a command entry
 
@@ -47,4 +47,4 @@ Every response sets the session cookie (`sessionid_<http port>`, one name per in
 
 **MCP.** `newbound mcp` serves every command as a tool named `<library>-<control>-<command>`.
 
-**Source.** In the Development app, open the library on the Shelf, open the control on the Workbench, and pick the command in the commands pane.
+**Source.** In the Development app, open the library in Libraries, open the control's page, and pick the command in the commands pane.

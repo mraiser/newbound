@@ -193,6 +193,19 @@ def refresh(app, quiet=False):
     prev = json.loads(prev_path.read_text()) if prev_path.is_file() else None
     out = {"root": scan["root"], "controls": scan["controls"], "items": items}
     review = led.setdefault("code_review", {})
+    # A rename (ledgers/<app>.rename.json: {"map": {old key: new key}}) moves
+    # each reviewed item, and the last scan's, to its new key first, so a
+    # renamed item counts as the same item and only a real loss vanishes. A
+    # mapped key the new scan doesn't have still vanishes.
+    rp = ldir(app) / f"{app}.rename.json"
+    if rp.is_file():
+        rmap = json.loads(rp.read_text()).get("map", {})
+        if prev:
+            prev["items"] = {rmap.get(k, k): v for k, v in prev["items"].items()}
+        for k in [k for k in list(review) if k in rmap]:
+            review.setdefault(rmap[k], review[k])
+            if rmap[k] != k:
+                del review[k]
     feats = {f["id"] for f in led["features"]}
     new = [k for k in items if prev and k not in prev["items"]]
     vanished = [k for k in (prev["items"] if prev else {}) if k not in items]

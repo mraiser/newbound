@@ -53,7 +53,7 @@ Pass only what the app has. Everything is optional except `title`.
 | Key | Shows |
 |---|---|
 | `title` | The app's name, as the page's `h1` |
-| `titleHref` | Makes the title a link (Dev: the title opens the Shelf) |
+| `titleHref` | Makes the title a link (Dev: the title opens Libraries) |
 | `tabs`, `active` | ▸ and the tabs; a tab with `href` is a link |
 | `path` | An opened item in place of the tabs: `[{"label": "Daily backup"}]`; earlier steps may have `href` |
 | `action` | The one page action (main button). `icon` is SVG markup or an image URL. It can change after the page loads (`setAction`, below) |

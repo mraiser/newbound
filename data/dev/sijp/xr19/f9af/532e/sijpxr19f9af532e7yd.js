@@ -1,4 +1,4 @@
-// workbench — one control's facets, editors, commands, wiring and preview.
+// ctls — one control's facets, editors, commands, wiring and preview.
 // Every save is a patch through dev.code.patch_control_facet — minimal
 // exact-match snippet (whole-facet replace as the fallback shape),
 // base-hash concurrency — and the shared per-control journal renders as
@@ -21,6 +21,22 @@ var readyP = new Promise(function (res) { me.ready = res; }).then(async () => {
     return { envelope, ms: Math.round(performance.now() - t0) };
   };
   const code = (m2, a2) => invokeP("dev", "code", m2, a2);
+  // ── the rename (Workbench → controls), migration code: the only place
+  // the old names stay. This browser's preview settings and stashes move
+  // from the old `bench.` keys to `ctls.` once, the first time a control
+  // page opens here.
+  (function moveOldKeys() {
+    try {
+      const OLD = "bench.";
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (!k || !(k.startsWith(OLD + "preview.") || k.startsWith(OLD + "history."))) continue;
+        const nk = "ctls." + k.slice(OLD.length);
+        if (localStorage.getItem(nk) === null) localStorage.setItem(nk, localStorage.getItem(k));
+        localStorage.removeItem(k);
+      }
+    } catch (e) { /* no storage: nothing to move */ }
+  })();
   const readRec = async (l2, id2) => {
     const r2 = await jsonP("../app/read", "lib=" + encodeURIComponent(l2) + "&id=" + encodeURIComponent(id2));
     return r2.status === "ok" ? r2.data : new Error(r2.msg || "read failed");
@@ -62,7 +78,7 @@ var readyP = new Promise(function (res) { me.ready = res; }).then(async () => {
   // a command row), target the full name for the tooltip
   function paintSec(el, scope, sec, target) {
     const pre = scope ? `${scope} security: ` : "";
-    el.classList.add("wb-sec");
+    el.classList.add("ctls-sec");
     el.classList.remove("sec-admin", "sec-open", "sec-bad");
     if (sec === undefined) { el.textContent = `${pre}…`; el.title = ""; return; }
     if (!sec) {
@@ -87,7 +103,7 @@ var readyP = new Promise(function (res) { me.ready = res; }).then(async () => {
   function confirmSecurity(box, { scope, target, before, after, extra = "" }) {
     return new Promise((res2) => {
       box.replaceChildren();
-      box.classList.add("wb-sec-confirm");
+      box.classList.add("ctls-sec-confirm");
       const msg = document.createElement("div");
       msg.className = "sc-msg";
       const head = document.createElement("b");
@@ -104,11 +120,11 @@ var readyP = new Promise(function (res) { me.ready = res; }).then(async () => {
       }
       const yes = document.createElement("button");
       yes.type = "button";
-      yes.className = "wb-btn danger";
+      yes.className = "ctls-btn danger";
       yes.textContent = `Apply to ${scope} ${target}`;
       const no = document.createElement("button");
       no.type = "button";
-      no.className = "wb-btn";
+      no.className = "ctls-btn";
       no.textContent = "Cancel";
       const done = (v2) => { box.hidden = true; box.replaceChildren(); res2(v2); };
       yes.addEventListener("click", () => done(true));
@@ -187,8 +203,8 @@ async function init(host, { lib, ctlId, toast }) {
   const entry = (index instanceof Error ? [] : index).find((c) => c.id === ctlId);
   const record = await readRec(lib, ctlId);
   if (record instanceof Error) {
-    host.querySelector(".wb-absent").hidden = false;
-    host.querySelector(".wb-absent").textContent =
+    host.querySelector(".ctls-absent").hidden = false;
+    host.querySelector(".ctls-absent").textContent =
       `could not read this control: ${record.message}`;
     return { name: entry?.name ?? "unavailable" };
   }
@@ -198,13 +214,13 @@ async function init(host, { lib, ctlId, toast }) {
   const patchMode = writable && journalMode;
   const hashes = new Map();       // facet -> base hash from read_control_facet
 
-  const chipsEl = host.querySelector(".wb-chips");
-  const editorsEl = host.querySelector(".wb-editors");
-  const cmdsEl = host.querySelector(".wb-cmds");
-  const threeEl = host.querySelector(".wb-three");
-  const sceneEl = host.querySelector(".wb-scene");
-  const absentEl = host.querySelector(".wb-absent");
-  const conflictEl = host.querySelector(".wb-conflict");
+  const chipsEl = host.querySelector(".ctls-chips");
+  const editorsEl = host.querySelector(".ctls-editors");
+  const cmdsEl = host.querySelector(".ctls-cmds");
+  const threeEl = host.querySelector(".ctls-three");
+  const sceneEl = host.querySelector(".ctls-scene");
+  const absentEl = host.querySelector(".ctls-absent");
+  const conflictEl = host.querySelector(".ctls-conflict");
 
   const chips = new Map();
   const editors = new Map();      // facet -> {api, slot}
@@ -231,14 +247,14 @@ async function init(host, { lib, ctlId, toast }) {
   // ── chips + actions ───────────────────────────────────────
   // One shared tabpanel (the pane): every tab's aria-controls points at it
   // and setFacet re-labels it (C1).
-  const paneEl = host.querySelector(".wb-pane");
+  const paneEl = host.querySelector(".ctls-pane");
   const paneId = `${host.id}-pane`;
   paneEl.id = paneId;
   paneEl.setAttribute("role", "tabpanel");
 
   function makeChip(facet, label) {
     const chip = document.createElement("button");
-    chip.className = "wb-chip";
+    chip.className = "ctls-chip";
     chip.id = `${host.id}-tab-${facet}`;
     chip.setAttribute("role", "tab");
     chip.setAttribute("aria-selected", "false");
@@ -257,9 +273,32 @@ async function init(host, { lib, ctlId, toast }) {
   // Legacy `three` facet: no tab (owner, 2026-11-15). The data stays on the
   // record untouched; the go-forward facet is scene.
 
+  // ── the rename (Workbench → controls), migration code: the only place
+  // the old names stay. A plugin registered for the old control name
+  // (target_ctl "workbench", selector ".wb-plugins") moves to this one in
+  // this device's registry (runtime/dev/plugins.json), once, and mounts here
+  // now: the page's registry pass (api.js) ran before it moved. A device's
+  // plugins move when this library first opens there, which is how the
+  // rename travels with a published library (Marc, 2026-12-21).
+  invokeP("dev", "plugins", "list_plugins", {}).then(async (r2) => {
+    if (!r2 || r2.status !== "ok" || !r2.data) return;
+    for (const [key, e] of Object.entries(r2.data)) {
+      if (!e || e.target_lib !== "dev" || e.target_ctl !== "workbench") continue;
+      const selector = String(e.selector || "").replace(/\.wb-plugins\b/g, ".ctls-plugins");
+      const moved = await code("set_plugin", { name: key, target_lib: "dev", target_ctl: "ctls",
+        plugin_lib: e.plugin_lib, plugin_ctl: e.plugin_ctl, selector, author: "" });
+      if (!moved || moved.status !== "ok") continue;
+      const slot = selector ? host.querySelector(selector) : null;
+      if (!slot || slot.getAttribute("data-nb-plugin")) continue;
+      slot.setAttribute("data-nb-plugin", key);
+      installControl(slot, e.plugin_lib, e.plugin_ctl, null,
+        { lib: "dev", name: "ctls", id: (ME && ME.meta && ME.meta.id) || "" });
+    }
+  });
+
   // ── plugin facet tabs ─────────────────────────────────────
   // A plugin (the dev.plugins registry) may add a tab for a facet the
-  // workbench knows nothing about. It calls facetTabs.add({facet, label,
+  // control page knows nothing about. It calls facetTabs.add({facet, label,
   // hue, title, mount}) and gets a chip plus an empty pane; mount(el,
   // {lib, ctl, id}) runs once, on first selection. add returns {el,
   // setCount, setAbsent, select}, or null when the name is taken or
@@ -272,7 +311,7 @@ async function init(host, { lib, ctlId, toast }) {
     if (!/^[a-z][a-z0-9_-]*$/.test(facet) || facet === "three" || chips.has(facet)
         || typeof spec.mount !== "function") return null;
     const el = document.createElement("div");
-    el.className = "wb-ext wb-ext-" + facet;
+    el.className = "ctls-ext ctls-ext-" + facet;
     el.hidden = true;
     el.style.height = "100%";
     el.style.overflow = "auto";
@@ -293,7 +332,7 @@ async function init(host, { lib, ctlId, toast }) {
 
   // Roving tabindex (C1): ←/→ wrap around the tabs, Home/End jump.
   chipsEl.addEventListener("keydown", (e) => {
-    if (!e.target.closest(".wb-chip")) return;
+    if (!e.target.closest(".ctls-chip")) return;
     const order = [...chips.keys()];
     let i = Math.max(0, order.indexOf(activeFacet));
     if (e.key === "ArrowRight") i = (i + 1) % order.length;
@@ -305,12 +344,12 @@ async function init(host, { lib, ctlId, toast }) {
     setFacet(order[i]).then(() => chips.get(order[i])?.focus());
   });
 
-  const actionsEl = host.querySelector(".wb-actions");
-  const stateEl = actionsEl.querySelector(".wb-ctl-state");
-  const saveBtn = actionsEl.querySelector(".wb-save");
+  const actionsEl = host.querySelector(".ctls-actions");
+  const stateEl = actionsEl.querySelector(".ctls-ctl-state");
+  const saveBtn = actionsEl.querySelector(".ctls-save");
   saveBtn.querySelector("kbd").textContent = SAVE_KBD;
   saveBtn.addEventListener("click", () => save());
-  const labelInput = actionsEl.querySelector(".wb-label");
+  const labelInput = actionsEl.querySelector(".ctls-label");
 
   // A facet's chip ungreys the moment its editor holds content, before any
   // save; the commands chip counts, or reads `none` (C1).
@@ -566,7 +605,7 @@ async function init(host, { lib, ctlId, toast }) {
   }
 
   // ── local history ─────────────────────────────────────────
-  const historyKey = `bench.history.${lib}.${ctlId}`;
+  const historyKey = `ctls.history.${lib}.${ctlId}`;
 
   function readHistory() {
     try {
@@ -591,16 +630,16 @@ async function init(host, { lib, ctlId, toast }) {
       renderHistory();
       return;
     }
-    host.querySelector(".wb-history .lbl").textContent = "patches";
-    host.querySelector(".wb-hist-cap").innerHTML =
+    host.querySelector(".ctls-history .lbl").textContent = "patches";
+    host.querySelector(".ctls-hist-cap").innerHTML =
       `every save is a patch through <span class="hi">patch_control_facet</span>
        — every caller uses the same door`;
-    const wrap = host.querySelector(".wb-hist-chips");
+    const wrap = host.querySelector(".ctls-hist-chips");
     const r = await listPatches(lib, name, 40);
     const entries = r.status === "ok" ? (r.patches ?? []) : [];
     const chipsOut = entries.map((p) => {
       const chip = document.createElement("span");
-      chip.className = "wb-hist-chip wb-patch-chip";
+      chip.className = "ctls-hist-chip ctls-patch-chip";
       const when = new Date(p.time).toTimeString().slice(0, 5);
       chip.innerHTML = `<span class="hdot"></span><span class="ptxt"></span>`;
       chip.querySelector(".hdot").style.background = FACET_HUES[p.facet];
@@ -620,7 +659,7 @@ async function init(host, { lib, ctlId, toast }) {
       const commandEntry = commandRevertable(p);
       if (patchMode && (UI_FACETS.has(p.facet) || componentEntry || sceneEntry || commandEntry)) {
         const undo = document.createElement("button");
-        undo.className = "wb-revert";
+        undo.className = "ctls-revert";
         undo.textContent = "↩";
         undo.title = commandEntry
           ? `revert ${p.patch_id} — ${commandRevertHint(p)}`
@@ -654,7 +693,7 @@ async function init(host, { lib, ctlId, toast }) {
     record.scene = body;
     toast.show(`${p.patch_id} reverted — a new scene write`);
     // The mounted pane holds its own doc: remount it fresh from the store.
-    host.querySelector(".wb-scene-slot").replaceChildren();
+    host.querySelector(".ctls-scene-slot").replaceChildren();
     if (activeFacet === "scene") await renderScene();
     renderStrip();
   }
@@ -689,7 +728,7 @@ async function init(host, { lib, ctlId, toast }) {
 
   function stashChip(e) {
     const chip = document.createElement("button");
-    chip.className = "wb-hist-chip";
+    chip.className = "ctls-hist-chip";
     chip.title = "conflict stash — load this version into the editor (does not save)";
     const when = new Date(e.ts).toTimeString().slice(0, 5);
     chip.innerHTML = `<span class="hdot"></span><span></span>`;
@@ -706,10 +745,10 @@ async function init(host, { lib, ctlId, toast }) {
   }
 
   function renderHistory() {
-    const wrap = host.querySelector(".wb-hist-chips");
+    const wrap = host.querySelector(".ctls-hist-chips");
     wrap.replaceChildren(...readHistory().map((e) => {
       const chip = document.createElement("button");
-      chip.className = "wb-hist-chip";
+      chip.className = "ctls-hist-chip";
       chip.title = "load this version into the editor (does not save)";
       const when = new Date(e.ts).toTimeString().slice(0, 5);
       chip.innerHTML = `<span class="hdot"></span><span></span>`;
@@ -732,9 +771,9 @@ async function init(host, { lib, ctlId, toast }) {
   // categorization (set_tags: explicit replace, "" clears). `groups` is
   // the SECURITY-group string: read-only here, edited only by the
   // deliberate set_groups act, never through a meta form.
-  const metaEl = host.querySelector(".wb-meta");
-  const aboutEl = host.querySelector(".wb-about");
-  host.querySelector(".wb-ctl-id").textContent = `${lib}.${name}`;
+  const metaEl = host.querySelector(".ctls-meta");
+  const aboutEl = host.querySelector(".ctls-about");
+  host.querySelector(".ctls-ctl-id").textContent = `${lib}.${name}`;
   // security state: the control's, and one setter per command row
   let ctlSec;                    // { groups, readers } once read; null = unreadable
   const rowSec = new Map();      // command name -> the row's setter(sec)
@@ -760,7 +799,7 @@ async function init(host, { lib, ctlId, toast }) {
   // what it sets` renders as a three-column table; anything else falls
   // back to plain paragraphs.
   function renderAboutBody(rest) {
-    const body = aboutEl.querySelector(".wb-about-body");
+    const body = aboutEl.querySelector(".ctls-about-body");
     body.replaceChildren();
     if (!rest) return;
     const ck = rest.match(/config keys?\s*\(([^)]*)\)\s*:?\s*/i);
@@ -772,9 +811,9 @@ async function init(host, { lib, ctlId, toast }) {
         const before = rest.slice(0, ck.index).trim();
         if (before) body.appendChild(para(before));
         const wrap = document.createElement("div");
-        wrap.className = "wb-cfg-wrap";
+        wrap.className = "ctls-cfg-wrap";
         const table = document.createElement("table");
-        table.className = "wb-cfg";
+        table.className = "ctls-cfg";
         const thead = document.createElement("thead");
         const hr = document.createElement("tr");
         for (const h of [`Config key (${ck[1].trim() || "botd.properties"})`,
@@ -812,7 +851,7 @@ async function init(host, { lib, ctlId, toast }) {
   function renderMeta() {
     const view = aboutEl.querySelector(".wm-view");
     const details = aboutEl.querySelector(".wm-details");
-    const rest = aboutEl.querySelector(".wb-about-rest");
+    const rest = aboutEl.querySelector(".ctls-about-rest");
     const desc = record.desc ?? "";
     const lead = desc ? firstSentence(desc) : "";
     view.textContent = desc ? lead : "no description — discovery reads desc";
@@ -837,7 +876,7 @@ async function init(host, { lib, ctlId, toast }) {
 
   aboutEl.querySelector(".wm-details").addEventListener("click", () => {
     const details = aboutEl.querySelector(".wm-details");
-    const rest = aboutEl.querySelector(".wb-about-rest");
+    const rest = aboutEl.querySelector(".ctls-about-rest");
     rest.hidden = !rest.hidden;
     details.setAttribute("aria-expanded", String(!rest.hidden));
     details.textContent = rest.hidden ? "Details and config" : "Hide details";
@@ -989,7 +1028,7 @@ async function init(host, { lib, ctlId, toast }) {
   // the version itself, signs, and writes _APPS/<id>/app.properties.
   // HTTP exposure additionally needs the control named after its library
   // and an `apps=` entry in config.properties — a restart-boundary call.
-  const publishEl = host.querySelector(".wb-publish");
+  const publishEl = host.querySelector(".ctls-publish");
   const PUB_EDITABLE = ["name", "desc", "img", "index", "libraries", "price", "forsale"];
   let pubProps = null;
 
@@ -1147,7 +1186,7 @@ async function init(host, { lib, ctlId, toast }) {
         const unit = pubEl("div", "wps-unit");
         if (g.ctl) {
           const a = pubEl("a", "", g.unit);
-          a.href = `#/bench/${s.lib}/${g.ctl}`;
+          a.href = `#/ctls/${s.lib}/${g.ctl}`;
           a.title = "open this control";
           unit.append(a);
         } else unit.textContent = g.unit + " (library)";
@@ -1199,7 +1238,7 @@ async function init(host, { lib, ctlId, toast }) {
   // {id, name}; details live in the components. Sets are replace-only by
   // name and register LIVE (no restart) — a short-interval timer fires
   // for real, so edit wiring on a disposable instance.
-  const wiringEl = host.querySelector(".wb-wiring");
+  const wiringEl = host.querySelector(".ctls-wiring");
 
   function cmdNameById(id) {
     return record.cmd?.find((c) => c.id === id)?.name;
@@ -1432,7 +1471,7 @@ async function init(host, { lib, ctlId, toast }) {
   // computed like facet saves. patch_command_body recompiles on success
   // and has no base hash — exact-match is the only concurrency guard, so
   // a server-side change surfaces as "snippet not found" with a re-read.
-  const codeEl = host.querySelector(".wb-cmd-code");
+  const codeEl = host.querySelector(".ctls-cmd-code");
   let codeApi = null;
   let codeState = null;   // {cmdName, ext, baseline, dirty}
   let sigApi = null;      // the mounted dev.signature (one, reused across commands)
@@ -1440,7 +1479,7 @@ async function init(host, { lib, ctlId, toast }) {
   const bodyAwaits = (src) => /\bawait\b/.test(src ?? "");
   const paramsText = (ps) => (ps ?? []).map((p) => `${p.name}: ${p.type}`).join(", ");
 
-  const cmdsHeadEl = host.querySelector(".wb-cmds-head");
+  const cmdsHeadEl = host.querySelector(".ctls-cmds-head");
   const guardEl = codeEl.querySelector(".wcc-guard");
 
   // The open command's OWN security: a badge in the pane header and, in
@@ -1512,7 +1551,7 @@ async function init(host, { lib, ctlId, toast }) {
     closePaneSecForm();
     codeState = null;
     cmdsHeadEl.hidden = false;
-    host.querySelector(".wb-cmd-rows").hidden = false;
+    host.querySelector(".ctls-cmd-rows").hidden = false;
   }
   // C12: leaving with unsaved edits asks first — save, discard, or stay.
   host.querySelector(".wcc-back").addEventListener("click", () => {
@@ -1541,7 +1580,7 @@ async function init(host, { lib, ctlId, toast }) {
   async function openCommandPane(cmdEntry, lang) {
     cmdsHeadEl.hidden = true;
     newCmdForm.hidden = true;
-    host.querySelector(".wb-cmd-rows").hidden = true;
+    host.querySelector(".ctls-cmd-rows").hidden = true;
     codeEl.hidden = false;
     guardEl.hidden = true;
     // opening a command closes the control's security form above the tabs
@@ -1557,7 +1596,7 @@ async function init(host, { lib, ctlId, toast }) {
     const typeEl = codeEl.querySelector(".wcc-type");
     const setPaneLang = (l) => {
       typeEl.textContent = l;
-      typeEl.className = `wcc-type wb-cmd-type t-${l}`;
+      typeEl.className = `wcc-type ctls-cmd-type t-${l}`;
     };
     setPaneLang(lang);
     codeEl.querySelector(".wcc-sig").textContent = "…";
@@ -1784,13 +1823,13 @@ async function init(host, { lib, ctlId, toast }) {
     Boolean: "return false;", JSONObject: "return {};", JSONArray: "return [];",
     FLAT: "return {};", Any: "return null;", File: 'return "";', NULL: "return null;",
   };
-  const newCmdForm = host.querySelector(".wb-newcmd");
+  const newCmdForm = host.querySelector(".ctls-newcmd");
   const wcName = host.querySelector(".wc-name");
   const wcLang = host.querySelector(".wc-lang");
   const wcRet = host.querySelector(".wc-ret");
   const wcParams = host.querySelector(".wc-params");
   const wcNote = host.querySelector(".wc-note");
-  const newBtn = host.querySelector(".wb-newbtn");
+  const newBtn = host.querySelector(".ctls-newbtn");
   // C11: the dashed `+ new command` button toggles the labelled form;
   // opening focuses Name.
   function setNewFormOpen(open) {
@@ -1896,7 +1935,7 @@ async function init(host, { lib, ctlId, toast }) {
     const fresh = await readRec(lib, ctlId);
     if (!(fresh instanceof Error)) record.cmd = fresh.cmd ?? [];
     const made = (record.cmd ?? []).find((c) => c.name === cmdName);
-    host.querySelector(".wb-cmd-rows").replaceChildren();
+    host.querySelector(".ctls-cmd-rows").replaceChildren();
     renderCommands();
     chips.get("cmd")?.classList.remove("absent");
     if (r.kind === "compile_error") {
@@ -1911,26 +1950,26 @@ async function init(host, { lib, ctlId, toast }) {
     }
   });
 
-  // ── the workbench's own action toast: delete → Revert (C10). Unlike the
+  // ── this control page's own action toast: delete → Revert (C10). Unlike the
   // frame toast it stays up until dismissed or replaced.
-  const wbToastEl = host.querySelector(".wb-toast");
-  wbToastEl.querySelector(".wb-toast-x").addEventListener("click", () => {
-    wbToastEl.hidden = true;
+  const ctlsToastEl = host.querySelector(".ctls-toast");
+  ctlsToastEl.querySelector(".ctls-toast-x").addEventListener("click", () => {
+    ctlsToastEl.hidden = true;
   });
-  function wbToast(msg, action, onAction) {
-    wbToastEl.querySelector(".wb-toast-msg").textContent = msg;
-    const act = wbToastEl.querySelector(".wb-toast-act");
+  function ctlsToast(msg, action, onAction) {
+    ctlsToastEl.querySelector(".ctls-toast-msg").textContent = msg;
+    const act = ctlsToastEl.querySelector(".ctls-toast-act");
     act.hidden = !action;
     act.textContent = action ?? "";
     act.onclick = action ? () => onAction?.() : null;
-    wbToastEl.hidden = false;
+    ctlsToastEl.hidden = false;
   }
 
   // C10's Revert: re-author the deleted command from the journal entry's
   // `old` ({command, impl} — delete_command's shape): upsert_command for
   // code, write_flow_body for flows, then the meta/tags/groups it carried.
   async function revertCommandDelete(p) {
-    wbToastEl.hidden = true;
+    ctlsToastEl.hidden = true;
     let old;
     try { old = JSON.parse(p.old); } catch { old = null; }
     const implRec = old?.impl;
@@ -1968,11 +2007,11 @@ async function init(host, { lib, ctlId, toast }) {
     if (implRec.groups) await setGroups(lib, name, p.cmd, implRec.groups);
     const fresh = await readRec(lib, ctlId);
     if (!(fresh instanceof Error)) record.cmd = fresh.cmd ?? [];
-    host.querySelector(".wb-cmd-rows").replaceChildren();
+    host.querySelector(".ctls-cmd-rows").replaceChildren();
     renderCommands();
     refreshDirtyUi();
     renderStrip();
-    wbToast(`Restored ${p.cmd} from ${p.patch_id}.`
+    ctlsToast(`Restored ${p.cmd} from ${p.patch_id}.`
       + (r.kind === "compile_error" ? " It was stored but did not compile." : ""));
   }
 
@@ -2078,7 +2117,7 @@ async function init(host, { lib, ctlId, toast }) {
     if (codeState?.cmdName === p.cmd) closeCommandPane();
     const fresh = await readRec(lib, ctlId);
     if (!(fresh instanceof Error)) record.cmd = fresh.cmd ?? [];
-    host.querySelector(".wb-cmd-rows").replaceChildren();
+    host.querySelector(".ctls-cmd-rows").replaceChildren();
     renderCommands();
     refreshDirtyUi();
     renderStrip();
@@ -2094,7 +2133,7 @@ async function init(host, { lib, ctlId, toast }) {
 
   function renderCommands() {
     newBtn.hidden = !patchMode;
-    const rows = host.querySelector(".wb-cmd-rows");
+    const rows = host.querySelector(".ctls-cmd-rows");
     if (rows.childElementCount > 0) return;
     openSub = null;
     // Alphabetical by name (a sorted copy — record.cmd keeps store order).
@@ -2107,20 +2146,20 @@ async function init(host, { lib, ctlId, toast }) {
 
   function commandRow(cmdEntry) {
     const row = document.createElement("div");
-    row.className = "wb-cmd-row";
+    row.className = "ctls-cmd-row";
     const line = document.createElement("div");
-    line.className = "wb-cmd-line";
+    line.className = "ctls-cmd-line";
     row.appendChild(line);
 
     const main = document.createElement("button");
     main.type = "button";
-    main.className = "wb-cmd-main";
-    main.innerHTML = `<span class="wb-cmd-type"></span>
-      <span class="wb-cmd-sig"><span class="cname"></span><span class="params"></span><span class="ret"></span><span class="sec"></span></span>
-      <span class="wb-cmd-desc"><i>no description yet — discovery reads desc</i></span>`;
+    main.className = "ctls-cmd-main";
+    main.innerHTML = `<span class="ctls-cmd-type"></span>
+      <span class="ctls-cmd-sig"><span class="cname"></span><span class="params"></span><span class="ret"></span><span class="sec"></span></span>
+      <span class="ctls-cmd-desc"><i>no description yet — discovery reads desc</i></span>`;
     main.querySelector(".cname").textContent = cmdEntry.name;
     line.appendChild(main);
-    const typeEl = main.querySelector(".wb-cmd-type");
+    const typeEl = main.querySelector(".ctls-cmd-type");
     // The entry's language keys are legacy artifacts (java ids linger on
     // rust commands); the command record's `type` is the authority, and
     // opening uses whatever is CURRENT at click time — never a stale guess.
@@ -2128,7 +2167,7 @@ async function init(host, { lib, ctlId, toast }) {
     const setLang = (l) => {
       state.lang = l;
       typeEl.textContent = l;
-      typeEl.className = `wb-cmd-type t-${l}`;
+      typeEl.className = `ctls-cmd-type t-${l}`;
       main.title = l === "flow" ? "open in the flow editor" : "open the code pane";
     };
     setLang(state.lang);
@@ -2166,7 +2205,7 @@ async function init(host, { lib, ctlId, toast }) {
         main.querySelector(".ret").textContent = `→ ${state.sig.returntype}`;
       }
       if (state.meta.desc) {
-        main.querySelector(".wb-cmd-desc").textContent = state.meta.desc;
+        main.querySelector(".ctls-cmd-desc").textContent = state.meta.desc;
       }
     })();
 
@@ -2176,13 +2215,13 @@ async function init(host, { lib, ctlId, toast }) {
     });
 
     const actionsBox = document.createElement("div");
-    actionsBox.className = "wb-cmd-actions";
+    actionsBox.className = "ctls-cmd-actions";
     const detailsBtn = document.createElement("button");
-    detailsBtn.className = "wb-tog";
+    detailsBtn.className = "ctls-tog";
     detailsBtn.textContent = "details";
     detailsBtn.setAttribute("aria-expanded", "false");
     const metaBtn = document.createElement("button");
-    metaBtn.className = "wb-tog";
+    metaBtn.className = "ctls-tog";
     metaBtn.innerHTML = `meta <span class="car" aria-hidden="true">▸</span>`;
     metaBtn.title = "the command's desc, tags and security groups";
     metaBtn.setAttribute("aria-expanded", "false");
@@ -2224,7 +2263,7 @@ async function init(host, { lib, ctlId, toast }) {
 
     // C8: a read-only key/value summary of the command
     async function fillDetails() {
-      sub.className = "wb-cmd-sub wb-cmd-kv";
+      sub.className = "ctls-cmd-sub ctls-cmd-kv";
       sub.textContent = "…";
       const meta = await ensureMeta();
       if (subKind !== "details") return;
@@ -2258,10 +2297,10 @@ async function init(host, { lib, ctlId, toast }) {
 
     // C9: the per-command meta editor — desc / tags · set · plugin slot /
     // groups · set groups / note. The .cm-ext slot and the bubbling
-    // nb-command-meta event are the plugin contract; the workbench never
+    // nb-command-meta event are the plugin contract; the control page never
     // checks who listens.
     async function fillMeta() {
-      sub.className = "wb-cmd-sub wb-cmd-meta";
+      sub.className = "ctls-cmd-sub ctls-cmd-meta";
       sub.textContent = "…";
       const meta = await ensureMeta();
       if (subKind !== "meta") return;
@@ -2284,7 +2323,7 @@ async function init(host, { lib, ctlId, toast }) {
         <input class="cm-desc-in full" placeholder="describe this command — discovery reads this">
         <input class="cm-tags-in" placeholder="tags (comma-delimited — categorization, never security)">
         <div class="span2"><button class="cm-apply">set</button><span class="cm-ext"></span></div>
-        <span class="cm-sec-scope wb-sec-scope"></span>
+        <span class="cm-sec-scope ctls-sec-scope"></span>
         <input class="cm-groups-in"
           placeholder="security groups (comma-delimited) — empty = admin only"
           title="who can execute this command — check_security reads the readers derived from this">
@@ -2320,7 +2359,7 @@ async function init(host, { lib, ctlId, toast }) {
       });
       // the command-meta extension point: a slot plus one bubbling event —
       // whatever plugin cares (if any) injects its own affordances here;
-      // the workbench neither knows nor checks who listens
+      // the control page neither knows nor checks who listens
       sub.querySelector(".cm-ext").dispatchEvent(
         new CustomEvent("nb-command-meta", { bubbles: true, detail: {
           lib, ctl: name, cmd: cmdEntry.name, groups: meta.groups ?? "",
@@ -2343,7 +2382,7 @@ async function init(host, { lib, ctlId, toast }) {
           const r = await setCommandMeta(lib, name, cmdEntry.name, dArg, "");
           if (r.status !== "ok") { note.textContent = `failed: ${r.msg}`; return; }
           meta.desc = dArg;
-          main.querySelector(".wb-cmd-desc").textContent = dArg;
+          main.querySelector(".ctls-cmd-desc").textContent = dArg;
         }
         if (tChanged) {
           const r = await setTags(lib, name, cmdEntry.name, tags);
@@ -2358,7 +2397,7 @@ async function init(host, { lib, ctlId, toast }) {
     // C10: delete behind an inline confirm bar; the toast offers Revert.
     if (patchMode) {
       const del = document.createElement("button");
-      del.className = "wb-tog del";
+      del.className = "ctls-tog del";
       del.innerHTML = `${TRASH_SVG}delete`;
       del.setAttribute("aria-label", `delete ${cmdEntry.name}`);
       del.title = "removes the command and its implementation record — "
@@ -2368,7 +2407,7 @@ async function init(host, { lib, ctlId, toast }) {
         if (openSub) openSub.close();
         line.hidden = true;
         const confirm = document.createElement("div");
-        confirm.className = "wb-cmd-confirm";
+        confirm.className = "ctls-cmd-confirm";
         confirm.setAttribute("role", "group");
         confirm.setAttribute("aria-label", `confirm deleting ${cmdEntry.name}`);
         const msg = document.createElement("span");
@@ -2377,12 +2416,12 @@ async function init(host, { lib, ctlId, toast }) {
         b.textContent = cmdEntry.name;
         msg.append(b, "? The delete is journaled, so you can revert it from the toast or the patch history.");
         const bar = document.createElement("div");
-        bar.className = "wb-bar";
+        bar.className = "ctls-bar";
         const go = document.createElement("button");
-        go.className = "wb-btn danger";
+        go.className = "ctls-btn danger";
         go.textContent = `Delete ${cmdEntry.name}`;
         const cancel = document.createElement("button");
-        cancel.className = "wb-btn";
+        cancel.className = "ctls-btn";
         cancel.textContent = "Cancel";
         bar.append(go, cancel);
         confirm.append(msg, bar);
@@ -2407,7 +2446,7 @@ async function init(host, { lib, ctlId, toast }) {
           }
           const fresh = await readRec(lib, ctlId);
           if (!(fresh instanceof Error)) record.cmd = fresh.cmd ?? [];
-          host.querySelector(".wb-cmd-rows").replaceChildren();
+          host.querySelector(".ctls-cmd-rows").replaceChildren();
           renderCommands();
           refreshDirtyUi();
           renderStrip();
@@ -2417,7 +2456,7 @@ async function init(host, { lib, ctlId, toast }) {
             entry = (lp.patches ?? []).find(
               (p) => p.patch_id === r.patch_id && p.facet === "command");
           }
-          wbToast(`Deleted ${cmdEntry.name}. Journaled as ${r.patch_id}.`,
+          ctlsToast(`Deleted ${cmdEntry.name}. Journaled as ${r.patch_id}.`,
             entry ? "Revert" : null,
             entry ? () => revertCommandDelete(entry) : null);
         });
@@ -2427,7 +2466,7 @@ async function init(host, { lib, ctlId, toast }) {
   }
 
   async function renderThree() {
-    const slot = host.querySelector(".wb-three-slot");
+    const slot = host.querySelector(".ctls-three-slot");
     if (slot.childElementCount > 0) return;
     const viewer = document.createElement("div");
     viewer.style.height = "100%";
@@ -2437,7 +2476,7 @@ async function init(host, { lib, ctlId, toast }) {
   }
 
   async function renderScene() {
-    const slot = host.querySelector(".wb-scene-slot");
+    const slot = host.querySelector(".ctls-scene-slot");
     if (slot.childElementCount > 0) return;
     const inner = document.createElement("div");
     inner.style.height = "100%";
@@ -2456,19 +2495,19 @@ async function init(host, { lib, ctlId, toast }) {
   // Live = the platform's own /dev/preview.html in an iframe — a real
   // stock mount, js on. Saves reload it (every save path ends in
   // refreshPreview).
-  const previewSlot = host.querySelector(".wb-left");
-  const PREVIEW_MODE_KEY = "bench.preview.mode";
+  const previewSlot = host.querySelector(".ctls-left");
+  const PREVIEW_MODE_KEY = "ctls.preview.mode";
 
   // ── the preview pane's geometry: hidden / width / fullscreen ────────
   // Width and hidden PERSIST (they are a working preference). Fullscreen
   // does not: reloading into a pane that covers the editor, with no memory
   // of having asked for it, is a puzzle rather than a convenience.
-  const PV_W_KEY = "bench.preview.w", PV_OFF_KEY = "bench.preview.off";
+  const PV_W_KEY = "ctls.preview.w", PV_OFF_KEY = "ctls.preview.off";
   const PV_DEFAULT = 400, PV_MIN = 240;
-  const wbRoot = host.classList.contains("nb-workbench")
-    ? host : host.querySelector(".nb-workbench");
+  const ctlsRoot = host.classList.contains("nb-ctls")
+    ? host : host.querySelector(".nb-ctls");
   const pvToggle = host.querySelector(".wm-preview");
-  const resizer = host.querySelector(".wb-resize");
+  const resizer = host.querySelector(".ctls-resize");
   // C6: a control with neither html nor js defaults to a hidden preview —
   // there is nothing to render. A js-only control may build its whole UI in
   // js, so it keeps the stored preference like any other.
@@ -2478,13 +2517,13 @@ async function init(host, { lib, ctlId, toast }) {
   let pvFull = false;
   let pvW = Math.max(PV_MIN, Number(localStorage.getItem(PV_W_KEY)) || PV_DEFAULT);
 
-  // C6: the preview spans 240px up to 70% of the workbench
-  const pvMax = () => Math.max(PV_MIN, (wbRoot.clientWidth || 1200) * 0.7);
+  // C6: the preview spans 240px up to 70% of the control page
+  const pvMax = () => Math.max(PV_MIN, (ctlsRoot.clientWidth || 1200) * 0.7);
   function applyPv() {
     pvW = Math.min(Math.max(pvW, PV_MIN), pvMax());
-    wbRoot.style.setProperty("--pv-w", Math.round(pvW) + "px");
-    wbRoot.classList.toggle("pv-off", pvOff && !pvFull);
-    wbRoot.classList.toggle("pv-full", pvFull);
+    ctlsRoot.style.setProperty("--pv-w", Math.round(pvW) + "px");
+    ctlsRoot.classList.toggle("pv-off", pvOff && !pvFull);
+    ctlsRoot.classList.toggle("pv-full", pvFull);
     if (pvToggle) {
       pvToggle.setAttribute("aria-pressed", String(!pvOff));
       pvToggle.textContent = pvOff ? "show preview" : "hide preview";
@@ -2493,13 +2532,13 @@ async function init(host, { lib, ctlId, toast }) {
       resizer.setAttribute("aria-valuenow", String(Math.round(pvW)));
       resizer.setAttribute("aria-valuemax", String(Math.round(pvMax())));
     }
-    const readout = host.querySelector(".wb-pv-w");
+    const readout = host.querySelector(".ctls-pv-w");
     if (readout) readout.textContent = Math.round(pvW) + "px";
-    const fs = host.querySelector(".wb-pv-full");
+    const fs = host.querySelector(".ctls-pv-full");
     if (fs) {
       fs.setAttribute("aria-pressed", String(pvFull));
       fs.textContent = pvFull ? "⛶ exit" : "⛶";
-      fs.title = pvFull ? "leave fullscreen (Esc)" : "fill the workbench with the preview";
+      fs.title = pvFull ? "leave fullscreen (Esc)" : "fill the page with the preview";
     }
   }
   function setPvOff(off) {
@@ -2521,14 +2560,14 @@ async function init(host, { lib, ctlId, toast }) {
     resizer.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       resizer.setPointerCapture(e.pointerId);
-      wbRoot.classList.add("wb-resizing");
+      ctlsRoot.classList.add("ctls-resizing");
       const x0 = e.clientX, w0 = pvW;
       const move = (ev) => { pvW = w0 + (ev.clientX - x0); applyPv(); };
       const up = () => {
         resizer.removeEventListener("pointermove", move);
         resizer.removeEventListener("pointerup", up);
         resizer.removeEventListener("pointercancel", up);
-        wbRoot.classList.remove("wb-resizing");
+        ctlsRoot.classList.remove("ctls-resizing");
         localStorage.setItem(PV_W_KEY, String(Math.round(pvW)));
       };
       resizer.addEventListener("pointermove", move);
@@ -2564,15 +2603,15 @@ async function init(host, { lib, ctlId, toast }) {
     previewSlot.replaceChildren();
     liveFrame = null;
     const bar = document.createElement("div");
-    bar.className = "wb-pv-bar";
+    bar.className = "ctls-pv-bar";
     // C6: Static · Live as text toggles with a · between — active = accent
     const modes = document.createElement("div");
-    modes.className = "wb-pv-modes";
+    modes.className = "ctls-pv-modes";
     modes.setAttribute("role", "group");
     modes.setAttribute("aria-label", "preview mode");
     const mk = (m, label, title) => {
       const b = document.createElement("button");
-      b.className = "wb-tog";
+      b.className = "ctls-tog";
       b.textContent = label;
       b.title = title;
       b.setAttribute("aria-pressed", String(previewMode === m));
@@ -2595,16 +2634,16 @@ async function init(host, { lib, ctlId, toast }) {
     );
     bar.appendChild(modes);
     const readout = document.createElement("span");
-    readout.className = "wb-pv-w";
+    readout.className = "ctls-pv-w";
     bar.appendChild(readout);
     const full = document.createElement("button");
-    full.className = "wb-tog wb-pv-full";
+    full.className = "ctls-tog ctls-pv-full";
     full.addEventListener("click", () => setPvFull(!pvFull));
     bar.appendChild(full);
     previewSlot.appendChild(bar);
     applyPv();
     const inner = document.createElement("div");
-    inner.className = "wb-pv-body";
+    inner.className = "ctls-pv-body";
     previewSlot.appendChild(inner);
 
     // C6: static renders only html+css, so with no html it has nothing to
@@ -2613,11 +2652,11 @@ async function init(host, { lib, ctlId, toast }) {
     if (previewMode === "static" && !htmlNow.trim()) {
       const jsNow = editors.get("js")?.api.getValue() ?? record.js ?? "";
       const eyebrow = document.createElement("div");
-      eyebrow.className = "wb-pv-eyebrow";
+      eyebrow.className = "ctls-pv-eyebrow";
       eyebrow.innerHTML = `<span class="idot" aria-hidden="true"></span><span></span>`;
       eyebrow.lastElementChild.textContent = "static · nothing to render";
       const box = document.createElement("div");
-      box.className = "wb-pv-empty";
+      box.className = "ctls-pv-empty";
       box.textContent = jsNow.trim()
         ? "This control has no html facet, so static has nothing to show. " +
           "Its js may build the UI — switch to live to run it."
@@ -2628,7 +2667,7 @@ async function init(host, { lib, ctlId, toast }) {
 
     if (previewMode === "live") {
       const head = document.createElement("div");
-      head.className = "wb-pv-live-head";
+      head.className = "ctls-pv-live-head";
       const cap = document.createElement("span");
       cap.className = "lbl";
       cap.textContent = "stock mount · js runs · saves reload it";
@@ -2640,7 +2679,7 @@ async function init(host, { lib, ctlId, toast }) {
       head.append(cap, re);
       inner.appendChild(head);
       liveFrame = document.createElement("iframe");
-      liveFrame.className = "wb-pv-frame";
+      liveFrame.className = "ctls-pv-frame";
       liveFrame.title = `live preview of ${lib} ▸ ${name}`;
       liveFrame.src = `/dev/preview.html?lib=${encodeURIComponent(lib)}` +
         `&id=${encodeURIComponent(ctlId)}`;
@@ -2671,7 +2710,7 @@ async function init(host, { lib, ctlId, toast }) {
   // Live getters: dirty editor buffers win over the loaded record, and the
   // command provider yields nothing while the code pane is closed.
   const unregCtx = [
-    viewctx.register("workbench", () => ({
+    viewctx.register("ctls", () => ({
       label: `${lib} ▸ ${name} facets`,
       fields: {
         lib,
@@ -2706,7 +2745,7 @@ async function init(host, { lib, ctlId, toast }) {
 
   return init(ME, ME.DATA || {});
 }).catch(function (e) {
-  console.log("workbench failed to start: " + (e && e.message ? e.message : e));
+  console.log("ctls failed to start: " + (e && e.message ? e.message : e));
   return null;
 });
 readyP.then(function (api) { if (api) Object.assign(me, api); });

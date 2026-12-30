@@ -46,7 +46,7 @@ let author = {
 // (publishapp appends there itself, so this is symmetric), then refreshes
 // the in-memory snapshot - the app stops being served immediately, no
 // restart. remove_runtime additionally deletes runtime/<app>: right for an
-// app whose runtime tree was publish-generated (the bench boot's was),
+// app whose runtime tree was publish-generated (Development's boot page's was),
 // WRONG for one with hand-authored platform files (dev's carries
 // template.html and preview.html) - the caller decides, on purpose.
 // The journal has no home for this (descriptors are not records); the

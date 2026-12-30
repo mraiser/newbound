@@ -34,9 +34,9 @@ CORE = {
                  "how": "docs/apps/security/how-it-works.md",
                  "parity": "security.md"},
     "development": {"root": "dev.dev", "guide": "docs/apps/development/guide.md",
-                    "follow": ["dev.shelf", "dev.card", "dev.jump", "dev.workbench", "dev.preview", "dev.flowedit3d",
+                    "follow": ["dev.libs", "dev.card", "dev.jump", "dev.ctls", "dev.preview", "dev.flowedit3d",
                                "dev.sceneeditor", "dev.session", "dev.git", "dev.github", "dev.libsettings",
-                               # mounted by a computed name too (dev.frame's and dev.workbench's mount()):
+                               # mounted by a computed name too (dev.frame's and dev.ctls' mount()):
                                # the code editor, the command signature row, the toast, the 2D flow
                                # viewer without WebGL, and the deploy screen
                                "dev.editor", "dev.signature", "dev.toast", "dev.floweditor", "dev.deploy"],

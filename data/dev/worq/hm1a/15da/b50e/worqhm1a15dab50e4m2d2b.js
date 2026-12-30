@@ -341,10 +341,10 @@ var readyP = new Promise(function (res) { me.ready = res; }).then(async () => {
   // ── facade: project the derived scene facet onto the stage ────────────────
   function renderFacade() {
     reconcileSelSync();                       // a deck switch / drill drops it
-    // colours follow the live bench tokens (app:tokens) — the dev app's theme
+    // colors follow Development's live tokens (app:tokens) — the dev app's theme
     const tokens = (n) => getComputedStyle(ME).getPropertyValue(n);
     const sceneDoc = toSceneDoc(focusRoot(), { editable: true, activeDeck, tokens });
-    // selection = the bench accent, read exactly as flownode's halo reads it
+    // selection = the accent token, read exactly as flownode's halo reads it
     const selTok = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
     const selColor = /^#[0-9a-f]{3,8}$/i.test(selTok) ? selTok : "#f0a63c";
     // STEP DEBUGGER (P4): the focused case's frame in the debug session (null

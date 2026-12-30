@@ -1,5 +1,5 @@
 // viewctx.js — the "what is the user looking at" registry. Surfaces
-// publish a PROVIDER; consumers snapshot them on demand — the bench's
+// publish a PROVIDER; consumers snapshot them on demand — Development's
 // answer to DOM scraping: no selectors, no reach-ins, just the surfaces
 // saying so themselves.
 //
