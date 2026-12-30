@@ -31,7 +31,30 @@ Three dots next to a peer show how recently it answered: three dots within the l
 
 Click an orb to open that peer's panel. Click it again to close the panel. Drag the panel's left edge to make it wider or narrower. Your browser remembers the width.
 
-If your browser can't show 3D, Peers shows a plain list instead, with the same dots, the connection type and the time of the last check. You can also ask for the list by adding `?view=list` to the address.
+If your browser can't show 3D, Peers opens in Flat instead (below).
+
+### 3D or Flat
+
+Peers shows your devices two ways. **3D** draws each device as an orb. **Flat** lists them in a table: the same devices, the same panel and the same actions. Switch with the **3D** and **Flat** tabs next to the title. Peers remembers your pick in this browser. You can also set it in ⚙ **Peers settings**, under **View**.
+
+Until you pick, it's **Auto**. Peers opens in Flat in a browser that can't draw 3D, or on a Raspberry Pi or a similar small board, and says so once at the top. On any other computer it opens in 3D, and if 3D is slow there, it asks you once whether to use Flat.
+
+In Flat, each row is one device:
+
+| Column | Shows |
+|---|---|
+| Name | The device's name. With **Show details** on, its ID under it |
+| Status | **Online**, **Waiting for first connection** (added, but never connected yet) or **Offline** |
+| Connection | **Direct**, **Direct · UDP** or **Relay** |
+| Activity | What the device has going on, in words: alerts, unread chats, a camera recording, jobs, free disk space. In 3D, these are the moons around its orb |
+| Latency | How long it takes to answer |
+| Last check | When it last answered |
+
+Click a row to open that device's panel, and click it again to close it. Click a column's name to sort by it. **Find a peer** and the group list narrow the table.
+
+Point at a row and press **⋯** for quick actions: **Chat** and **Open in Atlas** (when that app is on this device), **Update crates…**, **Restart instance…**, and turning **Stay connected** on or off. **Hard reset** stays in the panel.
+
+Nothing draws in 3D while Flat shows, so it stays light on a slow computer. Adding `?view=list` to the address opens Flat for that visit.
 
 ### Connect a device on the same network
 
@@ -93,9 +116,15 @@ The view
 - `PEERS-01` Each peer is an orb whose color shows the connection: green for TCP, blue for UDP, yellow for relay, gray for not connected.
 - `PEERS-02` Three dots show how recently a peer answered: three within 30 seconds, two within 5 minutes, one if longer ago, none when it's not connected.
 - `PEERS-03` Clicking an orb opens that peer's panel. Clicking it again closes the panel.
-- `PEERS-04` Without 3D support, or with `?view=list` in the address, Peers shows a list with the dots, the connection type and the last check.
-- `PEERS-05` The view and the list check the peers every 10 seconds.
+- `PEERS-04` Without 3D support, or with `?view=list` in the address, Peers opens in Flat: a table of the devices with their status, connection, activity, latency and last check.
+- `PEERS-05` 3D and Flat check the peers every 10 seconds.
 - `PEERS-06` Dragging the panel's left edge changes its width, between 360 pixels and 90% of the window. The browser remembers it.
+- `PEERS-34` The **3D** and **Flat** tabs switch the view. The pick is kept in this browser, and the toast after it has **Undo**.
+- `PEERS-35` Until you pick, **Auto** opens Flat without 3D support or on a small ARM board, and says so once (**Try 3D** where 3D can draw); anywhere else it opens 3D, and asks once (**Use Flat** / **Keep 3D**) when 3D draws under 24 frames a second in its first seconds.
+- `PEERS-36` Flat is a table: Name (with its ID under it when **Show details** is on), Status, Connection, Activity, Latency and Last check. Name, Status and Latency sort; **Find a peer** and the group list narrow it. Clicking a row opens the same panel an orb opens.
+- `PEERS-37` A row's **⋯** has **Chat** and **Open in Atlas** (when those apps are on this device), **Update crates…** and **Restart instance…** (each asks first), and **Turn on** or **Turn off Stay connected**. An offline row has only Stay connected.
+- `PEERS-38` ⚙ **Peers settings** → **View** sets Auto, 3D or Flat: the same choice as the tabs.
+- `PEERS-39` Nothing draws in 3D while Flat shows.
 
 This device
 
@@ -165,6 +194,6 @@ Help
 | **Key conflict** | Another peer reports a different key for this device. Compare the key on the device itself, then press **Mark verified** or **Forget key**. |
 | "Copied, but without a public key" | Restart Newbound, then copy again. |
 | **Encryption** says **Legacy** | Update Newbound on that peer. The connection upgrades by itself. |
-| The 3D view is empty | Add `?view=list` to the address to use the list. |
+| The 3D view is empty, or slow | Press the **Flat** tab. |
 | No **Add Control**, **Edit** or **Platform** | You're not an admin on that peer. Its owner sets your groups in their **Security** app. |
 | "not packaged here" | Publish that library from the **Development** app on this device, then try again. |
