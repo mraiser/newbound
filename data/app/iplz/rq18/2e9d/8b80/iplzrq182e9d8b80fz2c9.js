@@ -264,7 +264,7 @@ me.context = function() {
     params: parseAddress(location.hash),
     item: h ? h.getPath() : [],
     trail: trailRead(),
-    help: typeof HELP !== 'undefined' ? (HELP.drawer && HELP.sec) || HELP.here || null : null,
+    help: typeof HELP !== 'undefined' ? (HELP.drawer && HELP.sec) || (!HELP.drawer && HELP.from) || HELP.here || null : null,
     page: page
   };
 };
@@ -2854,7 +2854,7 @@ document.addEventListener('nb-header-alerts', function(e) { if (e.detail && e.de
 // phone the sheet steps aside); Related (the section's links to other help);
 // feature IDs (APPS-01) only with Show details. An app with no guide yet
 // shows its own description, and says so.
-var HELP = { mounted: false, btn: null, app: '', drawer: null, top: null, foot: null, here: null, sec: null, tab: 'guide', toc: false, q: '', apps: null, docs: {}, idx: null, ring: null, away: null, routing: false, onOpen: null };
+var HELP = { mounted: false, btn: null, app: '', drawer: null, top: null, foot: null, here: null, sec: null, tab: 'guide', toc: false, q: '', apps: null, docs: {}, idx: null, ring: null, away: null, routing: false, onOpen: null, from: null };
 var HELP_DIRS = { applications: 'app', development: 'dev', peers: 'peer', security: 'security' };
 function helpHere() { return (location.pathname.split('/')[1] || '').toLowerCase(); }
 function helpSlug(t) {
@@ -3271,6 +3271,7 @@ function helpDrawDoc(doc, box, moved) {
   var here = helpFind(doc, HELP.here) || helpDefault(doc), s = helpFind(doc, HELP.sec) || here;
   // How it works opens at its top: the page's own first words, then its parts
   if (HELP.tab === 'how') s = helpFind(doc, HELP.sec) || doc.sections.filter(function(x) { return x.id !== 'top' || x.lines.some(function(l) { return l.trim(); }); })[0] || doc.sections[0];
+  HELP.shown = s && s.id;   // the section on screen (Ask …: ui.context().help)
   var where = helpEl('div', 'nb-help-where');
   var toc = kitButton('Contents', 'quiet', function() { HELP.toc = !HELP.toc; helpDraw(); });
   toc.setAttribute('aria-expanded', String(HELP.toc));
@@ -3460,11 +3461,50 @@ function helpOpen(sec) {
   var foot = helpEl('div', 'nb-help-foot');
   d.el.appendChild(foot);
   HELP.top = top; HELP.tabsEl = tabs; HELP.input = input; HELP.foot = foot;
+  HELP.from = null;
+  helpAskRow(d);
   if (HELP.btn) HELP.btn.setAttribute('aria-expanded', 'true');
   helpDraw(true);
   input.focus();
 }
 function helpClose() { if (HELP.drawer) HELP.drawer.close(); }
+// Ask … (ui.version 8): a header add-on marked "askFromHelp" in its
+// header.json (app.app.header_addons) gets a row above help's footer. It
+// swaps the drawer to the add-on, which gets ← Help back to this section;
+// ui.context().help says that section while the add-on is open.
+function helpAddons(cb) {
+  var w = window.NBHeaderAddons;
+  if (w && w.list) return cb(w.list);
+  if (w) { w.waiting.push(cb); return; }
+  var once = function(e) { document.removeEventListener('nb-header-addons', once); cb((e.detail && e.detail.list) || []); };
+  document.addEventListener('nb-header-addons', once);
+}
+function helpHeader() { var h = document.querySelector('.nb-hdr'); h = h && h.parentElement; return h && h.api && h.api.openAddon ? h.api : null; }
+function helpAskRow(d) {
+  helpAddons(function(list) {
+    var a = (list || []).filter(function(x) { return x && x.ask_from_help; })[0];
+    if (!a || HELP.drawer !== d || !helpHeader() || d.el.querySelector('.nb-help-ask')) return;
+    var row = helpEl('div', 'nb-help-ask');
+    row.appendChild(helpEl('span', null, 'Still stuck? Ask in your own words.'));
+    var b = kitButton(a.ask_label || ('Ask ' + a.label), 'secondary', function() {
+      var sec = HELP.sec, tab = HELP.tab, hdr = helpHeader();
+      HELP.from = sec || HELP.shown || HELP.here || null;
+      if (!hdr) return;
+      hdr.openAddon(a.id, { back: { label: 'Help', title: 'Back to help', onClick: function() {
+        helpOpen(sec);
+        if (tab === 'how' && HELP.drawer) { HELP.tab = 'how'; HELP.sec = sec; helpDraw(true); }
+      } } });
+    });
+    var ic = document.createElement('span');
+    ic.className = 'nb-help-ask-ic';
+    ic.setAttribute('aria-hidden', 'true');
+    ic.style.webkitMaskImage = ic.style.maskImage = 'url(' + JSON.stringify(String(a.icon_url)) + ')';
+    b.insertBefore(ic, b.firstChild);
+    row.appendChild(b);
+    d.el.insertBefore(row, HELP.foot);
+  });
+}
+document.addEventListener('nb-header-addon', function(e) { if (e.detail && !e.detail.open) HELP.from = null; });
 me.help = {
   mount: function(o) {
     o = o || {};

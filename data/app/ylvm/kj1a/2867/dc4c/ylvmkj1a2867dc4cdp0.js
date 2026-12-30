@@ -9,8 +9,10 @@ var ME = document.getElementById(me.UUID);
 // nb-header-action, nb-header-settings, nb-header-details and
 // nb-header-alerts {open} and nb-header-addon {id, open} (they bubble).
 // ME.api: setTitle, setActive, setPath, setDetails, focusSearch,
-// openAlerts(page), setAction(action), setBusy(words), and to read:
-// getTitle(), getPath() (an opened item's steps, [{label}]) and addons().
+// openAlerts(page), setAction(action), setBusy(words), openAddon(id, o), and
+// to read: getTitle(), getPath() (an opened item's steps, [{label}]) and addons().
+// openAddon(id, {back: {label, title, onClick}}) opens an add-on's drawer from
+// elsewhere on the page (help's Ask button), with a back button before its title.
 // The page action (v1.15) never looks disabled: an app changes it after load
 // with setAction({label, icon}) (null hides it), and setBusy('Saving…') shows
 // those words and the loading ring dot until setBusy(false); while busy a
@@ -265,8 +267,17 @@ me.api = {
   // the header add-ons shown: {id, lib, label, title, icon_url, control, open}
   addons: function() {
     return addons.map(function(x) {
-      return { id: x.a.id, lib: x.a.lib, label: x.a.label, title: x.a.title, icon_url: x.a.icon_url, control: x.a.control, open: !!x.d };
+      return { id: x.a.id, lib: x.a.lib, label: x.a.label, title: x.a.title, icon_url: x.a.icon_url, control: x.a.control, open: !!x.d,
+        ask_from_help: !!x.a.ask_from_help, ask_label: x.a.ask_label || '' };
     });
+  },
+  // open one from elsewhere (help's Ask button): false when this header hasn't it
+  openAddon: function(id, o) {
+    var x = addons.filter(function(y) { return y.a.id === id; })[0];
+    if (!x) return false;
+    if (x.d) x.d.close();
+    addonToggle(x, o);
+    return !!x.d;
   }
 };
 ME.api = me.api;
@@ -480,6 +491,7 @@ function addonsAsk(cb) {
   json('../app/header_addons', '', function(r) {
     var l = r && r.status == 'ok' && r.data && Array.isArray(r.data.list) ? r.data.list : [];
     done(l.filter(function(a) { return a && a.id && a.label && a.icon_url && /^[a-z0-9_-]+:[a-z0-9_-]+$/.test(a.control || ''); }));
+    try { document.dispatchEvent(new CustomEvent('nb-header-addons', { detail: { list: w.list } })); } catch (x) {}
   });
 }
 function addonDraw(a) {
@@ -506,8 +518,9 @@ function addonDraw(a) {
 }
 // Open: the drawer beside the page (a sheet on phones), its control mounted
 // the first time and kept after. Again, Escape, ✕, ?, ⚙'s drawer, the bell
-// or You close it (one floating piece at a time).
-function addonToggle(x) {
+// or You close it (one floating piece at a time). o.back: a back button
+// before the title (← Help when help opened it).
+function addonToggle(x, o) {
   if (x.d) { x.d.close(); return; }
   var ui = document.body.ui;
   if (!ui || !ui.drawer) return;
@@ -523,6 +536,19 @@ function addonToggle(x) {
   x.d = d;
   d.el.setAttribute('data-addon', x.a.id);
   x.btn.setAttribute('aria-expanded', 'true');
+  if (o && o.back) {
+    var hd = d.el.querySelector('.nb-drawer-h'), bk = document.createElement('button'), ln = document.createElement('span');
+    bk.type = 'button';
+    bk.className = 'nb-btn quiet nb-hdr-addon-back';
+    bk.innerHTML = '<img src="../app/asset/app/icons/ui/dark/arrow-left.svg" alt="">';
+    bk.appendChild(document.createTextNode(o.back.label || 'Back'));
+    if (o.back.title) { bk.setAttribute('aria-label', o.back.title); bk.title = o.back.title; }
+    bk.addEventListener('click', function() { if (o.back.onClick) o.back.onClick(); });
+    ln.className = 'nb-hdr-addons-vsep';
+    ln.setAttribute('aria-hidden', 'true');
+    hd.insertBefore(ln, hd.firstChild);
+    hd.insertBefore(bk, ln);
+  }
   if (first && typeof installControl === 'function') {
     var c = x.a.control.split(':');
     installControl(x.box, c[0], c[1]);

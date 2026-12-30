@@ -12,6 +12,8 @@
 //   addons-phone     on a phone the drawer is the kit's sheet from the bottom, over a scrim
 //   addons-context   ui.context(): the app, the header's title and opened item, the address and its
 //                    params, this tab's trail of addresses, help's section, a page's own facts
+//   addons-ask       an add-on marked askFromHelp: help's Ask row swaps to it, with ← Help back to
+//                    the same section; ui.context().help keeps that section meanwhile
 
 const CORE = ['app', 'dev', 'security'];
 const BTN = 'KM Pane', PANE = 'KM pane';
@@ -202,6 +204,40 @@ export const addonsTasks = [
       const c2 = await t.eval('document.body.ui.context()');
       if (c2.app !== 'app' || c2.trail[c2.trail.length - 1].app !== 'app' || c2.trail.length !== 10) bad.push('trail after another page ' + JSON.stringify(c2.trail.map((x) => x.app + '#' + x.address)));
       t.expect(!bad.length, bad.join(' | '));
+    },
+  },
+  {
+    id: 'addons-ask', group: 'addons', features: [], timeout: 180,
+    title: 'An add-on marked askFromHelp: help has its Ask button; it swaps the drawer to the add-on with ← Help, which goes back to the same section',
+    run: async (t) => {
+      await open(t, '/kmaddon/index.html');
+      await t.eval(`window.__kmAddonEv = [], document.addEventListener('nb-header-addon', (e) => __kmAddonEv.push(e.detail)), 0`);
+      const a = await t.eval(`document.querySelector('.nb-hdr').parentElement.api.addons().map((x) => [x.id, x.ask_from_help, x.ask_label])`);
+      t.expect(JSON.stringify(a) === JSON.stringify([['kmaddon.pane', true, 'Ask KM']]), 'addons(): ' + JSON.stringify(a));
+      await t.click('link', 'Help', { settle: 800 });
+      await t.find('dialog', /help$/i);
+      await t.see('Still stuck? Ask in your own words.');
+      const before = await t.eval('location.hash');
+      await t.shot('help-ask');
+      await t.click('button', 'Ask KM', { settle: 800 });
+      await t.find('dialog', PANE);
+      await t.gone('dialog', /help$/i);
+      await t.see('KM pane body');
+      t.expect(await expanded(t) === 'true', 'the add-on button does not say it is open');
+      const ctxHelp = await t.eval('document.body.ui.context().help');
+      await t.shot('from-help');
+      await t.click('button', 'Back to help', { settle: 800 });
+      await t.find('dialog', /help$/i);
+      await t.gone('dialog', PANE);
+      const after = await t.eval('location.hash');
+      t.expect(after === before, 'help came back elsewhere: ' + before + ' → ' + after);
+      // opened by its own button, it has no ← Help
+      await t.click('button', BTN, { settle: 800 });
+      await t.find('dialog', PANE);
+      t.expect(!(await t.has('button', 'Back to help')), '← Help shows without help');
+      t.expect(await t.eval('document.body.ui.context().help') !== undefined, 'no help in ui.context()');
+      await t.press('Escape');
+      t.ctx.note = 'help ' + before + ', context.help while open ' + JSON.stringify(ctxHelp);
     },
   },
 ];

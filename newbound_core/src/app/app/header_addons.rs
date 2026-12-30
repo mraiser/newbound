@@ -17,11 +17,14 @@ pub fn header_addons(nn_sessionid: String) -> DataObject {
 // header's Newbound-wide group (… ? │ add-ons · bell · You). A library
 // declares them in data/<lib>/_ASSETS/header.json:
 //   {"addons":[{"id":"<lib>.<name>","label":"Words","title":"Drawer title",
-//     "icon":"file.svg","control":"<lib>:<ctl>","needs":["admin"]}]}
+//     "icon":"file.svg","control":"<lib>:<ctl>","needs":["admin"],
+//     "askFromHelp":true,"askLabel":"Ask about this"}]}
 // The icon is a file in the same _ASSETS folder; the control opens in the
-// header's drawer. Answered: {list:[{id, lib, label, title, icon_url,
-// control}]}, at most four, only those of an active app, whose control the
-// caller may read and who is in one of `needs` (admins always; none = anyone
+// header's drawer. askFromHelp (true) puts askLabel (default "Ask <label>")
+// in the help panel (?), which opens the add-on with a way back to help.
+// Answered: {list:[{id, lib, label, title, icon_url, control, and with
+// askFromHelp: ask_from_help, ask_label}]}, at most four, only those of an
+// active app, whose control the caller may read and who is in one of `needs` (admins always; none = anyone
 // who may read the control; with security off, everyone). An entry that
 // doesn't fit is skipped and logged once. A pure read.
 let store = DataStore::new();
@@ -116,6 +119,11 @@ for (lib, s) in lib_assets("header.json") {
     o.put_string("title", &title);
     o.put_string("icon_url", &format!("/app/asset/{}/{}", lib, icon));
     o.put_string("control", &control);
+    if let Ok(Data::DBoolean(true)) = k.try_get_property("askFromHelp") {
+      let a = clip(&field(&k, "askLabel"), 40);
+      o.put_boolean("ask_from_help", true);
+      o.put_string("ask_label", &if a.is_empty() { clip(&format!("Ask {}", label), 40) } else { a });
+    }
     list.push_object(o);
   }
 }

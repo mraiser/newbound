@@ -624,7 +624,9 @@ def addon_app(insts, on, lib, name):
         if r.get("status") != "ok":
             raise RuntimeError(f"addon pane {facet} on {on}: {r}")
     header = {"addons": [{"id": lib + ".pane", "label": "KM Pane", "title": "KM pane", "icon": "km-pane.svg",
-                          "control": lib + ":pane", "needs": ["admin"]}]}
+                          "control": lib + ":pane", "needs": ["admin"],
+                          # help's Ask button opens it (addons-ask)
+                          "askFromHelp": True, "askLabel": "Ask KM"}]}
     for fname, content in (("header.json", _json.dumps(header)), ("km-pane.svg", ADDON_ICON)):
         r = i.call("dev", "code", "write_asset", {"lib": lib, "name": fname, "content": content, "tempfile": ""})
         if r.get("status") != "ok":

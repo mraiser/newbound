@@ -13,9 +13,9 @@ use std::fs;
 use std::path::Path;
 
 const DEMO_HEADER: &str = r#"{"addons":[
- {"id":"demo.chat","label":"Demo chat","title":"Chat about this page","icon":"chat.svg","control":"demo:chat","needs":["chatters"]},
- {"id":"demo.open","label":"Open","icon":"chat.svg","control":"demo:open"},
- {"id":"demo.locked","label":"Locked","icon":"chat.svg","control":"demo:locked","needs":[]},
+ {"id":"demo.chat","label":"Demo chat","title":"Chat about this page","icon":"chat.svg","control":"demo:chat","needs":["chatters"],"askFromHelp":true,"askLabel":"Ask the demo"},
+ {"id":"demo.open","label":"Open","icon":"chat.svg","control":"demo:open","askFromHelp":true},
+ {"id":"demo.locked","label":"Locked","icon":"chat.svg","control":"demo:locked","needs":[],"askFromHelp":"yes"},
  {"id":"other.chat","label":"Not this library's id","icon":"chat.svg","control":"demo:chat"},
  {"id":"demo.Bad Name","label":"Bad id","icon":"chat.svg","control":"demo:chat"},
  {"id":"demo.elsewhere","label":"Another library's control","icon":"chat.svg","control":"app:header"},
@@ -97,6 +97,25 @@ fn set_user_groups(inst: &Instance, groups: &str) {
     let args = format!(r#"{{"id":"{}","displayname":"Test User","password":"","groups":{},"keepalive":null,"address":null,"port":null}}"#, common::USER, groups);
     let r = admin.exec("security", &command_id("security", "security", "setuser"), &args).json();
     assert_eq!(r.get_string("status"), "ok", "{}", r.to_string());
+}
+
+#[test]
+fn ask_from_help_is_passed_through() {
+    let inst = with_demo("on");
+    let list = addons(&mut inst.login_admin());
+    let by = |id: &str| list.iter().find(|o| o.get_string("id") == id).cloned().unwrap();
+    // askFromHelp true: the flag and the button's words (askLabel, else "Ask <label>")
+    let chat = by("demo.chat");
+    assert!(chat.get_boolean("ask_from_help"), "{}", chat.to_string());
+    assert_eq!(chat.get_string("ask_label"), "Ask the demo");
+    let open = by("demo.open");
+    assert!(open.get_boolean("ask_from_help"));
+    assert_eq!(open.get_string("ask_label"), "Ask Open");
+    // anything but true (here "yes") and no flag at all: neither field
+    for id in ["demo.locked", "demo.long"] {
+        let o = by(id);
+        assert!(!o.has("ask_from_help") && !o.has("ask_label"), "{}", o.to_string());
+    }
 }
 
 #[test]
