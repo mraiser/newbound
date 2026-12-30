@@ -552,8 +552,11 @@
    "via": "json",
    "sent_params": [],
    "shared": false,
-   "resolved": false,
-   "problem": "no such command in the store"
+   "resolved": true,
+   "ctl": "nebula",
+   "declared_params": [],
+   "groups": "",
+   "returntype": "JSONObject"
   },
   "peer.peer link ../app/index.html": {
    "kind": "link",
@@ -2357,9 +2360,9 @@
    "kind": "command",
    "key": "dev.crate_versions",
    "where": "peer.headsup",
-   "line": 1159,
+   "line": 1199,
    "file": "js",
-   "near": "initCrates",
+   "near": "loadCrateVersions",
    "lib": "dev",
    "cmd": "crate_versions",
    "via": "json",
@@ -2379,7 +2382,7 @@
    "file": "js",
    "near": "withLocal",
    "shared": false,
-   "count": 16,
+   "count": 15,
    "lines": [
     117,
     158,
@@ -2391,12 +2394,11 @@
     416,
     516,
     530,
-    1153,
-    1171,
-    1184,
-    1207,
-    1219,
-    1231
+    1174,
+    1183,
+    1298,
+    1318,
+    1333
    ]
   },
   "peer.headsup link ../app/asset/app/icons/ui/dark/check.svg": {
@@ -2671,7 +2673,7 @@
    "kind": "handler",
    "key": "click .hudcrateupdate",
    "where": "peer.headsup",
-   "line": 1196,
+   "line": 1283,
    "file": "js",
    "near": "pollRemoteCrates",
    "event": "click",
@@ -2682,7 +2684,7 @@
    "kind": "handler",
    "key": "click .hudcratehardreset",
    "where": "peer.headsup",
-   "line": 1216,
+   "line": 1311,
    "file": "js",
    "near": "pollRemoteCrates",
    "event": "click",
@@ -2693,7 +2695,7 @@
    "kind": "handler",
    "key": "click .hudcraterestart",
    "where": "peer.headsup",
-   "line": 1228,
+   "line": 1330,
    "file": "js",
    "near": "pollRemoteCrates",
    "event": "click",
@@ -2790,15 +2792,40 @@
    "delay": "1000",
    "shared": false
   },
+  "peer.headsup timer setInterval 5000 in look": {
+   "kind": "timer",
+   "key": "setInterval 5000 in look",
+   "where": "peer.headsup",
+   "line": 1242,
+   "file": "js",
+   "near": "look",
+   "delay": "5000",
+   "shared": false
+  },
   "peer.headsup timer setInterval 3000 in pollRemoteCrates": {
    "kind": "timer",
    "key": "setInterval 3000 in pollRemoteCrates",
    "where": "peer.headsup",
-   "line": 1181,
+   "line": 1260,
    "file": "js",
    "near": "pollRemoteCrates",
    "delay": "3000",
    "shared": false
+  },
+  "peer.headsup timer setTimeout 15000 in pollRemoteCrates": {
+   "kind": "timer",
+   "key": "setTimeout 15000 in pollRemoteCrates",
+   "where": "peer.headsup",
+   "line": 1307,
+   "file": "js",
+   "near": "pollRemoteCrates",
+   "delay": "15000",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    1307,
+    1326
+   ]
   },
   "peer.headsup storage runtime record controls_shared": {
    "kind": "storage",
@@ -2882,7 +2909,7 @@
    "kind": "kit_api",
    "key": "ui.clearFieldError",
    "where": "peer.headsup",
-   "line": 1202,
+   "line": 1289,
    "file": "js",
    "near": "pollRemoteCrates",
    "shared": false
@@ -2891,7 +2918,7 @@
    "kind": "kit_api",
    "key": "ui.fieldError",
    "where": "peer.headsup",
-   "line": 1203,
+   "line": 1290,
    "file": "js",
    "near": "pollRemoteCrates",
    "shared": false

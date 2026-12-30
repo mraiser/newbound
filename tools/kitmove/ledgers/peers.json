@@ -457,7 +457,9 @@
     "peer.headsup kit_api ui.escHTML",
     "peer.headsup kit_api ui.fieldError",
     "peer.headsup message confirm(dynamic text)",
-    "peer.headsup timer setInterval 3000 in pollRemoteCrates"
+    "peer.headsup timer setInterval 3000 in pollRemoteCrates",
+    "peer.headsup timer setInterval 5000 in look",
+    "peer.headsup timer setTimeout 15000 in pollRemoteCrates"
    ],
    "parity": []
   },
@@ -2279,6 +2281,12 @@
   ],
   "peer.peer element select#peers-view “Open Peers in”": [
    "PEERS-38"
+  ],
+  "peer.headsup timer setInterval 5000 in look": [
+   "PEERS-22"
+  ],
+  "peer.headsup timer setTimeout 15000 in pollRemoteCrates": [
+   "PEERS-22"
   ]
  },
  "contracts": [
