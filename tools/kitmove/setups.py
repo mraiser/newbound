@@ -573,6 +573,23 @@ def parts_app(insts, on, lib, name):
     return republish(insts, on, lib, name)
 
 
+def gear_app(insts, on, lib, name):
+    """A published app on the kit with no settings of its own (⚙ everywhere,
+    v1.17): app:header without "settings", so ⚙ opens the kit's "<App>
+    settings" drawer with only This app."""
+    i = insts[on]
+    publish_app(insts, on, lib, name, "An app with no settings of its own, made by the kit-move suite")
+    html = ("<div class='data-control' data-control='app:ui:{}'></div>\n"
+            "<div class='data-control' data-control='app:header:{\"title\":\"" + name + "\"}'></div>\n"
+            "<main><p id='km-state' role='status'>KM Gear ready</p></main>")
+    r = i.call("dev", "code", "patch_control_facet", {"lib": lib, "ctl": "main", "facet": "html", "old_snippet": "",
+                                                      "new_snippet": html, "base": "", "label": "kitmove gear app",
+                                                      "author": "", "nn_sessionid": ""})
+    if r.get("status") != "ok":
+        raise RuntimeError(f"gear app html on {on}: {r}")
+    return republish(insts, on, lib, name)
+
+
 def kit_meta(insts, on, lib, meta):
     """The kit metadata an app's library ships (kit v1 "App metadata"): the
     `kit` key in its meta.json, written into this sandbox's copy (no dev.code

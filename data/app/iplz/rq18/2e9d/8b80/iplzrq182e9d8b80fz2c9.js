@@ -36,7 +36,12 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 // 6: help (§X.13): ui.help, the one help panel ? opens, with the app's own
 // guide from its library; ui.md, the Markdown the guides are written in; a
 // drawer beside the page (ui.drawer's beside).
-me.version = 6;
+// 7: ⚙ in every app (§X.2, §X.12 v1.17): ui.thisApp, the This app section
+// that ends every app's settings drawer, and the helpers it shares with
+// Applications' Details drawer (ui.appRecord, ui.appDetails, ui.appEditHref,
+// ui.appTurnOff). app:header's ⚙ shows in every app; one with no settings
+// of its own gets the kit's "<App> settings" drawer.
+me.version = 7;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
 // Show details is one setting for all of Newbound, saved per browser in
@@ -1810,7 +1815,7 @@ function findGroups() {
       if (!p || !p.label) return;
       jumps.push({ title: p.label, sub: a.name, ui: 'chevron-right', go: a.id + '#tab=' + encodeURIComponent(p.id), match: a.name, app: a.id });
     });
-    if (k.settings) jumps.push({ title: a.name + ' settings', sub: a.name + ' · ⚙', ui: 'settings', go: a.id + '#settings', match: 'settings', app: a.id });
+    if (k.settings) jumps.push({ title: a.name + ' settings', sub: a.name, ui: 'settings', go: a.id + '#settings', match: 'settings', app: a.id });
   });
   var ag = findRank(acts, q);
   if (ag.length) out.push({ label: 'Things to do', items: ag.slice(0, 5) });
@@ -3441,6 +3446,154 @@ me.help = {
     if (HELP.drawer && !HELP.sec && HELP.tab === 'guide' && !HELP.q) helpDraw(true);
   }
 };
+
+// --- This app (§X.12, v1.17): the end of every app's settings drawer ---
+// ui.thisApp(box, {id, name}) appends the section to `box` and returns it:
+// Version and Author (an ⓘ with the app ID, its libraries and the author's
+// device ID, under Show details), Alerts (opens the bell's Alert settings at
+// this app's kinds), Edit in Development (admins; not in Development itself)
+// and Turn off <App> (admins; asks first, then goes to Applications). The
+// facts are the record app.apps gives Applications' Details drawer (app.appinfo),
+// which uses the same helpers: ui.appRecord, ui.appDetails, ui.appEditHref,
+// ui.appTurnOff. `id` is the app (default: this page's), `name` its name
+// (default: the record's). The kit's own "<App> settings" drawer (app:header's
+// ⚙ in an app with no settings of its own) holds only this.
+function appIdHere() { return (location.pathname.split('/')[1] || '').trim(); }
+me.appRecord = function(id, cb) {
+  json('../app/apps', null, function(r) {
+    var list = r && r.status == 'ok' && Array.isArray(r.data) ? r.data : [];
+    var rec = null;
+    for (var i = 0; i < list.length; i++) if (list[i] && list[i].id == id && !list[i].remote) { rec = list[i]; break; }
+    cb(rec);
+  });
+};
+// the technical details an app's ⓘ holds (Applications' Details drawer too)
+me.appDetails = function(rec) {
+  var det = [{ title: 'App ID', value: String(rec.id) }, { title: 'Libraries', value: String(rec.libraries || '') }];
+  if (rec.author) det.push({ title: 'Author ID', value: String(rec.author) });
+  return det;
+};
+// the app's control in the Development workbench
+me.appEditHref = function(rec) {
+  return '../dev/index.html#/bench/' + encodeURIComponent(rec.ctldb) + '/' + encodeURIComponent(rec.ctlid);
+};
+// Turn an app off on this device (admins: app.settings' apps list);
+// cb(null) when it worked, cb(message) when it didn't
+me.appTurnOff = function(id, cb) {
+  json('../app/settings', 'settings={}', function(r) {
+    if (!r || r.status != 'ok') return cb((r && r.msg) || 'unknown error');
+    var a = String(r.data.apps || '').split(',').filter(function(x) { return x && x != id; });
+    json('../app/settings', 'settings=' + encodeURIComponent(JSON.stringify({ apps: a.join(',') })), function(r2) {
+      cb(r2 && r2.status == 'ok' ? null : ((r2 && r2.msg) || 'unknown error'));
+    });
+  });
+};
+var THIS_ICONS = '../app/asset/app/icons/ui/dark/';
+me.thisApp = function(box, o) {
+  o = o || {};
+  var id = o.id || appIdHere();
+  var sec = document.createElement('section');
+  sec.className = 'nb-this';
+  var hid = uid('this');
+  sec.setAttribute('aria-labelledby', hid);
+  sec.innerHTML = '<h3 class="nb-mlabel" id="' + hid + '">This app</h3><p class="nb-help nb-this-wait">Loading…</p>';
+  if (box) box.appendChild(sec);
+  me.appRecord(id, function(rec) {
+    youWho(function(who) { thisAppDraw(sec, rec, o, id, !!(who && who.admin)); });
+  });
+  return sec;
+};
+function thisAppDraw(sec, rec, o, id, admin) {
+  var w = sec.querySelector('.nb-this-wait');
+  if (w) w.remove();
+  if (!rec) {
+    var p = document.createElement('p');
+    p.className = 'nb-help';
+    p.textContent = 'This device doesn’t list this app.';
+    sec.appendChild(p);
+    return;
+  }
+  var name = o.name || rec.name || id;
+  var kv = document.createElement('dl');
+  kv.className = 'nb-this-kv';
+  var row = function(k, v, extra) {
+    var dt = document.createElement('dt'); dt.textContent = k;
+    var dd = document.createElement('dd'); dd.textContent = v;
+    if (extra) dd.appendChild(extra);
+    kv.appendChild(dt); kv.appendChild(dd);
+  };
+  // the ⓘ (app ID, libraries, author ID) next to the author; an app with no
+  // author's name (Details leaves the row out too) has it next to its version
+  var who = String(rec.authorname || '').trim();
+  var info = me.infoButton({ name: name, text: 'This app’s ID, the libraries it’s made of and who made it.', details: me.appDetails(rec) });
+  row('Version', rec.version == null ? '' : String(rec.version), who ? null : info);
+  if (who) row('Author', who, info);
+  sec.appendChild(kv);
+  // Alerts: only a session that gets alerts (admins) has Alert settings
+  var al = document.createElement('div');
+  al.className = 'nb-this-row';
+  al.hidden = true;
+  al.innerHTML = '<div class="nb-this-rt"><div class="nb-this-t">Alerts</div><p class="nb-help"></p></div>';
+  var ab = kitButton('Alert settings', 'secondary', function() {
+    var A = window.NBAlerts;
+    if (A && A.settings) A.settings(document.querySelector('.nb-hdr-gear') || ab, id);
+  });
+  al.appendChild(ab);
+  sec.appendChild(al);
+  var showAlerts = function(n) {
+    var A = window.NBAlerts, g = A && A.gets ? A.gets() : null;
+    if (g === null && n > 0) return setTimeout(function() { showAlerts(n - 1); }, 200);
+    if (g !== true) return;
+    var mine = (A.kinds ? A.kinds() : []).filter(function(k) { return k.app == id; });
+    al.querySelector('.nb-help').textContent = mine.length ? 'Which ' + name + ' alerts reach you, and how.'
+      : name + ' sends no alerts. Alert settings has how alerts reach you.';
+    al.hidden = false;
+  };
+  showAlerts(25);
+  if (!admin) return;
+  var acts = document.createElement('div');
+  acts.className = 'nb-this-acts';
+  var dev = id == 'dev';
+  if (!dev && rec.ctldb && rec.ctlid) {
+    var ed = document.createElement('a');
+    ed.className = 'nb-btn secondary';
+    ed.href = me.appEditHref(rec);
+    ed.textContent = 'Edit in Development';
+    acts.appendChild(ed);
+  }
+  // Applications can't turn itself off: it is where you turn apps back on
+  var off = id != 'app' && rec.active !== false;
+  var err = document.createElement('p');
+  err.className = 'nb-help nb-err';
+  err.setAttribute('role', 'alert');
+  err.hidden = true;
+  if (off) {
+    var tb = kitButton('Turn off ' + name, 'danger', function() {
+      me.confirm({ title: 'Turn off ' + escHTML(name) + '?', text: escHTML(name) + ' stops on this device until you turn it back on in Applications.',
+        ok: 'Turn off', cancel: 'Cancel', cb: function(yes) {
+          if (!yes) return;
+          tb.disabled = true;
+          err.hidden = true;
+          me.appTurnOff(id, function(msg) {
+            if (!msg) { location.href = '../app/index.html'; return; }
+            tb.disabled = false;
+            err.textContent = 'Couldn’t turn off ' + name + ': ' + msg;
+            err.hidden = false;
+          });
+        } });
+    });
+    acts.appendChild(tb);
+  }
+  if (!acts.children.length) return;
+  sec.appendChild(acts);
+  if (off) {
+    var note = document.createElement('p');
+    note.className = 'nb-help';
+    note.textContent = 'Turn off stops ' + name + ' on this device. Turn it back on in Applications.';
+    sec.appendChild(note);
+  }
+  sec.appendChild(err);
+}
 
 try { document.dispatchEvent(new CustomEvent('nb-ui-ready')); } catch (x) {}
 

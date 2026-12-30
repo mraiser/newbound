@@ -76,6 +76,7 @@
   background: transparent;
   border-bottom-color: transparent;
 }
+:root[data-theme="half-light"] .nb-hdr-tabrow { box-shadow: none; }
 /* tabs: words at rest; the chosen one always shows its glass shape */
 :root[data-theme="half-light"] .nb-hdr-tab {
   align-self: center;

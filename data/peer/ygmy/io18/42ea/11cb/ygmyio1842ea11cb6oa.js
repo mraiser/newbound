@@ -13,18 +13,39 @@ me.ready = function(){
     // R2.5: one request at a time — while one runs (or the Rebooting…
     // watch waits on the peer) clicks do nothing, not even a dialog.
     if (me.busy) return;
-    var data = {
-      title:'Reboot Device',
-      text:'Are you sure you want to reboot the device?',
-      cb:function(ok){
-        // app.ui's confirm fires cb for BOTH buttons (true/false) — the old
-        // code rebooted on Cancel too. Only a real OK runs anything.
-        if (ok) rebootNow();
-      }
-    };
-    document.body.api.ui.confirm(data);
+    // Will it come back by itself? Ask the peer (dev.dev.autostart) first, so
+    // the confirm says honestly whether it stays offline after the reboot.
+    startsByItself(function(text){
+      var data = {
+        title:'Reboot ' + peerName() + '?',
+        text:text,
+        cb:function(ok){
+          // app.ui's confirm fires cb for BOTH buttons (true/false) — the old
+          // code rebooted on Cancel too. Only a real OK runs anything.
+          if (ok) rebootNow();
+        }
+      };
+      document.body.api.ui.confirm(data);
+    });
   });
 };
+
+// The peer's own answer about starting by itself (Applications → Settings →
+// Starting up). An older Newbound has no such command: then we can't tell.
+var AUTOSTART_ID = 'ljhjot1a2c4188346h1';
+function startsByItself(cb){
+  var done = false;
+  function say(text){ if (!done) { done = true; cb(text); } }
+  var n = peerName();
+  var unknown = n + ' may not start Newbound by itself (it runs an older Newbound, or didn’t answer). It may stay offline after the reboot until someone starts Newbound there.';
+  setTimeout(function(){ say(unknown); }, 4000);
+  json('../peer/remote/'+ME.DATA.peer+'/app/exec', 'lib=dev&id='+AUTOSTART_ID+'&args='+encodeURIComponent(JSON.stringify({action:'status'})), function(r){
+    if (!r || typeof r.supported != 'boolean') return say(unknown);
+    if (r.enabled && r.linger) return say(n + ' starts Newbound by itself, so it should be back in about a minute.');
+    if (r.enabled) return say(n + ' starts Newbound only when someone signs in there. After the reboot it stays offline until then.');
+    say(n + ' doesn’t start Newbound by itself. After the reboot it stays offline until someone starts Newbound there.');
+  });
+}
 
 // R2.6: every string here is peer-reported (msg, err, the peer name) —
 // textContent only, one div per line so the err text and the update

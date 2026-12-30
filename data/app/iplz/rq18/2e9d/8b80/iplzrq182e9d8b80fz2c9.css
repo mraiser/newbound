@@ -1063,6 +1063,8 @@ body.nb-details .nb-info { display: inline-grid; }
   border: 0;
   border-radius: var(--radius-round);
   background: transparent;
+  color: var(--text-dim);
+  font: 400 13px/1 var(--sans);
   cursor: pointer;
 }
 .nb-you-av {
@@ -1816,6 +1818,20 @@ select.nb-input { color-scheme: dark; }
 textarea.nb-input { height: auto; min-height: var(--control-height); padding: 5px 10px; resize: vertical; } /* design-ok: §X.11, a 32 px field's line in a text area; §X.14, fields' 10 px sides */
 .nb-help { margin: 0; font: 400 13px/20px var(--sans); color: var(--text-dim); }
 .nb-help.nb-err { color: var(--danger-text); }
+
+/* This app (§X.12, v1.17): the end of every app's settings drawer
+   (ui.thisApp). After an app's own settings, a line and 24 px above it. */
+.nb-this { display: flex; flex-direction: column; gap: var(--space-8); }
+* + .nb-this { margin-top: var(--space-24); padding-top: var(--space-24); border-top: 1px solid var(--line); }
+.nb-this-kv { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--space-8) var(--space-12); margin: 0 0 var(--space-8); font: 400 13px/20px var(--sans); }
+.nb-this-kv dt { margin: 0; color: var(--text-dim); }
+.nb-this-kv dd { margin: 0; min-width: 0; display: flex; align-items: center; gap: var(--space-4); color: var(--text); overflow-wrap: anywhere; }
+.nb-this-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); padding: var(--space-12) var(--space-16); border: 1px solid var(--line); border-radius: var(--radius-card); margin: 0 0 var(--space-8); }
+.nb-this-row[hidden] { display: none; }
+.nb-this-rt { min-width: 0; }
+.nb-this-t { font: 500 13px/20px var(--sans); color: var(--text); }
+.nb-this-row .nb-btn { flex: none; }
+.nb-this-acts { display: flex; flex-wrap: wrap; gap: var(--space-8); }
 .nb-field .nb-field-err { margin-top: 0; }
 
 /* checkbox with its words (§X.11): a 32 px row, the box on the first line,
