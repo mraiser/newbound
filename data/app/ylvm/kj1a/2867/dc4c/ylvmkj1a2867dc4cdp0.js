@@ -7,8 +7,12 @@ var ME = document.getElementById(me.UUID);
 // ("settings": true when the app has settings of its own; ⚙ shows either way)
 // and listens on this element for nb-header-tab, nb-header-step, nb-header-title,
 // nb-header-action, nb-header-settings, nb-header-details and
-// nb-header-alerts {open} (they bubble). ME.api: setTitle, setActive, setPath,
-// setDetails, focusSearch, openAlerts(page), setAction(action), setBusy(words).
+// nb-header-alerts {open} and nb-header-addon {id, open} (they bubble).
+// ME.api: setTitle, setActive, setPath, setDetails, focusSearch,
+// openAlerts(page), setAction(action), setBusy(words), openAddon(id, o), and
+// to read: getTitle(), getPath() (an opened item's steps, [{label}]) and addons().
+// openAddon(id, {back: {label, title, onClick}}) opens an add-on's drawer from
+// elsewhere on the page (help's Ask button), with a back button before its title.
 // The page action (v1.15) never looks disabled: an app changes it after load
 // with setAction({label, icon}) (null hides it), and setBusy('Saving…') shows
 // those words and the loading ring dot until setBusy(false); while busy a
@@ -30,6 +34,13 @@ var ME = document.getElementById(me.UUID);
 // it whenever this session gets alerts (admins), and owns its panel.
 // Nor is You: app.ui (ui.you) draws it after the bell, for every signed-in
 // person, with its own line when there is no bell.
+// Header add-ons (ui.version 8) aren't passed either: a library declares
+// buttons in its _ASSETS/header.json and app.app.header_addons says which
+// this person gets. They come after ?'s line, before the bell:
+// … ⚙ · ? │ add-ons · bell · You. Their group carries the one line while it
+// shows. Each opens the library's control in the drawer beside the page
+// (ui.drawer, where help opens too: one closes the other); the control is
+// mounted on the first open and kept, with what's in it, for the next.
 var D = ME.DATA || {};
 var hdr = ME.querySelector('.nb-hdr');
 var titleEl = ME.querySelector('.nb-hdr-title');
@@ -42,6 +53,13 @@ var sw = ME.querySelector('.nb-hdr-sw');
 var gear = ME.querySelector('.nb-hdr-gear');
 var help = ME.querySelector('.nb-hdr-help');
 var right = ME.querySelector('.nb-hdr-right');
+// header add-ons: their group, with its line, after ? (shown when it has any)
+var addonsEl = document.createElement('div');
+addonsEl.className = 'nb-hdr-addons';
+addonsEl.hidden = true;
+addonsEl.innerHTML = '<span class="nb-hdr-addons-vsep" aria-hidden="true"></span>';
+right.appendChild(addonsEl);
+var addons = [];    // {a: the entry, btn, box: its control's element once opened, d: the open drawer}
 var bell = null;    // app.alerts draws it (with its line and badge) at the end of the right side
 // ‹, in ⌂'s place while an item is open on a phone (v1.16): back one step
 var backEl = document.createElement('button');
@@ -242,6 +260,24 @@ me.api = {
   openAlerts: function(page) {
     if (!window.NBAlerts || !NBAlerts.panel || !bell || bell.hidden) return false;
     return NBAlerts.panel(bell, page === 'settings' ? 'settings' : 'list');
+  },
+  // to read (ui.context): the title, and an opened item's steps
+  getTitle: function() { return D.title || ''; },
+  getPath: function() { return path.map(function(s) { return { label: s.label }; }); },
+  // the header add-ons shown: {id, lib, label, title, icon_url, control, open}
+  addons: function() {
+    return addons.map(function(x) {
+      return { id: x.a.id, lib: x.a.lib, label: x.a.label, title: x.a.title, icon_url: x.a.icon_url, control: x.a.control, open: !!x.d,
+        ask_from_help: !!x.a.ask_from_help, ask_label: x.a.ask_label || '' };
+    });
+  },
+  // open one from elsewhere (help's Ask button): false when this header hasn't it
+  openAddon: function(id, o) {
+    var x = addons.filter(function(y) { return y.a.id === id; })[0];
+    if (!x) return false;
+    if (x.d) x.d.close();
+    addonToggle(x, o);
+    return !!x.d;
   }
 };
 ME.api = me.api;
@@ -442,3 +478,84 @@ else document.addEventListener('nb-ui-ready', hookPhone);
 // The header is in: app.ui starts the app's page now (uiReady), under it.
 window.NBHeaderReady = true;
 try { document.dispatchEvent(new CustomEvent('nb-header-ready')); } catch (x) {}
+
+// Header add-ons (ui.version 8): asked once per page (every header on it
+// shares the answer), then one 32 px button each in their group.
+function addonsAsk(cb) {
+  var w = window.NBHeaderAddons || (window.NBHeaderAddons = { list: null, waiting: [] });
+  if (w.list) return cb(w.list);
+  w.waiting.push(cb);
+  if (w.waiting.length > 1) return;
+  var done = function(list) { w.list = list; var q = w.waiting; w.waiting = []; q.forEach(function(f) { f(list); }); };
+  if (typeof json !== 'function') return done([]);
+  json('../app/header_addons', '', function(r) {
+    var l = r && r.status == 'ok' && r.data && Array.isArray(r.data.list) ? r.data.list : [];
+    done(l.filter(function(a) { return a && a.id && a.label && a.icon_url && /^[a-z0-9_-]+:[a-z0-9_-]+$/.test(a.control || ''); }));
+    try { document.dispatchEvent(new CustomEvent('nb-header-addons', { detail: { list: w.list } })); } catch (x) {}
+  });
+}
+function addonDraw(a) {
+  if (addons.some(function(x) { return x.a.id === a.id; })) return;
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'nb-hdr-ib nb-hdr-addon';
+  b.dataset.addon = a.id;
+  b.setAttribute('aria-label', a.label);
+  b.title = a.label;
+  b.setAttribute('aria-haspopup', 'dialog');
+  b.setAttribute('aria-expanded', 'false');
+  // the library's own icon as a mask, so it takes this look's colors
+  var ic = document.createElement('span'), u = 'url(' + JSON.stringify(String(a.icon_url)) + ')';
+  ic.className = 'nb-hdr-addon-ic';
+  ic.setAttribute('aria-hidden', 'true');
+  ic.style.webkitMaskImage = u;
+  ic.style.maskImage = u;
+  b.appendChild(ic);
+  var x = { a: a, btn: b, box: null, d: null };
+  b.addEventListener('click', function() { addonToggle(x); });
+  addons.push(x);
+  addonsEl.appendChild(b);
+}
+// Open: the drawer beside the page (a sheet on phones), its control mounted
+// the first time and kept after. Again, Escape, ✕, ?, ⚙'s drawer, the bell
+// or You close it (one floating piece at a time). o.back: a back button
+// before the title (← Help when help opened it).
+function addonToggle(x, o) {
+  if (x.d) { x.d.close(); return; }
+  var ui = document.body.ui;
+  if (!ui || !ui.drawer) return;
+  var first = !x.box;
+  if (first) { x.box = document.createElement('div'); x.box.className = 'nb-hdr-addon-body'; }
+  var d = ui.drawer({ title: x.a.title || x.a.label, body: x.box, from: x.btn, beside: true, onClose: function() {
+    if (x.d !== d) return;
+    x.d = null;
+    x.btn.setAttribute('aria-expanded', 'false');
+    send('nb-header-addon', { id: x.a.id, open: false });
+  } });
+  if (!d) return;
+  x.d = d;
+  d.el.setAttribute('data-addon', x.a.id);
+  x.btn.setAttribute('aria-expanded', 'true');
+  if (o && o.back) {
+    var hd = d.el.querySelector('.nb-drawer-h'), bk = document.createElement('button'), ln = document.createElement('span');
+    bk.type = 'button';
+    bk.className = 'nb-btn quiet nb-hdr-addon-back';
+    bk.innerHTML = '<img src="../app/asset/app/icons/ui/dark/arrow-left.svg" alt="">';
+    bk.appendChild(document.createTextNode(o.back.label || 'Back'));
+    if (o.back.title) { bk.setAttribute('aria-label', o.back.title); bk.title = o.back.title; }
+    bk.addEventListener('click', function() { if (o.back.onClick) o.back.onClick(); });
+    ln.className = 'nb-hdr-addons-vsep';
+    ln.setAttribute('aria-hidden', 'true');
+    hd.insertBefore(ln, hd.firstChild);
+    hd.insertBefore(bk, ln);
+  }
+  if (first && typeof installControl === 'function') {
+    var c = x.a.control.split(':');
+    installControl(x.box, c[0], c[1]);
+  }
+  send('nb-header-addon', { id: x.a.id, open: true });
+}
+addonsAsk(function(list) {
+  list.slice(0, 4).forEach(addonDraw);
+  addonsEl.hidden = !addons.length;
+});

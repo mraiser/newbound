@@ -13,6 +13,7 @@ import { helpGroups, helpTasks } from './help.mjs';
 import { v16Tasks } from './v16.mjs';
 import { v16AlignTasks } from './v16_align.mjs';
 import { gearGroups, gearTasks } from './gear.mjs';
+import { addonsGroups, addonsTasks } from './addons.mjs';
 
 const CORE = ['app', 'dev', 'security'];
 
@@ -37,6 +38,8 @@ export const groups = {
   ...helpGroups,
   // ⚙ in every app, v1.17 (gear.mjs)
   ...gearGroups,
+  // header add-ons, ui.version 8 (addons.mjs)
+  ...addonsGroups,
 };
 
 // Open Applications and put away the first-visit alerts banner, which
@@ -819,6 +822,8 @@ export const tasks = [
   ...alignTasks,
   // DESIGN.md v1.16 (one Cancel while deleting, the phone path): v16.mjs
   ...gearTasks,
+  // header add-ons, ui.version 8: addons.mjs
+  ...addonsTasks,
   ...v16Tasks,
   ...v16AlignTasks,
 ];

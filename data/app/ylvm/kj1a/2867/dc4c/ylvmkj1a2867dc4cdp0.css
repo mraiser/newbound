@@ -176,6 +176,34 @@
 /* the bell, its line and badge come from app.alerts (NBAlerts.mountBell), which
    draws and styles them the same in this header and on Peers' plate. */
 
+/* header add-ons (ui.version 8): buttons other libraries add, after ?'s line
+   and before the bell. Their group carries the one line while it shows, so
+   the bell's and You's lines (after it) hide. The icon is the library's own
+   svg as a mask, so it takes this look's colors; open, it is amber, as in
+   the approved mockup. */
+.nb-hdr-addons { display: flex; align-items: center; gap: var(--space-8); flex: none; }
+.nb-hdr-addons-vsep { width: 1px; height: 20px; flex: none; background: var(--line); }
+.nb-hdr-addons:not([hidden]) ~ .nb-hdr-vsep,
+.nb-hdr-addons:not([hidden]) ~ .nb-you-vsep { display: none; }
+.nb-hdr-addon-ic {
+  width: 18px;
+  height: 18px;
+  display: block;
+  background: currentColor;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+.nb-hdr-addon[aria-expanded='true'] { background: var(--panel-2); color: var(--text); }
+/* ← Help before an add-on drawer's title when help opened it; its line after it */
+.nb-drawer-h .nb-hdr-addon-back { flex: none; padding: 0 var(--space-8); margin-left: calc(-1 * var(--space-8)); }
+.nb-drawer-h .nb-hdr-addon-back img { width: 16px; height: 16px; opacity: .7; }
+.nb-drawer-h .nb-hdr-addon-back:hover img { opacity: 1; }
+.nb-drawer-h .nb-hdr-addon-back:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 /* Show details (§X.13): in every app; it shows the ⓘ buttons */
 .nb-hdr-sw {
   display: inline-flex;
