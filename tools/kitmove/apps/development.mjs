@@ -25,6 +25,15 @@ async function open(t, hash = '') {
   if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
 }
 
+// Jump to anything: the bar's own field before the kit move, Newbound
+// search after it (DESIGN.md §X.18, Development's exception).
+async function jump(t, words) {
+  if (await t.has('textbox', /^Jump to/i)) { await t.fill('textbox', /^Jump to/i, words); return 'bar'; }
+  await t.click('button', 'Search Newbound');
+  await t.fill('combobox', 'Search Newbound', words);
+  return 'find';
+}
+
 async function tryClick(t, role, name, shot) {
   if (!(await t.has(role, name))) { t.ctx.missing = (t.ctx.missing || []).concat(`${role} ${name}`); return false; }
   await t.click(role, name, { settle: 1200 });
@@ -84,11 +93,11 @@ export const tasks = [
     title: 'Jump, Git, Deploy, Session and the user menu',
     run: async (t) => {
       await open(t);
-      await t.fill('textbox', /^Jump to/i, 'apps');
+      await jump(t, 'apps');
       await t.sleep(1200);
       await t.shot('jump');
       await t.press('Escape');
-      for (const [name, shot] of [[/git$/i, 'git'], [/deploy$/i, 'deploy'], [/session$/i, 'session'], [/^admin$/, 'user-menu']]) {
+      for (const [name, shot] of [[/git$/i, 'git'], [/deploy$/i, 'deploy'], [/session$/i, 'session'], [/^(admin|You: .*)$/, 'user-menu']]) {
         await open(t);
         await tryClick(t, 'button', name, shot);
       }
@@ -127,9 +136,14 @@ export const tasks = [
     title: 'Jump to anything opens a library; an address opens a control on its command',
     run: async (t) => {
       await open(t);
-      await t.fill('textbox', /^Jump to/i, 'securi');
-      await t.find('option', /security/i);
-      await t.press('Enter');
+      if (await jump(t, 'securi') === 'bar') {
+        await t.find('option', /security/i);
+        await t.press('Enter');
+      } else {
+        // in Newbound search the Security app comes first; the library is
+        // in Development's own group, "Libraries and controls"
+        await t.click('option', /^securi\s*ty\s*Library$/i, { timeout: 10000 });   // the match is marked: “securi|ty”
+      }
       await t.until(() => t.eval(`/^#\\/(shelf|libs?|librar(y|ies))\\/security$/.test(location.hash)`), 'Enter on the first match opens the security library');
       await t.find('button', 'New control');
       // an address with /cmd/<name> opens that control's commands tab and the command
@@ -175,5 +189,5 @@ export const tasks = [
     },
   },
   // the theme rules every app on the kit keeps (themes.mjs)
-  ...themeTasks('/dev/index.html', { notOnKit: "Development isn't on the kit yet (it moves in wave 3): its page loads neither app.ui nor the theme lines." }),
+  ...themeTasks('/dev/index.html'),
 ];

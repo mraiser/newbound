@@ -9,7 +9,7 @@ Commands are listed in [dev.md](../../reference/dev.md).
 | Control | What it is |
 |---|---|
 | `dev.dev` | The boot control. Mounts `dev.plugins` (the registry pass) and `dev.frame`. Hosts the build commands (`compile`, `rebuild_lib`, `lib_archive`, `restart_instance`, …) |
-| `dev.frame` | The top bar (breadcrumb, jump, **⎇ git**, **▤ session**, user chip) and the hash router |
+| `dev.frame` | The page on the kit: `app:header` (the path, the page action, **Git**, **Deploy**, **Session** and, with an add-on, **Agent**) and the hash router |
 | `dev.shelf` | The library gallery and one library's view with its panels |
 | `dev.card` | One control card: name, group chips, description, six facet dots |
 | `dev.workbench` | One control: control box, facet tabs, commands pane, preview, patch strip |
@@ -20,7 +20,7 @@ Commands are listed in [dev.md](../../reference/dev.md).
 | `dev.floweditor` | The read-only 2D flow viewer, used when the browser has no WebGL |
 | `dev.session` | The notebook drawer |
 | `dev.git` | The git panel, and the `dev.git.*` commands |
-| `dev.jump` | The jump box |
+| `dev.jump` | Development's group in Newbound search (`ui.find.provide`) |
 | `dev.toast` | Short status messages |
 | `dev.code` | The write API: about 50 commands for libraries, controls, facets, commands, flows, scenes, assets, timers, events, tags, groups, plugins |
 | `dev.editcontrol` | Command host for publishing (`get_publish_context`, `publishapp`). Its old page is gone |
@@ -103,7 +103,7 @@ An app is routable at `/<lib>/` only when the control's name equals its library'
 
 ## Search
 
-The jump box matches names in the browser from `app.libs` and each library's `controls` record. From 3 characters on it also calls `dev.search.query` (20 results). The index is one file per library, `runtime/dev/search/<lib>.idx`, built on demand and refreshed when its source files change. Every candidate is checked against the live record, so a hit is always real.
+Development's group in Newbound search matches names in the browser from `app.libs` and each library's `controls` record. From 3 characters on it also calls `dev.search.query` (20 results). The index is one file per library, `runtime/dev/search/<lib>.idx`, built on demand and refreshed when its source files change. Every candidate is checked against the live record, so a hit is always real.
 
 ## Plugins
 
@@ -173,7 +173,6 @@ Development has no keys in `config.properties`. What changes its behavior:
 - A library made with **New library** starts on the repo's default branch (normally `master`). The sweeper never commits there, so nothing is committed until the work is on another branch. **start branch…** needs an `origin` to cut from.
 - `dev.github.update`, `dev.github.remove`, `dev.code.unpublish_app` and `dev.code.move_control` have no button.
 - `/dev/github.html` and `/dev/editcontrol.html` are still served but mount controls whose pages were removed, so they show nothing.
-- The user chip at the top right is a button with no action.
 - The command reference ([dev.md](../../reference/dev.md)) is behind the store: it lacks `dev.git.after_update`, `dev.git.overlay`, `dev.git.local_only`, `dev.dev.refresh_apps`, `dev.dev.fetch_lib` and `dev.dev.activate_libs`.
 
 ## Feature checks
@@ -223,8 +222,8 @@ Setup for every check unless it says otherwise: one Newbound instance with secur
 | `DEV-39` | Save a flow in two tabs; **revert** an older entry | Conflict choices; new journal entry | *none* |
 | `DEV-40` | Edit a flow without saving; **run ▸** | Result of the saved body; "ran the SAVED body" note | *none* |
 | `DEV-41` | **debug ⏯**; step over to the end; try to drag a node | Steps advance; editing refused until **stop** | *none* |
-| `DEV-42` | **▤ session**: run `dev.code.list_libraries`, then `dev.code.set_tags` | First runs at once; second asks for the typed name | *none* |
-| `DEV-43` | Open **⎇ git** with a dirty repo; click the count | "N uncommitted" chip; the file list | *none* |
+| `DEV-42` | **Session**: run `dev.code.list_libraries`, then `dev.code.set_tags` | First runs at once; second asks for the typed name | *none* |
+| `DEV-43` | Open **Git** with a dirty repo; click the count | "N uncommitted" chip; the file list | *none* |
 | `DEV-44` | In a repo with an `origin`, on `master`: check the buttons; **start branch…** `test` | **merge → master** and **abandon…** off; branch cut and pushed | *none* |
 | `DEV-45` | Turn **⟳ auto** on; change a file; **⟳ sweep now** | Committed and pushed; on `master` it's refused | *none* |
 | `DEV-46` | **⇩ import from git** with a library repo URL | Cloned to `repositories/`; appears on the shelf after reload | *none* |

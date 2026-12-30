@@ -1,6 +1,6 @@
 {
- "source": "this checkout (af248a0d4a)",
- "taken": "2026-12-28 15:02:25",
+ "source": "this checkout (e88689156b)",
+ "taken": "2026-12-30 03:27:44",
  "tasks": {
   "gallery": "pass",
   "library": "pass",
@@ -21,6 +21,7 @@
    "app.read(id=controls,lib=app)",
    "dev.list_plugins(@via=exec)",
    "app.read(id=<record id>,lib=app)",
+   "app.read(id=tasklists,lib=runtime)",
    "app.newlib(lib=runtime,readers=[list],writers=[list])",
    "app.sub:ALERT()",
    "app.sub:ALERTS_CHANGED()",
@@ -29,6 +30,7 @@
    "app.libs()",
    "app.read(id=controls,lib=runtime)",
    "app.read(id=controls,lib=security)",
+   "dev.dirty_libs(@via=exec,libs=,refresh=False)",
    "dev.add_library(@via=exec,lib=kmnew)",
    "app.read(id=controls,lib=kmnew)",
    "app.since(@via=exec,seq=0)",
@@ -44,7 +46,7 @@
    "app.read(id=controls,lib=app)",
    "app.read(id=<record id>,lib=app)",
    "dev.list_plugins(@via=exec)",
-   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.read(id=tasklists,lib=runtime)",
    "app.sub:ALERT()",
    "app.sub:ALERTS_CHANGED()",
    "app.kinds(@via=exec)",
@@ -52,6 +54,7 @@
    "app.libs()",
    "app.read(id=controls,lib=runtime)",
    "app.read(id=controls,lib=security)",
+   "dev.dirty_libs(@via=exec,libs=,refresh=False)",
    "dev.list_control_patches(@via=exec,ctl=app,lib=app,limit=40)",
    "dev.read_control_facet(@via=exec,ctl=app,facet=html,lib=app)",
    "app.since(@via=exec,seq=0)"
@@ -61,16 +64,17 @@
    "app.read(id=controls,lib=dev)",
    "app.read(id=<record id>,lib=dev)",
    "app.read(id=controls,lib=app)",
-   "dev.list_plugins(@via=exec)",
    "app.read(id=<record id>,lib=app)",
-   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
    "app.sub:ALERT()",
    "app.sub:ALERTS_CHANGED()",
    "app.kinds(@via=exec)",
    "app.away(@via=exec,seq=0)",
    "app.libs()",
    "app.read(id=controls,lib=runtime)",
-   "app.read(id=controls,lib=security)"
+   "app.read(id=controls,lib=security)",
+   "dev.dirty_libs(@via=exec,libs=,refresh=False)"
   ],
   "gallery": [
    "security.current_user()",
@@ -79,22 +83,7 @@
    "app.read(id=controls,lib=app)",
    "dev.list_plugins(@via=exec)",
    "app.read(id=<record id>,lib=app)",
-   "app.newlib(lib=runtime,readers=[list],writers=[list])",
-   "app.sub:ALERT()",
-   "app.sub:ALERTS_CHANGED()",
-   "app.kinds(@via=exec)",
-   "app.away(@via=exec,seq=0)",
-   "app.libs()",
-   "app.read(id=controls,lib=runtime)",
-   "app.read(id=controls,lib=security)"
-  ],
-  "header-tools": [
-   "security.current_user()",
-   "app.read(id=controls,lib=dev)",
-   "app.read(id=<record id>,lib=dev)",
-   "app.read(id=controls,lib=app)",
-   "dev.list_plugins(@via=exec)",
-   "app.read(id=<record id>,lib=app)",
+   "app.read(id=tasklists,lib=runtime)",
    "app.newlib(lib=runtime,readers=[list],writers=[list])",
    "app.sub:ALERT()",
    "app.sub:ALERTS_CHANGED()",
@@ -103,6 +92,24 @@
    "app.libs()",
    "app.read(id=controls,lib=runtime)",
    "app.read(id=controls,lib=security)",
+   "dev.dirty_libs(@via=exec,libs=,refresh=False)"
+  ],
+  "header-tools": [
+   "security.current_user()",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "app.away(@via=exec,seq=0)",
+   "app.libs()",
+   "app.read(id=controls,lib=runtime)",
+   "app.read(id=controls,lib=security)",
+   "dev.dirty_libs(@via=exec,libs=,refresh=False)",
    "dev.query(@via=exec,ctl=,kinds=,lib=,limit=20,query=apps)",
    "dev.repos(@via=exec)",
    "dev.list_targets(@via=exec)"
@@ -112,9 +119,9 @@
    "app.read(id=controls,lib=dev)",
    "app.read(id=<record id>,lib=dev)",
    "app.read(id=controls,lib=app)",
-   "app.read(id=<record id>,lib=app)",
    "dev.list_plugins(@via=exec)",
-   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=tasklists,lib=runtime)",
    "app.sub:ALERT()",
    "app.sub:ALERTS_CHANGED()",
    "app.kinds(@via=exec)",
@@ -122,6 +129,7 @@
    "app.libs()",
    "app.read(id=controls,lib=runtime)",
    "app.read(id=controls,lib=security)",
+   "dev.dirty_libs(@via=exec,libs=,refresh=False)",
    "dev.query(@via=exec,ctl=,kinds=,lib=,limit=20,query=securi)",
    "app.read(id=<record id>,lib=security)",
    "dev.list_control_patches(@via=exec,ctl=security,lib=security,limit=40)",
@@ -137,7 +145,7 @@
    "app.read(id=controls,lib=app)",
    "dev.list_plugins(@via=exec)",
    "app.read(id=<record id>,lib=app)",
-   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.read(id=tasklists,lib=runtime)",
    "app.sub:ALERT()",
    "app.sub:ALERTS_CHANGED()",
    "app.kinds(@via=exec)",
@@ -145,6 +153,7 @@
    "app.libs()",
    "app.read(id=controls,lib=runtime)",
    "app.read(id=controls,lib=security)",
+   "dev.dirty_libs(@via=exec,libs=,refresh=False)",
    "security.groups()",
    "dev.list_assets(@via=exec,lib=dev)",
    "dev.get_library_config(@via=exec,id=dev)",
@@ -155,16 +164,17 @@
    "app.read(id=controls,lib=dev)",
    "app.read(id=<record id>,lib=dev)",
    "app.read(id=controls,lib=app)",
-   "dev.list_plugins(@via=exec)",
    "app.read(id=<record id>,lib=app)",
-   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
    "app.sub:ALERT()",
    "app.sub:ALERTS_CHANGED()",
    "app.kinds(@via=exec)",
    "app.away(@via=exec,seq=0)",
    "app.libs()",
    "app.read(id=controls,lib=runtime)",
-   "app.read(id=controls,lib=security)"
+   "app.read(id=controls,lib=security)",
+   "dev.dirty_libs(@via=exec,libs=,refresh=False)"
   ],
   "theme-tabs": [
    "security.current_user()",
@@ -173,22 +183,24 @@
    "app.read(id=controls,lib=app)",
    "app.read(id=<record id>,lib=app)",
    "dev.list_plugins(@via=exec)",
-   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.read(id=tasklists,lib=runtime)",
    "app.sub:ALERT()",
    "app.sub:ALERTS_CHANGED()",
    "app.kinds(@via=exec)",
    "app.away(@via=exec,seq=0)",
    "app.libs()",
    "app.read(id=controls,lib=runtime)",
-   "app.read(id=controls,lib=security)"
+   "app.read(id=controls,lib=security)",
+   "dev.dirty_libs(@via=exec,libs=,refresh=False)"
   ],
   "theme-follows-person": [
    "security.current_user()",
    "app.read(id=controls,lib=dev)",
    "app.read(id=<record id>,lib=dev)",
    "app.read(id=controls,lib=app)",
-   "app.read(id=<record id>,lib=app)",
    "dev.list_plugins(@via=exec)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=tasklists,lib=runtime)",
    "app.newlib(lib=runtime,readers=[list],writers=[list])",
    "app.sub:ALERT()",
    "app.sub:ALERTS_CHANGED()",
@@ -197,7 +209,8 @@
    "app.libs()",
    "app.read(id=controls,lib=peer)",
    "app.read(id=controls,lib=runtime)",
-   "app.read(id=controls,lib=security)"
+   "app.read(id=controls,lib=security)",
+   "dev.dirty_libs(@via=exec,libs=,refresh=False)"
   ]
  },
  "screens": {
@@ -322,7 +335,7 @@
    "textbox “Find a library”",
    "combobox “Filter by root”",
    "button “All libraries”",
-   "heading “app / 27 controls”",
+   "heading “app / 28 controls”",
    "button “New control”",
    "button “Close library”",
    "status “Library security: anonymous (anyone)”",
@@ -389,7 +402,7 @@
    "img “scene: absent”",
    "img “cmd: absent”",
    "button “delete control graphite”",
-   "button “half_light ↗ anonymous THEME half-light (Half-Light): the second built-in theme (DESIGN.md §X.17). STUB: only the ground”",
+   "button “half_light ↗ anonymous THEME half-light (Half-Light): the second built-in theme (DESIGN.md §X.17), Alex's design system ”",
    "img “html: absent”",
    "img “css: present”",
    "img “js: absent”",
@@ -397,7 +410,7 @@
    "img “scene: absent”",
    "img “cmd: absent”",
    "button “delete control half_light”",
-   "button “header ↗ admin The shared app header (DESIGN.md §X.2): ⌂ (app:home), the title as the page h1, then ▸ and tabs or an ope”",
+   "button “header ↗ anonymous The shared app header (DESIGN.md §X.2): ⌂ (app:home), the title as the page h1, then ▸ and tabs or an”",
    "img “html: present”",
    "img “css: present”",
    "img “js: present”",
@@ -405,7 +418,7 @@
    "img “scene: absent”",
    "img “cmd: absent”",
    "button “delete control header”",
-   "button “home ↗ admin The shared home icon for app titlebars: renders the ⌂ 'All apps' link (class nb-home; hosts with their own ”",
+   "button “home ↗ anonymous The shared home icon for app titlebars: renders the ⌂ 'All apps' link (class nb-home; hosts with their ”",
    "img “html: present”",
    "img “css: absent”",
    "img “js: present”",
@@ -509,7 +522,15 @@
    "img “scene: present”",
    "img “cmd: absent”",
    "button “delete control shape”",
-   "button “tokens ↗ admin MODULE: tokens.css — the design-token CONTRACT (graphite/paper/accent/facet hues, .lbl, [hidden]) every b”",
+   "button “system ↗ anonymous The pages outside any app (DESIGN.md §X.20): Page not found, an app that isn't on this device or is t”",
+   "img “html: present”",
+   "img “css: absent”",
+   "img “js: present”",
+   "img “data: absent”",
+   "img “scene: absent”",
+   "img “cmd: absent”",
+   "button “delete control system”",
+   "button “tokens ↗ anonymous MODULE: tokens.css — the design-token CONTRACT (graphite/paper/accent/facet hues, .lbl, [hidden]) eve”",
    "img “html: absent”",
    "img “css: present”",
    "img “js: absent”",
@@ -564,7 +585,7 @@
    "button “New library”",
    "textbox “Find a library”",
    "combobox “Filter by root”",
-   "button “security 1 control · v53 newbound_core”",
+   "button “security 1 control · v55 newbound_core”",
    "status “”"
   ],
   "gallery/gallery": [
@@ -580,10 +601,10 @@
    "button “New library”",
    "textbox “Find a library”",
    "combobox “Filter by root”",
-   "button “app 27 controls · v142 newbound_core”",
-   "button “dev 36 controls · v88 newbound_core”",
+   "button “app 28 controls · v149 newbound_core”",
+   "button “dev 36 controls · v91 newbound_core”",
    "button “runtime 0 controls admin runtime”",
-   "button “security 1 control · v53 newbound_core”",
+   "button “security 1 control · v55 newbound_core”",
    "status “”"
   ],
   "gallery/new-library": [
@@ -602,10 +623,10 @@
    "button “Cancel”",
    "textbox “Find a library”",
    "combobox “Filter by root”",
-   "button “app 27 controls · v142 newbound_core”",
-   "button “dev 36 controls · v88 newbound_core”",
+   "button “app 28 controls · v149 newbound_core”",
+   "button “dev 36 controls · v91 newbound_core”",
    "button “runtime 0 controls admin runtime”",
-   "button “security 1 control · v53 newbound_core”",
+   "button “security 1 control · v55 newbound_core”",
    "status “”"
   ],
   "gallery/plugins": [
@@ -624,10 +645,10 @@
    "button “Close plugins”",
    "textbox “Find a library”",
    "combobox “Filter by root”",
-   "button “app 27 controls · v142 newbound_core”",
-   "button “dev 36 controls · v88 newbound_core”",
+   "button “app 28 controls · v149 newbound_core”",
+   "button “dev 36 controls · v91 newbound_core”",
    "button “runtime 0 controls admin runtime”",
-   "button “security 1 control · v53 newbound_core”",
+   "button “security 1 control · v55 newbound_core”",
    "status “”"
   ],
   "header-tools/deploy": [
@@ -663,10 +684,10 @@
    "link “All apps”",
    "button “shelf”",
    "textbox “Jump to a library or control”",
-   "listbox “in content facet app · css app 98: badge. Available apps are also active:false, so the grey is scoped to .local. */ face”",
-   "option “facet app · css app 98: badge. Available apps are also active:false, so the grey is scoped to .local. */”",
-   "option “facet app · html app 203: <div class='ss-help ss-help-top'>Downloads a fresh copy of Newbound from GitHub and replaces t”",
-   "option “facet app · js app 19: send_apps(function(result) {”",
+   "listbox “in content facet app · css app 10: overflow: hidden; /* .wrap never scrolls; .apps-main does */ facet app · html app 3: ”",
+   "option “facet app · css app 10: overflow: hidden; /* .wrap never scrolls; .apps-main does */”",
+   "option “facet app · html app 3: <div class='data-control apps-hdr' data-control='app:header:{\"title\":\"Applications\",\"help\":\"#hel”",
+   "option “facet app · js app 14: var lead = ME.querySelector('.apps-lead');”",
    "option “cmd app.apps app 1: apps”",
    "option “cmd app.deletelib app 5: use flowlang::appserver::init_globals;”",
    "option “cmd app.deviceid app 6: let o = system.get_object(\"apps\").get_object(\"app\").get_object(\"runtime\");”",
@@ -677,13 +698,13 @@
    "option “cmd app.timeroff app 3: use flowlang::appserver::*;”",
    "option “cmd app.timeron app 2: Registers a timer with the appserver. Takes a String `id` naming the timer and a JSONObject `data”",
    "option “cmd app.logout app 4: use flowlang::appserver::fire_event;”",
-   "option “facet appinfo · js app 50: // (dev.materialize_apps). Any failure stops the run and says why.”",
+   "option “facet appcard · js app 66: d.el.classList.add('apps-details');”",
+   "option “facet appinfo · js app 60: // (dev.materialize_apps). Any failure stops the run and says why.”",
    "option “cmd service.init app 8: use flowlang::appserver::save_config;”",
-   "option “facet ui · js app 318: + me.info({ name: 'Theme', text: 'Changes how Newbound looks for you: colors, light and the share”",
+   "option “facet ui · css app 2089: /* feature IDs (APPS-01) are for testers and the curious: only with Show details */”",
+   "option “facet ui · js app 340: + me.info({ name: 'Theme', text: 'Changes how Newbound looks for you: colors, light and the share”",
    "option “cmd util.init app 12: let mut o = system.get_object(\"apps\").get_object(\"app\").get_object(\"runtime\");”",
    "option “facet tokens · css app 5: the .lbl role are STABLE — bricks and host apps may rely on them.”",
-   "option “ctl home app 2: The shared home icon for app titlebars: renders the ⌂ 'All apps' link (class nb-home; hosts with their o”",
-   "option “facet home · html app 1: <a class='nb-home' href='../app/index.html' title='All apps' aria-label='All apps'>&#8962;</a><”",
    "button “⎇ git”",
    "button “⇪ deploy”",
    "button “▤ session”",
@@ -693,10 +714,10 @@
    "button “New library”",
    "textbox “Find a library”",
    "combobox “Filter by root”",
-   "button “app 27 controls · v142 newbound_core”",
-   "button “dev 36 controls · v88 newbound_core”",
+   "button “app 28 controls · v149 newbound_core”",
+   "button “dev 36 controls · v91 newbound_core”",
    "button “runtime 0 controls admin runtime”",
-   "button “security 1 control · v53 newbound_core”",
+   "button “security 1 control · v55 newbound_core”",
    "status “”"
   ],
   "header-tools/session": [
@@ -712,10 +733,10 @@
    "button “New library”",
    "textbox “Find a library”",
    "combobox “Filter by root”",
-   "button “app 27 controls · v142 newbound_core”",
-   "button “dev 36 controls · v88 newbound_core”",
+   "button “app 28 controls · v149 newbound_core”",
+   "button “dev 36 controls · v91 newbound_core”",
    "button “runtime 0 controls admin runtime”",
-   "button “security 1 control · v53 newbound_core”",
+   "button “security 1 control · v55 newbound_core”",
    "dialog “Session”",
    "button “─ new context”",
    "button “wipe”",
@@ -739,10 +760,10 @@
    "button “New library”",
    "textbox “Find a library”",
    "combobox “Filter by root”",
-   "button “app 27 controls · v142 newbound_core”",
-   "button “dev 36 controls · v88 newbound_core”",
+   "button “app 28 controls · v149 newbound_core”",
+   "button “dev 36 controls · v91 newbound_core”",
    "button “runtime 0 controls admin runtime”",
-   "button “security 1 control · v53 newbound_core”",
+   "button “security 1 control · v55 newbound_core”",
    "status “”"
   ],
   "library/library-dev": [
@@ -1089,7 +1110,7 @@
    "button “delete library”",
    "heading “Archive · dev”",
    "button “Close archive”",
-   "link “⇓ dev_88.zip”",
+   "link “⇓ dev_91.zip”",
    "button “card ↗ admin The shelf's control card widget.”",
    "img “html: present”",
    "img “css: present”",
@@ -1409,6 +1430,12 @@
    "heading “Assets · dev”",
    "button “Close assets”",
    "link “icon-square-app-builder.png”",
+   "button “Rename”",
+   "button “Delete”",
+   "link “help/guide.md”",
+   "button “Rename”",
+   "button “Delete”",
+   "link “help/how-it-works.md”",
    "button “Rename”",
    "button “Delete”",
    "link “icons/development.svg”",
@@ -1755,7 +1782,7 @@
    "button “delete library”",
    "heading “Library security · dev”",
    "button “Close groups”",
-   "textbox “Security groups of the LIBRARY dev — who can reach anything in it known groups: testers, admin, anonymous”",
+   "textbox “Security groups of the LIBRARY dev — who can reach anything in it known groups: admin, testers, anonymous”",
    "button “Change library security…”",
    "button “Cancel”",
    "button “card ↗ admin The shelf's control card widget.”",
@@ -3027,10 +3054,10 @@
    "button “New library”",
    "textbox “Find a library”",
    "combobox “Filter by root”",
-   "button “app 27 controls · v142 newbound_core”",
-   "button “dev 36 controls · v88 newbound_core”",
+   "button “app 28 controls · v149 newbound_core”",
+   "button “dev 36 controls · v91 newbound_core”",
    "button “runtime 0 controls admin runtime”",
-   "button “security 1 control · v53 newbound_core”",
+   "button “security 1 control · v55 newbound_core”",
    "status “”"
   ],
   "phone/library": [
@@ -3585,39 +3612,11 @@
      "where": "div.cm-gutterElement"
     },
     {
-     "text": "45",
-     "where": "div.cm-gutterElement"
+     "text": "<!-- Settings (DESIGN.md §X.12): its body and footer live he",
+     "where": "span.ͼu"
     },
     {
-     "text": "46",
-     "where": "div.cm-gutterElement"
-    },
-    {
-     "text": "47",
-     "where": "div.cm-gutterElement"
-    },
-    {
-     "text": "48",
-     "where": "div.cm-gutterElement"
-    },
-    {
-     "text": "49",
-     "where": "div.cm-gutterElement"
-    },
-    {
-     "text": "50",
-     "where": "div.cm-gutterElement"
-    },
-    {
-     "text": "51",
-     "where": "div.cm-gutterElement"
-    },
-    {
-     "text": "52",
-     "where": "div.cm-gutterElement"
-    },
-    {
-     "text": "<!-- System Settings Modal - Moved out of the transformed pa",
+     "text": "the kit's drawer (ui.drawer) while it's open, so every handl",
      "where": "span.ͼu"
     }
    ],
@@ -3966,7 +3965,7 @@
      "where": "span.c-open"
     },
     {
-     "text": "admin",
+     "text": "anonymous",
      "where": "span.c-group"
     },
     {
@@ -3982,7 +3981,7 @@
      "where": "span.c-open"
     },
     {
-     "text": "admin",
+     "text": "anonymous",
      "where": "span.c-group"
     },
     {
@@ -4190,7 +4189,23 @@
      "where": "span.c-open"
     },
     {
-     "text": "admin",
+     "text": "anonymous",
+     "where": "span.c-group"
+    },
+    {
+     "text": "The pages outside any app (DESIGN.md §X.20): Page not found,",
+     "where": "span.c-desc"
+    },
+    {
+     "text": "delete",
+     "where": "button.sh-ctl-del"
+    },
+    {
+     "text": "↗",
+     "where": "span.c-open"
+    },
+    {
+     "text": "anonymous",
      "where": "span.c-group"
     },
     {
@@ -4319,6 +4334,11 @@
     },
     {
      "kind": "cut-off",
+     "text": "The pages outside any app (DESIGN.md §X.20): Page not found,",
+     "where": "span.c-desc"
+    },
+    {
+     "kind": "cut-off",
      "text": "MODULE: tokens.css — the design-token CONTRACT (graphite/pap",
      "where": "span.c-desc"
     },
@@ -4430,7 +4450,7 @@
      "where": "span.j-path"
     },
     {
-     "text": "98: badge. Available apps are also active:false, so the grey",
+     "text": "10: overflow: hidden; /* .wrap never scrolls; .apps-main doe",
      "where": "span.j-prev"
     },
     {
@@ -4438,7 +4458,7 @@
      "where": "span.j-path"
     },
     {
-     "text": "203: <div class='ss-help ss-help-top'>Downloads a fresh copy",
+     "text": "3: <div class='data-control apps-hdr' data-control='app:head",
      "where": "span.j-prev"
     },
     {
@@ -4446,7 +4466,7 @@
      "where": "span.j-path"
     },
     {
-     "text": "19: send_apps(function(result) {",
+     "text": "14: var lead = ME.querySelector('.apps-lead');",
      "where": "span.j-prev"
     },
     {
@@ -4534,7 +4554,15 @@
      "where": "span.j-path"
     },
     {
-     "text": "50: // (dev.materialize_apps). Any failure stops the run and",
+     "text": "66: d.el.classList.add('apps-details');",
+     "where": "span.j-prev"
+    },
+    {
+     "text": "app",
+     "where": "span.j-path"
+    },
+    {
+     "text": "60: // (dev.materialize_apps). Any failure stops the run and",
      "where": "span.j-prev"
     },
     {
@@ -4550,7 +4578,15 @@
      "where": "span.j-path"
     },
     {
-     "text": "318: + me.info({ name: 'Theme', text: 'Changes how Newbound ",
+     "text": "2089: /* feature IDs (APPS-01) are for testers and the curio",
+     "where": "span.j-prev"
+    },
+    {
+     "text": "app",
+     "where": "span.j-path"
+    },
+    {
+     "text": "340: + me.info({ name: 'Theme', text: 'Changes how Newbound ",
      "where": "span.j-prev"
     },
     {
@@ -4570,23 +4606,7 @@
      "where": "span.j-prev"
     },
     {
-     "text": "app",
-     "where": "span.j-path"
-    },
-    {
-     "text": "2: The shared home icon for app titlebars: renders the ⌂ 'Al",
-     "where": "span.j-prev"
-    },
-    {
-     "text": "app",
-     "where": "span.j-path"
-    },
-    {
-     "text": "1: <a class='nb-home' href='../app/index.html' title='All ap",
-     "where": "span.j-prev"
-    },
-    {
-     "text": "41 more content matches — refine the query",
+     "text": "49 more content matches — refine the query",
      "where": "div.j-none"
     },
     {
@@ -4597,12 +4617,7 @@
    "layout": [
     {
      "kind": "cut-off",
-     "text": "98: badge. Available apps are also active:false, so the grey",
-     "where": "span.j-prev"
-    },
-    {
-     "kind": "cut-off",
-     "text": "203: <div class='ss-help ss-help-top'>Downloads a fresh copy",
+     "text": "3: <div class='data-control apps-hdr' data-control='app:head",
      "where": "span.j-prev"
     },
     {
@@ -4617,12 +4632,17 @@
     },
     {
      "kind": "cut-off",
-     "text": "50: // (dev.materialize_apps). Any failure stops the run and",
+     "text": "60: // (dev.materialize_apps). Any failure stops the run and",
      "where": "span.j-prev"
     },
     {
      "kind": "cut-off",
-     "text": "318: + me.info({ name: 'Theme', text: 'Changes how Newbound ",
+     "text": "2089: /* feature IDs (APPS-01) are for testers and the curio",
+     "where": "span.j-prev"
+    },
+    {
+     "kind": "cut-off",
+     "text": "340: + me.info({ name: 'Theme', text: 'Changes how Newbound ",
      "where": "span.j-prev"
     },
     {
@@ -4631,24 +4651,14 @@
      "where": "span.j-prev"
     },
     {
-     "kind": "cut-off",
-     "text": "2: The shared home icon for app titlebars: renders the ⌂ 'Al",
-     "where": "span.j-prev"
-    },
-    {
-     "kind": "cut-off",
-     "text": "1: <a class='nb-home' href='../app/index.html' title='All ap",
-     "where": "span.j-prev"
-    },
-    {
      "kind": "overlap",
-     "a": "facet app · js app 19: send_apps(function(result) {",
+     "a": "facet app · js app 14: var lead = ME.querySelector('.apps-lead');",
      "b": "Find a library"
     },
     {
      "kind": "overlap",
      "a": "cmd app.apps app 1: apps",
-     "b": "dev 36 controls · v88 newbound_core"
+     "b": "dev 36 controls · v91 newbound_core"
     },
     {
      "kind": "overlap",
@@ -4658,7 +4668,7 @@
     {
      "kind": "overlap",
      "a": "cmd app.deletelib app 5: use flowlang::appserver::init_globals;",
-     "b": "dev 36 controls · v88 newbound_core"
+     "b": "dev 36 controls · v91 newbound_core"
     },
     {
      "kind": "overlap",
@@ -4668,7 +4678,7 @@
     {
      "kind": "overlap",
      "a": "cmd app.deviceid app 6: let o = system.get_object(\"apps\").get_object(\"app\").get_object(\"runtime\");",
-     "b": "dev 36 controls · v88 newbound_core"
+     "b": "dev 36 controls · v91 newbound_core"
     },
     {
      "kind": "overlap",
@@ -6226,6 +6236,22 @@
      "where": "button.sh-btn.fa-act"
     },
     {
+     "text": "22.7 KB",
+     "where": "span.fa-size"
+    },
+    {
+     "text": "Delete",
+     "where": "button.sh-btn.fa-act"
+    },
+    {
+     "text": "21.3 KB",
+     "where": "span.fa-size"
+    },
+    {
+     "text": "Delete",
+     "where": "button.sh-btn.fa-act"
+    },
+    {
      "text": "489 B",
      "where": "span.fa-size"
     },
@@ -7026,7 +7052,7 @@
      "where": "button.fh-del-btn"
     },
     {
-     "text": "known groups: testers, admin, anonymous",
+     "text": "known groups: admin, testers, anonymous",
      "where": "span.sh-hint.fg-known"
     },
     {

@@ -494,7 +494,12 @@ async function init(host, { openLib, openControl, toast }) {
           ren.className = "sh-btn fa-act";
           ren.textContent = "Rename";
           ren.addEventListener("click", async () => {
-            const to = prompt(`rename ${a.name} to (relative path):`, a.name);
+            // the kit's prompt (app.ui), not the browser's own dialog
+            const to = await new Promise((res) => document.body.ui.prompt({
+              title: "Rename asset", ok: "Rename", value: a.name,
+              text: "Rename " + document.body.ui.escHTML(a.name) + " to (a path in this library's assets):",
+              cb: res,
+            }));
             if (!to || to === a.name) return;
             const rr = await renameAsset(lib.id, a.name, to);
             if (rr.status !== "ok") toast.show(`rename failed: ${rr.msg}`);
@@ -1046,8 +1051,19 @@ async function init(host, { openLib, openControl, toast }) {
     }
   }
 
+  // The header's page action (§X.2): New library on the gallery, New
+  // control in an open library, for whoever may make them. The frame shows
+  // it and presses the page's own button, so every handler stays as it was.
+  function pageAction() {
+    if (fanLib) {
+      const b = libEl.querySelector('[data-open="newctl"]');
+      return b && !b.hidden ? { label: "New control", run: () => b.click() } : null;
+    }
+    return !newLibOpen.hidden ? { label: "New library", run: () => newLibOpen.click() } : null;
+  }
+
   checkDirty();
-  return { showFan, showAll };
+  return { showFan, showAll, pageAction };
 }
 
   return init(ME, ME.DATA || {});

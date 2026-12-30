@@ -39,12 +39,6 @@
     "note": "S `app_pages_are_served` (page only)"
    },
    "code": [
-    "dev.frame command security.current_user()",
-    "dev.frame element button.fr-conn “Signed-in user”",
-    "dev.frame element button.seg",
-    "dev.frame element button.seg “shelf”",
-    "dev.frame handler click (crumb.lib)",
-    "dev.frame handler click (crumb.shelf)",
     "dev.frame handler hashchange (window)",
     "dev.frame route #hash",
     "dev.shelf route #hash"
@@ -87,18 +81,11 @@
     "dev.jump command app.exec()",
     "dev.jump command app.libs()",
     "dev.jump command app.read()",
-    "dev.jump element input.j-input “Jump to a library or control”",
     "dev.jump handler hashchange (window)",
-    "dev.jump handler input .j-input",
-    "dev.jump handler keydown (document)",
-    "dev.jump handler keydown .j-input",
-    "dev.jump handler mousedown (btn)",
+    "dev.jump handler nb-ui-ready (document)",
     "dev.jump route #hash",
-    "dev.jump shortcut ArrowDown",
-    "dev.jump shortcut ArrowUp",
-    "dev.jump shortcut ctrl+meta+Enter",
-    "dev.jump shortcut ctrl+meta+k",
     "dev.jump timer setTimeout 60 in reveal",
+    "dev.jump timer setTimeout CONTENT_DELAY in askContent",
     "dev.workbench handler click (chip)",
     "dev.workbench handler click (main)"
    ],
@@ -188,6 +175,8 @@
     "note": "*none*"
    },
    "code": [
+    "dev.frame handler nb-header-action .fr-hdr",
+    "dev.frame link ../app/asset/app/icons/ui/dark/add.svg",
     "dev.shelf command app.libs()",
     "dev.shelf command dev.add_library(lib)",
     "dev.shelf element button.sh-btn “Cancel”",
@@ -242,6 +231,8 @@
     "note": "*none*"
    },
    "code": [
+    "dev.frame handler nb-header-action .fr-hdr",
+    "dev.frame link ../app/asset/app/icons/ui/dark/add.svg",
     "dev.shelf command app.read()",
     "dev.shelf command dev.create_control(lib,name,desc,author)",
     "dev.shelf element button.sh-btn “Cancel”",
@@ -349,6 +340,8 @@
     "dev.shelf handler click .fh-del-btn",
     "dev.shelf handler click .sh-lib",
     "dev.shelf handler submit (.onsubmit)",
+    "dev.shelf kit_api ui.escHTML",
+    "dev.shelf kit_api ui.prompt",
     "dev.shelf timer setTimeout 2500 in refresh"
    ],
    "parity": [
@@ -1257,8 +1250,8 @@
     "note": "*none*"
    },
    "code": [
-    "dev.frame element button.fr-session “▤ session”",
-    "dev.frame handler click .fr-session",
+    "dev.frame element button.nb-btn “Session”",
+    "dev.frame handler click (tools.session)",
     "dev.session dynamic_call invokeCommand(target.lib, target.ctl, target.cmd)",
     "dev.session element button.ss-confirm-cancel “cancel”",
     "dev.session element button.ss-run “run ▸”",
@@ -1293,8 +1286,8 @@
     "note": "*none*"
    },
    "code": [
-    "dev.frame element button.fr-git “⎇ git”",
-    "dev.frame handler click .fr-git",
+    "dev.frame element button.nb-btn “Git”",
+    "dev.frame handler click (tools.git)",
     "dev.frame handler hashchange (window)",
     "dev.frame route #hash",
     "dev.git command dev.repos()",
@@ -1322,6 +1315,9 @@
    "code": [
     "dev.git dynamic_call git(<computed>)",
     "dev.git handler click (.onclick)",
+    "dev.git kit_api ui.confirm",
+    "dev.git kit_api ui.escHTML",
+    "dev.git kit_api ui.prompt",
     "dev.git message confirm(dynamic text)"
    ],
    "parity": [
@@ -1397,8 +1393,8 @@
     "note": ""
    },
    "code": [
-    "dev.frame element button.fr-deploy “⇪ deploy”",
-    "dev.frame handler click .fr-deploy",
+    "dev.frame element button.nb-btn “Deploy”",
+    "dev.frame handler click (tools.deploy)",
     "dev.frame handler hashchange (window)",
     "dev.frame route #hash"
    ],
@@ -1415,12 +1411,7 @@
     "refs": [],
     "note": ""
    },
-   "code": [
-    "dev.jump handler blur .j-input",
-    "dev.jump handler keydown .j-input",
-    "dev.jump shortcut Escape",
-    "dev.jump timer setTimeout 150 in close"
-   ],
+   "code": [],
    "parity": []
   },
   {
@@ -1435,7 +1426,8 @@
     "note": ""
    },
    "code": [
-    "dev.jump command app.exec()"
+    "dev.jump command app.exec()",
+    "dev.jump timer setTimeout CONTENT_DELAY in askContent"
    ],
    "parity": []
   },
@@ -1451,6 +1443,7 @@
     "note": ""
    },
    "code": [
+    "dev.frame handler click (tools.session)",
     "dev.session element button.ss-close “Close session”",
     "dev.session element button.ss-max “◱ full”",
     "dev.session handler click .ss-close",
@@ -2377,6 +2370,9 @@
     "dev.git element select.gp-a-role “Repo role”",
     "dev.git handler click (.onclick)",
     "dev.git handler submit (.onsubmit)",
+    "dev.git kit_api ui.confirm",
+    "dev.git kit_api ui.escHTML",
+    "dev.git kit_api ui.prompt",
     "dev.git message confirm(dynamic text)",
     "dev.git timer setTimeout 2500 in act"
    ],
@@ -2419,7 +2415,9 @@
    },
    "code": [
     "dev.git dynamic_call git(<computed>)",
-    "dev.git handler click (.onclick)"
+    "dev.git handler click (.onclick)",
+    "dev.git kit_api ui.escHTML",
+    "dev.git kit_api ui.prompt"
    ],
    "parity": [
     "Git: A merge half done with conflicts (`files`), commits made on master and Move to a branch (`camera`), origin out of reach (`peerchat`)"
@@ -2645,11 +2643,50 @@
     "refs": [],
     "note": ""
    },
-   "code": [],
+   "code": [
+    "dev.frame command app.apps()",
+    "dev.frame command dev.list_plugins()",
+    "dev.frame element button.nb-btn",
+    "dev.frame handler click (tools.agent)"
+   ],
    "parity": [
     "Session: Agent's row: ask, what it sees, Tools",
     "Extra: Agent drawer with patch cards",
     "Commands: Meta: description, tags, Draft it with the agent, security of the command"
+   ]
+  },
+  {
+   "id": "DEV-L58",
+   "text": "**Changed only** on the gallery shows only the libraries that differ from their last package on this device, and each library says so (`dev.dirty_libs`).",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs-test",
+    "refs": [],
+    "note": "added by Marc after the ledger review (dev.dev.dirty_libs); seen in the gallery pictures only"
+   },
+   "code": [
+    "dev.shelf command dev.dirty_libs(libs,refresh)",
+    "dev.shelf element button.sh-btn “Show only libraries that differ from their last package on this device”",
+    "dev.shelf handler click .sh-dirty-only"
+   ]
+  },
+  {
+   "id": "DEV-L59",
+   "text": "An older Newbound whose kit lacks what Development uses (ui.version 5) shows \"This app needs a newer Newbound on this device. Update Newbound in Peers.\" with Open Peers and All apps, instead of a broken page; so does one whose kit never answers, after 8 seconds.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs-test",
+    "refs": [],
+    "note": "kit move (docs/kit.md); kit-app-on-old-peer covers the kit side"
+   },
+   "code": [
+    "dev.frame link ../app/index.html",
+    "dev.frame link ../peer/index.html",
+    "dev.frame timer setTimeout 8000 in ready"
    ]
   }
  ],
@@ -5080,7 +5117,94 @@
    "DEV-46"
   ],
   "app.home command app.read(lib,id)": "kit: shared core control app.home (⌂ All apps, first-visit runtime library); held by Applications' ledger (APPS-37, APPS-42)",
-  "app.home storage runtime record tasklists": "kit: shared core control app.home (⌂ All apps, first-visit runtime library); held by Applications' ledger (APPS-37, APPS-42)"
+  "app.home storage runtime record tasklists": "kit: shared core control app.home (⌂ All apps, first-visit runtime library); held by Applications' ledger (APPS-37, APPS-42)",
+  "dev.shelf command dev.dirty_libs(libs,refresh)": [
+   "DEV-L58"
+  ],
+  "dev.shelf handler click .sh-dirty-only": [
+   "DEV-L58"
+  ],
+  "dev.shelf element button.sh-btn “Show only libraries that differ from their last package on this device”": [
+   "DEV-L58"
+  ],
+  "dev.shelf kit_api ui.prompt": [
+   "DEV-12"
+  ],
+  "dev.shelf kit_api ui.escHTML": [
+   "DEV-12"
+  ],
+  "dev.jump handler nb-ui-ready (document)": [
+   "DEV-03"
+  ],
+  "dev.jump timer setTimeout CONTENT_DELAY in askContent": [
+   "DEV-03",
+   "DEV-L03"
+  ],
+  "dev.git kit_api ui.escHTML": [
+   "DEV-44",
+   "DEV-L44",
+   "DEV-L46"
+  ],
+  "dev.git kit_api ui.prompt": [
+   "DEV-44",
+   "DEV-L44",
+   "DEV-L46"
+  ],
+  "dev.git kit_api ui.confirm": [
+   "DEV-44",
+   "DEV-L44"
+  ],
+  "dev.toast kit_api ui.toast": "internal: the shared toast every control speaks through (dev.toast.show), now drawn by the kit (§X.21)",
+  "dev.frame command dev.list_plugins()": [
+   "DEV-L57"
+  ],
+  "dev.frame dynamic_call invokeCommand(l2, c2, m2)": "internal: the frame's invokeP wrapper (api.js invokeCommand); its one call is dev.plugins.list_plugins, listed on its own",
+  "dev.frame link ../peer/index.html": [
+   "DEV-L59"
+  ],
+  "dev.frame link ../app/index.html": [
+   "DEV-L59"
+  ],
+  "dev.frame command app.apps()": [
+   "DEV-L57"
+  ],
+  "dev.frame link ../app/asset/app/icons/ui/dark/add.svg": [
+   "DEV-07",
+   "DEV-09"
+  ],
+  "dev.frame handler click (tools.git)": [
+   "DEV-43"
+  ],
+  "dev.frame handler click (tools.deploy)": [
+   "DEV-L01"
+  ],
+  "dev.frame handler click (tools.session)": [
+   "DEV-42",
+   "DEV-L04"
+  ],
+  "dev.frame handler click (tools.agent)": [
+   "DEV-L57"
+  ],
+  "dev.frame handler nb-header-action .fr-hdr": [
+   "DEV-07",
+   "DEV-09"
+  ],
+  "dev.frame handler nb-header-ready (document)": "internal: keeps Development's tools between Newbound search and Show details when the kit draws the search box after the first look",
+  "dev.frame timer setTimeout 8000 in ready": [
+   "DEV-L59"
+  ],
+  "dev.frame element button.nb-btn “Git”": [
+   "DEV-43"
+  ],
+  "dev.frame element button.nb-btn “Deploy”": [
+   "DEV-L01"
+  ],
+  "dev.frame element button.nb-btn “Session”": [
+   "DEV-42"
+  ],
+  "dev.frame element button.nb-btn": [
+   "DEV-L57"
+  ]
  },
  "contracts": [
   {
