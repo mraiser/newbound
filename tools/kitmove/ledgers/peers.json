@@ -63,14 +63,13 @@
     "peer.headsup shortcut ArrowLeft",
     "peer.headsup shortcut ArrowRight",
     "peer.headsup shortcut End",
-    "peer.headsup shortcut Home",
-    "peer.peer handler click (row)"
+    "peer.headsup shortcut Home"
    ],
    "parity": []
   },
   {
    "id": "PEERS-04",
-   "text": "Without 3D support, or with `?view=list` in the address, Peers shows a list with the dots, the connection type and the last check.",
+   "text": "Without 3D support, or with `?view=list` in the address, Peers opens in Flat: a table of the devices with their status, connection, activity, latency and last check.",
    "sources": [
     "docs"
    ],
@@ -80,14 +79,13 @@
     "note": "*none*"
    },
    "code": [
-    "peer.peer handler click (row)",
-    "peer.peer timer setTimeout 5000 in startPeers"
+    "peer.peer timer setTimeout 5000 in mountScene"
    ],
    "parity": []
   },
   {
    "id": "PEERS-05",
-   "text": "The view and the list check the peers every 10 seconds.",
+   "text": "3D and Flat check the peers every 10 seconds.",
    "sources": [
     "docs"
    ],
@@ -410,7 +408,7 @@
   },
   {
    "id": "PEERS-21",
-   "text": "When you have newer versions of the peer's libraries, the panel lists them, each with a checkbox, and a button that counts what it will update (**Update 2**), with **Not now**.",
+   "text": "When you have newer versions of the peer's libraries, the panel lists them, each with a checkbox, and a button that counts what it will update (**Update 2**), with **Hide**.",
    "sources": [
     "docs"
    ],
@@ -674,6 +672,109 @@
    "code": [
     "peer.peer handler click (btn)"
    ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-34",
+   "text": "The **3D** and **Flat** tabs switch the view. The pick is kept in this browser, and the toast after it has **Undo**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer handler nb-header-tab (ME)",
+    "peer.peer message Peers opens in ",
+    "peer.peer message Peers opens in Flat from now on."
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-35",
+   "text": "Until you pick, **Auto** opens Flat without 3D support or on a small ARM board, and says so once (**Try 3D** where 3D can draw); anywhere else it opens 3D, and asks once (**Use Flat** / **Keep 3D**) when 3D draws under 24 frames a second in its first seconds.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer message Peers opens in Flat from now on.",
+    "peer.peer message Peers stays in 3D and won’t ask again.",
+    "peer.peer timer requestAnimationFrame  in f",
+    "peer.peer timer setTimeout 5000 in mountScene"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-36",
+   "text": "Flat is a table: Name (with its ID under it when **Show details** is on), Status, Connection, Activity, Latency and Last check. Name, Status and Latency sort; **Find a peer** and the group list narrow it. Clicking a row opens the same panel an orb opens.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer command security.users()",
+    "peer.peer element select.nb-input “Group”",
+    "peer.peer handler change .peers-flat-group"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-37",
+   "text": "A row's **⋯** has **Chat** and **Open in Atlas** (when those apps are on this device), **Update crates…** and **Restart instance…** (each asks first), and **Turn on** or **Turn off Stay connected**. An offline row has only Stay connected.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer command security.users()",
+    "peer.peer message confirm(dynamic text)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-38",
+   "text": "⚙ **Peers settings** → **View** sets Auto, 3D or Flat: the same choice as the tabs.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer element select#peers-view “Open Peers in”",
+    "peer.peer handler change .peers-view"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-39",
+   "text": "Nothing draws in 3D while Flat shows.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
    "parity": []
   },
   {
@@ -1275,10 +1376,7 @@
   "peer.peer handler wheel .viewer": [
    "PEERS-L11"
   ],
-  "peer.peer handler click (row)": [
-   "PEERS-04",
-   "PEERS-03"
-  ],
+  "peer.peer handler click (row)": "gone with the old list: Flat's table (ui.table) opens a row with a click or Enter through its open option (flat-table task)",
   "peer.peer handler visibilitychange (document)": "internal: moons pause while the tab is hidden",
   "peer.peer handler click (link)": [
    "PEERS-L07"
@@ -2130,9 +2228,7 @@
   "peer.headsup element button.nb-btn “Hide”": [
    "PEERS-21"
   ],
-  "peer.peer timer setTimeout 5000 in startPeers": [
-   "PEERS-04"
-  ],
+  "peer.peer timer setTimeout 5000 in startPeers": "moved: the same 5 s wait for the 3D host is now in mountScene (peer.peer timer setTimeout 5000 in mountScene)",
   "peer.peer handler click (btn)": [
    "PEERS-L15",
    "PEERS-33"
@@ -2144,6 +2240,45 @@
   "peer.peer handler change (box)": [
    "PEERS-30",
    "PEERS-L16"
+  ],
+  "peer.peer command security.users()": [
+   "PEERS-36",
+   "PEERS-37"
+  ],
+  "peer.peer handler nb-header-tab (ME)": [
+   "PEERS-34"
+  ],
+  "peer.peer handler change .peers-view": [
+   "PEERS-38"
+  ],
+  "peer.peer handler change .peers-flat-group": [
+   "PEERS-36"
+  ],
+  "peer.peer timer setTimeout 5000 in mountScene": [
+   "PEERS-04",
+   "PEERS-35"
+  ],
+  "peer.peer timer requestAnimationFrame  in f": [
+   "PEERS-35"
+  ],
+  "peer.peer message Peers opens in Flat from now on.": [
+   "PEERS-34",
+   "PEERS-35"
+  ],
+  "peer.peer message Peers stays in 3D and won’t ask again.": [
+   "PEERS-35"
+  ],
+  "peer.peer message Peers opens in ": [
+   "PEERS-34"
+  ],
+  "peer.peer message confirm(dynamic text)": [
+   "PEERS-37"
+  ],
+  "peer.peer element select.nb-input “Group”": [
+   "PEERS-36"
+  ],
+  "peer.peer element select#peers-view “Open Peers in”": [
+   "PEERS-38"
   ]
  },
  "contracts": [

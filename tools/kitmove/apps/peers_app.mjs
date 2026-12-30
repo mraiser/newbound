@@ -47,6 +47,14 @@ async function home(t, opts = {}) {
   if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
   await t.find('button', ADD);
 }
+// The spot under the header shows only its newest banner, and the alerts ask
+// can land on top of the one a task waits for: read the whole spot, then
+// clear that ask so the banner is on screen.
+async function inSlot(t, re, timeout = 15000) {
+  await t.until(async () => re.test(await t.eval(`(document.querySelector('.nb-slot')||{}).textContent||''`)), 'the banner spot says ' + re, timeout);
+  if (await t.has('button', 'Not now')) await t.click('button', 'Not now', { settle: 500 });
+  await seeRe(t, re);
+}
 const uuidOf = async (t, on) => (await t.http(on, '/peer/info')).data.uuid;
 const text = (t) => t.eval('document.body.innerText');
 const file = (t, on, rel) => { const p = join(t.instance(on).dir, rel); return existsSync(p) ? readFileSync(p, 'utf8') : null; };
@@ -93,7 +101,7 @@ async function addTab(t, name) {
   else await t.clickText(typeof name === 'string' ? name : name.source.replace(/[\^$()]/g, '').split('|')[0], { exact: true });
 }
 
-export const tasks = [
+const ALL = [
   // ---------------------------------------------------------------- the view
   {
     id: 'view', group: 'view', features: ['PEERS-07', 'PEERS-L01', 'PEERS-L05'], hideCanvas: true, timeout: 180,
@@ -536,6 +544,132 @@ export const tasks = [
       await t.shot('updates-after');
     },
   },
+
+  // ---------------------------------------------------------------- 3D or Flat
+  {
+    id: 'flat-table', group: 'view', features: ['PEERS-04', 'PEERS-36', 'PEERS-03'], timeout: 240,
+    title: 'Flat: the table (Name, Status, Connection, Activity, Latency, Last check), sorting, Find a peer, no match, the ID with Show details; a row opens its panel, which calls the moons Activity',
+    run: async (t) => {
+      await t.beforeLoad(`try{localStorage.setItem('peer.view','flat');localStorage.setItem('nb-showdetails','0')}catch(e){}`);
+      await home(t);
+      for (const h of [/^Name/, /^Status/, /^Latency/]) await t.find('button', h);
+      await seeRe(t, /\bB\b[\s\S]*Online[\s\S]*(Direct|Relay)/, 20000);
+      t.expect(await t.eval(`!document.querySelector('canvas')`), 'Flat mounted the 3D scene');
+      await t.shot('flat', { full: true });
+      await t.click('button', /^Name/, { settle: 500 });
+      t.expect(/Name/.test(await t.eval(`(document.querySelector('th[aria-sort]')||{}).innerText||''`)), 'Name didn\'t sort');
+      await t.fill('textbox', 'Find a peer', 'zzz');
+      await seeRe(t, /No peer matches/);
+      await t.shot('flat-nomatch');
+      await t.fill('textbox', 'Find a peer', '');
+      await seeRe(t, /\bB\b[\s\S]*Online/);
+      await details(t, true);
+      const bid = await uuidOf(t, 'B');
+      await seeRe(t, new RegExp(bid));
+      await t.shot('flat-details', { full: true });
+      await details(t, false);
+      await t.clickText('B', { exact: true, settle: 2000 });
+      await t.find('tab', 'Info', { timeout: 15000 });
+      const p = await t.eval(`(document.getElementById('headsupdisplay')||document.body).innerText`);
+      t.expect(!/\bmoons\b/i.test(p), 'the panel says Moons in Flat');
+      await t.shot('flat-panel');
+    },
+  },
+  {
+    id: 'flat-switch', group: 'view', features: ['PEERS-34', 'PEERS-38', 'PEERS-39'], timeout: 300,
+    title: '3D and Flat: the tabs switch and the pick is kept, with Undo; Peers settings → View is the same choice; nothing draws in Flat',
+    run: async (t) => {
+      const canvas = () => t.eval(`!!document.querySelector('.viewer canvas')`);
+      await home(t);
+      await t.until(canvas, 'Auto opens 3D here', 15000);
+      await t.click('button', 'Flat', { settle: 1500 });
+      await seeRe(t, /Peers opens in Flat from now on/);
+      t.expect(!(await canvas()), 'the 3D scene is still there in Flat');
+      const frames = await t.eval(`new Promise(r=>{let n=0;const o=window.requestAnimationFrame;window.requestAnimationFrame=function(f){n++;return o.call(window,f)};setTimeout(()=>{window.requestAnimationFrame=o;r(n)},1500)})`);
+      t.expect(frames === 0, frames + ' animation frames asked for in Flat');
+      await home(t);
+      await t.find('textbox', 'Find a peer');
+      t.expect(!(await canvas()), 'a reload didn\'t keep Flat');
+      await t.click('button', '3D', { settle: 1500 });
+      await t.until(canvas, '3D comes back', 15000);
+      await t.click('button', 'Undo', { settle: 1500 });
+      t.expect(!(await canvas()), 'Undo didn\'t go back to Flat');
+      await t.click('button', 'Settings', { settle: 800 });
+      await t.choose('Open Peers in', '3D');
+      await t.until(canvas, 'View → 3D opens 3D', 15000);
+      await t.shot('flat-view-setting');
+      await t.choose('Open Peers in', 'Auto');
+      await seeRe(t, /Auto opens 3D here/);
+    },
+  },
+  {
+    id: 'flat-auto', group: 'view', features: ['PEERS-35', 'PEERS-04'], timeout: 180, slowAsk: true,
+    title: 'Auto without WebGL: Flat, saying why once; the 3D tab says this browser can\'t draw 3D, with Use Flat',
+    run: async (t) => {
+      await t.beforeLoad(`(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/i.test(String(k))?null:g.call(this,k,...a)}})()`);
+      await home(t);
+      await inSlot(t, /Showing Flat: this browser can’t draw 3D\./, 15000);
+      t.expect(!(await t.eval(`!!document.querySelector('.viewer canvas')`)), '3D mounted without WebGL');
+      await t.shot('flat-nowebgl');
+      await t.click('button', '3D', { settle: 800 });
+      await seeRe(t, /This browser can’t draw 3D\./);
+      await t.shot('flat-nowebgl-3d');
+      await t.click('button', 'Use Flat', { settle: 800 });
+      await t.find('textbox', 'Find a peer');
+    },
+  },
+  {
+    id: 'flat-slow', group: 'view', features: ['PEERS-35'], timeout: 240, slowAsk: true,
+    title: 'Auto, 3D drawing under 24 frames a second: it asks once (Use Flat / Keep 3D); Keep 3D stays and doesn\'t ask again',
+    run: async (t) => {
+      // every frame comes 100 ms late (a timer, so the page itself isn't
+      // blocked and the scene starts in time): about 9 frames a second
+      await t.beforeLoad(`(()=>{const o=window.requestAnimationFrame,oc=window.cancelAnimationFrame,m={};let n=0;window.requestAnimationFrame=function(f){const id=++n;m[id]=-setTimeout(()=>{m[id]=o.call(window,f)},100);return id};window.cancelAnimationFrame=function(id){const v=m[id];if(v<0)clearTimeout(-v);else if(v)oc.call(window,v);delete m[id]}})()`);
+      await home(t);
+      await inSlot(t, /3D is slow on this device[\s\S]*frames? a second/, 30000);
+      await t.shot('flat-slow-ask');
+      await t.click('button', 'Keep 3D', { settle: 800 });
+      await seeRe(t, /won’t ask again/);
+      t.expect(await t.eval(`!!document.querySelector('.viewer canvas')`), 'Keep 3D left 3D');
+      await home(t);
+      await t.sleep(9000);
+      t.expect(!(await t.has('button', 'Use Flat')), 'it asked again');
+    },
+  },
+  {
+    id: 'flat-menu', group: 'stay', features: ['PEERS-37', 'PEERS-20'], timeout: 240,
+    title: 'Flat: a row\'s ⋯ has the quick actions (not Hard reset); Stay connected turns off and on from it, and the record follows',
+    run: async (t) => {
+      await t.beforeLoad(`try{localStorage.setItem('peer.view','flat')}catch(e){}`);
+      await home(t);
+      await seeRe(t, /\bB\b[\s\S]*Online/, 20000);
+      const bid = await uuidOf(t, 'B');
+      const more = async () => {
+        await t.eval(`(()=>{const r=[...document.querySelectorAll('tbody tr')].find(r=>r.cells[0]&&/^B\\b/.test(r.cells[0].innerText.trim()));if(r)r.focus();})()`);
+        await t.click('button', 'More for B', { settle: 500 });
+      };
+      await more();
+      for (const n of [/^Update crates…$/, /^Restart instance…$/, /Stay connected$/]) await t.find('menuitem', n);
+      t.expect(!(await t.has('menuitem', /Hard reset/)), 'Hard reset is in the menu');
+      await t.shot('flat-menu');
+      const keep = async () => { const u = ((await t.http('A', '/security/users')).data || {})[bid]; return !!u && (u.keepalive === true || u.keepalive === 'true'); };
+      const was = await keep();
+      await t.click('menuitem', was ? 'Turn off Stay connected' : 'Turn on Stay connected', { settle: 1500 });
+      await t.until(async () => (await keep()) === !was, 'the record follows', 15000);
+      await more();
+      await t.click('menuitem', was ? 'Turn on Stay connected' : 'Turn off Stay connected', { settle: 1500 });
+      await t.until(async () => (await keep()) === was, 'the record goes back', 15000);
+    },
+  },
   ...peerTasks.filter((x) => ['update-different-author', 'publish-update-all'].includes(x.id)),
   ...themeTasks(PAGE),
 ];
+
+// Flat (PEERS-35): Auto asks once when 3D is slow. Headless Chrome draws 3D in
+// software, so every task but the ones about that ask starts as "already
+// asked" (a key the page before Flat ignores), and its pictures don't depend
+// on the GPU.
+export const tasks = ALL.map((x) => (x.slowAsk ? x : { ...x, run: async (t) => {
+  await t.beforeLoad(`try{localStorage.setItem('peer.view.asked','1')}catch(e){}`);
+  return x.run(t);
+} }));
