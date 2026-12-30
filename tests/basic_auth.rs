@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{Client, Instance};
+use common::{session_cookie, Client, Instance};
 
 fn base64(input: &str) -> String {
     const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -30,7 +30,7 @@ fn who_with(inst: &Instance, authorization: &str) -> (String, Option<String>) {
     assert_eq!(r.status, 200, "{}", r.text());
     let u = r.json().get_object("data");
     let who = if u.has("id") { u.get_string("id") } else { u.get_string("username") };
-    (who, r.cookie("sessionid"))
+    (who, r.cookie(&session_cookie(inst.port)))
 }
 
 #[test]

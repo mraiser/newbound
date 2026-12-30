@@ -469,7 +469,7 @@ def index_page(libs, statuses, title, regen):
             "curl -c %s -b %s -G \"%s/app/login\" \\\n  --data-urlencode 'user=admin' --data-urlencode 'pass=<password>'"
             % (COOKIE_JAR, COOKIE_JAR, BASE_URL),
             "```", "",
-            "Every response sets the `sessionid` cookie; the examples send it back with `-b %s`. "
+            "Every response sets the session cookie (`sessionid_<http port>`, one name per instance); the examples send it back with `-b %s`. "
             "They use POSIX shell quoting; in PowerShell call `curl.exe` and adjust the quotes." % COOKIE_JAR, "",
             "**HTTP.** The %s of an app's boot %s answer at `/<app>/<%s>`, with parameters in the "
             "query string (JSON values as JSON text). Every other %s runs through `app.app.exec`: "

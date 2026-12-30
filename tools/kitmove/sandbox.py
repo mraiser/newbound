@@ -295,13 +295,23 @@ class Instance:
             time.sleep(0.1)
 
     # -- HTTP
+    def _session_id(self, jar):
+        """The session id in a cookie jar. The cookie is named per instance,
+        sessionid_<port>; a server from before that names it sessionid."""
+        port = urllib.parse.urlparse(self.url).port
+        for name in ("sessionid_%s" % port, "sessionid"):
+            sid = next((c.value for c in jar if c.name == name), None)
+            if sid:
+                return sid
+        return None
+
     def opener(self, user=None):
         jar = http.cookiejar.CookieJar()
         op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
         if user:
             body = urllib.parse.urlencode({"user": user, "pass": self.passwords[user]}).encode()
             op.open(self.url + "/app/login", body, timeout=30).read()
-            sid = next((c.value for c in jar if c.name == "sessionid"), None)
+            sid = self._session_id(jar)
             self.sessions[user] = sid
         return op
 
@@ -315,7 +325,7 @@ class Instance:
             op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
             body = urllib.parse.urlencode({"user": user, "pass": self.passwords[user]}).encode()
             op.open(self.url + "/app/login", body, timeout=30).read()
-            self._fresh[user] = next((c.value for c in jar if c.name == "sessionid"), None)
+            self._fresh[user] = self._session_id(jar)
         return self._fresh[user]
 
     def session(self, user):

@@ -27,6 +27,9 @@ if (args.list) {
   process.exit(0);
 }
 const state = JSON.parse(readFileSync(args.state, 'utf8'));
+// An instance's session cookie is named by its own port (sessionid_<port>),
+// whatever address the browser reaches it at.
+const sessionCookie = (url) => 'sessionid_' + new URL(url).port;
 const OUT = resolve(args.out);
 const only = args.only ? String(args.only).split(',') : null;
 const themeCss = args['theme-css'] && existsSync(args['theme-css']) ? readFileSync(args['theme-css'], 'utf8') : null;
@@ -57,7 +60,7 @@ function T(browser, page, task, ctx) {
         const [user, fresh] = as.split('#');
         const sid = fresh ? (i.fresh_sessions || {})[user] : i.sessions[user];
         if (!sid) throw new Fail(`no ${fresh ? 'second ' : ''}sign-in for ${user} on ${on}`);
-        await page.setCookie(i.url, 'sessionid', sid);
+        await page.setCookie(i.url, sessionCookie(i.url), sid);
       }
       await page.goto(i.url + path, { settle });
       if (themeCss) {
@@ -162,7 +165,7 @@ function T(browser, page, task, ctx) {
     // GET a command route on an instance as a user (admin by default).
     async http(on, path, as = 'admin') {
       const i = inst(on);
-      const r = await fetch(i.url + path, { headers: as ? { cookie: 'sessionid=' + i.sessions[as] } : {} });
+      const r = await fetch(i.url + path, { headers: as ? { cookie: sessionCookie(i.url) + '=' + i.sessions[as] } : {} });
       const txt = await r.text();
       try { return JSON.parse(txt); } catch (e) { return { status: 'http ' + r.status, text: txt.slice(0, 300) }; }
     },

@@ -8,6 +8,7 @@
 // `tester` ("Test User", group testers).
 
 import { readFileSync, existsSync } from 'node:fs';
+import { UNDER } from './help.mjs';
 import { join } from 'node:path';
 import { themeGroups, themeTasks } from './themes.mjs';
 
@@ -217,14 +218,17 @@ export const tasks = [
   },
   {
     id: 'help-panel', group: 'main', features: ['SEC-L08'],
-    title: '? opens Security help on the right (a work-in-progress line for now); ? again, ✕ or Escape closes it; #help opens it',
+    title: '? opens Security\'s guide on the right (the kit\'s help panel), at the part for this page; ? again, ✕ or Escape closes it; #help opens it',
     run: async (t) => {
       await home(t);
       const href = await t.eval(`(__km.one('link', 'Help') || {}).getAttribute ? __km.one('link', 'Help').getAttribute('href') : ''`);
       if (!/^#/.test(href || '')) { t.ctx.note = '? opens ' + href + ' (before the move onto the kit)'; return; }
       await t.click('link', 'Help');
       await t.find('dialog', 'Security help');
-      await t.see('work in progress');
+      await t.see('Turn security on or off');
+      await t.see('On this device, works offline');
+      const room = await t.eval(UNDER('Security help'));
+      t.expect(room.centerRight <= room.drawerLeft + 1 && !room.under.length, 'Security runs under the help panel: ' + JSON.stringify(room));
       t.expect(await t.eval(`location.pathname === '/security/index.html'`), 'the help left the page');
       await t.shot('help');
       await t.press('Escape');

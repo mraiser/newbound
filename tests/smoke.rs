@@ -114,7 +114,7 @@ fn a_new_visitor_is_anonymous_and_gets_a_session_cookie() {
     let inst = Instance::start();
     let mut c = inst.client();
     let r = c.get("/security/current_user");
-    assert!(r.cookie("sessionid").is_some(), "no sessionid cookie set");
+    assert!(r.cookie(&c.cookie_name()).is_some(), "no session cookie set");
     let u = ok(&r, "current_user").get_object("data");
     assert!(is_anonymous(&u), "{}", u.to_string());
 }

@@ -29,7 +29,7 @@ fn admin_ok(c: &mut Client) -> bool {
 fn logout(c: &mut Client) -> (DataObject, Option<String>) {
     let r = c.get("/app/logout");
     assert_eq!(r.status, 200, "HTTP {}: {}", r.status, r.text());
-    let cookie = r.cookie("sessionid");
+    let cookie = r.cookie(&c.cookie_name());
     let j = r.json();
     assert_eq!(j.get_string("status"), "ok", "{}", j.to_string());
     (j.get_object("data"), cookie)

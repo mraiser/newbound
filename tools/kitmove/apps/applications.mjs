@@ -9,6 +9,7 @@ import { themeGroups, themeTasks } from './themes.mjs';
 import { partsGroups, partsTasks } from './parts.mjs';
 import { gapsTasks } from './gaps.mjs';
 import { alignTasks } from './gaps_align.mjs';
+import { helpGroups, helpTasks } from './help.mjs';
 import { v16Tasks } from './v16.mjs';
 import { v16AlignTasks } from './v16_align.mjs';
 
@@ -31,6 +32,8 @@ export const groups = {
   ...themeGroups,
   // the kit's parts (parts.mjs)
   ...partsGroups,
+  // the help panel (help.mjs)
+  ...helpGroups,
 };
 
 // Open Applications and put away the first-visit alerts banner, which
@@ -446,7 +449,7 @@ export const tasks = [
     run: async (t) => {
       const i = t.instance('A');
       const url = i.url.replace('127.0.0.1', t.otherAddress);
-      await t.page.setCookie(url, 'sessionid', i.sessions.admin);
+      await t.page.setCookie(url, 'sessionid_' + new URL(url).port, i.sessions.admin);
       await t.page.goto(url + '/app/index.html');
       if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
       await openSettings(t);
@@ -589,28 +592,8 @@ export const tasks = [
     },
   },
 
-  // ---------------------------------------------------------------- help
-  {
-    id: 'help-panel', group: 'main', features: [],
-    title: '? opens Applications\' help on the right (a work-in-progress line for now); ? again, ✕ or Escape closes it; #help opens it',
-    run: async (t) => {
-      await home(t);
-      if (!(await t.has('link', 'Help'))) { t.ctx.note = 'no ? on this page (before the move onto the kit)'; return; }
-      await t.click('link', 'Help');
-      await t.find('dialog', 'Applications help');
-      await t.see('work in progress');
-      t.expect(await t.eval(`location.pathname === '/app/index.html'`), 'the help left the page');
-      await t.shot('help');
-      await t.press('Escape');
-      await t.gone('dialog', 'Applications help');
-      await t.click('link', 'Help');
-      await t.find('dialog', 'Applications help');
-      await t.click('link', 'Help');
-      await t.gone('dialog', 'Applications help');
-      await t.open('/app/index.html#help', { settle: 1500 });
-      await t.find('dialog', 'Applications help');
-    },
-  },
+  // ---------------------------------------------------------------- help (help.mjs)
+  ...helpTasks,
 
   // ---------------------------------------------------------------- You (kit v1, DESIGN.md §X.17)
   {
@@ -644,11 +627,11 @@ export const tasks = [
     run: async (t) => {
       await home(t);
       // a "keep me signed in" cookie (a stand-in value): Sign out must clear it
-      await t.eval(`document.cookie = 'obj_placeholder=' + btoa('["nobody","stand-in"]') + '; path=/'`);
+      await t.eval(`document.cookie = savedLoginCookieName() + '=' + btoa('["nobody","stand-in"]') + '; path=/'`);
       await t.click('button', 'You: Test Admin');
       await t.click('button', 'Sign out');
       await t.until(() => t.eval(`/login/.test(location.pathname)`), 'the sign-in page after Sign out', 10000);
-      t.expect(!(await t.eval(`document.cookie.indexOf('obj_placeholder=')>-1`)), 'the keep-me-signed-in cookie is still set');
+      t.expect(!(await t.eval(`document.cookie.indexOf(savedLoginCookieName() + '=')>-1`)), 'the keep-me-signed-in cookie is still set');
       const who = await t.http('A', '/security/current_user');
       t.expect(who.status !== 'ok' || !(who.data || {}).id, 'the old session is still someone: ' + JSON.stringify(who).slice(0, 200));
       await t.shot('signed-out');

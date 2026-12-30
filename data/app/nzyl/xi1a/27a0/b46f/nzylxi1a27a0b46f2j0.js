@@ -624,7 +624,7 @@ function apps(){
 function send(name, args, cb){
   if (cb === true && IDS && IDS[name] && window.fetch) {
     try {
-      var sid = typeof getCookie == 'function' ? getCookie('sessionid') : '';
+      var sid = typeof getSessionId == 'function' ? getSessionId() : '';
       fetch('../app/exec', { method: 'POST', keepalive: true, credentials: 'same-origin',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: 'lib=app&id='+encodeURIComponent(IDS[name])+'&args='+encodeURIComponent(JSON.stringify(args))+(sid ? '&sessionid='+encodeURIComponent(sid) : '') });

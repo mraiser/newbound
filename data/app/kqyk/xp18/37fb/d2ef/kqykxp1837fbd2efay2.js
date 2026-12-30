@@ -3,7 +3,7 @@ var ME = document.getElementById(me.UUID);
 
 me.uiReady = function(ui) {
   me.ui = ui;
-  var check = getCookie('obj_placeholder');
+  var check = getCookie(savedLoginCookieName());
   if (check) {
     var pair = JSON.parse(atob(check));
     json('../app/login', "user="+encodeURIComponent(pair[0])+"&pass="+encodeURIComponent(pair[1]), function(result) {
@@ -22,8 +22,7 @@ me.uiReady = function(ui) {
 // nothing does, so store it here before the page navigates.
 function adoptSession(result) {
   if (result && result.sessionid) {
-    setCookie('sessionid', result.sessionid, 365);
-    sessionid = result.sessionid;
+    setSessionId(result.sessionid);
   }
 }
 
@@ -44,10 +43,10 @@ function showlogin() {
         adoptSession(result);
         if (remember) {
           var savestring = btoa(JSON.stringify([username,password]));
-          setCookie("obj_placeholder",savestring,365);
+          setCookie(savedLoginCookieName(),savestring,365);
         }
         else {
-          setCookie("obj_placeholder",null,0);
+          clearSavedLogin();
         }
         window.location.href = document.referrer ? document.referrer : '../';
       }

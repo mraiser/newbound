@@ -159,6 +159,8 @@
 }
 .nb-hdr-ib img { width: 18px; height: 18px; opacity: .6; display: block; }
 .nb-hdr-ib:hover { background: var(--panel-2); color: var(--text); }
+/* ? while its help panel is open (§X.13), like the bell while its panel is */
+.nb-hdr-help[aria-expanded='true'] { background: var(--panel-2); color: var(--text); }
 .nb-hdr-ib:hover img, .nb-hdr-ib:focus-visible img { opacity: 1; }
 .nb-hdr-gear { font: 19px/1 var(--mono); }
 
