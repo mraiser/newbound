@@ -37,6 +37,11 @@
   margin: 20px 0 var(--space-16); /* design-ok: §X.5, 20 px after the page heading */
 }
 .apps-state .nb-state { padding-top: 0; }
+/* Applications ▸ Themes (§X.17): app.themes in place of the gallery; its
+   editor fills the page and scrolls its own two columns (on phones the page
+   scrolls, the editor's columns one under the other) */
+.apps-themes { height: 100%; }
+@media (min-width: 760px) { .apps-main.apps-ed { overflow: hidden; padding-bottom: 0; } }
 
 /* The gallery: 192 px tiles, 24 px apart, rows fill from the left (5 to a row at 1056 px) */
 .applist {

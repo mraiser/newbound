@@ -14,6 +14,7 @@ import { v16Tasks } from './v16.mjs';
 import { v16AlignTasks } from './v16_align.mjs';
 import { gearGroups, gearTasks } from './gear.mjs';
 import { addonsGroups, addonsTasks } from './addons.mjs';
+import { themesPageGroups, themesPageTasks } from './themes_page.mjs';
 
 const CORE = ['app', 'dev', 'security'];
 
@@ -40,6 +41,8 @@ export const groups = {
   ...gearGroups,
   // header add-ons, ui.version 8 (addons.mjs)
   ...addonsGroups,
+  // Applications ▸ Themes, v1.18 (themes_page.mjs)
+  ...themesPageGroups,
 };
 
 // Open Applications and put away the first-visit alerts banner, which
@@ -826,4 +829,6 @@ export const tasks = [
   ...addonsTasks,
   ...v16Tasks,
   ...v16AlignTasks,
+  // Applications ▸ Themes, v1.18: themes_page.mjs
+  ...themesPageTasks,
 ];

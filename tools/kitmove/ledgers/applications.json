@@ -1094,6 +1094,196 @@
     "app.app timer setTimeout 2500 in offer"
    ],
    "parity": []
+  },
+  {
+   "id": "APPS-47",
+   "text": "**Applications ▸ Themes** (`#themes`, DESIGN.md §X.17): the page heading and its line, **On this device** with a card per theme (Graphite, Half-Light, then the person's own), each a real kit page drawn small in that theme, **In use** on the one in use; the header shows `Applications ▸ Themes` with **New theme**, and the title goes back to the apps.",
+   "sources": [
+    "docs",
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/themes_page.mjs › themes-page"
+    ],
+    "note": ""
+   },
+   "code": [
+    "app.app handler nb-header-action (ME)",
+    "app.app handler nb-header-title (ME)",
+    "app.themes handler click (b)",
+    "app.themes handler keydown (b)",
+    "app.themes handler nb-theme (document)",
+    "app.themes handler nb-themes-mine (document)",
+    "app.themes route #hash",
+    "app.themes shortcut  ",
+    "app.themes shortcut Enter"
+   ],
+   "parity": []
+  },
+  {
+   "id": "APPS-48",
+   "text": "A theme's drawer: Built in or Made by you, Dark or Light, \"Colors and shapes only…\", the contrast check, **Use it** (a toast with Undo), **Try in this tab** (a banner says so; nothing saved; **Stop trying**, and leaving Themes ends it), **Edit a copy** (**Edit** for your own), pictures of other apps.",
+   "sources": [
+    "docs",
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/themes_page.mjs › themes-drawer",
+     "browser: apps/themes_page.mjs › themes-try"
+    ],
+    "note": ""
+   },
+   "code": [
+    "app.themes handler click (b)",
+    "app.themes handler load (f)",
+    "app.themes handler nb-theme-try (document)",
+    "app.themes message Couldn’t save your theme: ",
+    "app.themes message That theme isn’t on this device any more.",
+    "app.themes route #hash"
+   ],
+   "parity": []
+  },
+  {
+   "id": "APPS-49",
+   "text": "The editor, a step (`Applications ▸ Themes ▸ <name>`): built-ins edited only as copies; the preview on the left (**Show it on**), the controls on the right (name, Start from, Colors with Hue/Saturation/Lightness, Each app's own color, Shape, Edges and shadows); the contrast check under the preview; Save waits until every pair passes 4.5:1 and says why; **Fix contrast** with Undo; Save keeps the theme in the person's own record.",
+   "sources": [
+    "docs",
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/themes_page.mjs › themes-editor"
+    ],
+    "note": ""
+   },
+   "code": [
+    "app.app handler nb-header-step (ME)",
+    "app.themes command app.apps()",
+    "app.themes handler change #tm-pva",
+    "app.themes handler change #tm-sf",
+    "app.themes handler click (fb)",
+    "app.themes handler click (row)",
+    "app.themes handler click .tm-cancel",
+    "app.themes handler click .tm-gh",
+    "app.themes handler click .tm-save",
+    "app.themes handler input (name)",
+    "app.themes handler input input[type=range]",
+    "app.themes handler input input[type=range][data-sl]",
+    "app.themes handler load (f)",
+    "app.themes route #hash",
+    "app.themes timer setTimeout 30 in upd"
+   ],
+   "parity": []
+  },
+  {
+   "id": "APPS-50",
+   "text": "A theme of yours: **Edit** (no copy), **Use it**, the You menu's third row \"from Themes\", **Remove <name>** after its typed name; removing the theme in use goes back to Graphite.",
+   "sources": [
+    "docs",
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/themes_page.mjs › themes-own"
+    ],
+    "note": ""
+   },
+   "code": [
+    "app.themes handler click (b)",
+    "app.themes handler click (rm)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "APPS-51",
+   "text": "**Move your look**: **Export…** saves the person's theme and own themes as `<you>-look.nbtheme`; **Import…** applies a look at once with Undo, and refuses a file that isn't a look or holds more than colors and sizes, changing nothing.",
+   "sources": [
+    "docs",
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/themes_page.mjs › themes-move"
+    ],
+    "note": ""
+   },
+   "code": [
+    "app.themes command security.current_user()",
+    "app.themes handler change .tm-file",
+    "app.themes handler click .tm-export",
+    "app.themes handler click .tm-import",
+    "app.themes handler error (.onerror)",
+    "app.themes handler load (.onload)",
+    "app.themes message Exported your look as ",
+    "app.themes message Imported your look: "
+   ],
+   "parity": []
+  },
+  {
+   "id": "APPS-52",
+   "text": "Ways in: **More themes…** at the end of the You menu's theme list (only for people who can open Applications) and **Open Themes** in Applications settings' **For you** section; the You menu's line \"Applies at once, only for you, wherever you sign in to this Newbound.\"",
+   "sources": [
+    "docs",
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/themes_page.mjs › themes-you",
+     "browser: apps/themes_page.mjs › themes-not-admin"
+    ],
+    "note": ""
+   },
+   "code": [
+    "app.app element button.nb-btn “Open Themes”",
+    "app.app handler click .ss-themes-open",
+    "app.app kit_api ui.go"
+   ],
+   "parity": []
+  },
+  {
+   "id": "APPS-53",
+   "text": "**Which apps follow your theme**: each app on this device, **Follows it** when its page carries the theme lines, else **Keeps its own look**, with the count.",
+   "sources": [
+    "docs",
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/themes_page.mjs › themes-page"
+    ],
+    "note": ""
+   },
+   "code": [
+    "app.themes command app.apps()",
+    "app.themes link ../ + (dynamic)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "APPS-54",
+   "text": "`app.app.set_look`: a person's own themes in their own runtime record (`theme_<user>`): only colors and sizes, at most 50; set_theme keeps them; signed-out callers refused.",
+   "sources": [
+    "docs",
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/themes_page.mjs › themes-record"
+    ],
+    "note": ""
+   },
+   "code": [],
+   "parity": []
   }
  ],
  "parity_rows": [
@@ -2024,7 +2214,137 @@
   "app.appinfo kit_api ui.appTurnOff": [
    "APPS-11"
   ],
-  "app.app kit_api ui.thisApp": "kit: This app ends Applications' settings (the kit's ui.thisApp, kit ui.version 7, DESIGN.md v1.17); gear tasks gear-apps-settings, gear-kit-drawer"
+  "app.app kit_api ui.thisApp": "kit: This app ends Applications' settings (the kit's ui.thisApp, kit ui.version 7, DESIGN.md v1.17); gear tasks gear-apps-settings, gear-kit-drawer",
+  "app.app handler nb-header-title (ME)": [
+   "APPS-47"
+  ],
+  "app.app handler nb-header-action (ME)": [
+   "APPS-47"
+  ],
+  "app.app handler nb-header-step (ME)": [
+   "APPS-49"
+  ],
+  "app.app handler click .ss-themes-open": [
+   "APPS-52"
+  ],
+  "app.app kit_api ui.go": [
+   "APPS-52"
+  ],
+  "app.app element button.nb-btn “Open Themes”": [
+   "APPS-52"
+  ],
+  "app.themes command security.current_user()": [
+   "APPS-51"
+  ],
+  "app.themes command app.apps()": [
+   "APPS-53",
+   "APPS-49"
+  ],
+  "app.themes link ../app/asset/app/icons/ui/dark/": "kit: the kit's icons (lock, delete, chevrons) in the drawer and the editor",
+  "app.themes link ../ + (dynamic)": [
+   "APPS-53"
+  ],
+  "app.themes handler nb-theme-try (document)": [
+   "APPS-48"
+  ],
+  "app.themes handler nb-themes-mine (document)": [
+   "APPS-47"
+  ],
+  "app.themes handler nb-theme (document)": [
+   "APPS-47"
+  ],
+  "app.themes handler nb-details (document)": "internal: the previews are drawn again with Show details as it now is",
+  "app.themes handler resize (window)": "internal: the previews are drawn again for a new width",
+  "app.themes handler click .tm-export": [
+   "APPS-51"
+  ],
+  "app.themes handler click .tm-import": [
+   "APPS-51"
+  ],
+  "app.themes handler change .tm-file": [
+   "APPS-51"
+  ],
+  "app.themes handler click (b)": [
+   "APPS-47",
+   "APPS-48",
+   "APPS-50"
+  ],
+  "app.themes handler keydown (b)": [
+   "APPS-47"
+  ],
+  "app.themes handler click (rm)": [
+   "APPS-50"
+  ],
+  "app.themes handler load (f)": [
+   "APPS-48",
+   "APPS-49"
+  ],
+  "app.themes handler input (name)": [
+   "APPS-49"
+  ],
+  "app.themes handler change #tm-pva": [
+   "APPS-49"
+  ],
+  "app.themes handler change #tm-sf": [
+   "APPS-49"
+  ],
+  "app.themes handler click .tm-gh": [
+   "APPS-49"
+  ],
+  "app.themes handler input input[type=range][data-sl]": [
+   "APPS-49"
+  ],
+  "app.themes handler click .tm-cancel": [
+   "APPS-49"
+  ],
+  "app.themes handler click .tm-save": [
+   "APPS-49"
+  ],
+  "app.themes handler click (row)": [
+   "APPS-49"
+  ],
+  "app.themes handler input input[type=range]": [
+   "APPS-49"
+  ],
+  "app.themes handler click (fb)": [
+   "APPS-49"
+  ],
+  "app.themes handler load (.onload)": [
+   "APPS-51"
+  ],
+  "app.themes handler error (.onerror)": [
+   "APPS-51"
+  ],
+  "app.themes shortcut Enter": [
+   "APPS-47"
+  ],
+  "app.themes shortcut  ": [
+   "APPS-47"
+  ],
+  "app.themes shortcut onAccent": "internal: not a shortcut: a contrast pair's key in the editor's check",
+  "app.themes shortcut accent": "internal: not a shortcut: a contrast pair's key in the editor's check",
+  "app.themes timer setTimeout 250 in attach": "internal: waits for the window to stop resizing before the previews are drawn again",
+  "app.themes timer setTimeout 1000 in exportLook": "internal: frees the exported file's address after the download starts",
+  "app.themes timer setTimeout 30 in upd": [
+   "APPS-49"
+  ],
+  "app.themes route #hash": [
+   "APPS-47",
+   "APPS-48",
+   "APPS-49"
+  ],
+  "app.themes message That theme isn’t on this device any more.": [
+   "APPS-48"
+  ],
+  "app.themes message Couldn’t save your theme: ": [
+   "APPS-48"
+  ],
+  "app.themes message Exported your look as ": [
+   "APPS-51"
+  ],
+  "app.themes message Imported your look: ": [
+   "APPS-51"
+  ]
  },
  "contracts": [
   {

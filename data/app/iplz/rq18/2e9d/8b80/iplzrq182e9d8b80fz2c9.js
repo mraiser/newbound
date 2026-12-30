@@ -46,7 +46,12 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 // bell, each opening the library's control in the drawer beside the page
 // (header.api.addons(), nb-header-addon {id, open}); ui.context(), what's on
 // screen for such a helper, and ui.context.add(key, fn) for a page's facts.
-me.version = 8;
+// 9: Applications ▸ Themes (§X.17, v1.18): ui.theme.mine(), save(list, cb),
+// css(theme, cb), base(id), tryOn(theme, cb) and tryOff(): the themes a
+// person made, kept in their own record (app.app.set_look), cssWith(theme,
+// baseCss) at once for a preview, trying(), and a theme on
+// this tab only; the You menu's More themes… row.
+me.version = 9;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
 // Show details is one setting for all of Newbound, saved per browser in
@@ -106,9 +111,56 @@ var THEMES = [
   { id: 'graphite', name: 'Graphite', builtIn: true, lib: 'app', ctl: 'graphite' },
   { id: 'half-light', name: 'Half-Light', builtIn: true, lib: 'app', ctl: 'half_light' }
 ];
+// The themes the person made on Applications ▸ Themes (§X.17, v1.18), from
+// their own record (app.app.theme's "themes"; saved with app.app.set_look):
+// {id, name, from, base, room, ver, saved, v}. A theme of yours is its base's
+// css (graphite: none; half-light: app.half_light's) with the base's id
+// changed to its own, and then its values v: token names and short values,
+// written under :root[data-theme="<id>"]. So a copy keeps only what the
+// person changed, and an update of its base still reaches it. Only colors
+// and sizes get through (MINE_VAL): no rule, no url(), no @import.
+// This browser keeps a copy of the list ('nb-themes-mine') so the You menu
+// can name the theme in use before the record answers.
+var MINE = [], MINE_KEY = 'nb-themes-mine';
+var MINE_ID = /^[a-z0-9._:-]{1,64}$/, MINE_KEYNAME = /^[a-z0-9-]{1,32}$/, MINE_VAL = /^[A-Za-z0-9#.,%() \/-]{1,48}$/;
+function mineClean(list) {
+  var out = [], seen = {};
+  (Array.isArray(list) ? list : []).forEach(function(t) {
+    if (!t || typeof t != 'object' || !MINE_ID.test(String(t.id || '')) || t.id === 'graphite' || t.id === 'half-light' || seen[t.id]) return;
+    if (t.base !== 'graphite' && t.base !== 'half-light') return;
+    var v = {};
+    Object.keys(t.v && typeof t.v == 'object' ? t.v : {}).forEach(function(k) {
+      var x = String(t.v[k]);
+      if (MINE_KEYNAME.test(k) && MINE_VAL.test(x) && !/url|expression/i.test(x)) v[k] = x;
+    });
+    seen[t.id] = 1;
+    out.push({ id: t.id, name: String(t.name || t.id).slice(0, 64), from: String(t.from || '').slice(0, 64), base: t.base,
+      room: !!t.room, ver: +t.ver || 1, saved: +t.saved || 0, v: v });
+  });
+  return out;
+}
+function mineSet(list) {
+  MINE = mineClean(list);
+  try { localStorage.setItem(MINE_KEY, JSON.stringify(MINE.map(function(t) { return { id: t.id, name: t.name, base: t.base, room: t.room, v: t.v }; }))); } catch (x) {}
+}
+try { MINE = mineClean(JSON.parse(localStorage.getItem(MINE_KEY) || '[]')); } catch (x) {}
+function mineOf(id) {
+  for (var i = 0; i < MINE.length; i++) if (MINE[i].id === id) return MINE[i];
+  return null;
+}
 function themeOf(id) {
   for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i];
   return null;
+}
+// a theme of yours as css, from its base's css
+function mineCSS(t, baseCss) {
+  var css = String(baseCss || '').split('data-theme="' + t.base + '"').join('data-theme="' + t.id + '"');
+  // tm- keys are the editor's own (what the person picked, before edges and
+  // the rest are worked out): kept with the theme, never written as css
+  var v = mineClean([t])[0], keys = v ? Object.keys(v.v).filter(function(k) { return k.indexOf('tm-') !== 0; }) : [];
+  if (keys.length) css += '\n/* ' + String(v.name).replace(/\*\//g, '') + ', made from ' + v.base + ' */\n:root[data-theme="' + v.id + '"] {\n'
+    + keys.map(function(k) { return '  --' + k + ': ' + v.v[k] + ';'; }).join('\n') + '\n}\n';
+  return css;
 }
 function themeNow() { return document.documentElement.getAttribute('data-theme') || THEME_DEFAULT; }
 function themeApply(id, css) {
@@ -135,6 +187,8 @@ function themeCache(id, css) {
 }
 // The theme's css from its control; '' for Graphite, null for no such theme.
 function themeCSS(id, cb) {
+  var m = id && typeof id == 'object' ? id : mineOf(id);
+  if (m) return themeCSS(m.base, function(b) { cb(b === null ? null : mineCSS(m, b)); });
   var t = themeOf(id);
   if (!t) return cb(null);
   if (id === THEME_DEFAULT) return cb('');
@@ -144,15 +198,65 @@ function themeCSS(id, cb) {
     });
   });
 }
-function themeUse(id, css) { themeApply(id, css); themeCache(id, css); }
+function themeUse(id, css) { TRY = null; themeApply(id, css); themeCache(id, css); }
+// Try in this tab (§X.17, v1.18): a theme on this page only, nothing saved
+// or kept for the next page; tryOff() puts the person's own theme back.
+var TRY = null;
+function themeSaved() { var c = themeCached(); return c.id; }
 me.theme = {
+  // the theme on the page: the one being tried, else the person's
   current: themeNow,
+  // the built-ins, and the theme in use when it is one of yours (the You
+  // menu's rows); mine() lists all of yours
   list: function() {
     var out = THEMES.map(function(t) { return { id: t.id, name: t.name, builtIn: true }; });
-    var cur = themeNow();
-    if (!themeOf(cur)) out.push({ id: cur, name: cur, builtIn: false });
+    var cur = TRY ? themeSaved() : themeNow(), m = mineOf(cur);
+    if (!themeOf(cur)) out.push({ id: cur, name: m ? m.name : cur, builtIn: false, mine: !!m });
     return out;
   },
+  mine: function() { return JSON.parse(JSON.stringify(MINE)); },
+  // the person's whole list of their own themes, saved in their record;
+  // the theme in use follows at once (gone from the list: back to Graphite)
+  save: function(list, cb) {
+    cb = cb || function() {};
+    var clean = mineClean(list);
+    json('../app/set_look', 'themes=' + encodeURIComponent(JSON.stringify(clean)), function(r) {
+      if (!r || r.status != 'ok') return cb(r || { status: 'err', msg: 'No answer from this device.' });
+      mineSet(r.data && r.data.themes);
+      var id = (r.data && r.data.theme) || THEME_DEFAULT;
+      themeCSS(id, function(css) {
+        if (css === null) { id = THEME_DEFAULT; css = ''; }
+        if (TRY) themeCache(id, css); else themeUse(id, css);
+        document.dispatchEvent(new CustomEvent('nb-themes-mine', { detail: { themes: me.theme.mine() } }));
+        cb(r);
+      });
+    });
+  },
+  // a theme's css: a built-in's id, one of yours, or a draft {id, base, v}
+  css: function(t, cb) { themeCSS(t, function(c) { cb(c); }); },
+  // the same at once, when the base's css is at hand (the editor's preview)
+  cssWith: function(t, baseCss) { return mineCSS(t, baseCss); },
+  // the built-in a theme is made from ('graphite', 'half-light'), or null
+  base: function(id) { var m = mineOf(id); return themeOf(id) ? id : m ? m.base : null; },
+  tryOn: function(t, cb) {
+    cb = cb || function() {};
+    var id = t && typeof t == 'object' ? t.id : t;
+    themeCSS(t, function(css) {
+      if (css === null) return cb({ status: 'err', msg: 'There is no theme ' + id + ' on this device.' });
+      TRY = id;
+      themeApply(id, css);
+      document.dispatchEvent(new CustomEvent('nb-theme-try', { detail: { id: id } }));
+      cb({ status: 'ok' });
+    });
+  },
+  tryOff: function() {
+    if (!TRY) return;
+    TRY = null;
+    var c = themeCached();
+    themeApply(c.id, c.id === THEME_DEFAULT ? '' : c.css);
+    document.dispatchEvent(new CustomEvent('nb-theme-try', { detail: { id: null } }));
+  },
+  trying: function() { return TRY; },
   set: function(id, cb) {
     cb = cb || function() {};
     if (id && typeof id == 'object') id = id.id;
@@ -170,6 +274,7 @@ me.theme = {
   themeApply(c.id, c.id === THEME_DEFAULT ? '' : c.css);
   json('../app/theme', '', function(r) {
     if (!r || r.status != 'ok' || !r.data || !r.data.person) return;
+    if (Array.isArray(r.data.themes)) mineSet(r.data.themes);
     var id = r.data.theme;
     themeCSS(id, function(css) {
       if (css === null) { id = THEME_DEFAULT; css = ''; }
@@ -179,7 +284,8 @@ me.theme = {
   });
 })();
 window.addEventListener('storage', function(e) {
-  if (e.key === THEME_KEY || e.key === THEME_CSS_KEY || e.key === null) {
+  if (e.key === MINE_KEY || e.key === null) { try { MINE = mineClean(JSON.parse(localStorage.getItem(MINE_KEY) || '[]')); } catch (x) {} }
+  if ((e.key === THEME_KEY || e.key === THEME_CSS_KEY || e.key === null) && !TRY) {
     var c = themeCached();
     themeApply(c.id, c.id === THEME_DEFAULT ? '' : c.css);
   }
@@ -354,13 +460,21 @@ me.you = {
   open: function() { var b = YOU.boxes.filter(function(x) { return x.btn.isConnected; })[0]; if (b) youOpen(b.btn); },
   close: function() { youClose(false); }
 };
+// a theme of yours: its own walls, raised panels and accent where it changed
+// them, else its base's
+function youSwatchMine(id) {
+  var m = mineOf(id), b = m && YOU_SWATCH[m.base];
+  if (!b) return null;
+  var hex = function(x, d) { return /^#[0-9a-f]{6}$/i.test(x || '') ? x : d; };
+  return [hex(m.v.ground, b[0]), hex(m.v['panel-2'], b[1]), hex(m.room ? '' : m.v.accent, b[2])];
+}
 function youRows() {
-  var cur = me.theme.current();
+  var cur = TRY ? themeSaved() : me.theme.current();
   if (!YOU.rows) YOU.rows = me.theme.list();
   if (!YOU.rows.some(function(t) { return t.id === cur; })) YOU.rows.push({ id: cur, name: cur, builtIn: false });
   return YOU.rows.map(function(t) {
-    var on = t.id === cur, sw = YOU_SWATCH[t.id];
-    var meta = t.id === THEME_DEFAULT ? 'Default' : !t.builtIn ? 'from the Theme manager' : '';
+    var on = t.id === cur, sw = YOU_SWATCH[t.id] || youSwatchMine(t.id);
+    var meta = t.id === THEME_DEFAULT ? 'Default' : !t.builtIn ? 'from Themes' : '';
     return '<button type="button" class="nb-you-row" role="radio" aria-checked="' + on + '" tabindex="' + (on ? 0 : -1) + '" data-theme-id="' + escHTML(t.id) + '">'
       + '<span class="nb-you-rd" aria-hidden="true"></span>'
       + '<span class="nb-you-sw' + (sw ? '' : ' nb-you-sw-none') + '" aria-hidden="true"' + (sw ? ' style="--sw-g:' + sw[0] + ';--sw-p:' + sw[1] + ';--sw-a:' + sw[2] + '"' : '') + '><i></i><b></b></span>'
@@ -371,7 +485,7 @@ function youRows() {
 }
 function youDrawRows() {
   if (!YOU.menu) return;
-  var list = YOU.menu.querySelector('.nb-you-list'), had = list.contains(document.activeElement);
+  var list = YOU.menu.querySelector('.nb-you-rows'), had = list.contains(document.activeElement);
   list.innerHTML = youRows();
   if (had) { var c = list.querySelector('[aria-checked="true"]'); if (c) c.focus(); }
 }
@@ -397,8 +511,13 @@ function youOpen(btn) {
     + me.info({ name: 'Theme', text: 'Changes how Newbound looks for you: colors, light and the shared parts. Apps that draw their own screens keep their look.',
         details: [{ title: 'Saved as', value: 'runtime › theme_' + w.user }] })
     + '</div>'
-    + '<div class="nb-you-list" role="radiogroup" aria-labelledby="nb-you-theme">' + youRows() + '</div>'
-    + '<p class="nb-you-note">Applies at once, only for you, on every device you sign in on.</p>'
+    + '<div class="nb-you-list"><div class="nb-you-rows" role="radiogroup" aria-labelledby="nb-you-theme">' + youRows() + '</div>'
+    // More themes… (§X.17, v1.18) opens Applications ▸ Themes: only for
+    // people who can open Applications (admins)
+    + (w.admin ? '<a class="nb-you-row nb-you-more" href="../app/index.html#themes"><span class="nb-you-t">More themes…</span>'
+      + '<img src="' + YOU_ICONS + 'chevron-right.svg" alt=""></a>' : '')
+    + '</div>'
+    + '<p class="nb-you-note">Applies at once, only for you, wherever you sign in to this Newbound.</p>'
     + '<div class="nb-you-det"><button type="button" class="nb-you-sw2" role="switch" aria-checked="' + me.details.on() + '"><i aria-hidden="true"></i><span>Show details</span></button></div>'
     + '<div class="nb-you-out"><button type="button" class="nb-you-signout"><img src="' + YOU_ICONS + 'logout.svg" alt="">Sign out</button></div>'
     + '</div>';
@@ -413,11 +532,17 @@ function youOpen(btn) {
   btn.classList.add('nb-you-open');
   m.querySelector('.nb-you-x').addEventListener('click', function() { youClose(true); });
   m.querySelector('.nb-you-list').addEventListener('click', function(e) {
-    var r = e.target.closest('.nb-you-row');
+    var more = e.target.closest('.nb-you-more');
+    if (more) {
+      // already on Applications: only its address changes, so close the menu
+      if ((location.pathname.split('/')[1] || '') === 'app') { e.preventDefault(); youClose(false); me.go('#themes'); }
+      return;
+    }
+    var r = e.target.closest('.nb-you-row[data-theme-id]');
     if (r) youPick(r.getAttribute('data-theme-id'));
   });
   m.querySelector('.nb-you-list').addEventListener('keydown', function(e) {
-    var rows = Array.prototype.slice.call(m.querySelectorAll('.nb-you-row'));
+    var rows = Array.prototype.slice.call(m.querySelectorAll('.nb-you-row[data-theme-id]'));
     var i = rows.indexOf(document.activeElement);
     if (i < 0) return;
     var j = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? (i + 1) % rows.length
@@ -435,7 +560,11 @@ function youOpen(btn) {
   (c || m).focus();
 }
 function youPick(id) {
-  if (!id || id === me.theme.current()) { youDrawRows(); return; }
+  // a theme being tried in this tab ends: the pick is saved, even when it is
+  // the theme the person already had
+  var wasTry = !!TRY;
+  if (wasTry && id) { TRY = null; document.dispatchEvent(new CustomEvent('nb-theme-try', { detail: { id: null } })); }
+  if (!id || (!wasTry && id === me.theme.current())) { youDrawRows(); return; }
   me.theme.set(id, function(r) {
     if (r && r.status != 'ok') me.announce(r.msg || 'Could not save the theme.', true);
   });

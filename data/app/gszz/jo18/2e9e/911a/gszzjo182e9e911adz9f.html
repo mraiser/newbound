@@ -8,6 +8,8 @@
       <div class='apps-state'></div>
       <div class='applist'></div>
     </div>
+    <!-- Applications ▸ Themes (DESIGN.md §X.17): app.themes, mounted on #themes -->
+    <div class='apps-themes' hidden></div>
   </main></div>
 
   <!-- Settings (DESIGN.md §X.12): its body and footer live here and move into
@@ -129,6 +131,16 @@
             <div class='ss-sa-list'></div>
           </div>
           <div class='ss-al-note'><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg><span>localhost and plain http keep working as before, offline too.</span></div>
+        </section>
+
+        <section class='ss-section ss-foryou' aria-labelledby='ss-h-foryou'>
+          <div class='ss-sec-head'>
+            <h3 class='ss-sec-title' id='ss-h-foryou'>For you</h3>
+          </div>
+          <div class='ss-al-one'>
+            <span>Themes: your theme and the themes you made.</span>
+            <div class='ss-al-btns'><button type='button' class='nb-btn secondary ss-themes-open'>Open Themes</button></div>
+          </div>
         </section>
 
         <details class='ss-adv crate-section' style='display:none;'>

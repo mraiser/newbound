@@ -201,6 +201,13 @@ pub mod app {
             ::flowlang::rustcmd::RustCmd::call("pyjkrt1a2c617e7ebl1", d).get_object("a")
         }
 
+        pub fn set_look(themes: String, nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("themes", &themes);
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("mnnwpn1a2c8ffb3f9z1", d).get_object("a")
+        }
+
     }
     pub mod appcard {
         use ::ndata::dataobject::DataObject;
