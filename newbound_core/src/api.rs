@@ -2058,6 +2058,11 @@ pub mod peer {
             ::flowlang::rustcmd::RustCmd::call("rnrlzm1a2aacc38ads29", d).get_object("a")
         }
 
+        pub fn notices() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("gnuurp1a2c8893e69pb", d).get_object("a")
+        }
+
     }
     pub mod peer_model {
         use ::ndata::dataobject::DataObject;

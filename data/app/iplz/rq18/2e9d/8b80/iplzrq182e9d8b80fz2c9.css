@@ -1832,6 +1832,35 @@ textarea.nb-input { height: auto; min-height: var(--control-height); padding: 5p
 .nb-this-t { font: 500 13px/20px var(--sans); color: var(--text); }
 .nb-this-row .nb-btn { flex: none; }
 .nb-this-acts { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+/* Made by others (§X.23, v1.19): the notice of what an app uses that we didn't write */
+.nb-mbo { display: flex; flex-direction: column; gap: var(--space-16); }
+.nb-mbo-lead { margin: 0; font: 400 13px/20px var(--sans); color: var(--text-dim); }
+.nb-mbo-lead b { color: var(--text); font-weight: 500; }
+.nb-mbo .nb-table td, .nb-mbo .nb-table th { white-space: normal; }
+.nb-mbo-items { display: flex; flex-direction: column; gap: var(--space-8); }
+.nb-mbo-item { border: 1px solid var(--line); border-radius: var(--radius-card); }
+.nb-mbo-item > summary { list-style: none; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-12); cursor: pointer; border-radius: var(--radius-card); }
+.nb-mbo-item > summary::-webkit-details-marker { display: none; }
+.nb-mbo-item > summary:hover { background: var(--panel-2); }
+.nb-mbo-item > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.nb-mbo-top { display: flex; align-items: center; gap: var(--space-8); min-width: 0; height: 24px; }
+.nb-mbo-name { font: 500 14px/24px var(--sans); color: var(--text); white-space: nowrap; }
+.nb-mbo-tech { font: 400 11px/24px var(--mono); color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.nb-mbo-sp { flex: 1; }
+.nb-mbo-top .nb-pill { flex: none; }
+.nb-mbo-chev { width: 14px; height: 14px; opacity: .6; flex: none; transition: transform .15s; }
+.nb-mbo-item[open] .nb-mbo-chev { transform: rotate(180deg); }
+.nb-mbo-sum, .nb-mbo-by { font: 400 13px/20px var(--sans); color: var(--text-dim); }
+.nb-mbo-qa { margin: 0; padding: var(--space-4) var(--space-12) var(--space-12); display: flex; flex-direction: column; gap: var(--space-8); border-top: 1px solid var(--line-soft); }
+.nb-mbo-qa dt { margin-top: var(--space-4); }
+.nb-mbo-qa dd { margin: 0; font: 400 13px/20px var(--sans); color: var(--text); }
+.nb-mbo-qa dd ul { margin: 0; padding-left: var(--space-16); }
+.nb-mbo-qa dd li + li { margin-top: var(--space-4); }
+.nb-mbo-also { margin: 0; font: 400 13px/20px var(--sans); color: var(--text-dim); }
+.nb-mbo-also b { color: var(--text); font-weight: 500; }
+.nb-help-mbo ul { margin: 0 0 var(--space-12); padding-left: var(--space-16); }
+.nb-help-mbo li + li { margin-top: var(--space-4); }
+@media (prefers-reduced-motion: reduce) { .nb-mbo-chev { transition: none; } }
 .nb-field .nb-field-err { margin-top: 0; }
 
 /* checkbox with its words (§X.11): a 32 px row, the box on the first line,
