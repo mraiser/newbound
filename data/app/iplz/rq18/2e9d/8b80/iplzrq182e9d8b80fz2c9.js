@@ -41,7 +41,12 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 // Applications' Details drawer (ui.appRecord, ui.appDetails, ui.appEditHref,
 // ui.appTurnOff). app:header's ⚙ shows in every app; one with no settings
 // of its own gets the kit's "<App> settings" drawer.
-me.version = 7;
+// 8: header add-ons: app:header shows the buttons a library declares in its
+// _ASSETS/header.json (app.app.header_addons) after ?'s line, before the
+// bell, each opening the library's control in the drawer beside the page
+// (header.api.addons(), nb-header-addon {id, open}); ui.context(), what's on
+// screen for such a helper, and ui.context.add(key, fn) for a page's facts.
+me.version = 8;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
 // Show details is one setting for all of Newbound, saved per browser in
@@ -219,6 +224,53 @@ me.go = function(address, params) {
   if (!app || app === here) { location.hash = hash; return; }
   if (!/^[A-Za-z0-9_.-]+$/.test(app)) throw new Error('ui.go: not an app id: ' + app);
   location.href = '../' + app + '/index.html' + (hash ? '#' + hash : '');
+};
+
+// --- What's on screen: ui.context() (ui.version 8) ---
+// For a helper beside the page (a header add-on): what this page shows, as
+// {app, title, address, params, item, trail, help, page}. app: this page's
+// app (the first part of its path); title: the header's title; address: the
+// part after # and params, it read as ui.route reads it; item: an opened
+// item's steps in the header ([{label}], none when nothing is open); trail:
+// the last 10 different addresses this tab went to, oldest first ({app,
+// address, t}, kept in sessionStorage 'nb-trail' on load and on every
+// change of #); help: the help section ? would open now (null: its first
+// step). ui.context.add(key, fn) adds a page's own facts: fn()'s answer is
+// under page[key] (one that throws is left out). Nothing leaves the page.
+var CTX_ADD = {};
+var TRAIL_KEY = 'nb-trail', TRAIL_MAX = 10;
+function trailRead() {
+  try { var t = JSON.parse(sessionStorage.getItem(TRAIL_KEY) || '[]'); return Array.isArray(t) ? t : []; } catch (x) { return []; }
+}
+function trailNote() {
+  var app = location.pathname.split('/')[1] || '', address = location.hash.replace(/^#/, '');
+  var t = trailRead().filter(function(e) { return e && !(e.app === app && e.address === address); });
+  t.push({ app: app, address: address, t: Date.now() });
+  try { sessionStorage.setItem(TRAIL_KEY, JSON.stringify(t.slice(-TRAIL_MAX))); } catch (x) {}
+}
+trailNote();
+window.addEventListener('hashchange', trailNote);
+function ctxHeader() {
+  var h = document.querySelector('.nb-hdr'), c = h && h.parentElement;
+  return c && c.api && c.api.getTitle ? c.api : null;
+}
+me.context = function() {
+  var h = ctxHeader(), page = {};
+  Object.keys(CTX_ADD).forEach(function(k) { try { page[k] = CTX_ADD[k](); } catch (x) {} });
+  return {
+    app: location.pathname.split('/')[1] || '',
+    title: h ? h.getTitle() : document.title,
+    address: location.hash.replace(/^#/, ''),
+    params: parseAddress(location.hash),
+    item: h ? h.getPath() : [],
+    trail: trailRead(),
+    help: typeof HELP !== 'undefined' ? (HELP.drawer && HELP.sec) || HELP.here || null : null,
+    page: page
+  };
+};
+me.context.add = function(key, fn) {
+  if (!key) return;
+  if (typeof fn === 'function') CTX_ADD[key] = fn; else delete CTX_ADD[key];
 };
 
 // --- You: your button and menu (DESIGN.md §X.2, §X.17) ---
