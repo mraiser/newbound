@@ -350,3 +350,75 @@ fn half_light_sets_its_own_look() {
         assert_ne!(Some(v), graphite.get(t), "Half-Light's {} is Graphite's value", t);
     }
 }
+
+/// A built-in theme may bring a script (its control's js facet, kit 9: app.ui
+/// runs it while the theme is on). It is still a look, never behavior. Its
+/// script:
+/// - finds things on the page only by the kit's classes (the ones app.ui,
+///   app:header or the bell define), never by an app's own;
+/// - talks to no server and loads nothing: no fetch, XMLHttpRequest,
+///   WebSocket, EventSource, beacon, import(), the kit's json or send_ (what
+///   it needs comes through app.ui, e.g. ui.room);
+/// - runs no code it builds (no eval, no new Function) and never sets the
+///   theme itself.
+/// Graphite has none.
+fn script_problems(js: &str, kit: &BTreeSet<String>) -> Vec<String> {
+    let mut bad = Vec::new();
+    // comments out: /* */, and // at a line's start or after a space
+    let code: String = strip_comments(js).lines()
+        .map(|l| match l.find("//") { Some(i) if i == 0 || l[..i].ends_with(char::is_whitespace) => &l[..i], _ => l })
+        .collect::<Vec<_>>().join("\n");
+    for (what, why) in [
+        ("fetch(", "talks to a server"), ("XMLHttpRequest", "talks to a server"), ("WebSocket", "talks to a server"),
+        ("EventSource", "talks to a server"), ("sendBeacon", "talks to a server"), ("import(", "loads code"),
+        ("json(", "talks to a server (the kit's json)"), ("send_", "talks to a server (a command)"),
+        ("eval(", "runs code it builds"), ("new Function", "runs code it builds"),
+        ("theme.set(", "sets the theme"), ("data-theme", "sets the theme"),
+    ] {
+        if code.contains(what) { bad.push(format!("{} ({})", why, what)); }
+    }
+    // the selectors it looks things up by
+    for call in ["querySelector(", "querySelectorAll(", "closest(", "matches("] {
+        for part in code.split(call).skip(1) {
+            let q = part.trim_start();
+            let Some(quote) = q.chars().next().filter(|c| *c == '\'' || *c == '"') else { continue };
+            let Some(end) = q[1..].find(quote) else { continue };
+            for c in class_names(&q[1..1 + end]) {
+                if !kit.contains(&c) {
+                    bad.push(format!("finds .{} by its class, which isn't one of the kit's parts", c));
+                }
+            }
+        }
+    }
+    bad
+}
+
+#[test]
+fn theme_scripts_use_only_the_kit_and_talk_to_no_server() {
+    let kit = kit_classes();
+    let graphite_js = THEMES[0].1.replace(".css", ".js");
+    assert!(!Path::new(env!("CARGO_MANIFEST_DIR")).join(&graphite_js).exists(), "Graphite has no script");
+    let js = read(&THEMES[1].1.replace(".css", ".js"));
+    assert!(js.contains("effects:"), "Half-Light's script lists its effects");
+    let bad = script_problems(&js, &kit);
+    assert!(bad.is_empty(), "half-light's script:\n{}", bad.join("\n"));
+}
+
+/// The script rules catch what they're for.
+#[test]
+fn theme_script_rules_catch_what_breaks_them() {
+    let kit = kit_classes();
+    let ok = "var t = document.querySelectorAll('.nb-tile[data-nb-app]');\n// fetch( in a comment is fine\nt.closest(\".nb-hdr\");";
+    assert!(script_problems(ok, &kit).is_empty(), "{:?}", script_problems(ok, &kit));
+    for wrong in [
+        "document.querySelector('.appcard-wrap')",   // an app's own class
+        "el.closest('.ap-tile .nb-tile')",           // the same, in a longer selector
+        "fetch('/app/apps')",                        // talks to a server
+        "json('../app/apps', '', f)",                // the same, through the kit
+        "eval(s)",                                   // runs code it builds
+        "ui.theme.set('graphite')",                  // sets the theme
+        "document.documentElement.setAttribute('data-theme', 'x')",
+    ] {
+        assert!(!script_problems(wrong, &kit).is_empty(), "not caught: {}", wrong);
+    }
+}
