@@ -195,6 +195,12 @@ pub mod app {
             ::flowlang::rustcmd::RustCmd::call("owihoq1a2bb339d35t1", d).get_object("a")
         }
 
+        pub fn header_addons(nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("pyjkrt1a2c617e7ebl1", d).get_object("a")
+        }
+
     }
     pub mod appcard {
         use ::ndata::dataobject::DataObject;

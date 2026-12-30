@@ -41,7 +41,12 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 // Applications' Details drawer (ui.appRecord, ui.appDetails, ui.appEditHref,
 // ui.appTurnOff). app:header's ⚙ shows in every app; one with no settings
 // of its own gets the kit's "<App> settings" drawer.
-me.version = 7;
+// 8: header add-ons: app:header shows the buttons a library declares in its
+// _ASSETS/header.json (app.app.header_addons) after ?'s line, before the
+// bell, each opening the library's control in the drawer beside the page
+// (header.api.addons(), nb-header-addon {id, open}); ui.context(), what's on
+// screen for such a helper, and ui.context.add(key, fn) for a page's facts.
+me.version = 8;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
 // Show details is one setting for all of Newbound, saved per browser in
@@ -219,6 +224,53 @@ me.go = function(address, params) {
   if (!app || app === here) { location.hash = hash; return; }
   if (!/^[A-Za-z0-9_.-]+$/.test(app)) throw new Error('ui.go: not an app id: ' + app);
   location.href = '../' + app + '/index.html' + (hash ? '#' + hash : '');
+};
+
+// --- What's on screen: ui.context() (ui.version 8) ---
+// For a helper beside the page (a header add-on): what this page shows, as
+// {app, title, address, params, item, trail, help, page}. app: this page's
+// app (the first part of its path); title: the header's title; address: the
+// part after # and params, it read as ui.route reads it; item: an opened
+// item's steps in the header ([{label}], none when nothing is open); trail:
+// the last 10 different addresses this tab went to, oldest first ({app,
+// address, t}, kept in sessionStorage 'nb-trail' on load and on every
+// change of #); help: the help section ? would open now (null: its first
+// step). ui.context.add(key, fn) adds a page's own facts: fn()'s answer is
+// under page[key] (one that throws is left out). Nothing leaves the page.
+var CTX_ADD = {};
+var TRAIL_KEY = 'nb-trail', TRAIL_MAX = 10;
+function trailRead() {
+  try { var t = JSON.parse(sessionStorage.getItem(TRAIL_KEY) || '[]'); return Array.isArray(t) ? t : []; } catch (x) { return []; }
+}
+function trailNote() {
+  var app = location.pathname.split('/')[1] || '', address = location.hash.replace(/^#/, '');
+  var t = trailRead().filter(function(e) { return e && !(e.app === app && e.address === address); });
+  t.push({ app: app, address: address, t: Date.now() });
+  try { sessionStorage.setItem(TRAIL_KEY, JSON.stringify(t.slice(-TRAIL_MAX))); } catch (x) {}
+}
+trailNote();
+window.addEventListener('hashchange', trailNote);
+function ctxHeader() {
+  var h = document.querySelector('.nb-hdr'), c = h && h.parentElement;
+  return c && c.api && c.api.getTitle ? c.api : null;
+}
+me.context = function() {
+  var h = ctxHeader(), page = {};
+  Object.keys(CTX_ADD).forEach(function(k) { try { page[k] = CTX_ADD[k](); } catch (x) {} });
+  return {
+    app: location.pathname.split('/')[1] || '',
+    title: h ? h.getTitle() : document.title,
+    address: location.hash.replace(/^#/, ''),
+    params: parseAddress(location.hash),
+    item: h ? h.getPath() : [],
+    trail: trailRead(),
+    help: typeof HELP !== 'undefined' ? (HELP.drawer && HELP.sec) || (!HELP.drawer && HELP.from) || HELP.here || null : null,
+    page: page
+  };
+};
+me.context.add = function(key, fn) {
+  if (!key) return;
+  if (typeof fn === 'function') CTX_ADD[key] = fn; else delete CTX_ADD[key];
 };
 
 // --- You: your button and menu (DESIGN.md §X.2, §X.17) ---
@@ -2802,7 +2854,7 @@ document.addEventListener('nb-header-alerts', function(e) { if (e.detail && e.de
 // phone the sheet steps aside); Related (the section's links to other help);
 // feature IDs (APPS-01) only with Show details. An app with no guide yet
 // shows its own description, and says so.
-var HELP = { mounted: false, btn: null, app: '', drawer: null, top: null, foot: null, here: null, sec: null, tab: 'guide', toc: false, q: '', apps: null, docs: {}, idx: null, ring: null, away: null, routing: false, onOpen: null };
+var HELP = { mounted: false, btn: null, app: '', drawer: null, top: null, foot: null, here: null, sec: null, tab: 'guide', toc: false, q: '', apps: null, docs: {}, idx: null, ring: null, away: null, routing: false, onOpen: null, from: null };
 var HELP_DIRS = { applications: 'app', development: 'dev', peers: 'peer', security: 'security' };
 function helpHere() { return (location.pathname.split('/')[1] || '').toLowerCase(); }
 function helpSlug(t) {
@@ -3219,6 +3271,7 @@ function helpDrawDoc(doc, box, moved) {
   var here = helpFind(doc, HELP.here) || helpDefault(doc), s = helpFind(doc, HELP.sec) || here;
   // How it works opens at its top: the page's own first words, then its parts
   if (HELP.tab === 'how') s = helpFind(doc, HELP.sec) || doc.sections.filter(function(x) { return x.id !== 'top' || x.lines.some(function(l) { return l.trim(); }); })[0] || doc.sections[0];
+  HELP.shown = s && s.id;   // the section on screen (Ask …: ui.context().help)
   var where = helpEl('div', 'nb-help-where');
   var toc = kitButton('Contents', 'quiet', function() { HELP.toc = !HELP.toc; helpDraw(); });
   toc.setAttribute('aria-expanded', String(HELP.toc));
@@ -3408,11 +3461,50 @@ function helpOpen(sec) {
   var foot = helpEl('div', 'nb-help-foot');
   d.el.appendChild(foot);
   HELP.top = top; HELP.tabsEl = tabs; HELP.input = input; HELP.foot = foot;
+  HELP.from = null;
+  helpAskRow(d);
   if (HELP.btn) HELP.btn.setAttribute('aria-expanded', 'true');
   helpDraw(true);
   input.focus();
 }
 function helpClose() { if (HELP.drawer) HELP.drawer.close(); }
+// Ask … (ui.version 8): a header add-on marked "askFromHelp" in its
+// header.json (app.app.header_addons) gets a row above help's footer. It
+// swaps the drawer to the add-on, which gets ← Help back to this section;
+// ui.context().help says that section while the add-on is open.
+function helpAddons(cb) {
+  var w = window.NBHeaderAddons;
+  if (w && w.list) return cb(w.list);
+  if (w) { w.waiting.push(cb); return; }
+  var once = function(e) { document.removeEventListener('nb-header-addons', once); cb((e.detail && e.detail.list) || []); };
+  document.addEventListener('nb-header-addons', once);
+}
+function helpHeader() { var h = document.querySelector('.nb-hdr'); h = h && h.parentElement; return h && h.api && h.api.openAddon ? h.api : null; }
+function helpAskRow(d) {
+  helpAddons(function(list) {
+    var a = (list || []).filter(function(x) { return x && x.ask_from_help; })[0];
+    if (!a || HELP.drawer !== d || !helpHeader() || d.el.querySelector('.nb-help-ask')) return;
+    var row = helpEl('div', 'nb-help-ask');
+    row.appendChild(helpEl('span', null, 'Still stuck? Ask in your own words.'));
+    var b = kitButton(a.ask_label || ('Ask ' + a.label), 'secondary', function() {
+      var sec = HELP.sec, tab = HELP.tab, hdr = helpHeader();
+      HELP.from = sec || HELP.shown || HELP.here || null;
+      if (!hdr) return;
+      hdr.openAddon(a.id, { back: { label: 'Help', title: 'Back to help', onClick: function() {
+        helpOpen(sec);
+        if (tab === 'how' && HELP.drawer) { HELP.tab = 'how'; HELP.sec = sec; helpDraw(true); }
+      } } });
+    });
+    var ic = document.createElement('span');
+    ic.className = 'nb-help-ask-ic';
+    ic.setAttribute('aria-hidden', 'true');
+    ic.style.webkitMaskImage = ic.style.maskImage = 'url(' + JSON.stringify(String(a.icon_url)) + ')';
+    b.insertBefore(ic, b.firstChild);
+    row.appendChild(b);
+    d.el.insertBefore(row, HELP.foot);
+  });
+}
+document.addEventListener('nb-header-addon', function(e) { if (e.detail && !e.detail.open) HELP.from = null; });
 me.help = {
   mount: function(o) {
     o = o || {};
