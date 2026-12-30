@@ -142,7 +142,7 @@ export const tasks = [
       } else {
         // in Newbound search the Security app comes first; the library is
         // in Development's own group, "Libraries and controls"
-        await t.click('option', /^security\s*Library$/i, { timeout: 10000 });
+        await t.click('option', /^securi\s*ty\s*Library$/i, { timeout: 10000 });   // the match is marked: “securi|ty”
       }
       await t.until(() => t.eval(`/^#\\/(shelf|libs?|librar(y|ies))\\/security$/.test(location.hash)`), 'Enter on the first match opens the security library');
       await t.find('button', 'New control');
