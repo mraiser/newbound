@@ -1,5 +1,5 @@
 // card — the paper control-card: name, access groups, description, and six
-// facet dots showing which facets the control carries. Used by the shelf.
+// facet dots showing which facets the control carries. Used by Libraries (dev.libs).
 //
 // DATA: {name, onOpen}. api: setRecord(record).
 
@@ -66,7 +66,7 @@ me.setRecord = function (record) {
       dot.classList.toggle(`on-${facet}`, present);
       // a COMPONENT control: its scene facet is a SHAPE and its js declares
       // per-instance behaviors (me.render / me.animate / me.click) — hosted by
-      // app:scenehost. Mark the dot so the shelf can tell it from a declarative
+      // app:scenehost. Mark the dot so Libraries can tell it from a declarative
       // scene (read straight from record.js — no boot).
       if (facet === "scene" && present && typeof record?.js === "string") {
         const js = record.js;

@@ -1,4 +1,4 @@
-// One check at a time per process: two shelves opening together must not
+// One check at a time per process: two Libraries pages opening together must not
 // both hash the same suspect library.
 static LOCK: Mutex<()> = Mutex::new(());
 // lib -> (answered at ms, state, files)

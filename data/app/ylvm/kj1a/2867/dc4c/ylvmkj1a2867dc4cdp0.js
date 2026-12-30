@@ -4,6 +4,7 @@ var ME = document.getElementById(me.UUID);
 //   data-control='app:header:{"title":"Security","help":true,
 //     "tabs":[{"id":"all","label":"All"}],"active":"all",   or "path":[{"label":"Daily backup"}],
 //     "action":{"label":"New automation","icon":"<svg…>"}, "settings":true}'
+// ("settings": true when the app has settings of its own; ⚙ shows either way)
 // and listens on this element for nb-header-tab, nb-header-step, nb-header-title,
 // nb-header-action, nb-header-settings, nb-header-details and
 // nb-header-alerts {open} (they bubble). ME.api: setTitle, setActive, setPath,
@@ -335,10 +336,27 @@ function hookDetails() {
 hookDetails();
 document.addEventListener('nb-ui-ready', hookDetails);
 
-if (D.settings) {
-  gear.hidden = false;
-  gear.addEventListener('click', function() { send('nb-header-settings', {}); });
-}
+// ⚙ (§X.2, v1.17): in every app, always in this spot, on phones too. An app
+// with settings of its own ("settings": true) gets nb-header-settings and
+// opens them (they end with app.ui's ui.thisApp); for any other the kit
+// opens "<App> settings" itself, a drawer holding only This app, and ⚙
+// again closes it.
+gear.hidden = false;
+var kitSettings = null;
+gear.addEventListener('click', function() {
+  if (D.settings) { send('nb-header-settings', {}); return; }
+  if (kitSettings) { kitSettings.close(); return; }
+  var ui = document.body.ui;
+  if (!ui || !ui.drawer || !ui.thisApp) return;
+  var body = document.createElement('div');
+  ui.thisApp(body, {});
+  var d = ui.drawer({ title: (D.title || document.title || '') + ' settings', body: body, from: gear,
+    onClose: function() { if (kitSettings === d) kitSettings = null; gear.setAttribute('aria-expanded', 'false'); } });
+  if (!d) return;
+  kitSettings = d;
+  gear.setAttribute('aria-expanded', 'true');
+});
+if (!D.settings) gear.setAttribute('aria-haspopup', 'dialog');
 
 // ? (§X.13): "help": true (or an address, "#help") opens the kit's help
 // panel (app.ui's ui.help, ui.version 6) with the app's own guide, and

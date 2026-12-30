@@ -162,7 +162,15 @@ export const v16Tasks = [
         await t.until(() => t.eval("!!document.querySelector('.nb-hdr .nb-find') && document.querySelectorAll('.nb-hdr-steps > *').length === 1"), 'Files\' header', 15000);
         await t.sleep(500);
         const f = await t.eval(LEFT);
-        if (!(f.shown.join('|') === '‹|My share' && !f.cut && f.lastRight <= f.rightStart - 12 && f.back === 'Back to Files' && /Files/.test(f.h1))) bad.push(w + ' Files: ' + JSON.stringify(f));
+        // v1.17 puts ⚙ in every app, phones too: with it, Files' header (Upload,
+        // no settings of its own) has 40 px less, and "My share" ends with "…"
+        // (Alex accepted that for phones, the ⚙-everywhere mockup); it still
+        // stops 12 px before the right side
+        const gear = await t.eval(`(() => { const g = document.querySelector('.nb-hdr .nb-hdr-gear'); return !!g && !g.hidden && g.getClientRects().length > 0; })()`);
+        const whole = f.shown.join('|') === '‹|My share' && !f.cut;
+        const cut = gear && f.shown[0] === '‹' && f.shown[1] === 'My share' && f.cut;
+        if (!((whole || cut) && f.lastRight <= f.rightStart - 12 && f.back === 'Back to Files' && /Files/.test(f.h1))) bad.push(w + ' Files: ' + JSON.stringify(f));
+        if (cut) t.ctx.note = (t.ctx.note ? t.ctx.note + '; ' : '') + w + ': “My share” ends with “…” beside ⚙ (v1.17)';
         await t.shot('path-files-' + w);
         // back on the list (no path): the title comes back
         await t.eval(`document.querySelector('.nb-hdr').parentElement.api.setPath([])`);

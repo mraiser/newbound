@@ -17,8 +17,7 @@ me.ready = function() {
   // an ⓘ next to the app's name, the drawer's title (§X.13).
   var ui = document.body.ui, head = ME.closest('.nb-drawer') && ME.closest('.nb-drawer').querySelector('.nb-drawer-h h2');
   if (ui && ui.infoButton && head) {
-    var det = [{ title: 'App ID', value: String(data.id) }, { title: 'Libraries', value: String(data.libraries || '') }];
-    if (data.author) det.push({ title: 'Author ID', value: String(data.author) });
+    var det = ui.appDetails(data);
     head.insertAdjacentElement('afterend', ui.infoButton({ name: data.name,
       text: 'This app’s ID, the libraries it’s made of and who made it.', details: det }));
   }
@@ -48,8 +47,9 @@ ME.querySelector('.app-run-button').addEventListener('click', function() {
 });
 
 ME.querySelector('.app-edit-button').addEventListener('click', function() {
-  // The app's control in the Development workbench (editcontrol.html is gone).
-  window.location.href = "../dev/index.html#/bench/" + encodeURIComponent(ME.DATA.ctldb) + "/" + encodeURIComponent(ME.DATA.ctlid);
+  // The app's control on its page in Development (ui.appEditHref, the same
+  // place This app's Edit in Development goes).
+  window.location.href = document.body.ui.appEditHref(ME.DATA);
 });
 
 // Install an Available app: fetch each of its libraries this device lacks
@@ -228,30 +228,9 @@ ME.querySelector('.app-activate-button').addEventListener('click', function() {
 });
 
 ME.querySelector('.app-deactivate-button').addEventListener('click', function() {
-  json('../app/settings', 'settings={}', function(result) {
-    if (result.status != 'ok') aiErr(result.msg);
-    else {
-      var applist = result.data.apps;
-      var a = applist.split(",");
-      var x = a.indexOf(ME.DATA.id);
-      if (x != -1) {
-        a.splice(x, 1);
-        applist = '';
-        for (var i in a) {
-          if (applist != '') applist += ',';
-          applist += a[i];
-        }
-        var d = {
-          apps: applist
-        };
-        json('../app/settings', 'settings=' + encodeURIComponent(JSON.stringify(d)), function(result) {
-          if (result.status != 'ok') aiErr(result.msg);
-          else {
-            var loc = window.location.href;
-            window.location.href = loc;
-          }
-        });
-      }
-    }
+  // the same Turn off as This app's (ui.appTurnOff)
+  document.body.ui.appTurnOff(ME.DATA.id, function(msg) {
+    if (msg) aiErr(msg);
+    else window.location.href = window.location.href;
   });
 });

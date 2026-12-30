@@ -9,68 +9,53 @@
   background-color:var(--canvas-3d);
 }
 
-/* §X.6: Peers is fully 3D, with no bar. ⌂ + title float top-left and Show
-   details, ?, the line and the bell top-right, where a header would put them
-   (⌂ and the last button 16 px from the edges, 12 px from the top), each
-   group on a see-through plate (the glass Atlas's bars use). The online count is a pill after the title: it is
-   about the whole app. No z-index: the peer panel, later in the page, still
-   covers the right-hand plate when it opens. */
-.peers-plate{
+/* §X.6: Peers is fully 3D, with no bar. The header is the shared one
+   (app:header: the same parts, icons, sizes and fit as in every app) with
+   its bar taken away: ⌂ + title + the online pill float top-left and the
+   right side top-right, each group on a see-through plate (the glass
+   Atlas's bars use), 8 px from the top and 12 px from the sides. The online
+   count is a pill after the title: it is about the whole app. No z-index:
+   the peer panel, later in the page, still covers the right-hand plate when
+   it opens. */
+.peers-hdr{
   position:fixed;
   top:8px;
+  left:12px;
+  right:12px;
+  pointer-events:none;
+}
+/* help sits beside the page (ui.help, ui.version 6): the right plate keeps its
+   12 px from the panel's edge, so ? stays where it can close it. Phones: help
+   covers the screen. */
+@media (min-width:760px){
+  html.nb-beside .peers-hdr{ right:calc(var(--beside-edge, 0px) + 12px); }
+}
+.peers-hdr .nb-hdr{
+  height:40px;
+  padding:0;
+  background:transparent;
+  border-bottom:0;
+}
+.peers-plate-l, .peers-hdr .nb-hdr-right{
+  height:40px;
   display:flex;
   align-items:center;
-  gap:var(--space-8);
   padding:3px;
   box-sizing:border-box;
+  pointer-events:auto;
   background:var(--glass);
   border:1px solid var(--glass-edge);
   border-radius:var(--radius-card);
   -webkit-backdrop-filter:blur(14px);
   backdrop-filter:blur(14px);
-  color:var(--text);
-  font-family:var(--sans);
 }
-.topleftcorner{ left:12px; padding-right:var(--space-12); }
-.toprightcorner{ right:12px; gap:var(--space-4); }
-/* help sits beside the page (ui.help, ui.version 6): the right plate keeps its
-   12 px from the panel's edge, so ? stays where it can close it. Phones: help
-   covers the screen. */
-@media (min-width:760px){
-  html.nb-beside .toprightcorner{ right:calc(var(--beside-edge, 0px) + 12px); }
-}
-/* the bell (app.alerts draws it, admins only): 8 px each side of its line,
-   as in the header; its panel opens 4 px under this plate, right edges lined up */
-.toprightcorner .nb-hdr-vsep{ margin:0 var(--space-4); }
-.peers-plate *{ box-sizing:border-box; }
-
-/* ⌂ comes from app.home; app.ui's older .nb-home look is undone here. The
-   glyph draws low in its em box, so it is lifted 2 px (as in app.header). */
-.topleftcorner .nb-home{
-  width:32px;
-  height:32px;
-  flex:none;
-  display:inline-grid;
-  place-items:center;
-  margin:0;
-  padding:0 0 var(--space-4);
-  border-radius:var(--radius-control);
-  color:var(--text-dim);
-  opacity:1;
-  font-size:20px;
-  line-height:1;
-  text-decoration:none;
-}
-.topleftcorner .nb-home:hover{ background:var(--panel-2); color:var(--text); }
-.peers-title{
-  margin:0 0 0 var(--space-4);
-  font:500 16px/24px var(--disp);
-  color:var(--text);
-  white-space:nowrap;
-}
+/* ⌂, the title and the pill: the header's own gap, 12 px after the pill */
+.peers-plate-l{ min-width:0; gap:var(--space-12); padding-right:var(--space-12); }
+.peers-plate-l .nb-hdr-path{ align-items:center; }
 /* the pill (§X.14): 24 px, 8 px sides, 13 px, a dot plus words */
 .peers-online{
   height:var(--pill-height);
+  flex:none;
   padding:0 var(--space-8);
   display:inline-flex;
   align-items:center;
@@ -86,16 +71,6 @@
 .peers-online-dot{ width:8px; height:8px; flex:none; border-radius:var(--radius-round); background:var(--good); }
 .peers-online.none .peers-online-dot{ background:var(--text-dim); }
 
-/* the right plate: Newbound search (its icon: the plate is .nb-compact),
-   Show details (the kit's switch, §X.11), ⚙ and ? (the kit's icon buttons) */
-.toprightcorner .nb-find{ margin-right:var(--space-4); }
-.toprightcorner .nb-sw{ height:32px; padding:0 var(--space-8); border-radius:var(--radius-control); color:var(--text-dim); font-size:13px; }
-.toprightcorner .nb-sw:hover{ background:var(--panel-2); color:var(--text); }
-.toprightcorner .peers-help{ font:500 16px/1 var(--sans); color:var(--text-dim); }
-.toprightcorner .peers-help:hover{ color:var(--text); }
-/* open, as the header's ? (§X.2) */
-.toprightcorner .peers-help[aria-expanded='true']{ background:var(--panel-2); color:var(--text); }
-
 /* the connection bar and the spot for banners (§X.12, §X.19), under the
    plates, the width of the page less the plates' edges */
 .peers-under{
@@ -110,7 +85,6 @@
   pointer-events:none;
 }
 .peers-under > *{ pointer-events:auto; }
-.peers-under-at{ display:none; }
 .peers-under .nb-banner{ border-radius:var(--radius-card); }
 
 /* an older Newbound: the page says so (docs/kit.md) */
@@ -215,23 +189,21 @@
 .localcopystatus:empty{ display:none; }
 
 /* Keyboard focus (§X.10): a 2 px amber ring on :focus-visible only */
-.peers-plate :focus:not(:focus-visible), .thisdev :focus:not(:focus-visible){ outline:none; }
-.peers-plate .nb-home:focus-visible,
+.thisdev :focus:not(:focus-visible){ outline:none; }
 .thisdev-copy:focus-visible, .localdevbtn:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
 
 /* no backdrop-filter: solid plates */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .peers-plate, .bottomleftcorner{ background:var(--panel); }
+  .peers-plate-l, .peers-hdr .nb-hdr-right, .bottomleftcorner{ background:var(--panel); }
 }
-/* phones: Show details lives in the You menu (§X.2); Newbound search,
-   ⚙, ?, the bell and You stay */
+/* phones: Show details lives in the You menu (§X.2, the header hides its
+   switch); the plates sit 8 px from the sides and their parts close up, so
+   ⌂, the title, the pill, search, ⚙, ?, the bell and You fit in 390 px */
 @media (max-width: 759px){
-  .toprightcorner .peers-swbox{ display:none; }
   .peers-online-w{ display:none; }
-  .topleftcorner{ left:8px; padding-right:var(--space-8); gap:var(--space-4); }
-  .toprightcorner{ right:8px; gap:0; }
-  .toprightcorner .nb-find{ margin-right:0; }
-  .toprightcorner .nb-hdr-vsep{ margin:0 var(--space-4); }
+  .peers-hdr{ left:8px; right:8px; }
+  .peers-plate-l{ gap:var(--space-4); padding-right:var(--space-8); }
+  .peers-hdr .nb-hdr-right{ gap:0; }
   .peers-under{ top:56px; left:8px; right:8px; }
 }
 
@@ -423,52 +395,54 @@
 .pu-row .chiperrline{ display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-8); margin:0 0 var(--space-8); }
 .pu-row .chipretry{ height:24px; padding:0 var(--space-8); }
 
-/* the plain list (no WebGL, or ?view=list): the side list's rows on the
-   glass, words with every dot */
-.peerlistwrap{
-  position:fixed;
-  top:64px;
-  left:12px;
-  width:min(480px, calc(100% - 24px));
-  max-height:calc(100vh - 220px);
-  overflow:auto;
-  box-sizing:border-box;
-  padding:var(--space-8);
-  background:var(--glass);
-  border:1px solid var(--glass-edge);
-  border-radius:var(--radius-card);
-  -webkit-backdrop-filter:blur(14px);
-  backdrop-filter:blur(14px);
-  color:var(--text);
-  font-family:var(--sans);
+/* ── Flat (the header's 3D | Flat tabs) ──────────────────────────────────
+   No scene: the header is a bar again (52 px, --panel, its line), the spot
+   for banners right under it, then the page: the This device card with the
+   page's own search and the group filter at its right (§X.5), and the
+   table (ui.table, §X.22) the full width, 24 px from each edge. The page
+   scrolls under the header; the peer panel opens under it. */
+.peers-isflat .peers-main{ display:flex; flex-direction:column; height:100vh; height:100dvh; background:var(--ground); }
+.peers-isflat .wrap{ order:-1; flex:none; }
+.peers-isflat .peers-hdr{ position:static; pointer-events:auto; }
+.peers-isflat .peers-hdr .nb-hdr{ height:var(--header-height); padding:0 var(--space-16); background:var(--panel); border-bottom:1px solid var(--line); }
+.peers-isflat .peers-plate-l{ display:contents; }
+.peers-isflat .peers-hdr .nb-hdr-right{ height:auto; padding:0; background:none; border:0; border-radius:0; -webkit-backdrop-filter:none; backdrop-filter:none; }
+.peers-isflat .peers-online{ align-self:center; }
+.peers-isflat .peers-under{ position:static; flex:none; gap:0; }
+.peers-isflat .peers-under .nb-banner{ border-radius:0; }
+.peers-flat{ flex:1; min-height:0; overflow:auto; padding:var(--space-24); box-sizing:border-box; color:var(--text); font-family:var(--sans); }
+.peers-flat[hidden], .peers-nogl[hidden]{ display:none; }
+.peers-flat-top{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:var(--space-16) var(--space-24); margin:0 0 var(--space-16); }
+.peers-flat-card .bottomleftcorner{ position:static; width:auto; min-width:380px; max-width:100%; background:var(--panel); border-color:var(--line); -webkit-backdrop-filter:none; backdrop-filter:none; }
+.peers-flat-card .thisdev-sep{ color:var(--text-dim); }
+.peers-flat-bar{ display:flex; align-items:center; gap:var(--space-12); margin-left:auto; }
+.peers-flat-find{ width:240px; }
+.peers-flat-find .nb-pagefind{ width:100%; box-sizing:border-box; }
+.peers-flat-bar .peers-flat-group{ width:auto; min-width:140px; flex:none; }
+/* a narrow page (the help panel beside it): the table scrolls sideways
+   rather than squeezing its Name column away (a kit gap, reported) */
+@media (min-width:760px){
+  .peers-flat-table .nb-table{ overflow-x:auto; }
+  .peers-flat-table .nb-table-t{ min-width:880px; }
 }
-.peerlistwrap[hidden]{ display:none; }
-.peerlistnote{ padding:0 var(--space-8) var(--space-8); font-size:13px; line-height:20px; color:var(--text-dim); }
-.peerlistrow{
-  display:flex;
-  align-items:center;
-  gap:var(--space-8);
-  width:100%;
-  min-height:40px;
-  padding:0 var(--space-8);
-  box-sizing:border-box;
-  border:0;
-  border-radius:var(--radius-control);
-  background:none;
-  color:var(--text);
-  font:400 14px/20px var(--sans);
-  text-align:left;
-  cursor:pointer;
+.peers-nogl{ flex:1; padding:var(--space-24); }
+.peers-isflat #headsupdisplay{ top:var(--peers-top, 53px); height:calc(100% - var(--peers-top, 53px)); }
+/* 3D on phones: the tab row is a plate of its own under the header's, and
+   the banner spot moves down under it */
+@media (max-width: 759px){
+  .peers-hdr .nb-hdr-tabrow{ pointer-events:auto; width:max-content; max-width:100%; height:40px; overflow:hidden; margin-top:var(--space-8); padding:0 var(--space-8); background:var(--glass); border:1px solid var(--glass-edge); border-radius:var(--radius-card); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
+  .peers-main:has(.peers-hdr .nb-hdr-tabrow:not([hidden])) .peers-under{ top:104px; }
+  .peers-isflat .peers-hdr .nb-hdr-tabrow{ width:auto; max-width:none; height:var(--row-height); margin:0; padding:0 var(--space-16); background:var(--panel); border:0; border-bottom:1px solid var(--line); border-radius:0; -webkit-backdrop-filter:none; backdrop-filter:none; }
+  .peers-flat{ padding:var(--space-16); }
+  .peers-flat-top{ flex-direction:column; align-items:stretch; gap:var(--space-16); }
+  .peers-flat-bar{ margin-left:0; }
+  .peers-flat-find{ flex:1 1 auto; width:auto; min-width:0; }
+  .peers-flat-bar{ gap:var(--space-8); }
+  .peers-flat-bar .peers-flat-group{ min-width:0; }
+  .peers-flat-card .bottomleftcorner{ width:100%; min-width:0; }
+  .peers-flat-card .localdevactions{ flex-wrap:wrap; }
+  .peers-isflat #headsupdisplay{ top:auto; height:auto; }
 }
-.peerlistrow:hover{ background:var(--panel-2); }
-.peerlistrow:focus:not(:focus-visible){ outline:none; }
-.peerlistrow:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
-.pl-dots{ display:inline-flex; gap:var(--space-4); flex:none; }
-.pl-dot{ width:7px; height:7px; border-radius:var(--radius-round); box-sizing:border-box; }
-.pl-name{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; }
-.pl-kind{ flex:none; font-size:13px; color:var(--text-dim); }
-.pl-last{ flex:none; font:400 13px/20px var(--mono); color:var(--text-dim); }
-.peerlistempty{ padding:var(--space-8); color:var(--text-dim); }
 
 /* 7b: the panel's width is adjustable — #hudresizer is a thin strip on
    its left edge (a sibling, so it doesn't scroll with the panel) */
@@ -484,7 +458,6 @@
 .hudresizer:hover, .hudresizer.dragging{ background:var(--accent-dim); }
 
 /* FC5: a peer added by code or address that has never connected yet */
-.pl-kind.pl-waiting { color: var(--accent); }
 
 
 /* ── Moons (peers-moons spec §7; DESIGN.md §X.6, §X.12–§X.14) ─────────── */
@@ -596,8 +569,6 @@
 .moonpop-x:focus-visible, .moon-link:focus-visible, .moon-open:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
 
 /* ⚙ Peers settings (spec §6): the drawer in the panel's slot */
-.peers-gear{ padding:0; border:0; background:transparent; cursor:pointer; }
-.peers-gear img{ width:16px; height:16px; }
 .moonset-scrim{ position:fixed; inset:0; z-index:55; background:var(--scrim); }
 .moonset{
   position:absolute;
@@ -646,8 +617,10 @@
 .moonset-mi[aria-disabled='true']{ color:var(--text-faint); cursor:default; }
 .moonset-lbl{ display:block; margin:0 0 var(--space-4); color:var(--text-dim); }
 .moonset-group{ height:32px; min-width:200px; padding:0 var(--space-8); border:1px solid var(--line); border-radius:var(--radius-control); background:var(--ground); color:var(--text); font:400 13px/20px var(--sans); }
+/* Peers settings → View: the same select (it isn't the alerts group's) */
+.peers-view{ height:32px; min-width:200px; padding:0 var(--space-8); border:1px solid var(--line); border-radius:var(--radius-control); background:var(--ground); color:var(--text); font:400 13px/20px var(--sans); }
 .moonset-rule{ margin:var(--space-4) 0 0; color:var(--text-dim); }
-.peers-gear:focus-visible, .moonset-x:focus-visible, .moonset-grip:focus-visible, .moonset-more:focus-visible, .moonset-sw:focus-visible, .moonset-mi:focus-visible, .moonset-group:focus{ outline:2px solid var(--accent); outline-offset:2px; }
+.moonset-x:focus-visible, .moonset-grip:focus-visible, .moonset-more:focus-visible, .moonset-sw:focus-visible, .moonset-mi:focus-visible, .moonset-group:focus, .peers-view:focus{ outline:2px solid var(--accent); outline-offset:2px; }
 .moonset-mi:focus-visible{ outline-offset:-2px; }
 @media (max-width: 759px){
   .moonset{ position:fixed; top:auto; bottom:0; left:0; width:100%; height:auto; max-height:85vh; border-left:0; border-top:1px solid var(--line); border-radius:var(--radius-card) var(--radius-card) 0 0; }

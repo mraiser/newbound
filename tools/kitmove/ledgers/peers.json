@@ -63,14 +63,13 @@
     "peer.headsup shortcut ArrowLeft",
     "peer.headsup shortcut ArrowRight",
     "peer.headsup shortcut End",
-    "peer.headsup shortcut Home",
-    "peer.peer handler click (row)"
+    "peer.headsup shortcut Home"
    ],
    "parity": []
   },
   {
    "id": "PEERS-04",
-   "text": "Without 3D support, or with `?view=list` in the address, Peers shows a list with the dots, the connection type and the last check.",
+   "text": "Without 3D support, or with `?view=list` in the address, Peers opens in Flat: a table of the devices with their status, connection, activity, latency and last check.",
    "sources": [
     "docs"
    ],
@@ -80,14 +79,13 @@
     "note": "*none*"
    },
    "code": [
-    "peer.peer handler click (row)",
-    "peer.peer timer setTimeout 5000 in startPeers"
+    "peer.peer timer setTimeout 5000 in mountScene"
    ],
    "parity": []
   },
   {
    "id": "PEERS-05",
-   "text": "The view and the list check the peers every 10 seconds.",
+   "text": "3D and Flat check the peers every 10 seconds.",
    "sources": [
     "docs"
    ],
@@ -410,7 +408,7 @@
   },
   {
    "id": "PEERS-21",
-   "text": "When you have newer versions of the peer's libraries, the panel lists them, each with a checkbox, and a button that counts what it will update (**Update 2**), with **Not now**.",
+   "text": "When you have newer versions of the peer's libraries, the panel lists them, each with a checkbox, and a button that counts what it will update (**Update 2**), with **Hide**.",
    "sources": [
     "docs"
    ],
@@ -459,7 +457,9 @@
     "peer.headsup kit_api ui.escHTML",
     "peer.headsup kit_api ui.fieldError",
     "peer.headsup message confirm(dynamic text)",
-    "peer.headsup timer setInterval 3000 in pollRemoteCrates"
+    "peer.headsup timer setInterval 3000 in pollRemoteCrates",
+    "peer.headsup timer setInterval 5000 in look",
+    "peer.headsup timer setTimeout 15000 in pollRemoteCrates"
    ],
    "parity": []
   },
@@ -618,6 +618,7 @@
     "note": "*none*"
    },
    "code": [
+    "peer.peer handler change (box)",
     "peer.peer handler change .clickupdate",
     "peer.peer handler click (no)",
     "peer.peer handler click (yes)"
@@ -676,6 +677,109 @@
    "parity": []
   },
   {
+   "id": "PEERS-34",
+   "text": "The **3D** and **Flat** tabs switch the view. The pick is kept in this browser, and the toast after it has **Undo**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer handler nb-header-tab (ME)",
+    "peer.peer message Peers opens in ",
+    "peer.peer message Peers opens in Flat from now on."
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-35",
+   "text": "Until you pick, **Auto** opens Flat without 3D support or on a small ARM board, and says so once (**Try 3D** where 3D can draw); anywhere else it opens 3D, and asks once (**Use Flat** / **Keep 3D**) when 3D draws under 24 frames a second in its first seconds.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer message Peers opens in Flat from now on.",
+    "peer.peer message Peers stays in 3D and won’t ask again.",
+    "peer.peer timer requestAnimationFrame  in f",
+    "peer.peer timer setTimeout 5000 in mountScene"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-36",
+   "text": "Flat is a table: Name (with its ID under it when **Show details** is on), Status, Connection, Activity, Latency and Last check. Name, Status and Latency sort; **Find a peer** and the group list narrow it. Clicking a row opens the same panel an orb opens.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer command security.users()",
+    "peer.peer element select.nb-input “Group”",
+    "peer.peer handler change .peers-flat-group"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-37",
+   "text": "A row's **⋯** has **Chat** and **Open in Atlas** (when those apps are on this device), **Update crates…** and **Restart instance…** (each asks first), and **Turn on** or **Turn off Stay connected**. An offline row has only Stay connected.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer command security.users()",
+    "peer.peer message confirm(dynamic text)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-38",
+   "text": "⚙ **Peers settings** → **View** sets Auto, 3D or Flat: the same choice as the tabs.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "peer.peer element select#peers-view “Open Peers in”",
+    "peer.peer handler change .peers-view"
+   ],
+   "parity": []
+  },
+  {
+   "id": "PEERS-39",
+   "text": "Nothing draws in 3D while Flat shows.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
    "id": "PEERS-L01",
    "text": "After the title, a pill says how many peers are online: \"● 3 of 6 online\" (connected now, out of every peer added).",
    "sources": [
@@ -703,10 +807,8 @@
     "note": ""
    },
    "code": [
-    "peer.peer handler change .peers-swbox",
     "peer.peer handler nb-details (document)",
-    "peer.peer handler nb-ui-ready (document)",
-    "peer.peer kit_api ui.sw"
+    "peer.peer handler nb-ui-ready (document)"
    ],
    "parity": []
   },
@@ -721,10 +823,7 @@
     "refs": [],
     "note": ""
    },
-   "code": [
-    "peer.peer handler nb-alerts-ready (document)",
-    "peer.peer server_event window.NBAlerts"
-   ],
+   "code": [],
    "parity": []
   },
   {
@@ -776,7 +875,6 @@
     "peer.peer command app.read(lib,id)",
     "peer.peer command app.write(lib,id,data,readers,writers)",
     "peer.peer element button.moonset-x “Close”",
-    "peer.peer element button.nb-ib “Peers settings”",
     "peer.peer element select#moonset-group “Show alerts for peers in”",
     "peer.peer handler change .moonset-group",
     "peer.peer handler click (b)",
@@ -784,17 +882,16 @@
     "peer.peer handler click (sw)",
     "peer.peer handler click .moonset-scrim",
     "peer.peer handler click .moonset-x",
-    "peer.peer handler click .peers-gear",
     "peer.peer handler keydown (grip)",
     "peer.peer handler keydown (m)",
     "peer.peer handler keydown .moonset",
+    "peer.peer handler nb-header-settings (ME)",
     "peer.peer handler pointercancel (window)",
     "peer.peer handler pointerdown (grip)",
     "peer.peer handler pointermove (window)",
     "peer.peer handler pointerup (window)",
     "peer.peer kit_api ui.announce",
     "peer.peer link ../app/asset/app/icons/ui/dark/more.svg",
-    "peer.peer link ../app/asset/app/icons/ui/dark/settings.svg",
     "peer.peer shortcut ArrowDown",
     "peer.peer shortcut ArrowUp",
     "peer.peer storage runtime record peers_moons"
@@ -999,7 +1096,6 @@
     "note": ""
    },
    "code": [
-    "peer.peer element button.nb-ib “Help”",
     "peer.peer handler click (btn)"
    ],
    "parity": []
@@ -1017,6 +1113,7 @@
    },
    "code": [
     "peer.headsup element button.nb-btn “Update”",
+    "peer.peer handler change (box)",
     "peer.peer handler change .clickupdate",
     "peer.peer handler click (no)",
     "peer.peer handler click (yes)"
@@ -1245,9 +1342,7 @@
   "peer.peer link ../app/asset/peer/vendor/qrcode.js": [
    "PEERS-L09"
   ],
-  "peer.peer link ../app/asset/app/icons/ui/dark/settings.svg": [
-   "PEERS-L06"
-  ],
+  "peer.peer link ../app/asset/app/icons/ui/dark/settings.svg": "gone from Peers' own code: the plates are app:header now (the shared header, its bar taken away): ⚙ is the header's settings.svg; task settings, headers.py",
   "peer.peer link ../app/asset/app/icons/ui/dark/copy.svg": [
    "PEERS-08",
    "PEERS-L04"
@@ -1261,9 +1356,7 @@
   "peer.peer link ../ + (dynamic)": [
    "PEERS-L07"
   ],
-  "peer.peer server_event window.NBAlerts": [
-   "PEERS-L03"
-  ],
+  "peer.peer server_event window.NBAlerts": "gone from Peers' own code: the plates are app:header now (the shared header, its bar taken away): app:header mounts the bell (NBAlerts.mountBell) at the end of the right plate; PEERS-L03",
   "peer.peer handler pointerdown #hudresizer": [
    "PEERS-06"
   ],
@@ -1285,10 +1378,7 @@
   "peer.peer handler wheel .viewer": [
    "PEERS-L11"
   ],
-  "peer.peer handler click (row)": [
-   "PEERS-04",
-   "PEERS-03"
-  ],
+  "peer.peer handler click (row)": "gone with the old list: Flat's table (ui.table) opens a row with a click or Enter through its open option (flat-table task)",
   "peer.peer handler visibilitychange (document)": "internal: moons pause while the tab is hidden",
   "peer.peer handler click (link)": [
    "PEERS-L07"
@@ -1335,9 +1425,7 @@
   "peer.peer handler pointercancel (window)": [
    "PEERS-L06"
   ],
-  "peer.peer handler click .peers-gear": [
-   "PEERS-L06"
-  ],
+  "peer.peer handler click .peers-gear": "gone from Peers' own code: the plates are app:header now (the shared header, its bar taken away): ⚙'s press comes as nb-header-settings (handler nb-header-settings (ME)); task settings",
   "peer.peer handler click .moonset-x": [
    "PEERS-L06"
   ],
@@ -1415,9 +1503,7 @@
   "peer.peer handler click .thisdev": [
    "PEERS-L02"
   ],
-  "peer.peer handler nb-alerts-ready (document)": [
-   "PEERS-L03"
-  ],
+  "peer.peer handler nb-alerts-ready (document)": "gone from Peers' own code: the plates are app:header now (the shared header, its bar taken away): app:header waits for app.alerts and mounts the bell; PEERS-L03",
   "peer.peer handler click .thisdev-copy": [
    "PEERS-L04"
   ],
@@ -1842,11 +1928,11 @@
   "peer.headsup element button.add-control-popup-close “Close”": [
    "PEERS-25"
   ],
-  "app.home command app.read(lib,id)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.home command app.newlib(lib,readers,writers)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.home link ../app/index.html": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.home storage runtime record tasklists": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.home element a.nb-home “All apps”": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.home command app.read(lib,id)": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.home command app.newlib(lib,readers,writers)": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.home link ../app/index.html": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.home storage runtime record tasklists": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.home element a.nb-home “All apps”": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
   "app.scenehost dynamic_control installControl(homeEl, lib, ctl)": "internal: the 3D scene host (Marc's), unchanged by the move",
   "app.scenehost dynamic_call json(c2, ...)": "internal: the 3D scene host (Marc's), unchanged by the move",
   "app.scenehost link ../app/asset/app/vendor/nb_three/scenestage.js": "internal: the 3D scene host (Marc's), unchanged by the move",
@@ -1855,63 +1941,63 @@
   "app.scenehost shortcut string": "internal: the 3D scene host (Marc's), unchanged by the move",
   "app.scenehost timer requestAnimationFrame  in frame": "internal: the 3D scene host (Marc's), unchanged by the move",
   "app.scenehost timer setTimeout  in inst_boot": "internal: the 3D scene host (Marc's), unchanged by the move",
-  "app.alerts command app.exec(lib,id,args)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts command app.read(lib,id)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts link ../app/asset/app/alerts-sw.js": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts link ../app/asset/app/icons/": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts command app.exec()": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts server_event window.NBAlerts": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts handler statechange (w)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts handler message (navigator.serviceWorker)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts handler nb-slot (document)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts handler pointerdown (document)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts handler keydown (document)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts handler click (document)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts handler nb-ui-ready (document)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts handler storage (window)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts handler nb-socket (document)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts handler visibilitychange (document)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts handler click (btn)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts handler scroll .nba-chips": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts handler pagehide (window)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts handler click [data-k=\"p:close\"]": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts handler keydown [data-k=\"p:close\"]": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts handler input [data-k=\"p:close\"]": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts handler change [data-k=\"p:close\"]": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts handler focusin [data-k=\"p:close\"]": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts handler focusout [data-k=\"p:close\"]": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts handler mousedown (SCRIM)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts handler resize (window)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts handler change (PHONE)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts storage_event storage event nb.alerts.opened": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts shortcut Tab": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts shortcut Enter": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts shortcut  ": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts shortcut Delete": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts shortcut Backspace": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts shortcut ArrowDown": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts shortcut ArrowUp": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts shortcut Home": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts shortcut End": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts shortcut shift+Escape": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts shortcut shift+Tab": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts timer setTimeout FADE_MS in toast": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts timer setTimeout 2000 in fade": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts timer setTimeout FADE_MS in test": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts timer setInterval POLL_MS in start": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts timer setInterval PRESENCE_MS in start": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts timer setTimeout 150 in list": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts timer setTimeout 6000 in removeRows": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts timer setInterval 30000 in openPanel": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts timer setTimeout 400 in closePanel": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.alerts storage localStorage nb.alerts.": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.https command app.secure_url(host)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.https server_event window.NBSecure": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.https handler click (document)": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.https timer setTimeout 5000 in reachable": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.https timer setTimeout 1400 in go": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.https storage localStorage nbs.": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
-  "app.https route #hash": "kit: a shared kit control (⌂, the bell, the secure-address card), tested by the kit and parts tasks",
+  "app.alerts command app.exec(lib,id,args)": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts command app.read(lib,id)": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts link ../app/asset/app/alerts-sw.js": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts link ../app/asset/app/icons/": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts command app.exec()": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts server_event window.NBAlerts": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts handler statechange (w)": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts handler message (navigator.serviceWorker)": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts handler nb-slot (document)": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts handler pointerdown (document)": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts handler keydown (document)": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts handler click (document)": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts handler nb-ui-ready (document)": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts handler storage (window)": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts handler nb-socket (document)": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts handler visibilitychange (document)": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts handler click (btn)": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts handler scroll .nba-chips": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts handler pagehide (window)": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts handler click [data-k=\"p:close\"]": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts handler keydown [data-k=\"p:close\"]": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts handler input [data-k=\"p:close\"]": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts handler change [data-k=\"p:close\"]": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts handler focusin [data-k=\"p:close\"]": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts handler focusout [data-k=\"p:close\"]": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts handler mousedown (SCRIM)": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts handler resize (window)": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts handler change (PHONE)": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts storage_event storage event nb.alerts.opened": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts shortcut Tab": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts shortcut Enter": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts shortcut  ": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts shortcut Delete": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts shortcut Backspace": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts shortcut ArrowDown": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts shortcut ArrowUp": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts shortcut Home": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts shortcut End": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts shortcut shift+Escape": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts shortcut shift+Tab": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts timer setTimeout FADE_MS in toast": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts timer setTimeout 2000 in fade": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts timer setTimeout FADE_MS in test": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts timer setInterval POLL_MS in start": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts timer setInterval PRESENCE_MS in start": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts timer setTimeout 150 in list": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts timer setTimeout 6000 in removeRows": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts timer setInterval 30000 in openPanel": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts timer setTimeout 400 in closePanel": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.alerts storage localStorage nb.alerts.": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.https command app.secure_url(host)": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.https server_event window.NBSecure": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.https handler click (document)": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.https timer setTimeout 5000 in reachable": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.https timer setTimeout 1400 in go": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.https storage localStorage nbs.": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
+  "app.https route #hash": "gone from Peers' own page: ⌂ (app.home, which mounts the bell's app.alerts and the secure-address card's app.https) is mounted inside app:header now, as in every app; a shared kit control, tested by the kit and parts tasks and by headers.py",
   "app.scenedoc dynamic_call json(an array)`);\n        if (entry.key !== undefined && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(entry.key)) push(DIAG.SD11, ...)": "internal: the 3D scene host (Marc's), unchanged by the move",
   "peer.peer link ../app/index.html": "internal: the older-Newbound message links All apps (docs/kit.md)",
   "peer.peer handler click .peers-help": "gone: ? now goes through hookHelp(btn): the kit's help panel (app.ui's ui.help, ui.version 6) with the Peers guide from this library; task help",
@@ -1926,9 +2012,7 @@
   "peer.peer handler click .close-update-peers": [
    "PEERS-28"
   ],
-  "peer.peer handler change .peers-swbox": [
-   "PEERS-L02"
-  ],
+  "peer.peer handler change .peers-swbox": "gone: the scanner read the update checkbox's handler (box.addEventListener('change', countUpdate)) as the old switch box's; it is now 'change (box)'. Show details is app:header's switch (ui.details); task details",
   "peer.peer handler change .clickupdate": [
    "PEERS-30",
    "PEERS-L16"
@@ -1961,18 +2045,12 @@
    "PEERS-L09"
   ],
   "peer.peer timer setTimeout 8000 in ready": "internal: the older-Newbound fallback when uiReady never comes (docs/kit.md)",
-  "peer.peer kit_api ui.sw": [
-   "PEERS-L02"
-  ],
+  "peer.peer kit_api ui.sw": "gone from Peers' own code: the plates are app:header now (the shared header, its bar taken away): Show details is the header's own switch (ui.details), as in every app; task details",
   "peer.peer message Couldn’t read the groups: ": [
    "PEERS-14"
   ],
-  "peer.peer element button.nb-ib “Peers settings”": [
-   "PEERS-L06"
-  ],
-  "peer.peer element button.nb-ib “Help”": [
-   "PEERS-L15"
-  ],
+  "peer.peer element button.nb-ib “Peers settings”": "gone from Peers' own code: the plates are app:header now (the shared header, its bar taken away): ⚙ is the header's button, named Settings as in every app; it still opens Peers settings; task settings",
+  "peer.peer element button.nb-ib “Help”": "gone from Peers' own code: the plates are app:header now (the shared header, its bar taken away): ? is the header's (a link to #help that opens the kit's help panel, PEERS-L15); task help",
   "peer.peer element button.peers-tab “On this network”": [
    "PEERS-09",
    "PEERS-L09"
@@ -2152,12 +2230,63 @@
   "peer.headsup element button.nb-btn “Hide”": [
    "PEERS-21"
   ],
-  "peer.peer timer setTimeout 5000 in startPeers": [
-   "PEERS-04"
-  ],
+  "peer.peer timer setTimeout 5000 in startPeers": "moved: the same 5 s wait for the 3D host is now in mountScene (peer.peer timer setTimeout 5000 in mountScene)",
   "peer.peer handler click (btn)": [
    "PEERS-L15",
    "PEERS-33"
+  ],
+  "peer.peer handler nb-header-ready (document)": "internal: waits for app:header, then puts ⌂ and the title on the left plate with the online pill, and the header's connection bar and banners under the plates (§X.6); tasks view, phone, headers.py",
+  "peer.peer handler nb-header-settings (ME)": [
+   "PEERS-L06"
+  ],
+  "peer.peer handler change (box)": [
+   "PEERS-30",
+   "PEERS-L16"
+  ],
+  "peer.peer command security.users()": [
+   "PEERS-36",
+   "PEERS-37"
+  ],
+  "peer.peer handler nb-header-tab (ME)": [
+   "PEERS-34"
+  ],
+  "peer.peer handler change .peers-view": [
+   "PEERS-38"
+  ],
+  "peer.peer handler change .peers-flat-group": [
+   "PEERS-36"
+  ],
+  "peer.peer timer setTimeout 5000 in mountScene": [
+   "PEERS-04",
+   "PEERS-35"
+  ],
+  "peer.peer timer requestAnimationFrame  in f": [
+   "PEERS-35"
+  ],
+  "peer.peer message Peers opens in Flat from now on.": [
+   "PEERS-34",
+   "PEERS-35"
+  ],
+  "peer.peer message Peers stays in 3D and won’t ask again.": [
+   "PEERS-35"
+  ],
+  "peer.peer message Peers opens in ": [
+   "PEERS-34"
+  ],
+  "peer.peer message confirm(dynamic text)": [
+   "PEERS-37"
+  ],
+  "peer.peer element select.nb-input “Group”": [
+   "PEERS-36"
+  ],
+  "peer.peer element select#peers-view “Open Peers in”": [
+   "PEERS-38"
+  ],
+  "peer.headsup timer setInterval 5000 in look": [
+   "PEERS-22"
+  ],
+  "peer.headsup timer setTimeout 15000 in pollRemoteCrates": [
+   "PEERS-22"
   ]
  },
  "contracts": [

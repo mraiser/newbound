@@ -182,6 +182,9 @@ me.openSettings = function() {
   });
   settingsHash(true);
   settingsOpeners.forEach(function(fn) { fn(); });
+  // This app (§X.12, v1.17) ends the drawer: Applications' version and author
+  // (it can't turn itself off: it is where apps are turned back on)
+  if (me.ui.thisApp && !SS.querySelector('.nb-this')) me.ui.thisApp(SS, { id: 'app' });
 };
 me.closeSettings = function() { if (me.ssDrawer) me.ssDrawer.close(); };
 me.toggleSettings = function() { if (me.ssDrawer) me.closeSettings(); else me.openSettings(); };
@@ -834,6 +837,152 @@ function fromHash() {
 }
 window.addEventListener('hashchange', fromHash);
 setTimeout(fromHash, 300);
+})();
+
+// --- Settings → Starting up ---
+// dev.dev.autostart: "Start with this computer" for this Newbound folder
+// (Linux: a systemd user unit, never root). One row like Alerts: words and a
+// status on the left, one button on the right; Settings' one main button is
+// Save, so these are secondary (§X.10). It applies at once, never on Save.
+// Asked once on Applications too (a banner), per browser.
+(function() {
+var ST = SS.querySelector('.ss-start');
+if (!ST) return;
+var A = null, busy = false, confirmOff = false, err = '';
+function sq(s) { return ST.querySelector(s); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function call(action, cb) {
+  invokeCommand('dev', 'dev', 'autostart', { action: action }, function(r) { cb(r && r.status == 'ok' && r.data ? r.data : null, r); });
+}
+function atBoot() { return !!(A && A.linger); }
+me.autostartLabel = function() { return A && A.supported && !A.linger && A.enabled ? 'Start when you sign in' : 'Start with this computer'; };
+// Turn on / Turn off say what they turn on in their accessible name: Secure
+// address in the same dialog has its own Turn on.
+var NAMED = { on: 'Turn on: start with this computer', confirmoff: 'Turn off: start with this computer', off: 'Turn off: start with this computer' };
+function btn(label, kind, act, dis) { return '<button type="button" class="nb-btn ' + kind + '" data-st="' + act + '"' + (NAMED[act] ? ' aria-label="' + NAMED[act] + '"' : '') + (dis ? ' disabled' : '') + '>' + esc(label) + '</button>'; }
+me.renderStart = function() {
+  if (!A) { ST.hidden = true; return; }
+  ST.hidden = false;
+  var dot = 'off', word = 'Off', line = '', lc = '', b = '', extra = '';
+  if (!A.supported) {
+    word = 'Not available here';
+    line = { notyet: 'Not on this computer yet. It comes to Linux and the Raspberry Pi first.',
+      container: 'This Newbound runs in a container. The container decides when it starts: use its restart setting.',
+      nosystemd: 'This computer has no systemd, the start-up helper Newbound knows. Start Newbound with your own tools.',
+      nousermgr: 'Newbound can’t reach your systemd user manager from here.' }[A.why] || 'Not available on this computer.';
+    if (A.why == 'container') extra = '<div class="ss-st-code">docker run --restart unless-stopped …</div>';
+  } else if (busy) {
+    dot = 'run'; word = 'Turning on…'; line = 'Setting it up.';
+    b = btn('Turning on…', 'secondary', '', true);
+  } else if (!A.enabled) {
+    line = 'Newbound runs only while someone starts it. After a restart or power cut it stays off.';
+    b = btn('Turn on', 'secondary', 'on');
+  } else {
+    dot = ''; word = 'On';
+    line = atBoot() ? 'Starts when this computer starts, and again if it stops by itself.'
+      : 'Starts when you sign in, not before. After a power cut it waits for someone to sign in. To start before that, an administrator allows it once:';
+    if (!atBoot()) { lc = 'ss-st-warn'; extra = '<div class="ss-st-code">sudo loginctl enable-linger ' + esc(A.user) + '</div><div class="ss-al-btns ss-st-again">' + btn('Check again', 'secondary', 'status') + '</div>'; }
+    if (!A.managed) {
+      dot = 'wait'; word = 'On from the next start'; lc = 'ss-st-warn';
+      line = 'This copy was started by hand. The computer takes over from its next start. Restart now to hand it over.' + (atBoot() ? '' : ' ' + line);
+      b = btn('Turn off', 'quiet', 'confirmoff') + btn('Restart now', 'secondary', 'handover');
+    } else b = btn('Turn off', 'secondary', 'confirmoff');
+    if (confirmOff) {
+      b = ''; line = ''; lc = '';
+      extra = '<div class="ss-st-confirm" role="group" aria-label="Turn off?"><span>Newbound keeps running now. Next time this computer starts, it won’t start by itself.</span>'
+        + '<div class="ss-al-btns">' + btn('Keep it on', 'quiet', 'keep') + btn('Turn off', 'danger', 'off') + '</div></div>';
+    }
+  }
+  if (err) { line = err; lc = 'ss-st-err'; }
+  var info = me.ui && me.ui.info && A.supported ? me.ui.info({ name: me.autostartLabel(),
+    text: ['Your computer’s own start-up helper starts Newbound for you, as you, never as an administrator.',
+      atBoot() ? 'It starts before anyone signs in, so it’s back after a power cut.' : 'It starts when you sign in. After a power cut it waits for someone to sign in.',
+      'Turn off removes the start-up file. Nothing is left behind.'],
+    details: [{ title: 'Start-up file', value: A.file }, { title: 'Runs as', value: A.user + ', no admin' },
+      { title: 'Before sign-in', value: A.linger ? 'yes: linger is on' : 'no: linger is off' }, { title: 'Log', value: A.log }, { title: 'Check it outside Newbound', value: A.check }] }) : '';
+  sq('.ss-st-row').innerHTML = '<div class="ss-st-left"><div class="ss-st-name">' + esc(me.autostartLabel()) + info + '</div>'
+    + '<div class="ss-st-stat"><span class="nb-dot' + (dot ? ' ' + dot : '') + '" aria-hidden="true"></span>' + esc(word) + '</div></div>'
+    + (b ? '<div class="ss-al-btns">' + b + '</div>' : '');
+  var l = sq('.ss-st-line');
+  l.textContent = line;
+  l.hidden = !line;
+  l.className = 'nb-help ss-st-line' + (lc ? ' ' + lc : '');
+  sq('.ss-st-extra').innerHTML = extra;
+};
+me.loadStart = function(cb) { call('status', function(a) { A = a; me.renderStart(); if (cb) cb(a); }); };
+// on: turn it on; cb(error or '')
+me.startOn = function(cb) {
+  busy = true; err = ''; me.renderStart();
+  call('on', function(a, r) {
+    busy = false;
+    if (a) A = a;
+    err = a ? (a.error ? 'Couldn’t turn on. ' + a.error : '') : 'Couldn’t turn on: ' + ((r && r.msg) || 'no answer');
+    me.renderStart();
+    if (cb) cb(err);
+  });
+};
+ST.addEventListener('click', function(e) {
+  var t = e.target.closest('[data-st]');
+  if (!t || t.disabled) return;
+  var act = t.getAttribute('data-st');
+  if (act == 'on') return me.startOn();
+  if (act == 'confirmoff') { confirmOff = true; me.renderStart(); var k = sq('[data-st=keep]'); if (k) k.focus(); return; }
+  if (act == 'keep') { confirmOff = false; me.renderStart(); return; }
+  if (act == 'status') { err = ''; return me.loadStart(); }
+  if (act == 'off') {
+    confirmOff = false;
+    return call('off', function(a, r) {
+      if (a) A = a;
+      err = a ? (a.error ? 'Couldn’t turn off. ' + a.error : '') : 'Couldn’t turn off: ' + ((r && r.msg) || 'no answer');
+      me.renderStart();
+      if (!err) ssToast('Newbound won’t start with this computer anymore.');
+    });
+  }
+  if (act == 'handover') {
+    t.disabled = true;
+    return call('handover', function(a, r) {
+      if (a && a.handing_over && me.saved) { me.closeSettings(); me.restartFlow(me.saved.http_address, me.saved.http_port); return; }
+      if (a) A = a;
+      err = 'Couldn’t hand over. ' + ((a && a.error) || (r && r.msg) || 'no answer');
+      me.renderStart();
+    });
+  }
+});
+onSettingsOpen(function() { confirmOff = false; err = ''; me.loadStart(); });
+
+// Asked once, on Applications: a banner under the header (§X.12), for an
+// admin on a computer where it works and isn't on yet. Not now or ✕ remember
+// it in this browser.
+var ASKED = 'nb-autostart-asked';
+function asked() { try { return localStorage.getItem(ASKED) == '1'; } catch (x) { return true; } }
+function remember() { try { localStorage.setItem(ASKED, '1'); } catch (x) {} }
+function offer(n) {
+  if (asked()) return;
+  if (!me.ui || !me.ui.topBanner) { if (n > 0) setTimeout(function() { offer(n - 1); }, 250); return; }
+  call('status', function(a) {
+    if (!a || !a.supported || a.enabled || asked()) return;
+    A = a;
+    // One ask at a time: while another banner or the alerts ask is up, this
+    // one waits for a later visit (not remembered, so it comes back).
+    var spot = me.ui.slot && me.ui.slot.el && me.ui.slot.el();
+    if ((spot && !spot.hidden) || document.querySelector('.nba-card, .nba-banner-box')) return;
+    var bn = me.ui.topBanner({ title: 'Start Newbound with this computer?',
+      text: 'Then your apps and peers come back by themselves after a restart' + (a.linger ? ' or power cut.' : '.'),
+      dismiss: true, onDismiss: remember,
+      actions: [{ label: 'Not now', kind: 'quiet', onClick: function() { remember(); bn.close(); } },
+        { label: 'Turn on', kind: 'main', onClick: function() {
+          remember(); bn.close();
+          me.startOn(function(e) {
+            if (e) ssToast(e);
+            else ssToast(A && A.linger ? 'Newbound now starts with this computer.' : 'Newbound now starts when you sign in.');
+          });
+        } }] });
+    var on = bn.el.querySelector('.nb-btn.main');
+    if (on) on.setAttribute('aria-label', NAMED.on);
+  });
+}
+// after the alerts ask has had its turn to show
+setTimeout(function() { offer(40); }, 2500);
 })();
 
 // --- Settings → Secure address ---

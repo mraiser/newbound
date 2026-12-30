@@ -594,7 +594,7 @@ function mount(box, opts){
 // until app.ui has loaded on this page, place the panel as on a wide window.
 var PHONE = { matches: false };
 var ICONS = '../app/asset/app/icons/';
-var IMG = { close: ICONS+'ui/dark/close.svg', check: ICONS+'ui/dark/check.svg', back: ICONS+'ui/dark/arrow-left.svg', bell: ICONS+'ui/dark/bell.svg', app: ICONS+'application.svg',
+var IMG = { close: ICONS+'ui/dark/close.svg', settings: ICONS+'ui/dark/settings.svg', check: ICONS+'ui/dark/check.svg', back: ICONS+'ui/dark/arrow-left.svg', bell: ICONS+'ui/dark/bell.svg', app: ICONS+'application.svg',
   play: ICONS+'ui/dark/play.svg', info: ICONS+'ui/dark/info.svg' };
 var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 var FILTER = 'all', UNDO = null, NAMES = {}, READS = {}, DROPPED = {}, KEYED = false, TICK = null, SCRIM = null, CUR = null;
@@ -643,7 +643,7 @@ function titleRow(){
   var unread = shown().some(function(r){ return !r.read; });
   return '<div class="nba-pop-h"><h2 class="nba-pop-t" id="nba-pop-t">Alerts</h2>'
     + '<button type="button" class="nba-q nba-mark" data-nba-a="markall" data-k="p:markall"'+(unread ? '' : ' disabled')+'>Mark all read</button>'
-    + '<button type="button" class="nba-ib nba-gear" data-nba-a="settings" data-k="p:settings" aria-label="Alert settings" title="Alert settings">&#9881;</button>'
+    + '<button type="button" class="nba-ib nba-gear" data-nba-a="settings" data-k="p:settings" aria-label="Alert settings" title="Alert settings">'+img(IMG.settings)+'</button>'
     + '<button type="button" class="nba-ib" data-nba-a="close" data-k="p:close" aria-label="Close" title="Close">'+img(IMG.close)+'</button></div>';
 }
 function filterRow(){
@@ -659,7 +659,7 @@ function filterRow(){
 }
 function listBody(){
   if (!kept().length)
-    return '<div class="nba-empty">'+img(IMG.bell)+'<div class="nba-eh">No alerts</div><div class="nba-help">When something needs you, it shows up here. Choose which apps can alert you with ⚙ above.</div></div>';
+    return '<div class="nba-empty">'+img(IMG.bell)+'<div class="nba-eh">No alerts</div><div class="nba-help">When something needs you, it shows up here. Choose which apps can alert you in Alert settings, above.</div></div>';
   var list = shown();
   if (!list.length)
     return '<div class="nba-empty"><div class="nba-eh">No '+esc(NAMES[FILTER] ? NAMES[FILTER].name : FILTER)+' alerts</div><div class="nba-help">Pick All to see the rest.</div></div>';
@@ -1017,6 +1017,17 @@ function openPanel(btn, page){
   return true;
 }
 // Alert settings on the page's bell if it has one, else under `at`.
+// This app's Alerts row opens Alert settings at that app's first kind: it
+// comes into view and gets the focus (none: the page opens as usual)
+var WANT_APP = null;
+function wantApp(){
+  if (!WANT_APP || !PANEL || PANEL.page != 'settings') return null;
+  var k = KINDS.filter(function(x){ return x.app == WANT_APP; })[0];
+  var t = k && PANEL.el.querySelector('[data-k="k:'+k.kind.replace(/"/g, '')+'"]');
+  if (t) t.scrollIntoView({ block: 'center' });
+  return t || null;
+}
+function wantFocus(){ var t = wantApp(); if (t) t.focus(); WANT_APP = null; }
 function settingsAt(at){
   for (var i = 0; i < BELLS.length; i++) { var x = BELLS[i].btn; if (x.isConnected && !x.hidden && x.offsetParent !== null) return openPanel(x, 'settings'); }
   return at ? openPanel(at, 'settings') : false;
@@ -1103,7 +1114,7 @@ window.NBAlerts = {
   bell: attach,                                             // bell(button, {sep, under, onToggle(open)})
   mountBell: mount,                                         // mountBell(box, {under, onToggle(open)}): draws line + bell + badge, returns the button
   panel: function(btn, page){ return openPanel(btn, page); },
-  settings: function(at){ return settingsAt(at); },          // Alert settings: on the bell, else under `at`
+  settings: function(at, app){ WANT_APP = app || null; var r = settingsAt(at); wantFocus(); return r; },   // Alert settings: on the bell, else under `at`; at `app`'s kinds (This app)
   closePanel: function(){ closePanel(true); },
   settled: function(cb){ if (SETTLED) cb(); else SETTLERS.push(cb); }    // cb once this page's ask is decided (kit gaps)
 };

@@ -2,9 +2,9 @@
 
 # `dev` library — command reference
 
-Creation and modification — the Development app: the IDE (shelf, workbench, editors, flow, scene), the write API (dev.code), compile and publish, and plugins.
+Creation and modification — the Development app: the IDE (libraries, controls, editors, flow, scene), the write API (dev.code), compile and publish, and plugins.
 
-Version 79 · Root: `newbound_core` · App `/dev/`, boot control `dev`
+Version 91 · Project: `newbound_core` · App `/dev/`, boot control `dev`
 
 [← Index](README.md)
 
@@ -12,18 +12,19 @@ Version 79 · Root: `newbound_core` · App `/dev/`, boot control `dev`
 
 | Control | Commands |
 |---|---|
-| `code` | [add_library](#devcodeadd_library), [check_js](#devcodecheck_js), [check_python](#devcodecheck_python), [convert_patch_journals](#devcodeconvert_patch_journals), [create_control](#devcodecreate_control), [delete_asset](#devcodedelete_asset), [delete_command](#devcodedelete_command), [delete_control](#devcodedelete_control), [delete_library](#devcodedelete_library), [evaluate_rust](#devcodeevaluate_rust), [find](#devcodefind), [get_meta_identity](#devcodeget_meta_identity), [init](#devcodeinit), [invoke_command](#devcodeinvoke_command), [list_assets](#devcodelist_assets), [list_commands](#devcodelist_commands), [list_control_patches](#devcodelist_control_patches), [list_controls](#devcodelist_controls), [list_libraries](#devcodelist_libraries), [move_control](#devcodemove_control), [patch_command_body](#devcodepatch_command_body), [patch_control_facet](#devcodepatch_control_facet), [patch_journal](#devcodepatch_journal), [read_command](#devcoderead_command), [read_control_facet](#devcoderead_control_facet), [read_control_scene](#devcoderead_control_scene), [read_flow_body](#devcoderead_flow_body), [remove_event_handler](#devcoderemove_event_handler), [remove_plugin](#devcoderemove_plugin), [remove_timer](#devcoderemove_timer), [rename_asset](#devcoderename_asset), [search_commands](#devcodesearch_commands), [set_command_imports](#devcodeset_command_imports), [set_command_meta](#devcodeset_command_meta), [set_control_meta](#devcodeset_control_meta), [set_event_handler](#devcodeset_event_handler), [set_groups](#devcodeset_groups), [set_library_meta](#devcodeset_library_meta), [set_meta_identity](#devcodeset_meta_identity), [set_plugin](#devcodeset_plugin), [set_tags](#devcodeset_tags), [set_timer](#devcodeset_timer), [trace_flow](#devcodetrace_flow), [unpublish_app](#devcodeunpublish_app), [upsert_command](#devcodeupsert_command), [write_asset](#devcodewrite_asset), [write_control_scene](#devcodewrite_control_scene), [write_flow_body](#devcodewrite_flow_body) |
-| `dev` | [activate_lib](#devdevactivate_lib), [check](#devdevcheck), [compile](#devdevcompile), [compile_rust](#devdevcompile_rust), [crate_versions](#devdevcrate_versions), [hard_reset](#devdevhard_reset), [install_lib](#devdevinstall_lib), [lib_archive](#devdevlib_archive), [lib_info](#devdevlib_info), [materialize_apps](#devdevmaterialize_apps), [rebuild_lib](#devdevrebuild_lib), [restart_instance](#devdevrestart_instance), [update_crates](#devdevupdate_crates), [update_crates_status](#devdevupdate_crates_status) |
+| `code` | [add_library](#devcodeadd_library), [check_js](#devcodecheck_js), [check_python](#devcodecheck_python), [convert_patch_journals](#devcodeconvert_patch_journals), [create_control](#devcodecreate_control), [delete_asset](#devcodedelete_asset), [delete_command](#devcodedelete_command), [delete_control](#devcodedelete_control), [delete_library](#devcodedelete_library), [evaluate_rust](#devcodeevaluate_rust), [find](#devcodefind), [get_meta_identity](#devcodeget_meta_identity), [init](#devcodeinit), [invoke_command](#devcodeinvoke_command), [list_assets](#devcodelist_assets), [list_commands](#devcodelist_commands), [list_control_patches](#devcodelist_control_patches), [list_controls](#devcodelist_controls), [list_libraries](#devcodelist_libraries), [move_control](#devcodemove_control), [patch_command_body](#devcodepatch_command_body), [patch_control_facet](#devcodepatch_control_facet), [patch_journal](#devcodepatch_journal), [read_command](#devcoderead_command), [read_control_facet](#devcoderead_control_facet), [read_control_scene](#devcoderead_control_scene), [read_flow_body](#devcoderead_flow_body), [remove_event_handler](#devcoderemove_event_handler), [remove_plugin](#devcoderemove_plugin), [remove_timer](#devcoderemove_timer), [rename_asset](#devcoderename_asset), [rename_control](#devcoderename_control), [search_commands](#devcodesearch_commands), [set_command_imports](#devcodeset_command_imports), [set_command_meta](#devcodeset_command_meta), [set_control_meta](#devcodeset_control_meta), [set_event_handler](#devcodeset_event_handler), [set_groups](#devcodeset_groups), [set_library_meta](#devcodeset_library_meta), [set_meta_identity](#devcodeset_meta_identity), [set_plugin](#devcodeset_plugin), [set_tags](#devcodeset_tags), [set_timer](#devcodeset_timer), [trace_flow](#devcodetrace_flow), [unpublish_app](#devcodeunpublish_app), [upsert_command](#devcodeupsert_command), [write_asset](#devcodewrite_asset), [write_control_scene](#devcodewrite_control_scene), [write_flow_body](#devcodewrite_flow_body) |
+| `deploy` | [cancel](#devdeploycancel), [check_target](#devdeploycheck_target), [delete_file](#devdeploydelete_file), [delete_target](#devdeploydelete_target), [diff_file](#devdeploydiff_file), [drift](#devdeploydrift), [duplicate_target](#devdeployduplicate_target), [get_target](#devdeployget_target), [import_path](#devdeployimport_path), [list_files](#devdeploylist_files), [list_history](#devdeploylist_history), [list_jobs](#devdeploylist_jobs), [list_libs](#devdeploylist_libs), [list_targets](#devdeploylist_targets), [patch_file](#devdeploypatch_file), [plan](#devdeployplan), [preflight](#devdeploypreflight), [read_file](#devdeployread_file), [rename_target](#devdeployrename_target), [restore_history](#devdeployrestore_history), [save_target](#devdeploysave_target), [start](#devdeploystart), [status](#devdeploystatus), [write_file](#devdeploywrite_file) |
+| `dev` | [activate_lib](#devdevactivate_lib), [activate_libs](#devdevactivate_libs), [check](#devdevcheck), [compile](#devdevcompile), [compile_rust](#devdevcompile_rust), [crate_versions](#devdevcrate_versions), [dirty_libs](#devdevdirty_libs), [fetch_lib](#devdevfetch_lib), [hard_reset](#devdevhard_reset), [install_lib](#devdevinstall_lib), [lib_archive](#devdevlib_archive), [lib_info](#devdevlib_info), [materialize_apps](#devdevmaterialize_apps), [publish_state](#devdevpublish_state), [rebuild_lib](#devdevrebuild_lib), [refresh_apps](#devdevrefresh_apps), [restart_instance](#devdevrestart_instance), [update_crates](#devdevupdate_crates), [update_crates_status](#devdevupdate_crates_status) |
 | `editcommand` | [compile_command](#deveditcommandcompile_command), [delete_command](#deveditcommanddelete_command), [lookup_cmd_id](#deveditcommandlookup_cmd_id), [read_command](#deveditcommandread_command), [save_command](#deveditcommandsave_command) |
 | `editcontrol` | [add_component](#deveditcontroladd_component), [appdata](#deveditcontrolappdata), [get_control](#deveditcontrolget_control), [get_publish_context](#deveditcontrolget_publish_context), [lookup_id](#deveditcontrollookup_id), [publishapp](#deveditcontrolpublishapp), [save_control](#deveditcontrolsave_control) |
 | `flowstep` | [debug_reap](#devflowstepdebug_reap), [debug_set_breakpoints](#devflowstepdebug_set_breakpoints), [debug_start](#devflowstepdebug_start), [debug_state](#devflowstepdebug_state), [debug_step](#devflowstepdebug_step), [debug_stop](#devflowstepdebug_stop), [drive](#devflowstepdrive), [parity](#devflowstepparity), [run](#devflowsteprun), [run_flow](#devflowsteprun_flow), [step](#devflowstepstep), [validate](#devflowstepvalidate) |
-| `git` | [abandon_branch](#devgitabandon_branch), [autocommit_sweep](#devgitautocommit_sweep), [carry_branch](#devgitcarry_branch), [commit_paths](#devgitcommit_paths), [commit_unit](#devgitcommit_unit), [gitrun](#devgitgitrun), [merge_to_master](#devgitmerge_to_master), [read](#devgitread), [remote_op](#devgitremote_op), [remove_repo](#devgitremove_repo), [repo_state](#devgitrepo_state), [repos](#devgitrepos), [set_autocommit](#devgitset_autocommit), [set_repo](#devgitset_repo), [start_branch](#devgitstart_branch), [store_status](#devgitstore_status), [untrack_generated](#devgituntrack_generated), [update_from_master](#devgitupdate_from_master), [write](#devgitwrite) |
+| `git` | [abandon_branch](#devgitabandon_branch), [after_update](#devgitafter_update), [autocommit_sweep](#devgitautocommit_sweep), [carry_branch](#devgitcarry_branch), [commit_paths](#devgitcommit_paths), [commit_unit](#devgitcommit_unit), [gitrun](#devgitgitrun), [local_only](#devgitlocal_only), [merge_to_master](#devgitmerge_to_master), [overlay](#devgitoverlay), [read](#devgitread), [remote_op](#devgitremote_op), [remove_repo](#devgitremove_repo), [repo_state](#devgitrepo_state), [repos](#devgitrepos), [set_autocommit](#devgitset_autocommit), [set_repo](#devgitset_repo), [start_branch](#devgitstart_branch), [store_status](#devgitstore_status), [untrack_generated](#devgituntrack_generated), [update_from_master](#devgitupdate_from_master), [write](#devgitwrite) |
 | `github` | [import](#devgithubimport), [list](#devgithublist), [remove](#devgithubremove), [update](#devgithubupdate) |
-| `libsettings` | [get_library_config](#devlibsettingsget_library_config), [save_library_config](#devlibsettingssave_library_config) |
+| `libsettings` | [get_library_config](#devlibsettingsget_library_config), [save_library_config](#devlibsettingssave_library_config), [scan_uses](#devlibsettingsscan_uses) |
 | `plugins` | [available](#devpluginsavailable), [list_plugins](#devpluginslist_plugins) |
 | `search` | [index](#devsearchindex), [query](#devsearchquery), [status](#devsearchstatus) |
 
-Controls without commands: `card`, `editor`, `facets`, `flowdebug`, `flowdoc`, `flowedit3d`, `floweditor`, `floweditor3d`, `flowlayout`, `flownode`, `flowprims`, `flowproject`, `flowspike`, `flowtoken`, `flowview3d`, `frame`, `jump`, `preview`, `sceneeditor`, `session`, `shelf`, `toast`, `viewctx`, `workbench`.
+Controls without commands: `card`, `ctls`, `editor`, `facets`, `flowdebug`, `flowdoc`, `flowedit3d`, `floweditor`, `floweditor3d`, `flowlayout`, `flownode`, `flowprims`, `flowproject`, `flowspike`, `flowtoken`, `flowview3d`, `frame`, `jump`, `libs`, `preview`, `sceneeditor`, `session`, `signature`, `toast`, `viewctx`.
 
 ## Control `code`
 
@@ -1031,7 +1032,41 @@ cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"oiupyn19f96b
 
 **MCP tool:** `dev-code-rename_asset`
 
-**See also:** [delete_asset](#devcodedelete_asset), [write_asset](#devcodewrite_asset)
+**See also:** [delete_asset](#devcodedelete_asset), [rename_control](#devcoderename_control), [write_asset](#devcodewrite_asset)
+
+### dev.code.rename_control
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+*No description in the store.*
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `lib` | String | yes | Library name. |
+| `ctl` | String | yes | The control's current name. |
+| `to` | String | yes | The new name: lowercase letters, digits and _, starting with a letter; not taken in the library. |
+| `author` | String | yes | Who the journal entry names; empty = the calling session's user. |
+| `nn_sessionid` | String | server | Injected by the platform on web calls; empty from the command line. |
+
+**HTTP:** `GET /app/exec?lib=dev&id=uklztx1a2c4674b13m0&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=uklztx1a2c4674b13m0' \
+  --data-urlencode 'args={"lib":"<lib>","ctl":"<ctl>","to":"<to>","author":"<author>"}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"uklztx1a2c4674b13m0","args":{"lib":"<lib>","ctl":"<ctl>","to":"<to>","author":"<author>"}}}
+```
+
+**MCP tool:** `dev-code-rename_control`
+
+**See also:** [create_control](#devcodecreate_control), [delete_control](#devcodedelete_control), [list_control_patches](#devcodelist_control_patches), [move_control](#devcodemove_control), [patch_control_facet](#devcodepatch_control_facet), [rename_asset](#devcoderename_asset)
 
 ### dev.code.search_commands
 
@@ -1634,6 +1669,752 @@ cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"uiuiqv19f992
 
 **See also:** [delete_command](#devcodedelete_command), [patch_command_body](#devcodepatch_command_body), [read_flow_body](#devcoderead_flow_body), [trace_flow](#devcodetrace_flow), [write_asset](#devcodewrite_asset), [write_control_scene](#devcodewrite_control_scene)
 
+## Control `deploy`
+
+Build and deploy Newbound images. A generic engine driven by TARGET folders under this instance's runtime/dev/deploy (per-instance, git-ignored): targets/&lt;name>/ holds the record (libraries closed over each meta.json `uses`, env, params, ordered steps: stage, copy, rebuild, ffi, sh), its build files and its overlay; builds happen in build/&lt;name>/; runs are detached background jobs in jobs/&lt;id>/, one at a time, polled with status. Needs nix, cargo and docker on the machine it runs on; nothing in the engine names a library or a machine path. The control's UI is the Development app's deploy panel (#/deploy).
+
+### dev.deploy.cancel
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Stop a running deploy job: sends SIGTERM to the run's process group, so the step in flight dies with the runner, which records state cancelled. job = the job id. Errs when the job is not running. Returns FLAT {job, signalled}.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `job` | String | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=ygnwxg1a2a99b3870x95&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=ygnwxg1a2a99b3870x95' \
+  --data-urlencode 'args={"job":"<job>"}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"ygnwxg1a2a99b3870x95","args":{"job":"<job>"}}}
+```
+
+**MCP tool:** `dev-deploy-cancel`
+
+### dev.deploy.check_target
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Validate an UNSAVED deploy target record without storing anything. target = a record in the shape dev.deploy.save_target takes. Errs with the reason when it would not plan. Otherwise returns FLAT {name, libs, pulled_in, ffi_roots, build{path, custom, usable (absent, empty or already this target's), git_ok, git, free}, builder_bin (the builder has a release binary), paths, env, steps[{n, id, kind, label, manual, script, ...}] (what each step would run), missing[{step, from}] (required overlay entries a stage/copy step names that the target's overlay folder lacks)}. Read-only.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `target` | JSONObject | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=ugmxku1a2b8314262r6a7&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=ugmxku1a2b8314262r6a7' \
+  --data-urlencode 'args={"target":{}}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"ugmxku1a2b8314262r6a7","args":{"target":{}}}}
+```
+
+**MCP tool:** `dev-deploy-check_target`
+
+**See also:** [delete_target](#devdeploydelete_target), [duplicate_target](#devdeployduplicate_target), [get_target](#devdeployget_target), [plan](#devdeployplan), [rename_target](#devdeployrename_target), [save_target](#devdeploysave_target)
+
+### dev.deploy.delete_file
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Remove one file or folder (recursively) from a deploy target's own folder, along with any parent folders this leaves empty. target = a saved target; into = "files" or "overlay"; path = relative to that area, never the area itself. What is removed is first kept in the target's history, so dev.deploy.restore_history can put it back (not kept when larger than 64 MiB). Refused while the target has a run in progress. Only ever removes under runtime/dev/deploy/targets/&lt;name>/; the file's original elsewhere is not touched. Returns FLAT {target, path, removed: file|folder}.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `target` | String | yes |  |
+| `into` | String | yes |  |
+| `path` | String | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=hrvkjn1a2b831014ez6a1&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=hrvkjn1a2b831014ez6a1' \
+  --data-urlencode 'args={"target":"<target>","into":"<into>","path":"<path>"}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"hrvkjn1a2b831014ez6a1","args":{"target":"<target>","into":"<into>","path":"<path>"}}}
+```
+
+**MCP tool:** `dev-deploy-delete_file`
+
+**See also:** [delete_target](#devdeploydelete_target), [diff_file](#devdeploydiff_file), [list_history](#devdeploylist_history), [patch_file](#devdeploypatch_file), [read_file](#devdeployread_file), [write_file](#devdeploywrite_file)
+
+### dev.deploy.delete_target
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Remove a deploy target: its whole folder runtime/dev/deploy/targets/&lt;name>/ - the record AND its imported files/ and overlay/. name = the target; jobs = true to also delete its job folders (logs, scripts), false to keep them as history; build = true to also delete its build folder runtime/dev/deploy/build/&lt;name>/ (MASTER and any images written there). Refuses while the target has a run in progress. Touches nothing outside runtime/dev/deploy. Returns FLAT {name, jobs_removed, jobs_kept, build_removed, build_note?}.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `name` | String | yes |  |
+| `jobs` | Boolean | yes |  |
+| `build` | Boolean | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=nlovrv1a2aab99744u4c&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=nlovrv1a2aab99744u4c' \
+  --data-urlencode 'args={"name":"<name>","jobs":false,"build":false}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"nlovrv1a2aab99744u4c","args":{"name":"<name>","jobs":false,"build":false}}}
+```
+
+**MCP tool:** `dev-deploy-delete_target`
+
+**See also:** [check_target](#devdeploycheck_target), [delete_file](#devdeploydelete_file), [duplicate_target](#devdeployduplicate_target), [get_target](#devdeployget_target), [rename_target](#devdeployrename_target), [save_target](#devdeploysave_target)
+
+### dev.deploy.diff_file
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Compare one file in a deploy target's own folder with the file it was imported from, read-only. target = a saved target; into = "files" or "overlay"; path = the file, relative to that area. Returns FLAT {path, tracked (false when no recorded import covers the file), from (the source file), source_missing, same, diff (unified; old side = the target's copy, new side = the source, i.e. what a re-import would change; at most 256 KiB), truncated}.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `target` | String | yes |  |
+| `into` | String | yes |  |
+| `path` | String | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=pqgpkw1a2ba3c9775g23&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=pqgpkw1a2ba3c9775g23' \
+  --data-urlencode 'args={"target":"<target>","into":"<into>","path":"<path>"}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"pqgpkw1a2ba3c9775g23","args":{"target":"<target>","into":"<into>","path":"<path>"}}}
+```
+
+**MCP tool:** `dev-deploy-diff_file`
+
+**See also:** [delete_file](#devdeploydelete_file), [patch_file](#devdeploypatch_file), [read_file](#devdeployread_file), [write_file](#devdeploywrite_file)
+
+### dev.deploy.drift
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Compare a deploy target's imported files with where they came from, read-only. For every dev.deploy.import_path recorded in the target's sources.json it re-hashes the SOURCE (changed, added and removed files since the import) and the target's own copy (files edited or missing here). target = a target name. Returns FLAT {target, imports, drifted (imports whose source moved), edited (imports changed in the target), entries[{into, to, from, kind, time, tracked, state: same|drifted|source_missing|unreadable, source_differs, source_changed[], source_added[], source_removed[], edited_here, local_changed[], local_missing[]}]} - name lists hold at most 50 names. To refresh a drifted import, run import_path again with the same from/into/to. Knows nothing about what the files are.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `target` | String | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=srkopo1a2adee20abk774&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=srkopo1a2adee20abk774' \
+  --data-urlencode 'args={"target":"<target>"}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"srkopo1a2adee20abk774","args":{"target":"<target>"}}}
+```
+
+**MCP tool:** `dev-deploy-drift`
+
+**See also:** [duplicate_target](#devdeployduplicate_target), [import_path](#devdeployimport_path)
+
+### dev.deploy.duplicate_target
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Copy a deploy target under a new name: its record, build files, overlay and import records (so drift tracking carries over). name = the target to copy, as stored; new_name = the copy's name, which must not exist. Not copied: run history and the build folder. A custom build_dir is dropped from the copy, since two targets cannot share a build folder. Returns FLAT {name, from, build_dir_cleared}. Not journaled.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `name` | String | yes |  |
+| `new_name` | String | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=wqnkqo1a2ba2e4e38v28&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=wqnkqo1a2ba2e4e38v28' \
+  --data-urlencode 'args={"name":"<name>","new_name":"<new_name>"}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"wqnkqo1a2ba2e4e38v28","args":{"name":"<name>","new_name":"<new_name>"}}}
+```
+
+**MCP tool:** `dev-deploy-duplicate_target`
+
+**See also:** [check_target](#devdeploycheck_target), [delete_target](#devdeploydelete_target), [drift](#devdeploydrift), [get_target](#devdeployget_target), [rename_target](#devdeployrename_target), [save_target](#devdeploysave_target)
+
+### dev.deploy.get_target
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+One deploy target's stored record, exactly as saved (dev.deploy.list_targets adds derived fields that must not be saved back). name = the target. Returns FLAT {target: the record, busy: the id of its run in progress or ""}. Read-only.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `name` | String | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=oywjrr1a2b8312194m6a4&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=oywjrr1a2b8312194m6a4' \
+  --data-urlencode 'args={"name":"<name>"}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"oywjrr1a2b8312194m6a4","args":{"name":"<name>"}}}
+```
+
+**MCP tool:** `dev-deploy-get_target`
+
+**See also:** [check_target](#devdeploycheck_target), [delete_target](#devdeploydelete_target), [duplicate_target](#devdeployduplicate_target), [rename_target](#devdeployrename_target), [save_target](#devdeploysave_target)
+
+### dev.deploy.import_path
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Copy a file or folder from anywhere on this machine into a deploy target's own folder, so the target no longer depends on the original. target = a saved target; into = "files" (build files such as default.nix or flake.nix, mirrored into the build folder before every run) or "overlay" (what stage/copy steps copy into MASTER); from = an absolute source path, only read, never written; to = the relative destination inside that area ("" copies a folder's contents into its root). Follows symlinks (cp -RLT) and merges into what is already there. Records the source path and a hash of every file in the target's sources.json (replacing an earlier record for the same into/to) so dev.deploy.drift can tell when the source or the copy changes; a tree of more than 5000 files is imported untracked. Returns FLAT {target, into, path, files, bytes, tracked, untracked?}. Not journaled: runtime/dev/deploy is per-instance state.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `target` | String | yes |  |
+| `into` | String | yes |  |
+| `from` | String | yes |  |
+| `to` | String | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=lkylgm1a2ad3b7340i5df&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=lkylgm1a2ad3b7340i5df' \
+  --data-urlencode 'args={"target":"<target>","into":"<into>","from":"<from>","to":"<to>"}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"lkylgm1a2ad3b7340i5df","args":{"target":"<target>","into":"<into>","from":"<from>","to":"<to>"}}}
+```
+
+**MCP tool:** `dev-deploy-import_path`
+
+**See also:** [drift](#devdeploydrift), [list_history](#devdeploylist_history), [plan](#devdeployplan), [start](#devdeploystart)
+
+### dev.deploy.list_files
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+List the files in one area of a deploy target's own folder, recursively. target = a saved target; into = "files" (build files) or "overlay". Returns FLAT {target, into, bytes, files[{path, size}] sorted by path, busy (the id of the target's run in progress, or "")}. Errs past 5000 files. Read-only.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `target` | String | yes |  |
+| `into` | String | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=qqupvu1a2b8309cabh697&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=qqupvu1a2b8309cabh697' \
+  --data-urlencode 'args={"target":"<target>","into":"<into>"}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"qqupvu1a2b8309cabh697","args":{"target":"<target>","into":"<into>"}}}
+```
+
+**MCP tool:** `dev-deploy-list_files`
+
+**See also:** [list_history](#devdeploylist_history), [list_jobs](#devdeploylist_jobs), [list_libs](#devdeploylist_libs), [list_targets](#devdeploylist_targets)
+
+### dev.deploy.list_history
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+The kept previous versions of a deploy target's files and record, newest first. A copy is kept whenever write_file, patch_file, delete_file or import_path replaces or removes something, whenever save_target changes the record, and before each restore; the newest 40 are kept, and anything over 64 MiB is not kept. target = a saved target. Returns FLAT {target, keep, entries[{id, time, op: edit|delete|import|save|restore, into: files|overlay|record, path, kind: file|dir, files, bytes}]}. Read-only.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `target` | String | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=yrhoyg1a2ba3c4a9fl1c&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=yrhoyg1a2ba3c4a9fl1c' \
+  --data-urlencode 'args={"target":"<target>"}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"yrhoyg1a2ba3c4a9fl1c","args":{"target":"<target>"}}}
+```
+
+**MCP tool:** `dev-deploy-list_history`
+
+**See also:** [delete_file](#devdeploydelete_file), [list_files](#devdeploylist_files), [list_jobs](#devdeploylist_jobs), [list_libs](#devdeploylist_libs), [list_targets](#devdeploylist_targets), [restore_history](#devdeployrestore_history)
+
+### dev.deploy.list_jobs
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+The 30 newest deploy jobs, newest first, each as its job state (see dev.deploy.status, without the log). target = a target name to filter by, or "" for all targets. Returns FLAT {jobs[]}.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `target` | String | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=whxwjl1a2a99b74cdo9c&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=whxwjl1a2a99b74cdo9c' \
+  --data-urlencode 'args={"target":"<target>"}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"whxwjl1a2a99b74cdo9c","args":{"target":"<target>"}}}
+```
+
+**MCP tool:** `dev-deploy-list_jobs`
+
+**See also:** [list_files](#devdeploylist_files), [list_history](#devdeploylist_history), [list_libs](#devdeploylist_libs), [list_targets](#devdeploylist_targets)
+
+### dev.deploy.list_libs
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Every library on this instance that can be staged into an image (registered and has a data/&lt;lib>/meta.json), sorted by id. Takes no input. Returns FLAT {libs[{id, desc, version, root (crate root; "cmd" when unset), ffi (builds as its own FFI crate), uses[] (libraries it pulls in)}], core[] (the libraries a target includes unless include_core is false)}. Read-only.
+
+No parameters.
+
+**HTTP:** `GET /app/exec?lib=dev&id=nxupgt1a2ba2e2edfh24&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=nxupgt1a2ba2e2edfh24' \
+  --data-urlencode 'args={}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"nxupgt1a2ba2e2edfh24","args":{}}}
+```
+
+**MCP tool:** `dev-deploy-list_libs`
+
+**See also:** [list_files](#devdeploylist_files), [list_history](#devdeploylist_history), [list_jobs](#devdeploylist_jobs), [list_targets](#devdeploylist_targets)
+
+### dev.deploy.list_targets
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Every deploy target record, each with what it resolves to now (resolved_libs, pulled_in, ffi_roots, or error when it no longer plans), last_job (its newest run), last_build (the newest run from the first step that finished), changed (libraries whose meta.json version differs from last_build: [{lib, from, to} or {lib, to, added}]) and typical ({step id: seconds it took the last time it succeeded}). Top level: active (the job holding the build lock, if any) and queued (how many wait). Takes no input. Returns FLAT {targets[], active?, queued}.
+
+No parameters.
+
+**HTTP:** `GET /app/exec?lib=dev&id=vxgtsv1a2a99b56c8q98&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=vxgtsv1a2a99b56c8q98' \
+  --data-urlencode 'args={}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"vxgtsv1a2a99b56c8q98","args":{}}}
+```
+
+**MCP tool:** `dev-deploy-list_targets`
+
+**See also:** [list_files](#devdeploylist_files), [list_history](#devdeploylist_history), [list_jobs](#devdeploylist_jobs), [list_libs](#devdeploylist_libs)
+
+### dev.deploy.patch_file
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+One exact-match edit to a text file in a deploy target's own folder. target = a saved target; into = "files" or "overlay"; path = the file, relative to that area; old_snippet must match exactly once and is replaced by new_snippet. Only ever touches the target's copy under runtime/dev/deploy/targets/&lt;name>/. Returns FLAT {target, path, bytes}. Not journaled.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `target` | String | yes |  |
+| `into` | String | yes |  |
+| `path` | String | yes |  |
+| `old_snippet` | String | yes |  |
+| `new_snippet` | String | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=iqhqru1a2ad3b9110j5e3&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=iqhqru1a2ad3b9110j5e3' \
+  --data-urlencode 'args={"target":"<target>","into":"<into>","path":"<path>","old_snippet":"<old_snippet>","new_snippet":"<new_snippet>"}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"iqhqru1a2ad3b9110j5e3","args":{"target":"<target>","into":"<into>","path":"<path>","old_snippet":"<old_snippet>","new_snippet":"<new_snippet>"}}}
+```
+
+**MCP tool:** `dev-deploy-patch_file`
+
+**See also:** [delete_file](#devdeploydelete_file), [diff_file](#devdeploydiff_file), [list_history](#devdeploylist_history), [read_file](#devdeployread_file), [write_file](#devdeploywrite_file)
+
+### dev.deploy.plan
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Dry run of a deploy target: what dev.deploy.start would execute, without running or writing anything. target = a target name; from/to = step ids bounding the run ("" = first / up to the step before the first manual one); params = values for the target's declared params ({} = defaults). Returns FLAT {target, libs (target.libs + core, closed over each meta.json uses), pulled_in, ffi_roots, params (resolved), env, steps[{n, id, kind, label, file, selected, manual, script}], runner}. Step kinds: stage, copy, rebuild, ffi, sh.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `target` | String | yes |  |
+| `from` | String | yes |  |
+| `to` | String | yes |  |
+| `params` | JSONObject | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=lpvwhq1a2a999361es85&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=lpvwhq1a2a999361es85' \
+  --data-urlencode 'args={"target":"<target>","from":"<from>","to":"<to>","params":{}}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"lpvwhq1a2a999361es85","args":{"target":"<target>","from":"<from>","to":"<to>","params":{}}}}
+```
+
+**MCP tool:** `dev-deploy-plan`
+
+**See also:** [check_target](#devdeploycheck_target), [import_path](#devdeployimport_path), [save_target](#devdeploysave_target), [start](#devdeploystart)
+
+### dev.deploy.preflight
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Check a deploy target before running it, read-only: the tools its steps call are on PATH (nix-build, nix-shell, cargo, git, docker, ...); the builder checkout and its binary exist (unless a rebuild step builds it); the build folder is absent, empty or already this target's; the build folder is not tracked by git (outside any repository, or ignored by it - a required check); the free space on its drive (informational); the target has build files; and every overlay source a stage/copy step names is present in the target's own overlay folder. target = a target name. Returns FLAT {target, ok (false when a required check fails), libs, pulled_in, ffi_roots, paths{target_dir, files, overlay, work, master, builder}, checks[{name, ok, required, detail}]}.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `target` | String | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=gwtxnh1a2a99ccd4fsa1&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=gwtxnh1a2a99ccd4fsa1' \
+  --data-urlencode 'args={"target":"<target>"}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"gwtxnh1a2a99ccd4fsa1","args":{"target":"<target>"}}}
+```
+
+**MCP tool:** `dev-deploy-preflight`
+
+### dev.deploy.read_file
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Read one file from a deploy target's own folder as text. target = a saved target; into = "files" or "overlay"; path = the file, relative to that area. Returns FLAT {path, size, text, binary, too_large}: text is empty when the file is not UTF-8 (binary true) or larger than 1 MiB (too_large true). Read-only.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `target` | String | yes |  |
+| `into` | String | yes |  |
+| `path` | String | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=gujpuu1a2b830bfdew69a&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=gujpuu1a2b830bfdew69a' \
+  --data-urlencode 'args={"target":"<target>","into":"<into>","path":"<path>"}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"gujpuu1a2b830bfdew69a","args":{"target":"<target>","into":"<into>","path":"<path>"}}}
+```
+
+**MCP tool:** `dev-deploy-read_file`
+
+**See also:** [delete_file](#devdeploydelete_file), [diff_file](#devdeploydiff_file), [patch_file](#devdeploypatch_file), [write_file](#devdeploywrite_file)
+
+### dev.deploy.rename_target
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Rename a deploy target in place. name = the target; new_name = its new name, which must not exist. Moves its folder (record, build files, overlay, import records, edit history), moves a default build folder and re-marks a custom one, and renames its job folders so the run history follows. Refused while the target has a run in progress. Returns FLAT {name, from, jobs_renamed, jobs_left, build_moved, note?}. Not journaled.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `name` | String | yes |  |
+| `new_name` | String | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=roqokj1a2ba3cbd5ak26&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=roqokj1a2ba3cbd5ak26' \
+  --data-urlencode 'args={"name":"<name>","new_name":"<new_name>"}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"roqokj1a2ba3cbd5ak26","args":{"name":"<name>","new_name":"<new_name>"}}}
+```
+
+**MCP tool:** `dev-deploy-rename_target`
+
+**See also:** [check_target](#devdeploycheck_target), [delete_target](#devdeploydelete_target), [duplicate_target](#devdeployduplicate_target), [get_target](#devdeployget_target), [save_target](#devdeploysave_target)
+
+### dev.deploy.restore_history
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Put a kept previous version back in a deploy target: a file, a folder (which replaces the whole folder as it was) or the record. target = a saved target; id = an entry id from dev.deploy.list_history. What is there now is kept first, so a restore can itself be undone. A record is only restored if it still carries this target's name and still plans. Refused while the target has a run in progress. Returns FLAT {target, into, path, kept (the id holding what was replaced, or "")}.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `target` | String | yes |  |
+| `id` | String | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=tgssgi1a2ba3c711eu1f&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=tgssgi1a2ba3c711eu1f' \
+  --data-urlencode 'args={"target":"<target>","id":"<id>"}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"tgssgi1a2ba3c711eu1f","args":{"target":"<target>","id":"<id>"}}}
+```
+
+**MCP tool:** `dev-deploy-restore_history`
+
+**See also:** [list_history](#devdeploylist_history), [write_file](#devdeploywrite_file)
+
+### dev.deploy.save_target
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Create or replace a deploy target's record (runtime/dev/deploy/targets/&lt;name>/target.json) and make its files/ and overlay/ folders. Refused while the target has a run in progress, and refused for a record that does not plan cleanly (dev.deploy.check_target tests one without saving). target = {name, desc, libs[], include_core (default true), build_dir (optional: an absolute folder to build in, for a drive with more room; empty = runtime/dev/deploy/build/&lt;name>/, which is git-ignored), builder_dir (optional: another newbound checkout whose binary scaffolds MASTER; empty = this instance), features, env{UPPER_SNAKE: value}, params[{name, label, options[{value,label}], default}], steps[{id, label, kind, manual?, ...}]}. A target's overlay and build files live in its own folder (dev.deploy.import_path, write_file); the build folder is $WORK with $MASTER inside it, and the engine only builds in (and deletes) a folder that is empty or carries this target's .newbound-deploy-build marker. Step kinds: stage {copies[{from, to, optional?, if_exists?}]} wipes MASTER and copies the libraries then the overlay entries; copy {copies}; rebuild {build_builder}; ffi {manifests, lockfile}; sh {cwd, script} runs bash with TARGET_DIR FILES OVERLAY WORK MASTER BUILDER BASE DATA FEATURES LIBS FFI_ROOTS, target.env and the params exported. Returns FLAT {name, created, libs, pulled_in, ffi_roots, paths}.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `target` | JSONObject | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=qgjlil1a2a99a9d78n8e&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=qgjlil1a2a99a9d78n8e' \
+  --data-urlencode 'args={"target":{}}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"qgjlil1a2a99a9d78n8e","args":{"target":{}}}}
+```
+
+**MCP tool:** `dev-deploy-save_target`
+
+**See also:** [check_target](#devdeploycheck_target), [delete_target](#devdeploydelete_target), [duplicate_target](#devdeployduplicate_target), [get_target](#devdeployget_target), [list_history](#devdeploylist_history), [rename_target](#devdeployrename_target)
+
+### dev.deploy.start
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Start a deploy run as a detached background job and return at once. target = a target name; from/to = step ids bounding the run ("" = first / up to the step before the first step marked manual - a manual step such as a registry push only runs when named); params = values for the target's declared params, e.g. {"BOARDS":"rpi4"} ({} = defaults; each value must be one of the param's options). Writes runtime/dev/deploy/jobs/&lt;target>-&lt;epoch>/ (job.json with the library versions and params, target.json, run.sh, step scripts, status.json, steps.tsv, artifacts.tsv, run.log) and spawns bash in its own process group. One build at a time across ALL targets: the runner waits for an instance-wide lock (state queued) when flock is available; one run per target, queued included. Returns FLAT the job state; poll dev.deploy.status. Whether a run survives a Newbound restart depends on how the instance is launched; a run that dies reads as stalled. Linux/macOS only.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `target` | String | yes |  |
+| `from` | String | yes |  |
+| `to` | String | yes |  |
+| `params` | JSONObject | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=wntqhr1a2a99a7cc4i8a&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=wntqhr1a2a99a7cc4i8a' \
+  --data-urlencode 'args={"target":"<target>","from":"<from>","to":"<to>","params":{}}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"wntqhr1a2a99a7cc4i8a","args":{"target":"<target>","from":"<from>","to":"<to>","params":{}}}}
+```
+
+**MCP tool:** `dev-deploy-start`
+
+**See also:** [import_path](#devdeployimport_path), [plan](#devdeployplan), [status](#devdeploystatus)
+
+### dev.deploy.status
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Poll a deploy job. job = the id dev.deploy.start returned; offset = the log byte to read from (negative = the last 4000 bytes); limit = 0 to follow to the end (at most 256 KiB, keeping the END when there is more), or > 0 to read exactly that many bytes from offset (one step's slice: its log_offset up to the next step's). Returns FLAT the job record plus state (starting|queued|running|done|failed|cancelled|stalled - stalled means the runner died without reporting), step, step_id, time, steps[] each with state and, once run, started/ended/rc/log_offset, artifacts[{kind, ref, size, time, exists}], log, log_next, log_size.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `job` | String | yes |  |
+| `offset` | Integer | yes |  |
+| `limit` | Integer | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=pujqtw1a2a99b1b01l92&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=pujqtw1a2a99b1b01l92' \
+  --data-urlencode 'args={"job":"<job>","offset":0,"limit":0}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"pujqtw1a2a99b1b01l92","args":{"job":"<job>","offset":0,"limit":0}}}
+```
+
+**MCP tool:** `dev-deploy-status`
+
+**See also:** [start](#devdeploystart)
+
+### dev.deploy.write_file
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Create or replace one text file in a deploy target's own folder. target = a saved target; into = "files" or "overlay"; path = the file, relative to that area (parent folders are created); content = the whole new text. The version it replaces is kept in the target's history (dev.deploy.list_history / restore_history). Refused while the target has a run in progress. Only ever writes under runtime/dev/deploy/targets/&lt;name>/. Returns FLAT {target, path, bytes, created}.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `target` | String | yes |  |
+| `into` | String | yes |  |
+| `path` | String | yes |  |
+| `content` | String | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=syiuhz1a2b830e0d6h69e&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=syiuhz1a2b830e0d6h69e' \
+  --data-urlencode 'args={"target":"<target>","into":"<into>","path":"<path>","content":"<content>"}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"syiuhz1a2b830e0d6h69e","args":{"target":"<target>","into":"<into>","path":"<path>","content":"<content>"}}}
+```
+
+**MCP tool:** `dev-deploy-write_file`
+
+**See also:** [delete_file](#devdeploydelete_file), [diff_file](#devdeploydiff_file), [list_history](#devdeploylist_history), [patch_file](#devdeploypatch_file), [read_file](#devdeployread_file), [restore_history](#devdeployrestore_history)
+
 ## Control `dev`
 
 The Development app's boot (routed at /dev/) and COMMAND HOST: compile, check, rebuild_lib, lib_info, lib_archive, install_lib. Mounts the IDE's module world.
@@ -1664,7 +2445,35 @@ cmd {"pid":"1","bot":"dev","cmd":"activate_lib","params":{"lib":"<lib>"}}
 
 **MCP tool:** `dev-dev-activate_lib`
 
-**See also:** [install_lib](#devdevinstall_lib), [lib_archive](#devdevlib_archive), [lib_info](#devdevlib_info), [rebuild_lib](#devdevrebuild_lib)
+**See also:** [activate_libs](#devdevactivate_libs), [fetch_lib](#devdevfetch_lib), [install_lib](#devdevinstall_lib), [lib_archive](#devdevlib_archive), [lib_info](#devdevlib_info), [rebuild_lib](#devdevrebuild_lib)
+
+### dev.dev.activate_libs
+
+**Language:** rust · **Returns:** `JSONObject` · **Groups:** (not set) · **Readers:** `[]`
+
+The second half of a batched peer library update (after dev.dev.fetch_lib for each library): activate several installed libraries together, compiling each crate root ONCE. libs = a JSONArray of library names. All sources are generated first (build_lib per library; build_all + rebuild_rust_api when any library is FFI), then the libraries are grouped by where their Rust is compiled: each FFI crate root (meta.json root with cargo.ffi) is one cargo build in that crate, with its manifest mended as dev.dev.activate_lib does, followed by a hot-load; all static libraries share one host build at the instance root, run last. A failing root does not stop the others. The host build needs a restart when it replaced the running binary (restart true). Never panics on a compile failure. Returns {restart, failed (roots that failed), roots:[{root ('.' = the host build), ffi, libs, status ok|err, msg (live | compiled - restart to load | compiled - nothing to load | the compiler report), restart?}], skipped:[{lib, msg}] (names that are not installed libraries), warnings}. Minutes on a cold build. Admin-only.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `libs` | JSONArray | yes | Names of the installed libraries to activate together, e.g. the libraries one peer update just fetched with dev.dev.fetch_lib. |
+
+**HTTP:** `GET /dev/activate_libs`
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/dev/activate_libs" \
+  --data-urlencode 'libs=[]'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"dev","cmd":"activate_libs","params":{"libs":[]}}
+```
+
+**MCP tool:** `dev-dev-activate_libs`
+
+**See also:** [activate_lib](#devdevactivate_lib), [compile](#devdevcompile), [dirty_libs](#devdevdirty_libs), [fetch_lib](#devdevfetch_lib)
 
 ### dev.dev.check
 
@@ -1696,7 +2505,7 @@ cmd {"pid":"1","bot":"dev","cmd":"check","params":{"lib":"<lib>","ctl":"<ctl>","
 
 **MCP tool:** `dev-dev-check`
 
-**See also:** [compile](#devdevcompile), [update_crates_status](#devdevupdate_crates_status)
+**See also:** [compile](#devdevcompile), [dirty_libs](#devdevdirty_libs), [update_crates_status](#devdevupdate_crates_status)
 
 ### dev.dev.compile
 
@@ -1728,7 +2537,7 @@ cmd {"pid":"1","bot":"dev","cmd":"compile","params":{"lib":"<lib>","ctl":"<ctl>"
 
 **MCP tool:** `dev-dev-compile`
 
-**See also:** [check](#devdevcheck), [compile_rust](#devdevcompile_rust), [rebuild_lib](#devdevrebuild_lib)
+**See also:** [activate_libs](#devdevactivate_libs), [check](#devdevcheck), [compile_rust](#devdevcompile_rust), [fetch_lib](#devdevfetch_lib), [rebuild_lib](#devdevrebuild_lib)
 
 ### dev.dev.compile_rust
 
@@ -1780,6 +2589,66 @@ cmd {"pid":"1","bot":"dev","cmd":"crate_versions","params":{}}
 
 **See also:** [hard_reset](#devdevhard_reset), [update_crates](#devdevupdate_crates)
 
+### dev.dev.dirty_libs
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Which libraries have changed since they were last packaged, without reading every file: the cheap form of dev.dev.publish_state, for Libraries (dev.libs marks its library cards from it). libs = comma-separated library names ("" or * = every folder under data/ with a meta.json). Per library it walks data/&lt;lib> with stats only (relative path, size and mtime of every file, symlinks followed; no file is opened) into a fingerprint and compares it with runtime/dev/libraries/&lt;lib>.stat, which holds three lines: the package hash (&lt;lib>.hash) the stamp was checked against, the fingerprint last seen clean, the fingerprint last seen changed. A match answers at once (how stat). Otherwise - no stamp yet, the stats moved, or the library was packaged again so &lt;lib>.hash differs - the library is hashed once as Publish does (how hash; seconds on a large library), the verdict is written to &lt;lib>.stat, and later calls are stat-only again until something moves. So a git checkout or copy that only touches mtimes costs one hash, and nothing that writes &lt;lib>.hash has to know about the stamp. state: clean | changed | unpublished (no &lt;lib>.hash on this device: never packaged here; not walked) | missing (no such library) | unknown (folder unreadable; nothing stamped). store_version (data/&lt;lib>/meta.json) and package_version (runtime/dev/libraries/&lt;lib>.json) ride each row when present: a changed library whose two versions differ got a newer published version from elsewhere (git) since it was packaged here, and whether it was also edited is not known; equal versions mean it was edited since that package. Answers are cached per process for 5 s (how cache) unless refresh is true; one check runs at a time per process. Writes only &lt;lib>.stat files (tmp + rename). Returns FLAT {status, dirty (any library changed), changed:[names], hashed (libraries that needed the full hash this call), ms, libraries:[{lib, state, how, files, ms, store_version?, package_version?}]}. Measured 2026-12-28 on 21 libraries (12 packaged, about 3100 files, local disk): 161 ms for the first call (12 hashed), 32 ms after. Limits: a file rewritten with the same size and the same mtime is not noticed; a stat walk is still slow on a network-mounted library. For WHAT changed use dev.dev.publish_state with detail=true. Admin-only.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `libs` | String | yes | Comma-separated library names to check. Empty string or * checks every library under data/. |
+| `refresh` | Boolean | yes | true ignores the 5-second per-process answer cache and checks again; false may answer from it. |
+
+**HTTP:** `GET /dev/dirty_libs`
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/dev/dirty_libs" \
+  --data-urlencode 'libs=<libs>' \
+  --data-urlencode 'refresh=false'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"dev","cmd":"dirty_libs","params":{"libs":"<libs>","refresh":false}}
+```
+
+**MCP tool:** `dev-dev-dirty_libs`
+
+**See also:** [activate_libs](#devdevactivate_libs), [check](#devdevcheck)
+
+### dev.dev.fetch_lib
+
+**Language:** rust · **Returns:** `JSONObject` · **Groups:** (not set) · **Readers:** `[]`
+
+The first half of a batched peer library update: download, install and generate, but do NOT compile. Streams the library zip from the given peer over the encrypted peer channel, verifies its hash, installs data/&lt;lib> (written THROUGH a symlink into a git checkout, which is then marked as a peer overlay - dev.git.overlay; refused when that checkout holds this box's own uncommitted edits to the library), brings runtime/&lt;app> in line through dev.dev.refresh_apps, writes the package record (runtime/dev/libraries/&lt;lib>.json, .hash, &lt;lib>_&lt;version>.zip), and generates the library's Rust source from the new store (flowlang build_lib). The caller fetches every library of an update this way and then calls dev.dev.activate_libs ONCE with all their names, which compiles each crate root a single time - so a library that depends on another library of the same update compiles, and a crate shared by several libraries is built once. Until activate_libs runs the new store is installed but its Rust is not built or loaded. Panics (an err reply) when the peer has not published the library, the download fails or the hash does not match. When the peer can't be reached at all (it went offline, its connection dropped, no route) the reply says the connection to it was lost and the library was not installed; only the peer's own answer can say it has not published the library. The refusal is not a panic: it returns {status: 'err', msg: 'Skipped: &lt;lib> has uncommitted changes in Development on &lt;this device>. Commit or discard them there first, then update again.'}; the checkout's path goes to this device's log. Returns {lib, version, root (crate root from meta.json; cmd when none), ffi, generated, changed (the generated Rust differs from what was on disk), generate_warning?}. Also the home of the shared pub fn fetch(uuid, lib, generate) that dev.dev.install_lib uses with generate=false. Admin-only.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `uuid` | String | yes | UUID of the connected peer that offers the library package. |
+| `lib` | String | yes | Name of the library to download and install. |
+
+**HTTP:** `GET /dev/fetch_lib`
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/dev/fetch_lib" \
+  --data-urlencode 'uuid=<uuid>' \
+  --data-urlencode 'lib=<lib>'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"dev","cmd":"fetch_lib","params":{"uuid":"<uuid>","lib":"<lib>"}}
+```
+
+**MCP tool:** `dev-dev-fetch_lib`
+
+**See also:** [activate_lib](#devdevactivate_lib), [activate_libs](#devdevactivate_libs), [install_lib](#devdevinstall_lib), [lib_archive](#devdevlib_archive), [lib_info](#devdevlib_info), [rebuild_lib](#devdevrebuild_lib)
+
 ### dev.dev.hard_reset
 
 **Language:** rust · **Returns:** `FLAT` · **Groups:** `admin` · **Readers:** `["admin"]`
@@ -1812,7 +2681,7 @@ cmd {"pid":"1","bot":"dev","cmd":"hard_reset","params":{"url":"<url>"}}
 
 **Language:** rust · **Returns:** `Boolean` · **Groups:** (not set) · **Readers:** `[]`
 
-The peer-to-peer install path: streams the library zip from the given peer over the encrypted peer channel, verifies its hash, installs data/&lt;lib>, copies _APPS out to runtime/, then runs dev.dev.activate_lib - so FFI libraries build their hot-reload crate and the host too. Returns true when the instance needs ONE restart to finish activating (surface that to the user); false when the install is live immediately.
+The peer-to-peer install path: streams the library zip from the given peer over the encrypted peer channel, verifies its hash, installs data/&lt;lib>, brings runtime/&lt;app> in line through dev.dev.refresh_apps (shipped files replaced, app.properties included; botd.properties kept; a new app copied in inactive; apps= never written; a symlinked runtime/&lt;app> is written through the link), then runs dev.dev.activate_lib - so FFI libraries hot-load. When data/&lt;lib> is a symlink (a library installed from a git checkout) the zip is written THROUGH the link: the link survives, the checkout is left dirty with the pushed version and marked as a peer overlay (dev.git.overlay), which the sweepers never commit and dev.github.update / dev.git.update_from_master restore to git (the runtime files written through a link into that checkout included). A second push replaces a standing overlay; a push onto a checkout that holds this box's own uncommitted edits to the library is refused (an err reply that names this device; the checkout's path goes to its log). Returns true when the instance needs ONE restart to finish activating (surface that to the user); false when the install is live immediately.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -1836,7 +2705,7 @@ cmd {"pid":"1","bot":"dev","cmd":"install_lib","params":{"uuid":"<uuid>","lib":"
 
 **MCP tool:** `dev-dev-install_lib`
 
-**See also:** [activate_lib](#devdevactivate_lib), [lib_archive](#devdevlib_archive), [lib_info](#devdevlib_info), [materialize_apps](#devdevmaterialize_apps), [rebuild_lib](#devdevrebuild_lib)
+**See also:** [activate_lib](#devdevactivate_lib), [fetch_lib](#devdevfetch_lib), [lib_archive](#devdevlib_archive), [lib_info](#devdevlib_info), [materialize_apps](#devdevmaterialize_apps), [rebuild_lib](#devdevrebuild_lib)
 
 ### dev.dev.lib_archive
 
@@ -1866,13 +2735,13 @@ cmd {"pid":"1","bot":"dev","cmd":"lib_archive","params":{"lib":"<lib>","version"
 
 **MCP tool:** `dev-dev-lib_archive`
 
-**See also:** [activate_lib](#devdevactivate_lib), [install_lib](#devdevinstall_lib), [lib_info](#devdevlib_info), [rebuild_lib](#devdevrebuild_lib)
+**See also:** [activate_lib](#devdevactivate_lib), [fetch_lib](#devdevfetch_lib), [install_lib](#devdevinstall_lib), [lib_info](#devdevlib_info), [rebuild_lib](#devdevrebuild_lib)
 
 ### dev.dev.lib_info
 
 **Language:** rust · **Returns:** `JSONObject` · **Groups:** `update` · **Readers:** `["update"]`
 
-Retrieves information about a specific library. This command takes a library's name as input, reads its corresponding JSON configuration file from the local `libraries` directory, and returns the data as a JSON object.
+The package record of a library, as a peer asks for it before installing (dev.dev.install_lib, the Peers app's update chips): runtime/dev/libraries/&lt;lib>.json {id, version (string), hash, author, authorname, authororg, authorkey, ...}. BUILDS THE PACKAGE WHEN IT IS MISSING: when data/&lt;lib>/meta.json carries a version and &lt;lib>.json is absent, names another version, or &lt;lib>_&lt;version>.zip is absent (the library got here by git pull, not by Publish or a peer install), it zips data/&lt;lib> to &lt;lib>_&lt;version>.zip (temp file + rename), hashes the folder before and after the zip (retried once; a folder that keeps changing is an error), writes &lt;lib>.hash and &lt;lib>.json, and removes the library's older zips. A built record has no signature/key and carries built_from "local", built_by (this instance's uuid) and built_time (epoch ms); its author fields come from meta.json, so it still names the original publisher. It is whatever this device's data/&lt;lib> held at that version when first asked - not necessarily what was published under that number. A package that already matches the store's version is returned as is and never rebuilt, so later edits at the same version are not picked up until the version changes. A library whose meta.json has no version (never published anywhere: runtime, data-only libraries) is never packaged: its existing record is returned when there is one, else {status err, msg}. One build at a time per process. Failures (bad name, zip missing, unreadable folder) answer {status err, msg} instead of panicking. dev.dev.lib_archive then serves the zip.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -1894,7 +2763,7 @@ cmd {"pid":"1","bot":"dev","cmd":"lib_info","params":{"lib":"<lib>"}}
 
 **MCP tool:** `dev-dev-lib_info`
 
-**See also:** [activate_lib](#devdevactivate_lib), [install_lib](#devdevinstall_lib), [lib_archive](#devdevlib_archive), [rebuild_lib](#devdevrebuild_lib)
+**See also:** [activate_lib](#devdevactivate_lib), [fetch_lib](#devdevfetch_lib), [install_lib](#devdevinstall_lib), [lib_archive](#devdevlib_archive), [rebuild_lib](#devdevrebuild_lib)
 
 ### dev.dev.materialize_apps
 
@@ -1922,7 +2791,35 @@ cmd {"pid":"1","bot":"dev","cmd":"materialize_apps","params":{"lib":"<lib>"}}
 
 **MCP tool:** `dev-dev-materialize_apps`
 
-**See also:** [install_lib](#devdevinstall_lib)
+**See also:** [install_lib](#devdevinstall_lib), [refresh_apps](#devdevrefresh_apps)
+
+### dev.dev.publish_state
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Has a library changed since it was last packaged? For each name in libs (comma-separated, e.g. an app's `libraries` line) compares the Blake2b hash of data/&lt;lib> with runtime/dev/libraries/&lt;lib>.hash - the same test dev.editcontrol.publishapp uses to decide whether to repackage. state: clean | changed | unpublished (never packaged on this device; Publish will package it) | missing (no such library) | unknown (folder unreadable). With detail=true a changed library is also compared file by file with its last package zip (&lt;lib>_&lt;package_version>.zip; the zip's central directory is read natively, sizes and CRC-32 compared) and every differing file is translated into its store identity and grouped by control. Returns FLAT {status, dirty (any library not clean), libraries:[{lib, state, store_version (meta.json), package_version (&lt;lib>.json), packaged_at (epoch ms of the hash file), source (published here | packaged on this device (not a publish) | installed from &lt;author>), note?, count? (files that differ), changes?: [{unit (lib.control, or the bare lib for library-level files), ctl (control id, empty for the library group), items:[{state: new | modified | deleted, what, path (relative to data/&lt;lib>)}]}] (first 500 files)}]}. The hash file is written by Publish, by a peer install and by dev.dev.lib_info's on-demand package build, so it means 'last packaged', which `source` qualifies. Publishing an app always rewrites its own _APPS/&lt;app>/app.properties, so the app's own library is repackaged even when clean. Reads every file of each library: seconds on a large one. Read-only. Also exports store_labels(lib): record id -> (label, unit, control id). Admin-only.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `libs` | String | yes | Comma-separated library names to check (an app's `libraries` line). |
+| `detail` | Boolean | yes | true also lists WHAT changed in each changed library, by comparing data/&lt;lib> file by file with the last package zip; false answers the state only. |
+
+**HTTP:** `GET /dev/publish_state`
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/dev/publish_state" \
+  --data-urlencode 'libs=<libs>' \
+  --data-urlencode 'detail=false'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"dev","cmd":"publish_state","params":{"libs":"<libs>","detail":false}}
+```
+
+**MCP tool:** `dev-dev-publish_state`
 
 ### dev.dev.rebuild_lib
 
@@ -1950,7 +2847,39 @@ cmd {"pid":"1","bot":"dev","cmd":"rebuild_lib","params":{"lib":"<lib>"}}
 
 **MCP tool:** `dev-dev-rebuild_lib`
 
-**See also:** [activate_lib](#devdevactivate_lib), [compile](#devdevcompile), [install_lib](#devdevinstall_lib), [lib_archive](#devdevlib_archive), [lib_info](#devdevlib_info)
+**See also:** [activate_lib](#devdevactivate_lib), [compile](#devdevcompile), [fetch_lib](#devdevfetch_lib), [install_lib](#devdevinstall_lib), [lib_archive](#devdevlib_archive), [lib_info](#devdevlib_info)
+
+### dev.dev.refresh_apps
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Brings runtime/&lt;app> in line with the bundle a library ships in data/&lt;lib>/_APPS/&lt;app> - the update twin of materialize_apps, used by dev.git.after_update, dev.dev.install_lib and dev.git.overlay. apps is a JSONArray of app names ([] = every app the library ships). Per app: not in runtime/ yet -> copied whole (installed, NOT activated); already set up -> every shipped file overwrites its counterpart, app.properties included (refreshed). A runtime/&lt;app> that is a SYMLINK (dev.github.import links it when the repo carries runtime/&lt;lib>) is written THROUGH like any other and also listed under through - the checkout behind the link then shows those files as changed when its tracked copy differed from the bundle; only a link that resolves to the bundle itself is left alone (linked), and a link whose target is missing is an error. botd.properties is local state: an existing one is never overwritten or deleted. Files in runtime/&lt;app> that the bundle does not ship are left alone, except those named in removed - a JSONArray of "&lt;app>/&lt;relative path>" strings for files an update deleted from the bundle; each is deleted from runtime/&lt;app> only when the bundle really no longer ships it, and emptied directories are pruned. config.properties apps= is never written: activating an app stays the user's act (the app app's Activate button). Returns FLAT {status, lib, installed, refreshed, through, linked, missing (named apps with no bundle), files (files written; identical files are skipped), deleted, errors}.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `lib` | String | yes |  |
+| `apps` | JSONArray | yes |  |
+| `removed` | JSONArray | yes |  |
+
+**HTTP:** `GET /dev/refresh_apps`
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/dev/refresh_apps" \
+  --data-urlencode 'lib=<lib>' \
+  --data-urlencode 'apps=[]' \
+  --data-urlencode 'removed=[]'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"dev","cmd":"refresh_apps","params":{"lib":"<lib>","apps":[],"removed":[]}}
+```
+
+**MCP tool:** `dev-dev-refresh_apps`
+
+**See also:** [materialize_apps](#devdevmaterialize_apps)
 
 ### dev.dev.restart_instance
 
@@ -2205,7 +3134,7 @@ cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"khknvo19e309
 
 ## Control `editcontrol`
 
-COMMAND HOST (the pre-flip control-editor UI is retired; its facets are tombstones). Live commands: lookup_id, get_publish_context, publishapp, save_control, get_control, appdata, add_component. The editing UI is dev.workbench + dev.editor; flow = dev.floweditor3d; scene = dev.sceneeditor.
+COMMAND HOST (the pre-flip control-editor UI is retired; its facets are tombstones). Live commands: lookup_id, get_publish_context, publishapp, save_control, get_control, appdata, add_component. The editing UI is dev.ctls + dev.editor; flow = dev.floweditor3d; scene = dev.sceneeditor.
 
 ### dev.editcontrol.add_component
 
@@ -2832,7 +3761,7 @@ Git as a first-class platform surface: the repo registry (runtime/dev/repos.json
 
 **Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
 
-"This is bad - drop this branch and start over from master." Guarded destructive workflow. A dirty tree or a merge in flight is REFUSED unless discard=true, which runs merge --abort / reset --hard HEAD / clean -fd so no edit and no new store record survives. Then checkout the default branch (master, else main) -> branch -D &lt;branch> -> (delete_remote=true) push origin --delete &lt;branch>; origin's copy is KEPT by default, so an abandon is recoverable from the remote -> when next_branch is non-empty, dev.git.start_branch takes over (fetch, fast-forward default to origin, cut, publish) and the result rides under `next`; otherwise the default branch is fetched and fast-forwarded to origin's in place. Refuses the default branch itself or a nonexistent branch; the mutating-command confirm gate is the 'are you sure?' by mechanism. Returns {status, msg, abandoned, now_on, discarded, remote_deleted, next, steps}.
+"This is bad - drop this branch and start over from master." Guarded destructive workflow. A dirty tree or a merge in flight is REFUSED unless discard=true, which runs merge --abort / reset --hard HEAD / clean -fd so no edit and no new store record survives. Then checkout the default branch (master, else main) -> branch -D &lt;branch> -> (delete_remote=true) push origin --delete &lt;branch>; origin's copy is KEPT by default, so an abandon is recoverable from the remote -> dev.git.after_update (the install step: the running instance is brought back in line with the default branch - shipped apps refreshed into runtime/, never activated or deactivated, changed libraries rebuilt) -> when next_branch is non-empty, dev.git.start_branch takes over (fetch, fast-forward default to origin, cut, publish, its own install step) and the result rides under `next`; otherwise the default branch is fetched and fast-forwarded to origin's in place, with the install step again if that moved the tree. LOCAL-ONLY FILES (git skip-worktree, e.g. the builder-written Cargo.lock / Cargo.toml / api.rs / generated_initializer.rs of the instance's own checkout) are this box's builder state, not part of the branch: they are not counted as dirty, discard does not touch them, and they survive the abandon. dev.git.local_only park sets this box's copies aside around the checkout of the default branch and again around the closing fast-forward, and unpark puts them back, flagged again, right after each (also when the checkout fails); a change either step made to such a file is folded into this box's copy when it combines cleanly, else this box's copy is kept and a step line names the file. Refuses the default branch itself or a nonexistent branch; the mutating-command confirm gate is the 'are you sure?' by mechanism. Returns {status, msg, abandoned, now_on, discarded, remote_deleted, next, restart, installs (after_update results), steps}.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -2860,7 +3789,39 @@ cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"yngnsq1a05cf
 
 **MCP tool:** `dev-git-abandon_branch`
 
-**See also:** [carry_branch](#devgitcarry_branch), [start_branch](#devgitstart_branch)
+**See also:** [after_update](#devgitafter_update), [carry_branch](#devgitcarry_branch), [local_only](#devgitlocal_only), [start_branch](#devgitstart_branch)
+
+### dev.git.after_update
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+The "install library" step for a registered repo whose HEAD was moved from outside (merge from master, pull, branch switch) - called by update_from_master, start_branch, abandon_branch and dev.github.update; callable by hand. Runs diff --name-status old_head new_head -- data (new_head "" = the current HEAD) and makes the running instance match: a change under data/&lt;lib>/_APPS/&lt;app>/ runs dev.dev.refresh_apps (shipped files replace runtime/&lt;app>'s, app.properties included; botd.properties kept; files deleted upstream deleted; an app new to this box is copied in INACTIVE - config.properties apps= is never written); any other change under data/&lt;lib>/ runs dev.dev.activate_lib (rebuild; FFI libraries hot-load). An app whose bundle was removed upstream is reported only. Acts only on libraries whose data/&lt;lib> on this instance IS the repo's data/&lt;lib>; core libraries (app, dev, peer, security), libraries not installed from this repo, and the instance's own checkout are reported under skipped and left alone. Never panics: problems land in the result. Returns FLAT {status, changed, restart (a static library's Rust changed - restart to load it), old_head, new_head, msg, libs:[{lib, apps (refresh_apps result), apps_removed_upstream, activate, restart}], skipped:[{lib, why}], steps:[one sentence per action]}.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `repo` | String | yes |  |
+| `old_head` | String | yes |  |
+| `new_head` | String | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=wuursk1a1fa19548dj3&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=wuursk1a1fa19548dj3' \
+  --data-urlencode 'args={"repo":"<repo>","old_head":"<old_head>","new_head":"<new_head>"}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"wuursk1a1fa19548dj3","args":{"repo":"<repo>","old_head":"<old_head>","new_head":"<new_head>"}}}
+```
+
+**MCP tool:** `dev-git-after_update`
+
+**See also:** [abandon_branch](#devgitabandon_branch), [start_branch](#devgitstart_branch), [update_from_master](#devgitupdate_from_master)
 
 ### dev.git.autocommit_sweep
 
@@ -3023,11 +3984,42 @@ cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"xwuppw1a0242
 
 **See also:** [merge_to_master](#devgitmerge_to_master), [read](#devgitread), [remote_op](#devgitremote_op), [repos](#devgitrepos), [write](#devgitwrite)
 
+### dev.git.local_only
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Local-only files: tracked files this box rewrites and has told git to ignore with git update-index --skip-worktree (on the instance's own checkout the builder-written Cargo.lock, Cargo.toml, newbound_core/src/api.rs and src/generated_initializer.rs). git never overwrites such a file, so a checkout, merge or pull that has to change one refuses. op park: every flagged file's working copy is copied to &lt;git dir>/newbound_local_only/files/&lt;path>, recorded with its tracked blob in manifest.json there, un-flagged and put back to its tracked version, so git can work; a second park adds to a standing manifest and never overwrites a saved copy. op unpark: each saved copy goes back and the file is flagged again - unchanged tracked version: the copy as it was (how same); tracked version changed meanwhile: the change is folded in with git merge-file (how merged), or, when it does not combine cleanly, this box's copy is kept as it was and a warning names the file (how kept); file no longer tracked: the copy goes back as an untracked file (how untracked). unpark is refused while a merge is in progress; with nothing parked it is an ok no-op. op list: the flagged files and what is parked. repo is a registered repo name or a path. dev.git.merge_to_master, dev.git.update_from_master, dev.git.start_branch, dev.git.abandon_branch and dev.github.update call park / unpark around their checkout, merge and pull; a run that stops mid-merge leaves the copies parked, and the next update_from_master (or unpark by hand) puts them back. Returns FLAT {status, path, count, parked (still set aside), files (park, list: [path]; unpark: [{path, how}]), steps, warnings, errors}. Exercised 2026-12-16 on throwaway clones through merge_to_master and update_from_master (same / merged / kept, and the mid-merge recovery), start_branch (from the default branch, from a working branch, and a refused fast-forward) and abandon_branch (checkout and closing fast-forward both rewriting a flagged file); not exercised through dev.github.update or with a file that became untracked.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `op` | String | yes |  |
+| `repo` | String | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=zvtvxw1a27fa6fe35o0&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=zvtvxw1a27fa6fe35o0' \
+  --data-urlencode 'args={"op":"<op>","repo":"<repo>"}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"zvtvxw1a27fa6fe35o0","args":{"op":"<op>","repo":"<repo>"}}}
+```
+
+**MCP tool:** `dev-git-local_only`
+
+**See also:** [abandon_branch](#devgitabandon_branch), [merge_to_master](#devgitmerge_to_master), [start_branch](#devgitstart_branch), [update_from_master](#devgitupdate_from_master)
+
 ### dev.git.merge_to_master
 
 **Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
 
-"This is working now" — merge the current feature branch into the repo's default branch (local master, else main) and push it upstream, then return to the feature branch. Transactional: requires that you are ON the branch being merged, no conflicts, no merge in flight; checkout default → merge --no-ff → push origin &lt;default> → checkout back, bailing with the step's stderr on any failure. A dirty tree is NOT a blocker: git itself refuses a checkout or merge that would overwrite an edit (gitrun reports the refusal verbatim and the command steps back to the branch with nothing changed), and edits it does not touch ride along untouched, reported as `carried` (Cargo.lock, rewritten by every build, is the standing case). A real merge conflict is reported with the tree left mid-merge on the default branch (resolve then commit, or dev.git merge --abort) — never silently half-merged. Returns {status, msg, branch, default, carried, steps}.
+"This is working now" — merge the current feature branch into the repo's default branch (local master, else main) and push it upstream, return to the feature branch, then bring the branch up to date with the merge commit it just made. Transactional: requires that you are ON the branch being merged, no conflicts, no merge in flight; checkout default → merge --no-ff → push origin &lt;default> → checkout back → dev.git.update_from_master(repo, branch), bailing with the step's stderr on any failure up to the push. The closing update exists because --no-ff always creates a commit on the default branch that the feature branch lacks: update_from_master fetches, merges it in (normally a fast-forward), runs the install step (dev.git.after_update - a no-op unless master carried other work) and pushes the branch when it tracks a remote. A failed update does NOT fail the command - the merge is already pushed; it is reported in msg and under `update`. A dirty tree is NOT a blocker: git itself refuses a checkout or merge that would overwrite an edit (gitrun reports the refusal verbatim and the command steps back to the branch with nothing changed), and edits it does not touch ride along untouched, reported as `carried` (Cargo.lock, rewritten by every build, is the standing case). LOCAL-ONLY FILES (git skip-worktree, e.g. the builder-written Cargo.lock / Cargo.toml / api.rs / generated_initializer.rs of the instance's own checkout) are not a blocker either: dev.git.local_only park sets this box's copies aside before the checkout and unpark puts them back, flagged again, once the repo is on the feature branch - on success and on every failure that returns to the branch; both are named in steps. When the command stops mid-merge on the default branch, or cannot check the branch out again, the copies stay set aside and msg says so (dev.git.local_only unpark, or the next update_from_master, puts them back). A real merge conflict is reported with the tree left mid-merge on the default branch (resolve then commit, or dev.git merge --abort) — never silently half-merged. Returns {status, msg, branch, default, carried, restart (from the update's install step), update (update_from_master's result), steps (the update's steps prefixed "update: ")}.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -3052,7 +4044,40 @@ cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"qvkkor1a05cf
 
 **MCP tool:** `dev-git-merge_to_master`
 
-**See also:** [gitrun](#devgitgitrun), [update_from_master](#devgitupdate_from_master)
+**See also:** [gitrun](#devgitgitrun), [local_only](#devgitlocal_only), [update_from_master](#devgitupdate_from_master)
+
+### dev.git.overlay
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Peer-push overlays: a library pushed from a peer (dev.dev.install_lib) into a data/&lt;lib> that is a symlink into a git checkout is written through the link, leaving the checkout dirty on purpose - a tentative build being tested outside git. The instance-local marker runtime/dev/peer_overlays.json {lib: {lib, peer, peer_name, version, repo_path, rel, head, hash, time}} records it. While a marker stands, dev.git.autocommit_sweep and agent.committer.sweep_repo leave the whole repo uncommitted (result peer_overlay) and dev.git.repo_state names it; dev.github.update and dev.git.update_from_master restore it before pulling/merging. op: list (repo and/or lib filter, "" = all; returns {count, overlays}); mark (lib + entry with repo_path and rel; a second push keeps the first head); forget (drop markers, files untouched); restore (repo and/or lib: git checkout HEAD -- &lt;rel> and clean -fd -- &lt;rel>, plus the crate's generated &lt;root>/src/&lt;lib>, cmdinit.rs and lib.rs when the repo carries the crate; drops the marker; returns {restored:[{lib, peer, removed (app files the push shipped that git does not), rust}], steps, errors} - anything edited in that library on this box since the push is discarded with it); install (lib + entry {removed, rust, activate}: dev.dev.refresh_apps then dev.dev.activate_lib, the forced re-install after a restore; returns {steps, restart, apps, activate}). repo is a registered repo name or a path. Pass {} for entry when unused. Returns FLAT.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `op` | String | yes |  |
+| `repo` | String | yes |  |
+| `lib` | String | yes |  |
+| `entry` | JSONObject | yes |  |
+
+**HTTP:** `GET /app/exec?lib=dev&id=sylrnv1a1fba9bd6fx0&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=sylrnv1a1fba9bd6fx0' \
+  --data-urlencode 'args={"op":"<op>","repo":"<repo>","lib":"<lib>","entry":{}}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"sylrnv1a1fba9bd6fx0","args":{"op":"<op>","repo":"<repo>","lib":"<lib>","entry":{}}}}
+```
+
+**MCP tool:** `dev-git-overlay`
+
+**See also:** [set_repo](#devgitset_repo)
 
 ### dev.git.read
 
@@ -3274,13 +4299,13 @@ cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"gzxuko1a0242
 
 **MCP tool:** `dev-git-set_repo`
 
-**See also:** [remove_repo](#devgitremove_repo), [repo_state](#devgitrepo_state), [repos](#devgitrepos), [set_autocommit](#devgitset_autocommit)
+**See also:** [overlay](#devgitoverlay), [remove_repo](#devgitremove_repo), [repo_state](#devgitrepo_state), [repos](#devgitrepos), [set_autocommit](#devgitset_autocommit)
 
 ### dev.git.start_branch
 
 **Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
 
-"Start a new working branch from master." Compound and transactional: fetch --prune -> checkout the default branch (master, else main) -> merge --ff-only origin/&lt;default> (a diverged local default is an error to see, never papered over) -> checkout -b &lt;branch> -> push -u origin &lt;branch>. Cuts from the REMOTE's default, never from wherever HEAD is, so an abandoned branch's commits cannot leak into the next one; publishes at birth so the sweeper can push from the first commit. Uncommitted edits are not a blocker: git refuses a switch that would overwrite one (reported verbatim, nothing changed - you stay on the current branch), and the rest ride into the new branch untouched, reported as `carried` (Cargo.lock, rewritten by every build, is the standing case). Refuses an existing branch name, the default branch name, conflicts, or a merge in flight. Returns {status, msg, branch, default, base (short sha), fetched, published, publish_err, carried, steps}.
+"Start a new working branch from master." Compound and transactional: fetch --prune -> checkout the default branch (master, else main) -> merge --ff-only origin/&lt;default> (a diverged local default is an error to see, never papered over) -> checkout -b &lt;branch> -> push -u origin &lt;branch> -> dev.git.after_update when the tree ended on a different commit than it started (the install step: shipped apps refreshed into runtime/ - never activated - and changed libraries rebuilt). Cuts from the REMOTE's default, never from wherever HEAD is, so an abandoned branch's commits cannot leak into the next one; publishes at birth so the sweeper can push from the first commit. Uncommitted edits are not a blocker: git refuses a switch that would overwrite one (reported verbatim, nothing changed - you stay on the current branch), and the rest ride into the new branch untouched, reported as `carried` (Cargo.lock, rewritten by every build, is the standing case). LOCAL-ONLY FILES (git skip-worktree, e.g. the builder-written Cargo.lock / Cargo.toml / api.rs / generated_initializer.rs of the instance's own checkout) are not a blocker either: dev.git.local_only park sets this box's copies aside before the checkout and the fast-forward, and unpark puts them back, flagged again, once the new branch is cut and on every failure on the way; a change the fast-forward made to such a file is folded into this box's copy when it combines cleanly, else this box's copy is kept and a step line names the file. Both are named in steps. Refuses an existing branch name, the default branch name, conflicts, or a merge in flight. Returns {status, msg, branch, default, base (short sha), fetched, published, publish_err, carried, restart, install (after_update's result), steps}.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -3305,7 +4330,7 @@ cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"nmjkpi1a0733
 
 **MCP tool:** `dev-git-start_branch`
 
-**See also:** [abandon_branch](#devgitabandon_branch), [carry_branch](#devgitcarry_branch), [untrack_generated](#devgituntrack_generated)
+**See also:** [abandon_branch](#devgitabandon_branch), [after_update](#devgitafter_update), [carry_branch](#devgitcarry_branch), [local_only](#devgitlocal_only), [untrack_generated](#devgituntrack_generated)
 
 ### dev.git.store_status
 
@@ -3372,7 +4397,7 @@ cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"phltxp1a0740
 
 **Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
 
-"Master moved - bring my branch up to date." fetch --prune -> merge origin/&lt;default> (master, else main; the local default when there is no origin) into the current branch -> push when the branch tracks a remote. The verb pull cannot do this: it targets the branch's own upstream, which for a solo developer never moves. Requires that the repo is ON `branch`, no conflicts, no merge in flight; a fetch failure merges nothing. A dirty tree is not a blocker: git refuses a merge that would overwrite an edit (reported as refused, nothing merged) and untouched edits ride along, reported as `carried`. Already-current is an ok no-op (merged 0). A real conflict is reported with the tree left mid-merge on the branch - resolve then commit, or merge --abort - never half-merged. Returns {status, msg, branch, base, merged (commit count), pushed, push_err, carried, steps}.
+"Master moved - bring my branch up to date." fetch --prune -> RESTORE FIRST: a library pushed here from a peer (dev.git.overlay) is discarded, its files put back to the branch's HEAD -> merge origin/&lt;default> (master, else main; the local default when there is no origin) into the current branch -> dev.git.after_update (the install step: apps the merged libraries ship are refreshed into runtime/ - never activated - and libraries whose store changed are rebuilt) -> the restored libraries are re-installed (apps refreshed, rebuilt) even where the merge did not touch them, and even when nothing was merged -> push when the branch tracks a remote. The verb pull cannot do this: it targets the branch's own upstream, which for a solo developer never moves. Requires that the repo is ON `branch`, no conflicts, no merge in flight; a fetch failure merges nothing. A dirty tree is not a blocker: git refuses a merge that would overwrite an edit (reported as refused, nothing merged) and untouched edits ride along, reported as `carried`. LOCAL-ONLY FILES (git skip-worktree, e.g. the builder-written Cargo.lock / Cargo.toml / api.rs / generated_initializer.rs of the instance's own checkout) are not a blocker either: dev.git.local_only park sets this box's copies aside right before the merge and unpark puts them back, flagged again, right after it and before the install step; a change the merge made to such a file is folded into this box's copy when it combines cleanly, else this box's copy is kept and a step line names the file. A merge that stops on a conflict leaves the copies set aside (msg says so); running this command again after the merge is committed or aborted puts them back, also when nothing is left to merge. Already-current is an ok no-op (merged 0) apart from the restore. Refuses the default branch itself - a test peer sitting on master goes back to git with dev.github.update. A real conflict is reported with the tree left mid-merge on the branch - resolve then commit, or merge --abort - never half-merged. Returns {status, msg, branch, base, merged (commit count), restored (peer-pushed libraries discarded), pushed, push_err, carried, restart (a static library's Rust changed), install (after_update's result), steps}.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -3397,7 +4422,7 @@ cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"mqklsy1a0733
 
 **MCP tool:** `dev-git-update_from_master`
 
-**See also:** [carry_branch](#devgitcarry_branch), [merge_to_master](#devgitmerge_to_master)
+**See also:** [after_update](#devgitafter_update), [carry_branch](#devgitcarry_branch), [local_only](#devgitlocal_only), [merge_to_master](#devgitmerge_to_master)
 
 ### dev.git.write
 
@@ -3433,7 +4458,7 @@ cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"wuhppq1a0242
 
 ## Control `github`
 
-COMMAND HOST (the pre-flip github page UI is retired; its facets are tombstones). Live commands: import, update, remove, list - the git lifecycle for drop-in libraries; the shelf header's git-import panel calls import/list.
+COMMAND HOST (the pre-flip github page UI is retired; its facets are tombstones). Live commands: import, update, remove, list - the git lifecycle for drop-in libraries; the git-import panel (dev.git) calls import/list.
 
 ### dev.github.import
 
@@ -3528,7 +4553,7 @@ cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"tzouzo19fe77
 
 **Language:** rust · **Returns:** `String` · **Groups:** (not set) · **Readers:** `[]`
 
-Update a git-imported library: fast-forward pull in repositories/&lt;lib>, then rebuild it. Store changes are live immediately; updated Rust hot-reloads on FFI libraries, while a static library needs a restart. Errors rather than merging on a diverged history.
+Update a git-imported library - also how a peer used for testing a push goes back to git. RESTORE FIRST: any library in repositories/&lt;lib> that was pushed here from a peer (dev.git.overlay) is discarded, its files put back to the checked-out commit. Then a fast-forward pull, then the install step (dev.git.after_update, when the repo is in the dev.git registry): for every library in the repo that the pull changed, the apps it ships are refreshed into runtime/&lt;app> (shipped files replaced, app.properties included; botd.properties kept; an app new to this box is copied in INACTIVE - activate it in the app app) and a library whose store changed is rebuilt. Restored libraries are re-installed (apps refreshed, rebuilt) even when the pull moved nothing. LOCAL-ONLY FILES (tracked files flagged git skip-worktree in that checkout) do not make the pull refuse: dev.git.local_only park sets this box's copies aside before the pull and unpark puts them back, flagged again, right after it, pulled or not (this path compiles but has not been exercised). Store changes are live immediately; updated Rust hot-reloads on FFI libraries, while a static library needs a restart (the answer says so). An unregistered repo gets the old rebuild of &lt;lib> plus a whole-bundle app refresh. Errors rather than merging on a diverged history.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -3556,13 +4581,13 @@ cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"hzuwrz19fe77
 
 ## Control `libsettings`
 
-COMMAND HOST for per-library build settings (meta.json cargo block — features, ffi): get/save_library_config. UI = the shelf's Rust settings panel.
+COMMAND HOST for per-library build settings (meta.json cargo block — features, ffi): get/save_library_config. UI = the Rust settings panel in Libraries (dev.libs).
 
 ### dev.libsettings.get_library_config
 
 **Language:** rust · **Returns:** `JSONObject` · **Groups:** (not set) · **Readers:** `[]`
 
-Retrieves the configuration details for a specified library by reading its `meta.json` file. It extracts and flattens key settings such as the library root, crate types, and dependencies into a structured JSON object.
+A library's build settings, read from its meta.json and flattened for the settings pane. Takes the library id. Returns {id, root (crate root; empty when unset, which builds in cmd), ffi (cargo.ffi: a hot-loadable dylib crate), library_types (cargo.crate_types), library_dependencies (cargo.dependencies as "name = value" lines), uses (the OTHER libraries whose commands this library's Rust calls through crate::api; ["*"] when the library declares nothing, which means every library), uses_declared (false when meta.json has no uses list)}. The builder writes each crate's src/api.rs from the uses lists. Panics when the id is empty or meta.json cannot be read.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -3586,13 +4611,13 @@ cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"sqyoth19721b
 
 **MCP tool:** `dev-libsettings-get_library_config`
 
-**See also:** [save_library_config](#devlibsettingssave_library_config)
+**See also:** [save_library_config](#devlibsettingssave_library_config), [scan_uses](#devlibsettingsscan_uses)
 
 ### dev.libsettings.save_library_config
 
 **Language:** rust · **Returns:** `JSONObject` · **Groups:** (not set) · **Readers:** `[]`
 
-Persists a library's configuration settings to its `meta.json` file. The command accepts a JSON object specifying the library ID, root path, Cargo dependencies, and crate types, then updates the corresponding `meta.json` and returns a confirmation.
+Saves a library's build settings into its meta.json. data = {id (required), library_root or root (crate root; an empty value never replaces a stored one), ffi (boolean; written only when sent), library_types (array -> cargo.crate_types), library_dependencies ("name = value" lines -> cargo.dependencies; both are REPLACED from what is sent), uses (written only when sent: an array of library names, or one string separated by commas or spaces - the OTHER libraries whose commands this library's Rust calls through crate::api. The builder limits the crate's src/api.rs to the crate's own libraries plus these. A list containing * means every library and is stored as no uses field; the library's own name is dropped; a value that is not a library name panics)}. Other meta.json fields are kept. Takes effect on the next rebuild. Returns {id, action_status, message}; panics on a missing id or an unwritable file.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -3616,7 +4641,39 @@ cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"gghlty19720f
 
 **MCP tool:** `dev-libsettings-save_library_config`
 
-**See also:** [get_library_config](#devlibsettingsget_library_config)
+**See also:** [get_library_config](#devlibsettingsget_library_config), [scan_uses](#devlibsettingsscan_uses)
+
+### dev.libsettings.scan_uses
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Finds which OTHER libraries a library's Rust calls through crate::api, by reading its generated source (&lt;crate root>/src/&lt;lib>/**/*.rs) for `api::<library>` references (braced lists included), and compares that with the uses list in its meta.json. The builder (flowlang rebuild_rust_api) writes each crate's src/api.rs from the uses lists: a crate gets its own libraries plus what they use; a crate holding a library with no uses list gets every library. lib = one library, or "" / "*" for all. skip = comma-separated libraries that are reported but never written (scratch: its scripts may call anything, so it should stay undeclared). write=false only reports; write=true replaces each scanned library's uses with the found list, except libraries named in skip, with no meta.json, with no crate root of their own (they build in cmd), or with no generated Rust. A reference inside a comment or string counts as a use (it can only add a library, never drop one); a call made through a `use` alias of a single command is still found, because the `use` line itself names the library. Returns FLAT {status, write, written, libraries:[{lib, root, files, found, declared (absent when the library declares nothing), differs, written, note}]}. Run it after adding a cross-library call, then rebuild. Admin-only.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `lib` | String | yes | Library to scan; "" or "*" scans every library. |
+| `skip` | String | yes | Comma-separated libraries that are reported but never written (e.g. scratch, whose scripts may call anything). Empty string for none. |
+| `write` | Boolean | yes | false only reports. true writes each scanned library's found list as the uses field of its meta.json, replacing any list already there. |
+
+**HTTP:** `GET /app/exec?lib=dev&id=tlzmlj1a28ac11684v2&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=dev' \
+  --data-urlencode 'id=tlzmlj1a28ac11684v2' \
+  --data-urlencode 'args={"lib":"<lib>","skip":"<skip>","write":false}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"dev","id":"tlzmlj1a28ac11684v2","args":{"lib":"<lib>","skip":"<skip>","write":false}}}
+```
+
+**MCP tool:** `dev-libsettings-scan_uses`
+
+**See also:** [get_library_config](#devlibsettingsget_library_config), [save_library_config](#devlibsettingssave_library_config)
 
 ## Control `plugins`
 
@@ -3626,7 +4683,7 @@ The plugin registry's home: list_plugins reads runtime/dev/plugins.json ({name: 
 
 **Language:** rust · **Returns:** `JSONObject` · **Groups:** (not set) · **Readers:** `[]`
 
-Lists every plugin that declares itself in the store, for the shelf's plugins dropdown. A control meant to be mounted as a plugin carries a `plugin` facet: JSON text {name?, target_lib, target_ctl, selector, desc?} giving its default registration (or an array of those for more than one home); name defaults to &lt;lib>-&lt;ctl>. Walks every library's controls index and probes each control's &lt;id>.plugin attachment (one stat per control; no record is read). Takes no input. Returns {plugins:[{name, plugin_lib, plugin_ctl, target_lib, target_ctl, selector, desc, registered (this instance's runtime/dev/plugins.json already mounts this plugin at this target and selector), registered_as (that entry's name), name_taken (the declared name is used by a different registration)}] sorted by plugin, errors:[{lib, ctl, msg}] for declarations that are malformed or incomplete}. Read-only; register one with dev.code.set_plugin.
+Lists every plugin that declares itself in the store, for the plugins dropdown in Libraries. A control meant to be mounted as a plugin carries a `plugin` facet: JSON text {name?, target_lib, target_ctl, selector, desc?} giving its default registration (or an array of those for more than one home); name defaults to &lt;lib>-&lt;ctl>. Walks every library's controls index and probes each control's &lt;id>.plugin attachment (one stat per control; no record is read). Takes no input. Returns {plugins:[{name, plugin_lib, plugin_ctl, target_lib, target_ctl, selector, desc, registered (this instance's runtime/dev/plugins.json already mounts this plugin at this target and selector), registered_as (that entry's name), name_taken (the declared name is used by a different registration)}] sorted by plugin, errors:[{lib, ctl, msg}] for declarations that are malformed or incomplete}. Read-only; register one with dev.code.set_plugin.
 
 No parameters.
 

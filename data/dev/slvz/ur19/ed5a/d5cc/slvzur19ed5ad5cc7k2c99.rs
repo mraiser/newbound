@@ -125,7 +125,7 @@ data::write::write(lib.clone(), impl_id.clone(), impl_doc, ex_readers, ex_writer
 // Compile, and report a failure in the SAME shape upsert_command and
 // set_command_imports use: {status:"err", kind:"compile_error", msg}.
 // Without `kind`, a client that distinguishes "stored, but did not compile"
-// from "the patch itself failed" (the workbench code pane does) takes the
+// from "the patch itself failed" (the control page's code pane does) takes the
 // wrong branch: it reports the edit as rejected and leaves its baseline
 // stale, so the NEXT save computes its snippet against text the server no
 // longer has and fails with "snippet not found".

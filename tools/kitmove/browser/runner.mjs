@@ -230,6 +230,8 @@ const SAFETY = [
   { cmd: 'dev.update_crates', action: 'fail', msg: 'blocked by kitmove: never run in tests' },
   { cmd: 'dev.restart_instance', action: 'fail', msg: 'blocked by kitmove: never run in tests' },
   { cmd: 'peer.reboot', action: 'fail', msg: 'blocked by kitmove: never run in tests' },
+  // writes this computer's start-up file and asks systemd to start it
+  { cmd: 'dev.autostart', action: 'fail', msg: 'blocked by kitmove: never run in tests' },
 ];
 
 const browser = await Browser.launch();

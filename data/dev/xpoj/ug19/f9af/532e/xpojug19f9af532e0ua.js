@@ -16,7 +16,20 @@ var ME = document.getElementById(me.UUID);
 
 var toast = ME.DATA.toast;
 
-var TRANSCRIPT_KEY = "bench.session";
+var TRANSCRIPT_KEY = "dev.session";
+// the rename (Bench → Development), migration code: the only place the old
+// key names stay. This browser's notebook and its height move from
+// "bench.session…" to "dev.session…" once.
+(function moveOldKeys() {
+  try {
+    for (const [from, to] of [["bench.session", "dev.session"], ["bench.session.height", "dev.session.height"]]) {
+      const v = localStorage.getItem(from);
+      if (v === null) continue;
+      if (localStorage.getItem(to) === null) localStorage.setItem(to, v);
+      localStorage.removeItem(from);
+    }
+  } catch (e) { /* no storage: nothing to move */ }
+})();
 var TRANSCRIPT_LIMIT = 40;
 
 // Command names that are safe to run without confirmation. Deliberately a
@@ -41,7 +54,7 @@ var confirmEl = ME.querySelector(".ss-confirm");
 ME.querySelector(".ss-close").addEventListener("click", () => close());
 
 // ── sizing: draggable top edge + full-screen toggle ───────
-var HEIGHT_KEY = "bench.session.height";
+var HEIGHT_KEY = "dev.session.height";
 var minH = 180;
 var clampH = (h) => Math.min(Math.max(h, minH), window.innerHeight - 40);
 var savedH = Number(localStorage.getItem(HEIGHT_KEY));

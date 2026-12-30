@@ -393,11 +393,11 @@ function wireCurvePoint(from, to, t) {
 // it. A condition is Prograph's CONTROL: a small box at the op's right end,
 // ✓/✗ for the outcome it fires on, tinted by the rule it raises.
 //
-// Colours are ROLES resolved from the bench tokens (app:tokens, where the
+// Colors are ROLES resolved from Development's tokens (app:tokens, where the
 // dev app's colours live): each role names the tokens.css property it
 // tracks, with that token's v1 value as the fallback. The module stays pure
 // — a DOM-side caller passes opts.tokens = (name) => value to follow the
-// live tokens; without it the v1 values (the dark bench) apply.
+// live tokens; without it the v1 values (the dark graphite) apply.
 // The scene is LIT: measured on the default stage lights, a front face
 // renders at about ½ its colour and a top face at about ⅔ — so each surface
 // role names the token one step lighter than where it should land on screen

@@ -632,6 +632,12 @@ pub mod dev {
             ::flowlang::rustcmd::RustCmd::call("vxmxql1a2bddcbb4ay1", d).get_object("a")
         }
 
+        pub fn autostart(action: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("action", &action);
+            ::flowlang::rustcmd::RustCmd::call("ljhjot1a2c4188346h1", d).get_object("a")
+        }
+
     }
     pub mod editcommand {
         use ::ndata::dataobject::DataObject;
@@ -830,7 +836,7 @@ pub mod dev {
         }
 
     }
-    pub mod workbench {
+    pub mod ctls {
         use ::ndata::dataobject::DataObject;
         use ::ndata::dataarray::DataArray;
         use ::ndata::databytes::DataBytes;
@@ -872,7 +878,7 @@ pub mod dev {
         use ::ndata::data::Data;
 
     }
-    pub mod shelf {
+    pub mod libs {
         use ::ndata::dataobject::DataObject;
         use ::ndata::dataarray::DataArray;
         use ::ndata::databytes::DataBytes;
@@ -1410,6 +1416,16 @@ pub mod dev {
             d.put_boolean("dry_run", dry_run);
             d.put_string("nn_sessionid", &nn_sessionid);
             ::flowlang::rustcmd::RustCmd::call("wtturu1a1c1872c7av89", d).get_object("a")
+        }
+
+        pub fn rename_control(lib: String, ctl: String, to: String, author: String, nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("lib", &lib);
+            d.put_string("ctl", &ctl);
+            d.put_string("to", &to);
+            d.put_string("author", &author);
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("klsgxu1a2c4674b13i1", d).get_object("a")
         }
 
     }
