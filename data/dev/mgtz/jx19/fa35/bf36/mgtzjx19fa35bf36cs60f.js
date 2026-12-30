@@ -1,4 +1,4 @@
-// sceneeditor — the scene facet's pane in the workbench. Canvas
+// sceneeditor — the scene facet's pane on the control page. Canvas
 // (scenestage) + right rail (nodes/state/bind/wires/mounts), BUILD mode
 // (gestures + forms mutate the doc through scenedoc's inverse-carrying
 // mutations; composed undo) and PLAY mode (the control hosted live in a
@@ -998,7 +998,7 @@ async function init(host, { lib, name, record, toast, onSaved }) {
     },
   }));
 
-  // The workbench never disposes its panes — watch for DOM removal so the
+  // The control page never disposes its panes — watch for DOM removal so the
   // play runtime and stage don't outlive the pane.
   const watchdog = setInterval(() => {
     if (!host.isConnected && !gone) {

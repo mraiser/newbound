@@ -26,7 +26,7 @@
   background: var(--panel-2);
   box-shadow: inset 0 -2px 0 var(--accent);
 }
-/* the path is the bench breadcrumb, in mono (§X.2, opened item) */
+/* the path is the breadcrumb, in mono (§X.2, opened item) */
 .fr-hdr .nb-hdr-steps { font-family: var(--mono); }
 
 /* "This app needs a newer Newbound" (docs/kit.md): an app.ui older than

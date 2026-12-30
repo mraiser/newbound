@@ -1,9 +1,10 @@
 // frame — Development's page on the kit (DESIGN.md §X.2): the shared header
 // (⌂, Development, the path library ▸ control, the page action, Newbound
 // search, Development's own tools Git, Deploy, Session and Agent, Show
-// details, ?, the bell and You), and the hash router that mounts the shelf,
-// the workbench, the flow editor, git and deploy into the stage.
-// Routes: #/shelf · #/shelf/<lib> · #/bench/<lib>/<ctlId>[/cmd|facet/<name>]
+// details, ?, the bell and You), and the hash router that mounts Libraries
+// (dev.libs), a control's page (dev.ctls), the flow editor, git and deploy
+// into the stage.
+// Routes: #/libs · #/libs/<lib> · #/ctls/<lib>/<ctlId>[/cmd|facet/<name>]
 //         · #/flow/<lib>/<ctlId>/<cmdId> · #/git · #/deploy
 
 
@@ -71,8 +72,8 @@ async function init(host) {
   const toast = await mount("toast", host.querySelector(".fr-toast-slot"));
 
   const nav = {
-    openLib: (lib) => { location.hash = `#/shelf/${lib}`; },
-    openControl: (lib, id) => { location.hash = `#/bench/${lib}/${id}`; },
+    openLib: (lib) => { location.hash = `#/libs/${lib}`; },
+    openControl: (lib, id) => { location.hash = `#/ctls/${lib}/${id}`; },
     openGit: () => { location.hash = "#/git"; },
     openDeploy: () => { location.hash = "#/deploy"; },
   };
@@ -101,7 +102,7 @@ async function init(host) {
   toolsBox.remove();
   const press = (b, on) => b.setAttribute("aria-pressed", String(Boolean(on)));
   // a second press on Git or Deploy goes back where you were
-  let lastPlace = "#/shelf";
+  let lastPlace = "#/libs";
   tools.git.addEventListener("click", () => {
     if (location.hash.startsWith("#/git")) location.hash = lastPlace; else nav.openGit();
   });
@@ -161,7 +162,7 @@ async function init(host) {
   // ── where you are: the header's path (§X.2, opened item) ──
   function setCrumb(lib, ctlName, ctlHref) {
     const steps = [];
-    if (lib) steps.push(ctlName ? { label: lib, href: `#/shelf/${lib}` } : { label: lib });
+    if (lib) steps.push(ctlName ? { label: lib, href: `#/libs/${lib}` } : { label: lib });
     if (ctlName) steps.push(ctlHref ? { label: ctlName, href: ctlHref } : { label: ctlName });
     hdr.setPath(steps);
   }
@@ -176,13 +177,19 @@ async function init(host) {
   hdrHost.addEventListener("nb-header-action", () => { if (actionRun) actionRun(); });
 
   // ── routing ───────────────────────────────────────────────
-  let shelfApi = null;
-  // the currently-mounted flow/bench control, disposed on navigation (the 3D
+  let libsApi = null;
+  // the currently-mounted flow editor or control page, disposed on navigation (the 3D
   // flow editor holds a WebGL stage with window listeners + a render loop —
   // dropping its DOM isn't enough; it must be torn down).
   let stageApi = null;
 
   async function route() {
+    // the rename (Shelf → Libraries, Workbench → controls), migration code:
+    // the only place the old addresses stay. A bookmark or a link from
+    // another app or an older peer (#/shelf…, #/bench/…) opens the same
+    // place under its new address.
+    const OLD = location.hash.match(/^#\/(shelf|bench)(\/.*)?$/);
+    if (OLD) { location.replace((OLD[1] === "shelf" ? "#/libs" : "#/ctls") + (OLD[2] || "")); return; }
     if (stageApi) { stageApi.dispose?.(); stageApi = null; }
     viewctx.unregister("flow");   // re-registered below when a flow mounts
     const [, screen, lib, ctlId] = location.hash.split("/");
@@ -190,12 +197,12 @@ async function init(host) {
     const onDeploy = location.hash.startsWith("#/deploy");
     press(tools.git, onGit);
     press(tools.deploy, onDeploy);
-    if (!onGit && !onDeploy) lastPlace = location.hash || "#/shelf";
-    if (!location.hash.startsWith("#/shelf") && location.hash !== "") setAction(null);
+    if (!onGit && !onDeploy) lastPlace = location.hash || "#/libs";
+    if (!location.hash.startsWith("#/libs") && location.hash !== "") setAction(null);
 
     if (onGit) {
       // the instance's repos panel — registry, branch verbs, sweep, import
-      shelfApi = null;
+      libsApi = null;
       stage.replaceChildren();
       const slot = document.createElement("div");
       slot.style.height = "100%";
@@ -208,7 +215,7 @@ async function init(host) {
 
     if (onDeploy) {
       // the build/deploy panel — target records, pipeline, log, artifacts
-      shelfApi = null;
+      libsApi = null;
       stage.replaceChildren();
       const slot = document.createElement("div");
       slot.style.height = "100%";
@@ -228,13 +235,13 @@ async function init(host) {
       const flowControl = hasWebGL() ? "flowedit3d" : "floweditor";
       // #/flow/sample — the bundled specimen; #/flow/<lib>/<ctl>/<cmd> when
       // real flow commands exist (none in this store yet).
-      shelfApi = null;
+      libsApi = null;
       stage.replaceChildren();
       const slot = document.createElement("div");
       slot.style.height = "100%";
       stage.appendChild(slot);
       if (lib === "sample") {
-        // the specimen fixture shipped with the repo-era static bench; the
+        // the specimen fixture shipped with the repo-era static IDE; the
         // platform-served IDE has no copy — the caption below says so
         const fx = null;
         if (!fx) {
@@ -242,7 +249,7 @@ async function init(host) {
           slot.innerHTML = `<p style="font: 13px var(--mono);
             color: var(--text-dim); padding: 2rem; max-width: 60ch;">
             The bundled specimen flow ships with the repo, not the installed
-            bench — open a real flow command from a control's commands pane
+            Development — open a real flow command from a control's commands pane
             instead.</p>`;
           return;
         }
@@ -251,7 +258,7 @@ async function init(host) {
           title: { prefix: "flowlang ▸", name: "sample", suffix: "(crate test data)" },
           graph: fx.response.data,
           source: null, // the bundled specimen isn't a real command — read-only
-          onBack: () => { location.hash = "#/shelf"; },
+          onBack: () => { location.hash = "#/libs"; },
         });
       } else {
         // real flow command: cmd record -> flow body record -> .flow attachment
@@ -263,10 +270,10 @@ async function init(host) {
         const ctlRecF = await readRec(lib, ctlIdF);
         const ctlName = ctlRecF instanceof Error ? "…" : ctlRecF.name;
         const cmdName = cmdRec instanceof Error ? "…" : cmdRec.name;
-        setCrumb(lib, `${ctlName} ▸ ${cmdName}`, `#/bench/${lib}/${ctlIdF}`);
+        setCrumb(lib, `${ctlName} ▸ ${cmdName}`, `#/ctls/${lib}/${ctlIdF}`);
         if (!raw) {
           toast.show("could not load this flow command's graph");
-          location.hash = `#/bench/${lib}/${ctlIdF}`;
+          location.hash = `#/ctls/${lib}/${ctlIdF}`;
           return;
         }
         // view context: the flow body as loaded (in-flight 3D edits aren't
@@ -283,57 +290,57 @@ async function init(host) {
           // like the rest of dev.code. flowedit3d enables editing once it
           // reads the body back.
           source: { lib, ctl: ctlName, cmd: cmdName },
-          onBack: () => { location.hash = `#/bench/${lib}/${ctlIdF}`; },
+          onBack: () => { location.hash = `#/ctls/${lib}/${ctlIdF}`; },
         });
       }
-    } else if (location.hash.startsWith("#/bench")) {
-      shelfApi = null;
+    } else if (location.hash.startsWith("#/ctls")) {
+      libsApi = null;
       stage.replaceChildren();
       const slot = document.createElement("div");
       slot.style.height = "100%";
       stage.appendChild(slot);
       setCrumb(lib, "…");
-      const wb = await mount("workbench", slot, { lib, ctlId, toast });
-      stageApi = wb;
-      setCrumb(lib, wb.name ?? "…");
-      // #/bench/<lib>/<ctlId>/cmd/<name> or …/facet/<name>: a link from
+      const ctls = await mount("ctls", slot, { lib, ctlId, toast });
+      stageApi = ctls;
+      setCrumb(lib, ctls.name ?? "…");
+      // #/ctls/<lib>/<ctlId>/cmd/<name> or …/facet/<name>: a link from
       // another app (Atlas's "Open in Development") lands on that command or
       // facet tab, not just the control.
       const [, , , , what, which] = location.hash.split("/");
-      if (which && (what === "cmd" || what === "facet")) revealInBench(what, decodeURIComponent(which));
+      if (which && (what === "cmd" || what === "facet")) revealInCtls(what, decodeURIComponent(which));
     } else {
-      if (!shelfApi) {
+      if (!libsApi) {
         stage.replaceChildren();
         const slot = document.createElement("div");
         slot.style.height = "100%";
         stage.appendChild(slot);
-        shelfApi = await mount("shelf", slot, { ...nav, toast });
+        libsApi = await mount("libs", slot, { ...nav, toast });
       }
       setCrumb(null, null);
       if (lib) {
         setCrumb(lib, null);
-        await shelfApi.showFan?.(lib);
+        await libsApi.showFan?.(lib);
       } else {
-        shelfApi.showAll?.();
+        libsApi.showAll?.();
       }
-      setAction(shelfApi.pageAction ? shelfApi.pageAction() : null);
+      setAction(libsApi.pageAction ? libsApi.pageAction() : null);
     }
   }
 
   // Press the facet's tab (or the commands tab, then the command's row) once
-  // the workbench has drawn them, the way a person would. Gives up quietly
+  // the control page has drawn them, the way a person would. Gives up quietly
   // after 8 s, or as soon as the user navigates elsewhere.
-  function revealInBench(what, name) {
+  function revealInCtls(what, name) {
     const at = location.hash;
     const t0 = Date.now();
     let tabbed = false;
     const tick = () => {
       if (location.hash !== at || Date.now() - t0 > 8000) return;
-      const tab = stage.querySelector('.wb-chip[id$="-tab-' + (what === "cmd" ? "cmd" : name) + '"]');
+      const tab = stage.querySelector('.ctls-chip[id$="-tab-' + (what === "cmd" ? "cmd" : name) + '"]');
       if (!tab) return setTimeout(tick, 60);
       if (!tabbed) { tabbed = true; tab.click(); }
       if (what !== "cmd") return;
-      const hit = [...stage.querySelectorAll(".wb-cmd-main")]
+      const hit = [...stage.querySelectorAll(".ctls-cmd-main")]
         .find((b) => b.querySelector(".cname")?.textContent === name);
       if (hit) hit.click(); else setTimeout(tick, 60);
     };
@@ -346,7 +353,7 @@ async function init(host) {
   document.addEventListener("nb-header-ready", placeTools);
 
   // ── startup ───────────────────────────────────────────────
-  if (!location.hash.startsWith("#/")) location.hash = "#/shelf";
+  if (!location.hash.startsWith("#/")) location.hash = "#/libs";
   await route();
 
   return {};

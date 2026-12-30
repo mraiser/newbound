@@ -1,11 +1,11 @@
-// shelf — the IDE's home: a gallery of library cards. Each card shows its
+// libs — the IDE's home: a gallery of library cards. Each card shows its
 // `root` verbatim, and the root filter offers the distinct values (pure
-// metadata — the platform has no category concept, so the shelf invents
-// none; G-2). Opening a library (#/shelf/<lib>, via the frame) swaps the
+// metadata — the platform has no category concept, so Libraries invents
+// none; G-2). Opening a library (#/libs/<lib>, via the frame) swaps the
 // gallery for that library: its control cards, its desc/groups meta
 // (set_library_meta / set_groups), and the Manage library panels — assets,
 // Rust settings (dev.libsettings), rebuild, archive, delete. Back to the
-// gallery is #/shelf, which the frame routes to showAll().
+// gallery is #/libs, which the frame routes to showAll().
 
 
 var me = this;
@@ -84,22 +84,22 @@ var readyP = (async () => {
     ["cmd", "Commands", "--f-cmd"]];
 
 async function init(host, { openLib, openControl, toast }) {
-  const scroller = host.querySelector(".nb-shelf");
-  const gridEl = host.querySelector(".sh-grid");
-  const noMatchEl = host.querySelector(".sh-nomatch");
-  const searchEl = host.querySelector(".sh-search");
-  const rootSel = host.querySelector(".sh-root");
-  const libEl = host.querySelector(".sh-lib");
-  const cardsEl = host.querySelector(".sh-cards");
-  const cardsEmptyEl = host.querySelector(".sh-cards-empty");
-  const legendEl = host.querySelector(".sh-legend");
+  const scroller = host.querySelector(".nb-libs");
+  const gridEl = host.querySelector(".libs-grid");
+  const noMatchEl = host.querySelector(".libs-nomatch");
+  const searchEl = host.querySelector(".libs-search");
+  const projectSel = host.querySelector(".libs-project");
+  const libEl = host.querySelector(".libs-lib");
+  const cardsEl = host.querySelector(".libs-cards");
+  const cardsEmptyEl = host.querySelector(".libs-cards-empty");
+  const legendEl = host.querySelector(".libs-legend");
   const libCards = new Map();
-  const toShelf = () => { location.hash = "#/shelf"; };
+  const toLibs = () => { location.hash = "#/libs"; };
 
   // The platform's own default: flowlang's get_crate_info treats an absent
   // OR empty `root` as "cmd", so libraries that never set one show "cmd"
   // rather than a "?" of their own.
-  const rootOf = (lib) => (lib.root ?? "").trim() || "cmd";
+  const projectOf = (lib) => (lib.root ?? "").trim() || "cmd";
 
   // The library gate, as boot-time meta reports it (readers refresh on
   // restart): anonymous = open (no badge), named groups shown, empty =
@@ -137,13 +137,13 @@ async function init(host, { openLib, openControl, toast }) {
   function addLibCard(lib) {
     const card = document.createElement("button");
     card.type = "button";
-    card.className = "sh-libcard";
+    card.className = "libs-libcard";
     card.innerHTML =
-      `<span class="s-name"><i class="s-dirty" hidden></i><span class="s-id"></span><i class="sh-i sh-i-next" aria-hidden="true"></i></span>` +
-      `<span class="s-meta"><span class="s-count"></span><span class="s-gate"></span><span class="s-root"></span></span>`;
+      `<span class="s-name"><i class="s-dirty" hidden></i><span class="s-id"></span><i class="libs-i libs-i-next" aria-hidden="true"></i></span>` +
+      `<span class="s-meta"><span class="s-count"></span><span class="s-gate"></span><span class="s-project"></span></span>`;
     card.querySelector(".s-id").textContent = lib.id;
-    card.querySelector(".s-root").textContent = rootOf(lib);
-    card.querySelector(".s-root").title = `root · ${rootOf(lib)}`;
+    card.querySelector(".s-project").textContent = projectOf(lib);
+    card.querySelector(".s-project").title = `project · ${projectOf(lib)}`;
     card.querySelector(".s-count").textContent = countText(lib, null);
     renderGate(card, lib);
     if (lib.desc) card.title = lib.desc;
@@ -158,18 +158,18 @@ async function init(host, { openLib, openControl, toast }) {
   }
 
   for (const lib of [...libs].sort(byName)) addLibCard(lib);
-  for (const r of [...new Set(libs.map(rootOf))].sort()) {
+  for (const r of [...new Set(libs.map(projectOf))].sort()) {
     const opt = document.createElement("option");
     opt.value = r;
     opt.textContent = r;
-    rootSel.appendChild(opt);
+    projectSel.appendChild(opt);
   }
 
   // ── changed since last package (dev.dev.dirty_libs) ───────
   // Asked after the cards are up, never before: the command compares file
   // stats with a stamp and hashes only libraries whose stats moved, so the
-  // shelf does not wait on it. An instance without the command paints nothing.
-  const dirtyBtn = host.querySelector(".sh-dirty-only");
+  // libs does not wait on it. An instance without the command paints nothing.
+  const dirtyBtn = host.querySelector(".libs-dirty-only");
   const dirtyOf = new Map();
   const isDirty = (id) => (dirtyOf.get(id) || {}).state === "changed";
   function dirtyText(d) {
@@ -220,13 +220,13 @@ async function init(host, { openLib, openControl, toast }) {
 
   function applyFilter() {
     const q = searchEl.value.trim().toLowerCase();
-    const r = rootSel.value;
+    const r = projectSel.value;
     const onlyDirty = dirtyBtn.getAttribute("aria-pressed") === "true";
     let shown = 0;
     for (const lib of libs) {
       const card = libCards.get(lib.id);
       if (!card) continue;
-      const match = (!r || rootOf(lib) === r) && lib.id.toLowerCase().includes(q)
+      const match = (!r || projectOf(lib) === r) && lib.id.toLowerCase().includes(q)
         && (!onlyDirty || isDirty(lib.id));
       card.hidden = !match;
       if (match) shown++;
@@ -235,13 +235,13 @@ async function init(host, { openLib, openControl, toast }) {
   }
 
   // filtering is a gallery act: from an open library it returns to the
-  // gallery (the frame routes #/shelf to showAll, which re-applies it)
+  // gallery (the frame routes #/libs to showAll, which re-applies it)
   function onFilter() {
-    if (!libEl.hidden) toShelf();
+    if (!libEl.hidden) toLibs();
     else applyFilter();
   }
   searchEl.addEventListener("input", onFilter);
-  rootSel.addEventListener("change", onFilter);
+  projectSel.addEventListener("change", onFilter);
 
   // ── one library: the action bar (meta ▸ … delete library) and its panels ─
   // One panel open at a time; a bar item's ▸ turns ▾ while its panel is open.
@@ -266,8 +266,8 @@ async function init(host, { openLib, openControl, toast }) {
     }
     if (ev.target.closest("[data-close]")) showPanel(null);
   });
-  host.querySelector(".sh-back").addEventListener("click", toShelf);
-  host.querySelector(".sh-close").addEventListener("click", toShelf);
+  host.querySelector(".libs-back").addEventListener("click", toLibs);
+  host.querySelector(".libs-close").addEventListener("click", toLibs);
 
   function renderLibMeta(lib) {
     for (const el of libEl.querySelectorAll(".fh-lib")) el.textContent = lib.id;
@@ -309,7 +309,7 @@ async function init(host, { openLib, openControl, toast }) {
       libCards.delete(lib.id);
       const i = libs.findIndex((l) => l.id === lib.id);
       if (i >= 0) libs.splice(i, 1);
-      toShelf();
+      toLibs();
     };
   }
 
@@ -404,11 +404,11 @@ async function init(host, { openLib, openControl, toast }) {
         msg.append(head, delta, extra);
         const yes = document.createElement("button");
         yes.type = "button";
-        yes.className = "sh-btn sc-yes";
+        yes.className = "libs-btn sc-yes";
         yes.textContent = `Apply to library ${lib.id}`;
         const no = document.createElement("button");
         no.type = "button";
-        no.className = "sh-btn sh-outline";
+        no.className = "libs-btn libs-outline";
         no.textContent = "Cancel";
         const done = (a) => { box.hidden = true; box.replaceChildren(); res(a); };
         yes.addEventListener("click", () => done(true));
@@ -491,7 +491,7 @@ async function init(host, { openLib, openControl, toast }) {
         if (writable && patchApi) {
           const ren = document.createElement("button");
           ren.type = "button";
-          ren.className = "sh-btn fa-act";
+          ren.className = "libs-btn fa-act";
           ren.textContent = "Rename";
           ren.addEventListener("click", async () => {
             // the kit's prompt (app.ui), not the browser's own dialog
@@ -507,7 +507,7 @@ async function init(host, { openLib, openControl, toast }) {
           });
           const del = document.createElement("button");
           del.type = "button";
-          del.className = "sh-btn fa-act fa-danger";
+          del.className = "libs-btn fa-act fa-danger";
           del.textContent = "Delete";
           del.addEventListener("click", async () => {
             // two-click confirm, §5.6 spirit without a modal
@@ -571,7 +571,7 @@ async function init(host, { openLib, openControl, toast }) {
         return;
       }
       const cfg = got.envelope.data;
-      panel.querySelector(".fs-root").value = cfg.root ?? "";
+      panel.querySelector(".fs-project").value = cfg.root ?? "";
       panel.querySelector(".fs-ffi").checked = cfg.ffi === true;
       panel.querySelector(".fs-ffi").disabled = !writable;
       panel.querySelector(".fs-types").value = (cfg.library_types ?? []).join(", ");
@@ -588,7 +588,7 @@ async function init(host, { openLib, openControl, toast }) {
       const saved = await invoke("dev", "libsettings", "save_library_config", {
         data: {
           id: lib.id,
-          library_root: panel.querySelector(".fs-root").value.trim(),
+          library_root: panel.querySelector(".fs-project").value.trim(),
           ffi: panel.querySelector(".fs-ffi").checked,
           library_types: types,
           library_dependencies: panel.querySelector(".fs-deps").value,
@@ -692,9 +692,9 @@ async function init(host, { openLib, openControl, toast }) {
     return null;
   }
 
-  const newCtlForm = host.querySelector(".sh-newctl");
-  const newCtlName = host.querySelector(".sh-newctl-name");
-  const newCtlNote = host.querySelector(".sh-newctl-note");
+  const newCtlForm = host.querySelector(".libs-newctl");
+  const newCtlName = host.querySelector(".libs-newctl-name");
+  const newCtlNote = host.querySelector(".libs-newctl-note");
   onOpen.newctl = () => {
     newCtlNote.textContent = "";
     newCtlName.focus();
@@ -726,16 +726,16 @@ async function init(host, { openLib, openControl, toast }) {
       ? null : controls.find((c) => c.name === name);
     toast.show(`create_control → ${fanLib} ▸ ${name} — admin only until you set its security; its facets are empty`);
     if (made) {
-      openControl(fanLib, made.id);   // straight into the new control's workbench
+      openControl(fanLib, made.id);   // straight into the new control's control page
     } else {
       await showFan(fanLib);
     }
   });
 
-  const newLibForm = host.querySelector(".sh-newlib");
-  const newLibOpen = host.querySelector(".sh-newlib-open");
-  const newLibName = host.querySelector(".sh-newlib-name");
-  const newLibNote = host.querySelector(".sh-newlib-note");
+  const newLibForm = host.querySelector(".libs-newlib");
+  const newLibOpen = host.querySelector(".libs-newlib-open");
+  const newLibName = host.querySelector(".libs-newlib-name");
+  const newLibNote = host.querySelector(".libs-newlib-note");
   newLibOpen.hidden = !(writable && patchApi);
   function setNewLib(open) {
     newLibForm.hidden = !open;
@@ -744,7 +744,7 @@ async function init(host, { openLib, openControl, toast }) {
     if (open) newLibName.focus();
   }
   newLibOpen.addEventListener("click", () => setNewLib(newLibForm.hidden));
-  host.querySelector(".sh-newlib-cancel").addEventListener("click", () => setNewLib(false));
+  host.querySelector(".libs-newlib-cancel").addEventListener("click", () => setNewLib(false));
 
   newLibForm.addEventListener("submit", async (ev) => {
     ev.preventDefault();
@@ -766,28 +766,28 @@ async function init(host, { openLib, openControl, toast }) {
     }
     newLibName.value = "";
     setNewLib(false);
-    toast.show(`add_library → ${name} — reload to see it on the shelf, or add a control now`);
+    toast.show(`add_library → ${name} — reload to see it in Libraries, or add a control now`);
     openLib(name);
   });
 
 
   // The per-instance plugins.json edited in place: when TARGET is on a
   // page, PLUGIN mounts at SELECTOR. Instance-level like git import, so
-  // it lives on the shelf header; entries apply on the next reload.
-  const plugForm = host.querySelector(".sh-plugins");
-  const plugOpen = host.querySelector(".sh-plugins-open");
-  const plugCount = host.querySelector(".sh-plugins-count");
-  const plugList = host.querySelector(".sh-plugins-list");
-  const plugNote = host.querySelector(".sh-plugins-note");
-  const plugEditor = host.querySelector(".sh-plugins-fields");
-  const plugTitle = host.querySelector(".sh-plug-form-title");
+  // it lives on the Libraries header; entries apply on the next reload.
+  const plugForm = host.querySelector(".libs-plugins");
+  const plugOpen = host.querySelector(".libs-plugins-open");
+  const plugCount = host.querySelector(".libs-plugins-count");
+  const plugList = host.querySelector(".libs-plugins-list");
+  const plugNote = host.querySelector(".libs-plugins-note");
+  const plugEditor = host.querySelector(".libs-plugins-fields");
+  const plugTitle = host.querySelector(".libs-plug-form-title");
   plugOpen.hidden = !(writable && patchApi);
   const plugFields = ["name", "tlib", "tctl", "plib", "pctl", "sel"].map(
-    (k) => host.querySelector(".sh-plug-" + k));
-  const plugPick = host.querySelector(".sh-plug-pick");
-  const plugPickField = host.querySelector(".sh-plug-pick-field");
-  const plugPickHint = host.querySelector(".sh-plug-pick-hint");
-  const plugGrid = host.querySelector(".sh-plug-grid");
+    (k) => host.querySelector(".libs-plug-" + k));
+  const plugPick = host.querySelector(".libs-plug-pick");
+  const plugPickField = host.querySelector(".libs-plug-pick-field");
+  const plugPickHint = host.querySelector(".libs-plug-pick-hint");
+  const plugGrid = host.querySelector(".libs-plug-grid");
   let plugOffers = [];   // declared plugins not yet registered on this instance
   // the six-field form: Edit, and "custom…" when adding
   function showPlugEditor(title, vals) {
@@ -860,21 +860,21 @@ async function init(host, { openLib, openControl, toast }) {
     for (const n of names) {
       const e = entries[n] ?? {};
       const row = document.createElement("div");
-      row.className = "sh-plug-row";
+      row.className = "libs-plug-row";
       const label = document.createElement("div");
       const nameEl = document.createElement("span");
-      nameEl.className = "sh-mono";
+      nameEl.className = "libs-mono";
       nameEl.textContent = n;
       const what = document.createElement("code");
-      what.className = "sh-plug-route";
+      what.className = "libs-plug-route";
       what.textContent =
         `${e.plugin_lib}.${e.plugin_ctl} → ${e.target_lib}.${e.target_ctl} at ${e.selector}`;
       label.append(nameEl, what);
       const actions = document.createElement("div");
-      actions.className = "sh-plug-actions";
+      actions.className = "libs-plug-actions";
       const edit = document.createElement("button");
       edit.type = "button";
-      edit.className = "sh-btn sh-outline";
+      edit.className = "libs-btn libs-outline";
       edit.textContent = "Edit";
       edit.setAttribute("aria-label", `Edit ${n}`);
       edit.addEventListener("click", () => {
@@ -883,7 +883,7 @@ async function init(host, { openLib, openControl, toast }) {
       });
       const rm = document.createElement("button");
       rm.type = "button";
-      rm.className = "sh-btn sh-outline sh-danger";
+      rm.className = "libs-btn libs-outline libs-danger";
       rm.textContent = "Remove";
       rm.setAttribute("aria-label", `Remove ${n}`);
       rm.addEventListener("click", async () => {
@@ -914,9 +914,9 @@ async function init(host, { openLib, openControl, toast }) {
     if (open) renderPlugins();
   }
   plugOpen.addEventListener("click", () => setPlugins(plugForm.hidden));
-  host.querySelector(".sh-plugins-close").addEventListener("click", () => setPlugins(false));
-  host.querySelector(".sh-plug-add").addEventListener("click", showPlugAdd);
-  host.querySelector(".sh-plug-cancel").addEventListener("click", () => {
+  host.querySelector(".libs-plugins-close").addEventListener("click", () => setPlugins(false));
+  host.querySelector(".libs-plug-add").addEventListener("click", showPlugAdd);
+  host.querySelector(".libs-plug-cancel").addEventListener("click", () => {
     plugEditor.hidden = true;
     plugNote.textContent = "";
   });
@@ -950,7 +950,7 @@ async function init(host, { openLib, openControl, toast }) {
   for (const [, label, hue] of FACET_LEGEND) {
     const item = document.createElement("span");
     const dot = document.createElement("i");
-    dot.className = "sh-dot";
+    dot.className = "libs-dot";
     dot.style.setProperty("--dot", `var(${hue})`);
     item.append(dot, document.createTextNode(label));
     legendEl.append(item);
@@ -1012,7 +1012,7 @@ async function init(host, { openLib, openControl, toast }) {
     for (const ctl of [...controls].sort((a, b) => a.name.localeCompare(b.name))) {
       if (fanLib !== libId) return;
       const slot = document.createElement("div");
-      slot.className = "sh-slot";
+      slot.className = "libs-slot";
       cardsEl.appendChild(slot);
       const ctlCard = await mount("card", slot, {
         name: ctl.name,
@@ -1024,7 +1024,7 @@ async function init(host, { openLib, openControl, toast }) {
       if (writable && patchApi) {
         const del = document.createElement("button");
         del.type = "button";
-        del.className = "sh-ctl-del";
+        del.className = "libs-ctl-del";
         del.textContent = "delete";
         del.setAttribute("aria-label", `delete control ${ctl.name}`);
         del.title = "deletes this control with its commands, timers/events "
@@ -1068,7 +1068,7 @@ async function init(host, { openLib, openControl, toast }) {
 
   return init(ME, ME.DATA || {});
 })().catch(function (e) {
-  console.log("shelf failed to start: " + (e && e.message ? e.message : e));
+  console.log("libs failed to start: " + (e && e.message ? e.message : e));
   return null;
 });
 readyP.then(function (api) { if (api) Object.assign(me, api); });

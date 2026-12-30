@@ -1,5 +1,5 @@
 //! Development's library and control commands, each run on its own
-//! disposable instance: what the shelf's New library, New control, meta,
+//! disposable instance: what Libraries' New library, New control, meta,
 //! delete and delete library buttons rely on (the kit-move ledger's
 //! DEV-07, DEV-09, DEV-10, DEV-11 and DEV-16). The page checks names before
 //! it sends them; these tests hold what the commands themselves do.

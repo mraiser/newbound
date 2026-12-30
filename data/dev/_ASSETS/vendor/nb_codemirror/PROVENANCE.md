@@ -5,7 +5,7 @@ registry) bundled into a single self-contained ESM file so the app needs no
 node toolchain and every extension shares one @codemirror/state instance.
 
 - Built: 2026-11-02 (rebundled to add @codemirror/lang-python, for Python
-  command highlighting in the workbench; appended as the last export, so
+  command highlighting on the control page; appended as the last export, so
   everything before it bundles exactly as before)
 - Previous builds: 2026-08-01 (added @codemirror/search — CM6 virtualizes
   the viewport, so browser find-in-page cannot see off-screen text; the

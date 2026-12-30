@@ -61,7 +61,7 @@ me.ready = function () {
         ctx.setRig("bp", "pos.y", box.y / 2 + 0.1);
         ctx.setRig("bp", "pos.z", box.z / 2);
         ctx.me._bp = -1;
-        // selection = the bench accent (tokens.css: selection/focus/primary)
+        // selection = the accent token (tokens.css: selection/focus/primary)
         const acc = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
         ctx.setRig("halo", "material", { color: /^#[0-9a-f]{3,8}$/i.test(acc) ? acc : "#f0a63c", emissive: true });
         // STANDALONE (seed proxy:false, or no facade on the stage — the

@@ -29,8 +29,8 @@ Everything happens on this device. There is no build server, and no AI is needed
 
 ### Find a library or a control
 
-1. Open **Development**. It starts on **The shelf**, a card for every library on this device.
-2. Type in **Find a library…** to filter by name, or choose a root in **All roots**.
+1. Open **Development**. It starts on **Libraries**, a card for every library on this device.
+2. Type in **Find a library…** to filter by name, or choose a project in **All projects**.
 3. Click a library card. Its controls appear as cards. Click a control card to open it.
 
 To return, click **Development** or the library name in the header, or press **All libraries**.
@@ -39,7 +39,7 @@ To open any library or control directly, click **Search Newbound** in the header
 
 ### Create a library
 
-1. On the shelf, press **New library**.
+1. In Libraries, press **New library** in the header.
 2. Type a name: lowercase letters, digits and `_`, starting with a letter.
 3. Press **Create library**.
 
@@ -50,7 +50,7 @@ The new library opens at once. When git is installed, the library gets its own g
 1. Open a library and press **New control**.
 2. Type a name with the same rules and press **Create control**.
 
-The control opens in the workbench (the editor for one control). A new control is open to admins only until you change its security.
+The control opens on its own page. A new control is open to admins only until you change its security.
 
 ### Edit a control's page
 
@@ -66,16 +66,16 @@ If someone else saved the same facet after you opened it, a banner says so. **lo
 
 ### Preview a page
 
-The preview is on the left of the workbench. It has two modes:
+The preview is on the left of the control page. It has two modes:
 
 - **static** draws the control's HTML and CSS without running its JavaScript. Click any element in it and Development opens the **html** tab at the line that made it.
 - **live** runs the whole control, JavaScript included, the way it runs in the app. **↻ reload** starts it again.
 
-**hide preview** and **show preview** toggle the pane. Drag its edge to change its width, and double-click the edge to reset it. ⛶ fills the workbench with the preview, and Escape leaves full screen. A control with no HTML or JavaScript opens with the preview hidden.
+**hide preview** and **show preview** toggle the pane. Drag its edge to change its width, and double-click the edge to reset it. ⛶ fills the page with the preview, and Escape leaves full screen. A control with no HTML or JavaScript opens with the preview hidden.
 
 ### Undo a change
 
-Every save is kept in the strip at the bottom of the workbench, newest first. Each chip shows the patch ID, who made it, what changed, and the label. Hold the mouse over a chip to see the whole line and the time.
+Every save is kept in the strip at the bottom of the control page, newest first. Each chip shows the patch ID, who made it, what changed, and the label. Hold the mouse over a chip to see the whole line and the time.
 
 Press ↩ on a chip to undo it. Development applies the opposite change as a new save, so the history only grows. If the text has changed since, it refuses and tells you.
 
@@ -158,7 +158,7 @@ Open a library. The bar under its name has:
 - **archive**: the last published version, with a download link.
 - **delete library**: only works when the library has no controls left.
 
-Deleting a control or a library, and other delete buttons on the shelf, ask "really delete?" first: click again within a few seconds to confirm.
+Deleting a control or a library, and other delete buttons in Libraries, ask "really delete?" first: click again within a few seconds to confirm.
 
 ### Work with git
 
@@ -178,36 +178,36 @@ Some libraries need one restart before their commands work. The message says so.
 
 ### Plugins (advanced)
 
-A plugin is a control that adds itself to another app's page. **Plugins** on the shelf lists the plugin registrations on this device. **Add registration** offers the installed plugins that aren't registered yet, or **custom…** for one you type by hand. Changes apply when the page loads again.
+A plugin is a control that adds itself to another app's page. **Plugins** in Libraries lists the plugin registrations on this device. **Add registration** offers the installed plugins that aren't registered yet, or **custom…** for one you type by hand. Changes apply when the page loads again.
 
-AI features, such as a chat in the workbench or the session, come only from the optional Agent add-on, which uses these plugin slots. Without it, Development works the same, with no AI.
+AI features, such as a chat on the control page or in the session, come only from the optional Agent add-on, which uses these plugin slots. Without it, Development works the same, with no AI.
 
 ## Features
 
 Getting around
 
-- `DEV-01` Development opens on **The shelf**. The header shows **Development**, then the library and the control, and clicking **Development** or the library returns there. **You**, at the right, is the signed-in person's menu.
+- `DEV-01` Development opens on **Libraries**. The header shows **Development**, then the library and the control, and clicking **Development** or the library returns there. **You**, at the right, is the signed-in person's menu.
 - `DEV-02` Only admins can open Development. Anyone else is sent to the sign-in page, and almost every Development command refuses them.
 - `DEV-03` In Development, **Newbound search** (Ctrl K or ⌘K) also matches library and control names, and from three characters also searches commands, facets and assets. A code match opens its control on the right tab or command.
-- `DEV-04` An address ending in `#/bench/<lib>/<control id>` opens that control, and `/cmd/<name>` or `/facet/<name>` after it opens that command or facet. **Edit** in Applications uses it.
+- `DEV-04` An address ending in `#/ctls/<lib>/<control id>` opens that control, and `/cmd/<name>` or `/facet/<name>` after it opens that command or facet. **Edit** in Applications uses it.
 
-The shelf
+Libraries
 
-- `DEV-05` Each library card shows its name, number of controls, version, root and, unless it's open to everyone, its security groups ("admin" when only admins can use it).
-- `DEV-06` **Find a library…** and **All roots** filter the cards. With no match, it says "No libraries match. Try another name or root."
+- `DEV-05` Each library card shows its name, number of controls, version, project and, unless it's open to everyone, its security groups ("admin" when only admins can use it).
+- `DEV-06` **Find a library…** and **All projects** filter the cards. With no match, it says "No libraries match. Try another name or project."
 - `DEV-07` **New library** accepts lowercase letters, digits and `_`, starting with a letter, refuses a name that exists, and opens the new library.
 - `DEV-08` An open library shows its description, its security line and its controls as cards, sorted by name. Each card shows the groups, the description and six dots for its facets, explained in a legend below.
-- `DEV-09` **New control** uses the same name rules, refuses a name the library already has, and opens the new control in the workbench, admins only.
+- `DEV-09` **New control** uses the same name rules, refuses a name the library already has, and opens the new control on its page, admins only.
 - `DEV-10` **delete** on a control card asks "really delete?" and deletes the control with its commands, timers, event handlers and save history. It refuses the main control of a published app.
 - `DEV-11` **meta** on a library, a control or a command saves its description and tags. A description can be replaced but not cleared here.
 - `DEV-12` **assets** lists the library's files with their sizes, and offers **Rename**, **Delete** and **Write an asset** (from text, or from a file path on the server).
-- `DEV-13` **rust settings** shows and saves the library's root, crate types, **ffi** switch and dependencies.
+- `DEV-13` **rust settings** shows and saves the library's project (`root` in `meta.json`), crate types, **ffi** switch and dependencies.
 - `DEV-14` **rebuild** compiles the library's commands again and shows the result, or the compiler's error.
 - `DEV-15` **archive** shows the last published version and its author, with a download link, or says there's no archive yet.
 - `DEV-16` **delete library** asks "really delete?" and refuses while the library has any controls.
 - `DEV-17` **Plugins** lists the registrations with **Edit** and **Remove**, and **Add registration** offers the installed plugins that aren't registered yet. Changes apply on the next page load.
 
-The workbench
+A control
 
 - `DEV-18` The tabs are **html**, **css**, **js**, **data**, **scene** and **commands**. A missing facet says "none", and the commands tab shows the number of commands. The arrow keys move between tabs.
 - `DEV-19` **html**, **css** and **js** are editable, and an empty one is created when you save it. **data** is read-only.
@@ -219,7 +219,7 @@ The workbench
 - `DEV-25` Changing security asks you to confirm with the groups before and after. A control or command change applies at once and is read back. A library change applies after a restart.
 - `DEV-26` **static** preview draws the HTML and CSS, and clicking an element opens the **html** tab at its line.
 - `DEV-27` **live** preview runs the whole control, JavaScript included, and **↻ reload** restarts it.
-- `DEV-28` **hide preview** / **show preview**, the width and the preview mode are remembered by this browser. ⛶ fills the workbench, and Escape leaves full screen.
+- `DEV-28` **hide preview** / **show preview**, the width and the preview mode are remembered by this browser. ⛶ fills the page, and Escape leaves full screen.
 - `DEV-29` **timers/events** lists the control's timers and event handlers. **set timer** and **set handler** create or replace one by name and take effect at once. **remove** asks "sure?" first.
 - `DEV-30` **publish** shows the identity it signs with and asks you to set yours while it's the default "Some Dev". It shows the next version, and after **publish** lists the libraries it packaged.
 - `DEV-31` **scene** opens the 3D scene editor with **play ▸**, **+ node…**, undo, redo, diagnostics and save. Without WebGL it shows the scene as read-only text.
@@ -288,4 +288,4 @@ Git
 | **static** says there's nothing to render | The control has no HTML. Choose **live** to run its JavaScript. |
 | The flow or scene editor shows text, not 3D | The browser has no WebGL. Try another browser. |
 | **start branch…** is disabled | Finish the merge or resolve the conflicts first. Hold the mouse over the button to see why. |
-| A new library doesn't appear on the shelf | Reload the page. |
+| A new library doesn't appear in Libraries | Reload the page. |

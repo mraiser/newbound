@@ -4,7 +4,7 @@
 
 The cross-app runtime: the stock mount and module system (api.js), shared UI chrome, the scene stack, tokens, the client store, and the bridge/player bricks. Every app page is served through this library.
 
-Version 134 · Root: `newbound_core` · App `/app/`, boot control `app`
+Version 149 · Project: `newbound_core` · App `/app/`, boot control `app`
 
 [← Index](README.md)
 
@@ -12,15 +12,310 @@ Version 134 · Root: `newbound_core` · App `/app/`, boot control `app`
 
 | Control | Commands |
 |---|---|
-| `app` | [apps](#appappapps), [asset](#appappasset), [assets](#appappassets), [delete](#appappdelete), [deletelib](#appappdeletelib), [deviceid](#appappdeviceid), [eventoff](#appappeventoff), [eventon](#appappeventon), [events](#appappevents), [exec](#appappexec), [jsapi](#appappjsapi), [libs](#appapplibs), [login](#appapplogin), [newlib](#appappnewlib), [read](#appappread), [settings](#appappsettings), [spawn](#appappspawn), [timeroff](#appapptimeroff), [timeron](#appapptimeron), [uninstall](#appappuninstall), [unique_session_id](#appappunique_session_id), [write](#appappwrite) |
-| `service` | [init](#appserviceinit), [test_path_traversal](#appservicetest_path_traversal) |
+| `alerts` | [away](#appalertsaway), [kinds](#appalertskinds), [list](#appalertslist), [notify](#appalertsnotify), [on_notify](#appalertson_notify), [read](#appalertsread), [remove](#appalertsremove), [set_kind](#appalertsset_kind), [since](#appalertssince) |
+| `app` | [alerts_moon](#appappalerts_moon), [apps](#appappapps), [asset](#appappasset), [assets](#appappassets), [delete](#appappdelete), [deletelib](#appappdeletelib), [deviceid](#appappdeviceid), [eventoff](#appappeventoff), [eventon](#appappeventon), [events](#appappevents), [exec](#appappexec), [jsapi](#appappjsapi), [libs](#appapplibs), [login](#appapplogin), [logout](#appapplogout), [newlib](#appappnewlib), [read](#appappread), [set_theme](#appappset_theme), [settings](#appappsettings), [spawn](#appappspawn), [theme](#appapptheme), [timeroff](#appapptimeroff), [timeron](#appapptimeron), [uninstall](#appappuninstall), [unique_session_id](#appappunique_session_id), [write](#appappwrite) |
+| `https` | [check](#apphttpscheck), [disable](#apphttpsdisable), [enable](#apphttpsenable), [listener](#apphttpslistener), [renew](#apphttpsrenew), [secure_url](#apphttpssecure_url), [status](#apphttpsstatus) |
+| `service` | [init](#appserviceinit), [test_cross_site](#appservicetest_cross_site), [test_path_traversal](#appservicetest_path_traversal) |
 | `util` | [hash](#apputilhash), [init](#apputilinit), [zip](#apputilzip) |
 
-Controls without commands: `api`, `appcard`, `appinfo`, `dial`, `home`, `list`, `list_item`, `login`, `scenedoc`, `sceneexpr`, `scenehost`, `sceneproject`, `scenetokens`, `select`, `shape`, `tokens`, `ui`, `ui_reference`, `webgl`.
+Controls without commands: `api`, `appcard`, `appinfo`, `dial`, `graphite`, `half_light`, `header`, `home`, `list`, `list_item`, `login`, `scenedoc`, `sceneexpr`, `scenehost`, `sceneproject`, `scenetokens`, `select`, `shape`, `system`, `tokens`, `ui`, `ui_reference`, `webgl`.
+
+## Control `alerts`
+
+Alerts: one Newbound-wide way to alert the user. Apps declare kinds in data/&lt;lib>/_ASSETS/alerts.json and raise alerts with fire_event("app","NOTIFY",{alert}); the page part, mounted by ⌂ (app.home), shows pop-ups, plays one sound per browser and shows system notifications. It also runs the header's bell (NBAlerts.bell, NBAlerts.panel): shown in admin sessions, its badge counts alerts newer than this browser last opened the bell.
+
+### app.alerts.away
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+While you were away: what came after seq, one group per kind, newest first: {seq, groups: [{kind, app, app_name, img, what, title, url, level, count, at}]}. seq 0 gets no groups.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `seq` | Integer | yes | The newest alert this browser showed (from its local storage); 0 for a browser that has never been here. |
+
+**HTTP:** `GET /app/exec?lib=app&id=jhggyy1a27a0bc660k0&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=app' \
+  --data-urlencode 'id=jhggyy1a27a0bc660k0' \
+  --data-urlencode 'args={"seq":0}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"app","id":"jhggyy1a27a0bc660k0","args":{"seq":0}}}
+```
+
+**MCP tool:** `app-alerts-away`
+
+### app.alerts.kinds
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Every alert kind declared by an installed library (data/&lt;lib>/_ASSETS/alerts.json), with this device's on/off switch: [{kind, app, app_name, img, what, default, rings, since, on}].
+
+No parameters.
+
+**HTTP:** `GET /app/exec?lib=app&id=mkwywk1a27a0b4e0ep0&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=app' \
+  --data-urlencode 'id=mkwywk1a27a0b4e0ep0' \
+  --data-urlencode 'args={}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"app","id":"mkwywk1a27a0b4e0ep0","args":{}}}
+```
+
+**MCP tool:** `app-alerts-kinds`
+
+**See also:** [since](#appalertssince)
+
+### app.alerts.list
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+The bell's list: every kept alert, newest first, record-only ones too, each with read (false until read on this device), and the current seq: {seq, rows}.
+
+No parameters.
+
+**HTTP:** `GET /app/exec?lib=app&id=kvygtl1a290ed7564g0&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=app' \
+  --data-urlencode 'id=kvygtl1a290ed7564g0' \
+  --data-urlencode 'args={}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"app","id":"kvygtl1a290ed7564g0","args":{}}}
+```
+
+**MCP tool:** `app-alerts-list`
+
+**See also:** [read](#appalertsread), [remove](#appalertsremove)
+
+### app.alerts.notify
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Raises an alert, like fire_event("app","NOTIFY",{alert}) does: checks the kind's switch, the rate limit (30 a minute per app) and the url, keeps it and fires app ALERT to the open pages. Returns the kept row, or err with the reason it was dropped.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `alert` | JSONObject | yes | {kind, title, body, url, tag, level, record_only}: kind is &lt;library>.&lt;what> as declared in that library's alerts.json; url a page on this Newbound; level info or error. |
+
+**HTTP:** `GET /app/exec?lib=app&id=zwwxqs1a27a0b8cc1t0&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=app' \
+  --data-urlencode 'id=zwwxqs1a27a0b8cc1t0' \
+  --data-urlencode 'args={"alert":{}}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"app","id":"zwwxqs1a27a0b8cc1t0","args":{"alert":{}}}}
+```
+
+**MCP tool:** `app-alerts-notify`
+
+**See also:** [on_notify](#appalertson_notify)
+
+### app.alerts.on_notify
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Event handler for app NOTIFY: raises the alert (see notify). A dropped alert is logged once per reason.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `alert` | JSONObject | yes | The NOTIFY event's alert object. |
+
+**HTTP:** `GET /app/exec?lib=app&id=ymsosk1a27a0b9fc3m0&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=app' \
+  --data-urlencode 'id=ymsosk1a27a0b9fc3m0' \
+  --data-urlencode 'args={"alert":{}}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"app","id":"ymsosk1a27a0b9fc3m0","args":{"alert":{}}}}
+```
+
+**MCP tool:** `app-alerts-on_notify`
+
+**See also:** [notify](#appalertsnotify)
+
+### app.alerts.read
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Marks alerts read on this device: seqs is a list of seq numbers or "all". Returns {seq, changed}; fires app ALERTS_CHANGED {seq} when something changed.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `seqs` | Any | no | The alerts to change: a list of their seq numbers, or "all". |
+
+**HTTP:** `GET /app/exec?lib=app&id=ihyumk1a290ed8a6an0&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=app' \
+  --data-urlencode 'id=ihyumk1a290ed8a6an0' \
+  --data-urlencode 'args={}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"app","id":"ihyumk1a290ed8a6an0","args":{}}}
+```
+
+**MCP tool:** `app-alerts-read`
+
+**See also:** [list](#appalertslist)
+
+### app.alerts.remove
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+Drops alerts from this device: seqs is a list of seq numbers or "all"; app narrows it to one app's alerts. Returns {seq, removed}; fires app ALERTS_CHANGED {seq} when something changed.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `seqs` | Any | no | The alerts to change: a list of their seq numbers, or "all". |
+| `app` | Any | no | Only this app's alerts (a library name); null or "" for any app. |
+
+**HTTP:** `GET /app/exec?lib=app&id=tqtsux1a290ed9e85t0&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=app' \
+  --data-urlencode 'id=tqtsux1a290ed9e85t0' \
+  --data-urlencode 'args={}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"app","id":"tqtsux1a290ed9e85t0","args":{}}}
+```
+
+**MCP tool:** `app-alerts-remove`
+
+**See also:** [list](#appalertslist)
+
+### app.alerts.set_kind
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+The switch for one kind in Alert settings (under the bell), for this device (every browser). Returns the kind's row.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `kind` | String | yes | The kind, e.g. peerchat.message. |
+| `on` | Any | no | true to show this kind's alerts on this device, false to drop them. |
+
+**HTTP:** `GET /app/exec?lib=app&id=upgtxt1a27a0b79abu0&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=app' \
+  --data-urlencode 'id=upgtxt1a27a0b79abu0' \
+  --data-urlencode 'args={"kind":"<kind>"}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"app","id":"upgtxt1a27a0b79abu0","args":{"kind":"<kind>"}}}
+```
+
+**MCP tool:** `app-alerts-set_kind`
+
+### app.alerts.since
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+The open pages' poll: pop-up alerts after seq, oldest first (at most 50), and the current seq: {seq, rows}.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `seq` | Integer | yes | The newest alert this page has; 0 for none. |
+
+**HTTP:** `GET /app/exec?lib=app&id=xlgjth1a27a0bb302z0&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=app' \
+  --data-urlencode 'id=xlgjth1a27a0bb302z0' \
+  --data-urlencode 'args={"seq":0}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"app","id":"xlgjth1a27a0bb302z0","args":{"seq":0}}}
+```
+
+**MCP tool:** `app-alerts-since`
+
+**See also:** [kinds](#appalertskinds)
 
 ## Control `app`
 
 The app library's boot and COMMAND HOST for the platform's core verbs: read/write/exec, login and sessions, library/asset listing, event and timer registration, app management. Routed at /app/.
+
+### app.app.alerts_moon
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** `status` · **Readers:** `["status"]`
+
+The Alerts moon in another device's Peers (data/app/_ASSETS/moons.json): unread alerts on this device (the device-wide read flag), counted per kind: {show, n, badge, mark, lines:[{n, what}]}. Never titles or bodies. A pure read of runtime/app/alerts/recent.json. On the app control because a peer reaches only a library's main control. Groups: status (admins pass too).
+
+No parameters.
+
+**HTTP:** `GET /app/alerts_moon`
+
+```bash
+curl -b nb.cookies \
+  "http://localhost:8080/app/alerts_moon"
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"alerts_moon","params":{}}
+```
+
+**MCP tool:** `app-app-alerts_moon`
+
+**See also:** [read](#appappread)
 
 ### app.app.apps
 
@@ -131,7 +426,7 @@ cmd {"pid":"1","bot":"app","cmd":"delete","params":{"lib":"<lib>","id":"<id>"}}
 
 **MCP tool:** `app-app-delete`
 
-**See also:** [deletelib](#appappdeletelib)
+**See also:** [deletelib](#appappdeletelib), [exec](#appappexec), [read](#appappread), [write](#appappwrite)
 
 ### app.app.deletelib
 
@@ -307,6 +602,8 @@ cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"<lib>","id":"<id>","arg
 
 **MCP tool:** `app-app-exec`
 
+**See also:** [delete](#appappdelete), [read](#appappread), [spawn](#appappspawn), [write](#appappwrite)
+
 ### app.app.jsapi
 
 **Language:** rust · **Returns:** `JSONObject` · **Groups:** `anonymous` · **Readers:** `["anonymous"]`
@@ -361,13 +658,14 @@ cmd {"pid":"1","bot":"app","cmd":"libs","params":{}}
 
 **Language:** rust · **Returns:** `FLAT` · **Groups:** `anonymous` · **Readers:** `["anonymous"]`
 
-Initiates a user login session by authenticating the provided username and password against the given session ID. On successful authentication, it returns a confirmation message including the active session ID.
+Logs the calling session in as `user` with password `pass`. On success the session moves to a fresh id (returned as sessionid; an HTTP login's Set-Cookie carries it) and the old id is retired. Returns FLAT {status, msg, sessionid?, retry_after?}. REPEATED WRONG TRIES ARE SLOWED DOWN (security.security.init check_password): counted per user name and caller together - the client address from nn_headers' nn-userlocation (port dropped, IPv6 by /64), or the session's own user when the session is already someone (a peer, a signed-in user). The first three wrong tries answer at once; after that the wrong answer is held back 1 s, 2 s, 4 s ... up to 30 s, so this call can block that long. While an answer is held, other tries for the same name and caller are refused without checking the password: status err, msg "UNAUTHORIZED: too many wrong tries, wait N s and try again", retry_after N (seconds). A right password clears the count, and so do 15 minutes without a wrong try. Unknown user names are treated exactly like known ones. The count lives in memory: a restart clears it. Behind a reverse proxy every client has the proxy's address, so the count is then per name only. Regression: security.security.test_login_delay.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `user` | String | yes |  |
 | `pass` | String | yes |  |
 | `nn_sessionid` | String | server |  |
+| `nn_headers` | Any | server | Request metadata filled in by the framework for HTTP and websocket calls; its nn-userlocation is the client address wrong tries are counted by. Null when the call has no HTTP request behind it (a peer's direct call). |
 
 **HTTP:** `GET /app/login`
 
@@ -385,6 +683,31 @@ cmd {"pid":"1","bot":"app","cmd":"login","params":{"user":"<user>","pass":"<pass
 ```
 
 **MCP tool:** `app-app-login`
+
+### app.app.logout
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** `anonymous` · **Readers:** `["anonymous"]`
+
+Signs the calling session out (Sign out in the You menu, DESIGN.md §X.17): the session becomes a fresh anonymous one under a new id and the old id is retired, so nothing holding it is signed in any more. Returns data {sessionid, signed_out}; over HTTP the reply sets the new sessionid cookie. Only this session ends; local sessions (newbound mcp, the desktop window) are left alone. Open to everyone; signing out with nobody signed in does nothing.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `nn_sessionid` | String | server | The caller's session, filled in by Newbound on every web call. |
+
+**HTTP:** `GET /app/logout`
+
+```bash
+curl -b nb.cookies \
+  "http://localhost:8080/app/logout"
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"logout","params":{}}
+```
+
+**MCP tool:** `app-app-logout`
 
 ### app.app.newlib
 
@@ -447,7 +770,36 @@ cmd {"pid":"1","bot":"app","cmd":"read","params":{"lib":"<lib>","id":"<id>"}}
 
 **MCP tool:** `app-app-read`
 
-**See also:** [write](#appappwrite)
+**See also:** [alerts_moon](#appappalerts_moon), [delete](#appappdelete), [exec](#appappexec), [write](#appappwrite)
+
+### app.app.set_theme
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** `anonymous` · **Readers:** `["anonymous"]`
+
+Saves the signed-in person's theme (DESIGN.md §X.17) in their own runtime record theme_&lt;username>, made the first time they pick one; the security user record is not touched. Refuses anonymous callers and devices (peers get no theme). Used by app.ui's ui.theme.set.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `theme` | String | yes | The theme's id: graphite, half-light, or one the Theme manager adds later. |
+| `nn_sessionid` | String | server | The caller's session, filled in by Newbound on every web call. |
+
+**HTTP:** `GET /app/set_theme`
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/set_theme" \
+  --data-urlencode 'theme=<theme>'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"set_theme","params":{"theme":"<theme>"}}
+```
+
+**MCP tool:** `app-app-set_theme`
+
+**See also:** [theme](#appapptheme)
 
 ### app.app.settings
 
@@ -508,7 +860,34 @@ cmd {"pid":"1","bot":"app","cmd":"spawn","params":{"lib":"<lib>","ctl":"<ctl>","
 
 **MCP tool:** `app-app-spawn`
 
-**See also:** [settings](#appappsettings)
+**See also:** [exec](#appappexec), [settings](#appappsettings)
+
+### app.app.theme
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** `anonymous` · **Readers:** `["anonymous"]`
+
+The signed-in person's theme (DESIGN.md §X.17): {theme, saved, person}. theme is 'graphite' (the default) until they pick one with set_theme; saved says whether they have a record. Read from their own runtime record theme_&lt;username>, never anyone else's. Devices (peers) and anonymous callers get the default. Used by app.ui's ui.theme.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `nn_sessionid` | String | server | The caller's session, filled in by Newbound on every web call. |
+
+**HTTP:** `GET /app/theme`
+
+```bash
+curl -b nb.cookies \
+  "http://localhost:8080/app/theme"
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"theme","params":{}}
+```
+
+**MCP tool:** `app-app-theme`
+
+**See also:** [set_theme](#appappset_theme)
 
 ### app.app.timeroff
 
@@ -566,7 +945,7 @@ cmd {"pid":"1","bot":"app","cmd":"timeron","params":{"id":"<id>","data":{}}}
 
 **MCP tool:** `app-app-timeron`
 
-**See also:** [timeroff](#appapptimeroff)
+**See also:** [timeroff](#appapptimeroff), [write](#appappwrite)
 
 ### app.app.uninstall
 
@@ -649,7 +1028,209 @@ cmd {"pid":"1","bot":"app","cmd":"write","params":{"lib":"<lib>","data":{}}}
 
 **MCP tool:** `app-app-write`
 
-**See also:** [newlib](#appappnewlib), [read](#appappread)
+**See also:** [delete](#appappdelete), [exec](#appappexec), [newlib](#appappnewlib), [read](#appappread), [timeron](#appapptimeron)
+
+## Control `https`
+
+Secure address: HTTPS for this device, with a free certificate per device (see Settings → Secure address).
+
+### app.https.check
+
+**Language:** rust · **Returns:** `JSONObject` · **Groups:** (not set) · **Readers:** `[]`
+
+*No description in the store.*
+
+No parameters.
+
+**HTTP:** `GET /app/exec?lib=app&id=huwiqy1a2801b693fy0&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=app' \
+  --data-urlencode 'id=huwiqy1a2801b693fy0' \
+  --data-urlencode 'args={}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"app","id":"huwiqy1a2801b693fy0","args":{}}}
+```
+
+**MCP tool:** `app-https-check`
+
+**See also:** [disable](#apphttpsdisable), [enable](#apphttpsenable), [listener](#apphttpslistener), [renew](#apphttpsrenew), [secure_url](#apphttpssecure_url), [status](#apphttpsstatus)
+
+### app.https.disable
+
+**Language:** rust · **Returns:** `JSONObject` · **Groups:** (not set) · **Readers:** `[]`
+
+*No description in the store.*
+
+No parameters.
+
+**HTTP:** `GET /app/exec?lib=app&id=uhksjw1a2801b554di0&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=app' \
+  --data-urlencode 'id=uhksjw1a2801b554di0' \
+  --data-urlencode 'args={}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"app","id":"uhksjw1a2801b554di0","args":{}}}
+```
+
+**MCP tool:** `app-https-disable`
+
+**See also:** [check](#apphttpscheck), [enable](#apphttpsenable), [listener](#apphttpslistener), [renew](#apphttpsrenew), [secure_url](#apphttpssecure_url), [status](#apphttpsstatus)
+
+### app.https.enable
+
+**Language:** rust · **Returns:** `JSONObject` · **Groups:** (not set) · **Readers:** `[]`
+
+*No description in the store.*
+
+No parameters.
+
+**HTTP:** `GET /app/exec?lib=app&id=oytnun1a2801b402fj0&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=app' \
+  --data-urlencode 'id=oytnun1a2801b402fj0' \
+  --data-urlencode 'args={}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"app","id":"oytnun1a2801b402fj0","args":{}}}
+```
+
+**MCP tool:** `app-https-enable`
+
+**See also:** [check](#apphttpscheck), [disable](#apphttpsdisable), [listener](#apphttpslistener), [renew](#apphttpsrenew), [secure_url](#apphttpssecure_url), [status](#apphttpsstatus)
+
+### app.https.listener
+
+**Language:** rust · **Returns:** `JSONObject` · **Groups:** (not set) · **Readers:** `[]`
+
+*No description in the store.*
+
+No parameters.
+
+**HTTP:** `GET /app/exec?lib=app&id=msqptu1a28012d633k0&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=app' \
+  --data-urlencode 'id=msqptu1a28012d633k0' \
+  --data-urlencode 'args={}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"app","id":"msqptu1a28012d633k0","args":{}}}
+```
+
+**MCP tool:** `app-https-listener`
+
+**See also:** [check](#apphttpscheck), [disable](#apphttpsdisable), [enable](#apphttpsenable), [renew](#apphttpsrenew), [secure_url](#apphttpssecure_url), [status](#apphttpsstatus)
+
+### app.https.renew
+
+**Language:** rust · **Returns:** `JSONObject` · **Groups:** (not set) · **Readers:** `[]`
+
+*No description in the store.*
+
+No parameters.
+
+**HTTP:** `GET /app/exec?lib=app&id=ujsojp1a280189cddm0&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=app' \
+  --data-urlencode 'id=ujsojp1a280189cddm0' \
+  --data-urlencode 'args={}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"app","id":"ujsojp1a280189cddm0","args":{}}}
+```
+
+**MCP tool:** `app-https-renew`
+
+**See also:** [check](#apphttpscheck), [disable](#apphttpsdisable), [enable](#apphttpsenable), [listener](#apphttpslistener), [secure_url](#apphttpssecure_url), [status](#apphttpsstatus)
+
+### app.https.secure_url
+
+**Language:** rust · **Returns:** `JSONObject` · **Groups:** `anonymous` · **Readers:** `["anonymous"]`
+
+*No description in the store.*
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `host` | String | yes |  |
+
+**HTTP:** `GET /app/exec?lib=app&id=oljgts1a2801b7c99v0&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=app' \
+  --data-urlencode 'id=oljgts1a2801b7c99v0' \
+  --data-urlencode 'args={"host":"<host>"}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"app","id":"oljgts1a2801b7c99v0","args":{"host":"<host>"}}}
+```
+
+**MCP tool:** `app-https-secure_url`
+
+**See also:** [check](#apphttpscheck), [disable](#apphttpsdisable), [enable](#apphttpsenable), [listener](#apphttpslistener), [renew](#apphttpsrenew), [status](#apphttpsstatus)
+
+### app.https.status
+
+**Language:** rust · **Returns:** `JSONObject` · **Groups:** (not set) · **Readers:** `[]`
+
+*No description in the store.*
+
+No parameters.
+
+**HTTP:** `GET /app/exec?lib=app&id=xitvgm1a2801b2c31i0&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=app' \
+  --data-urlencode 'id=xitvgm1a2801b2c31i0' \
+  --data-urlencode 'args={}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"app","id":"xitvgm1a2801b2c31i0","args":{}}}
+```
+
+**MCP tool:** `app-https-status`
+
+**See also:** [check](#apphttpscheck), [disable](#apphttpsdisable), [enable](#apphttpsenable), [listener](#apphttpslistener), [renew](#apphttpsrenew), [secure_url](#apphttpssecure_url)
 
 ## Control `service`
 
@@ -659,7 +1240,7 @@ Headless COMMAND HOST for app-level service startup (init runs at boot).
 
 **Language:** rust · **Returns:** `String` · **Groups:** (not set) · **Readers:** `[]`
 
-Initializes the Newbound backend, launching a comprehensive web server that handles incoming HTTP requests, manages user sessions, and facilitates real-time communication via WebSockets. Sessions come from the session_id query parameter, the sessionid cookie, or - only when config.properties has basicauth=true - an HTTP Basic Authorization header checked against the security users on every request (one reused session per user, kept in system.basic_sessions; valid Basic credentials override an anonymous or foreign cookie session). A command that declares an nn_method parameter is a protocol adapter: when it is denied, the listener answers 401 with WWW-Authenticate: Basic (Basic enabled and nobody logged in, or wrong credentials) or 403 (logged in but not in the command's groups; also every denial when Basic is off) instead of the JSON UNAUTHORIZED error in a 200 that ordinary commands keep. MULTIPART UPLOADS: each file part of a multipart/form-data POST is written as upload_&lt;n> (0600) inside a private per-request directory &lt;tmp>/newbound_uploads/&lt;random> (0700); the client's filename is never used as a path. The command receives the temp file's path under the part's name and the original name, reduced to a basename (safe_upload_name: no separators, "..", control characters or ':'), under &lt;name>_filename. The directory is removed when the request is finished, after the command has returned and the response is written - copy the file if it must outlive the request.
+Initializes the Newbound backend, launching a comprehensive web server that handles incoming HTTP requests, manages user sessions, and facilitates real-time communication via WebSockets. Sessions come from the session_id query parameter, this instance's session cookie (sessionid_&lt;http_port>, see SESSION COOKIE), or - only when config.properties has basicauth=true - an HTTP Basic Authorization header checked against the security users on every request (one reused session per user, kept in system.basic_sessions; valid Basic credentials override an anonymous or foreign cookie session). A command that declares an nn_method parameter is a protocol adapter: when it is denied, the listener answers 401 with WWW-Authenticate: Basic (Basic enabled and nobody logged in, or wrong credentials) or 403 (logged in but not in the command's groups; also every denial when Basic is off) instead of the JSON UNAUTHORIZED error in a 200 that ordinary commands keep. MULTIPART UPLOADS: each file part of a multipart/form-data POST is written as upload_&lt;n> (0600) inside a private per-request directory &lt;tmp>/newbound_uploads/&lt;random> (0700); the client's filename is never used as a path. The command receives the temp file's path under the part's name and the original name, reduced to a basename (safe_upload_name: no separators, "..", control characters or ':'), under &lt;name>_filename. The directory is removed when the request is finished, after the command has returned and the response is written - copy the file if it must outlive the request. OTHER WEBSITES (2026-12-27): one rule, origin_verdict, for the websocket handshake and HTTP commands. A request whose Origin header is not this server's own address (Origin host[:port] equal to Host or X-Forwarded-Host) and not listed in allowed_origins gets 403 and the command does not run; no Origin passes (curl, scripts, mount clients, same-origin GETs). With no Origin but Sec-Fetch-Site: cross-site (a link, redirect, image or script tag on another site; browsers send it over https and to localhost only) a command is refused unless library and command are both open to anonymous. Static files are never refused. The verdict is made in handle_request and carried on the request as cross_site; do_get, which peer.peer.local also calls for peer-forwarded requests, only reads it. SETTING allowed_origins in config.properties (optional, comma-separated scheme://host[:port], read on every request): other sites that may call, for websocket and HTTP both; only such a site gets Access-Control-Allow-Origin (its own address, with Vary: Origin) - the old `*` on every answer is gone. The session cookie is SameSite=Lax, and Secure when the request came over TLS. With an HTTPS certificate loaded, a plain-http request from a non-loopback address is answered 307 to the secure address (app.https.secure_url's name for the host, else https://&lt;Host>) before any session or command; loopback keeps plain http. The request carries tls (boolean; commands see nn_tls). Still open: on a plain-http address without HTTPS, a top-level link from another site sends no Origin and no Sec-Fetch-Site and can run a GET command. Regression: app.service.test_cross_site. SESSION COOKIE (2026-12-29): the cookie is named sessionid_&lt;http_port> (session_cookie_name; the port this server listens on), one name per instance, because browsers keep cookies per host and not per port: two instances on one machine used to share `sessionid`, overwrite each other's id and sign each other's tabs out at every login. Every response sets the per-port cookie; the old name `sessionid` is never written or deleted (an instance that has not been updated still uses it). On a request the instance's own cookie is used wherever it stands in the Cookie header; an old `sessionid` cookie counts only when this server already holds that session, so another instance's id is never adopted. Pages learn the name from the server: the app library's api.js (/app/asset/app/api.js) is served with `var NB_SESSION_COOKIE='<name>';` in front of its first line (api_js_with_cookie_name; no newline, so line numbers are the store's), since behind a proxy location.port is not the server's port. api.js reads and writes the session id only through sessionCookieName / getSessionId / setSessionId, and names the login page's "keep me signed in" cookie obj_placeholder_&lt;http_port> (savedLoginCookieName / clearSavedLogin). Per-port names stop the sign-outs; they do not isolate instances: a browser still sends every instance's cookies to every port of the host. Regression: tests/session_cookie.rs.
 
 No parameters.
 
@@ -681,7 +1262,35 @@ cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"app","id":"swshmm183e1f
 
 **MCP tool:** `app-service-init`
 
-**See also:** [test_path_traversal](#appservicetest_path_traversal)
+**See also:** [test_cross_site](#appservicetest_cross_site), [test_path_traversal](#appservicetest_path_traversal)
+
+### app.service.test_cross_site
+
+**Language:** rust · **Returns:** `FLAT` · **Groups:** (not set) · **Readers:** `[]`
+
+No-network regression for the cross-site rule shared by the websocket handshake and HTTP commands (app.service.init: origin_verdict, cross_site, allowed_origins, command_refuses_cross_site). Checks: no Origin is not judged; an Origin equal to Host or X-Forwarded-Host is this server's own (case and trailing slash ignored); another site, another port on the same host, Origin null and an empty Origin are refused; Sec-Fetch-Site: cross-site without Origin is marked `fetch`; allowed_origins parsing and matching (scheme included) - the test sets the live config key for a moment and puts the previous value back; an admin command is refused for both kinds, a command open to anonymous (app.asset) only for an Origin mismatch, an unknown command never (it keeps its 404); and do_get answers 403 for a marked request without running the command. Takes no input. Returns FLAT {status, all_ok, count, checks:[{check, ok, detail}]}. Admin-only. Must run inside the server process (newbound exec has no system globals). Not covered: the Set-Cookie and Access-Control-Allow-Origin headers and the plain-http to https redirect, which need a real request.
+
+No parameters.
+
+**HTTP:** `GET /app/exec?lib=app&id=urphul1a2b8620d34w6&args=…` (via `app.app.exec`)
+
+```bash
+curl -b nb.cookies -G \
+  "http://localhost:8080/app/exec" \
+  --data-urlencode 'lib=app' \
+  --data-urlencode 'id=urphul1a2b8620d34w6' \
+  --data-urlencode 'args={}'
+```
+
+**WebSocket frame:**
+
+```text
+cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"app","id":"urphul1a2b8620d34w6","args":{}}}
+```
+
+**MCP tool:** `app-service-test_cross_site`
+
+**See also:** [init](#appserviceinit), [test_path_traversal](#appservicetest_path_traversal)
 
 ### app.service.test_path_traversal
 
@@ -709,7 +1318,7 @@ cmd {"pid":"1","bot":"app","cmd":"exec","params":{"lib":"app","id":"xizoou1a1ee7
 
 **MCP tool:** `app-service-test_path_traversal`
 
-**See also:** [init](#appserviceinit)
+**See also:** [init](#appserviceinit), [test_cross_site](#appservicetest_cross_site)
 
 ## Control `util`
 
