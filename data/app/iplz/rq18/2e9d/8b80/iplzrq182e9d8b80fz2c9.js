@@ -3473,9 +3473,9 @@ me.appDetails = function(rec) {
   if (rec.author) det.push({ title: 'Author ID', value: String(rec.author) });
   return det;
 };
-// the app's control in the Development workbench
+// the app's control on its page in Development
 me.appEditHref = function(rec) {
-  return '../dev/index.html#/bench/' + encodeURIComponent(rec.ctldb) + '/' + encodeURIComponent(rec.ctlid);
+  return '../dev/index.html#/ctls/' + encodeURIComponent(rec.ctldb) + '/' + encodeURIComponent(rec.ctlid);
 };
 // Turn an app off on this device (admins: app.settings' apps list);
 // cb(null) when it worked, cb(message) when it didn't

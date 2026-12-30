@@ -108,7 +108,7 @@ export const gearTasks = [
       await t.find('dialog', 'Security settings');
       const x = await thisApp(t);
       t.expect(x.kv.Version === det.version && (x.kv.Author || '') === det.author, 'This app says ' + JSON.stringify(x.kv) + ', Details says ' + JSON.stringify(det));
-      t.expect(x.edit === `../dev/index.html#/bench/${encodeURIComponent(rec.ctldb)}/${encodeURIComponent(rec.ctlid)}`, 'Edit in Development goes to ' + x.edit);
+      t.expect(x.edit === `../dev/index.html#/ctls/${encodeURIComponent(rec.ctldb)}/${encodeURIComponent(rec.ctlid)}`, 'Edit in Development goes to ' + x.edit);
       t.expect(x.buttons.includes('Alert settings') && x.buttons.includes('Turn off Security') && x.buttons.includes('Edit in Development'), 'buttons: ' + JSON.stringify(x.buttons));
       t.expect(await t.eval(`document.querySelectorAll('.nb-drawer .nb-drawer-b > *').length === 1`), 'the kit\'s drawer holds more than This app');
       await t.shot('security-settings');
