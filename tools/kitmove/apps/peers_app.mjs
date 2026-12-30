@@ -206,7 +206,9 @@ export const tasks = [
     title: '⚙ opens Peers settings: the moons in order with their switches, and the Alerts group; Escape closes it',
     run: async (t) => {
       await home(t);
-      await t.click('button', 'Peers settings', { settle: 1000 });
+      // ⚙ is the shared header's, named Settings as in every app (before:
+      // the plate's own, named Peers settings)
+      await t.click('button', (await t.has('button', 'Settings')) ? 'Settings' : 'Peers settings', { settle: 1000 });
       await t.find('dialog', 'Peers settings');
       await seeRe(t, /Moons/);
       await t.find('combobox', /^Show alerts for peers in/);
@@ -254,26 +256,31 @@ export const tasks = [
     title: '? opens Peers\' guide (the kit\'s help panel); ?, the ? key, Escape and #help work; it closes a peer\'s panel first',
     run: async (t) => {
       await home(t);
-      if (await t.has('link', 'Help')) {
+      // ? is the shared header's: a link to #help that opens the kit's panel
+      // (an older page's was a button, or a link to the online guide)
+      const role = (await t.has('button', 'Help')) ? 'button' : 'link';
+      if (role === 'link') {
         const href = await t.eval(`__km.one('link','Help').getAttribute('href')`);
-        t.expect(/peers/.test(href), 'help goes to ' + href);
-        return;
+        if (href !== '#help') {
+          t.expect(/peers/.test(href), 'help goes to ' + href);
+          return;
+        }
       }
-      await t.click('button', 'Help', { settle: 800 });
+      await t.click(role, 'Help', { settle: 800 });
       const kit = await t.eval(`!!(document.body.ui && document.body.ui.help)`);
       if (!kit) { await t.find('dialog', /Peers help/); t.ctx.note = 'the online-guide panel (app.ui older than 6)'; await t.shot('help'); return; }
       await t.find('dialog', 'Peers help');
       await t.see('Read the view');
       await t.see('On this device, works offline');
-      t.expect(await t.eval(`(()=>{const b=__km.one('button','Help');return b.getAttribute('aria-expanded')==='true'&&getComputedStyle(b).backgroundColor!=='rgba(0, 0, 0, 0)'})()`), '? doesn\'t show it is open');
+      t.expect(await t.eval(`(()=>{const b=__km.one('${role}','Help');return b.getAttribute('aria-expanded')==='true'&&getComputedStyle(b).backgroundColor!=='rgba(0, 0, 0, 0)'})()`), '? doesn\'t show it is open');
       // the right plate keeps 12 px from the panel, so ? can close it again
-      const clear = `(()=>{const p=document.querySelector('.toprightcorner').getBoundingClientRect(),d=__km.one('dialog','Peers help').getBoundingClientRect();return {gap:Math.round(d.left-p.right),theme:document.documentElement.getAttribute('data-theme')||'graphite'}})()`;
+      const clear = `(()=>{const p=(document.querySelector('.peers-hdr .nb-hdr-right')||document.querySelector('.toprightcorner')).getBoundingClientRect(),d=__km.one('dialog','Peers help').getBoundingClientRect();return {gap:Math.round(d.left-p.right),theme:document.documentElement.getAttribute('data-theme')||'graphite'}})()`;
       let g = await t.eval(clear);
       t.expect(g.gap === 12, 'the right plate isn\'t 12 px from the help panel: ' + JSON.stringify(g));
       await t.shot('help');
-      await t.click('button', 'Help');
+      await t.click(role, 'Help');
       await t.gone('dialog', 'Peers help');
-      await t.click('button', 'Help', { settle: 800 });
+      await t.click(role, 'Help', { settle: 800 });
       await t.press('Escape');
       await t.gone('dialog', 'Peers help');
       // the ? key, when nothing is being typed (opened, the panel's search has
@@ -290,7 +297,7 @@ export const tasks = [
       const theme = (id) => t.eval(`new Promise((ok) => document.body.ui.theme.set(${JSON.stringify(id)}, ok))`);
       await theme('half-light');
       try {
-        await t.click('button', 'Help', { settle: 800 });
+        await t.click(role, 'Help', { settle: 800 });
         await t.find('dialog', 'Peers help');
         g = await t.eval(clear);
         t.expect(g.theme === 'half-light' && g.gap === 12, 'Half-Light: the right plate isn\'t 12 px from the help panel: ' + JSON.stringify(g));

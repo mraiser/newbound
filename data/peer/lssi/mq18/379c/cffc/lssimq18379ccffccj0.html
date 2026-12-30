@@ -8,24 +8,18 @@
   <div class='peerlist'></div>
 </div>
 <div class="wrap" hidden>
-  <!-- §X.6: no bar. ⌂ + title + the online pill float top-left; Newbound
-       search (its icon), Show details, ⚙, ?, the line, the bell and You
-       top-right, each group on a see-through plate. The bell is app.alerts'
-       (NBAlerts.mountBell, admins only); You is app.ui's (ui.you.mount). -->
-  <header class='peers-plates'>
-    <div class='topleftcorner peers-plate'>
-      <div class='data-control' data-control='app:home:{}' style='display:contents'></div>
-      <h1 class='peers-title'>Peers</h1>
-      <span class='nb-pill peers-online' role='status' hidden><span class='nb-dot ok peers-online-dot' aria-hidden='true'></span><span class='peers-online-text'></span></span>
-    </div>
-    <div class='toprightcorner peers-plate nb-compact'>
-      <span class='peers-swbox'></span>
-      <button type='button' class='nb-ib peers-gear' aria-label='Peers settings' title='Peers settings' aria-haspopup='dialog' aria-expanded='false'><img src='../app/asset/app/icons/ui/dark/settings.svg' alt=''></button>
-      <button type='button' class='nb-ib peers-help' aria-label='Help' title='Help' aria-haspopup='dialog'>?</button>
-    </div>
-  </header>
-  <!-- the connection bar and the spot for banners, under the plates (§X.12, §X.19) -->
-  <div class='peers-under'><div class='peers-under-at'></div></div>
+  <!-- §X.6: no bar. The shared header (app:header), the same parts as every
+       app's: ⌂ + title + the online pill float top-left, and Newbound search,
+       Show details, ⚙, ?, the line, the bell and You top-right, each side on
+       a see-through plate over the scene. Its fit is the header's own (full
+       while it fits, compact when the title would shorten, always on phones). -->
+  <div class='data-control peers-hdr' data-control='app:header:{"title":"Peers","help":true,"settings":true}'></div>
+  <!-- the online pill: moved after the title once the header is in -->
+  <span class='nb-pill peers-online' role='status' hidden><span class='nb-dot ok peers-online-dot' aria-hidden='true'></span><span class='peers-online-text'></span></span>
+  <!-- the connection bar and the spot for banners, under the plates (§X.12,
+       §X.19): the header draws them under itself; they're moved here, above
+       the scene and the peer panel -->
+  <div class='peers-under'></div>
   <!-- This device (§X.6): values only; Show details adds the titles and the
        button words. 380 px in both states. -->
   <div class='bottomleftcorner thisdev'>

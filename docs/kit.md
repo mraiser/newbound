@@ -57,12 +57,12 @@ Pass only what the app has. Everything is optional except `title`.
 | `tabs`, `active` | ▸ and the tabs; a tab with `href` is a link |
 | `path` | An opened item in place of the tabs: `[{"label": "Daily backup"}]`; earlier steps may have `href` |
 | `action` | The one page action (main button). `icon` is SVG markup or an image URL. It can change after the page loads (`setAction`, below) |
-| `settings` | ⚙ |
+| `settings` | ⚙, the kit's `settings.svg` icon at 18 px like search's (never a font glyph, which each OS draws its own way); a press sends `nb-header-settings` |
 | `help` | `?`: `true` opens the kit's help panel with the app's own guide (below). A URL is still a plain link, for an app with no guide in its library yet |
 
 **Show details** (§X.13) is not a key either: every header has the switch. It shows and changes the one Newbound-wide setting (below). While the page has no ⓘ on screen, it is dimmed, with "Nothing to explain on this page" as its tooltip and description. It still works there, since the setting is Newbound's.
 
-**The bell** (§X.2) is not a key: there's nothing to pass. The header shows it by itself, with the line before it, in admin sessions (only they get alerts). It asks `NBAlerts` (mounted by ⌂) whether this session gets alerts. The bell itself (line, button, badge), its look and its panel, with the list and Alert settings, all live in `app.alerts`: the header only calls `NBAlerts.mountBell(box)` at the end of its right side. A bar that isn't `app:header` does the same: Peers calls `NBAlerts.mountBell(plate, {under: plate})` so the panel opens under its plate, right edges lined up (§X.6).
+**The bell** (§X.2) is not a key: there's nothing to pass. The header shows it by itself, with the line before it, in admin sessions (only they get alerts). It asks `NBAlerts` (mounted by ⌂) whether this session gets alerts. The bell itself (line, button, badge), its look and its panel, with the list and Alert settings, all live in `app.alerts`: the header only calls `NBAlerts.mountBell(box)` at the end of its right side. A bar that isn't `app:header` does the same: `NBAlerts.mountBell(box, {under: box})` opens the panel under that box, right edges lined up. Peers has no bar of its own: it puts `app:header` on two see-through plates over its scene (§X.6), so its right side is the same parts as every app's.
 
 **You** (§X.2, §X.17) is not a key either. Every signed-in person gets it at the far right, after the bell: a 28 px avatar with the first letter of their name, named "You: <name>". `app.ui` draws it (`ui.you.mount(box)`, below); the header calls that at the end of its right side, after the bell. With no bell (someone who isn't an admin) it brings its own line. Nobody signed in: no You, and no line.
 

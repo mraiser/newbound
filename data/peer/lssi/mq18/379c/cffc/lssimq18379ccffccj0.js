@@ -75,37 +75,56 @@ me.uiReady = function(ui){
   startPeers();
 };
 
-// The right plate (§X.6): Newbound search as its icon, the Show details
-// switch (the kit's, §X.11), ⚙, ?, then the bell and You (mounted later).
-// Under both plates: the connection bar, then the spot for banners.
+// The plates (§X.6) are the shared header (app:header): it draws ⌂, the
+// title, Newbound search, Show details, ⚙, ?, the bell and You and fits them
+// as in every app. Here ⌂ and the title go on the left plate with the online
+// pill after them; the connection bar and the spot for banners the header
+// puts under itself move under the plates (.peers-under, above the scene and
+// the peer panel); ⚙ opens Peers settings (the moons) and ? the kit's help.
+function gearEl(){ return ME.querySelector('.peers-hdr .nb-hdr-gear'); }
 function kitPlates(ui){
-  var plate = ME.querySelector('.toprightcorner');
-  if (ui.find && ui.find.mount) ui.find.mount(plate, { before: plate.firstElementChild });
-  var box = ME.querySelector('.peers-swbox');
-  var sw = ui.sw({ label: 'Show details', on: ui.details.on(), onChange: function(on){ ui.details.set(on); } });
-  sw.classList.add('peers-sw');
-  box.appendChild(sw);
-  document.addEventListener('nb-details', function(e){
-    var on = e && e.detail && 'on' in e.detail ? !!e.detail.on : ui.details.on();
-    if (sw.swSet) sw.swSet(on);
-  });
-  if (ui.you && ui.you.mount) ui.you.mount(plate);
-  hookHelp(ME.querySelector('.peers-help'));
-  var at = ME.querySelector('.peers-under-at');
-  var bar = ui.connbar && ui.connbar.mount ? ui.connbar.mount(at) : null;
-  if (ui.slot && ui.slot.mount) ui.slot.mount(bar || at);
+  var ctl = ME.querySelector('.peers-hdr');
+  var under = ME.querySelector('.peers-under');
+  function pull(){
+    [].slice.call(ctl.children).forEach(function(c){
+      if (c.classList.contains('nb-connbar') || c.classList.contains('nb-slot')) under.appendChild(c);
+    });
+  }
+  new MutationObserver(pull).observe(ctl, { childList: true });
+  var done = false;
+  function plates(){
+    var hdr = ctl.querySelector('.nb-hdr');
+    if (done || !hdr) return;
+    done = true;
+    var left = document.createElement('div');
+    left.className = 'peers-plate-l';
+    hdr.insertBefore(left, hdr.firstChild);
+    // ⌂ (and ‹ in its place on phones), then the title
+    [].slice.call(hdr.children).forEach(function(c){ if (c !== left && !c.classList.contains('nb-hdr-right')) left.appendChild(c); });
+    var pill = ME.querySelector('.peers-online');
+    if (pill) hdr.querySelector('.nb-hdr-path').appendChild(pill);
+    var g = gearEl();
+    if (g) { g.setAttribute('aria-haspopup', 'dialog'); g.setAttribute('aria-expanded', moonSetOpen() ? 'true' : 'false'); }
+    hookHelp(hdr.querySelector('.nb-hdr-help'));
+    pull();
+  }
+  plates();
+  if (!done) document.addEventListener('nb-header-ready', plates);
+  // ⚙ opens Peers settings, and closes it when it's open
+  ME.addEventListener('nb-header-settings', function(){ if (moonSetOpen()) closeMoonSettings(); else openMoonSettings(); });
 }
 
-// ? (§X.2): the kit's help panel (app.ui's ui.help, ui.version 6) with the
-// Peers guide from this library; opening it, by ?, the key or #help, closes a
-// peer's panel and the moon settings first, one floating piece at a time.
+// ? (§X.2): the header's ? opens the kit's help panel (app.ui's ui.help,
+// ui.version 6) with the Peers guide from this library; opening it, by ?,
+// the key or #help, closes a peer's panel and the moon settings first, one
+// floating piece at a time.
 function hookHelp(btn){
+  if (!btn) return;
   if (UI.help) {
     UI.help.mount({ btn: btn, onOpen: function(){ closeMoonSettings(false); closePanel(); } });
-    btn.addEventListener('click', function(){ UI.help.toggle(); });
     return;
   }
-  btn.addEventListener('click', function(){ openHelp(this); });
+  btn.addEventListener('click', function(e){ e.preventDefault(); openHelp(this); });
 }
 // An app.ui older than version 6 has no ui.help: a short panel and the
 // online guide, as before.
@@ -1359,7 +1378,7 @@ function openMoonSettings(){
   moonSetBack = document.activeElement;
   moonSetEl.hidden = false;
   ME.querySelector('.moonset-scrim').hidden = !(document.body.ui && document.body.ui.phone && document.body.ui.phone.matches);
-  ME.querySelector('.peers-gear').setAttribute('aria-expanded', 'true');
+  if (gearEl()) gearEl().setAttribute('aria-expanded', 'true');
   renderMoonSettings();
   moonSetEl.querySelector('.moonset-x').focus();
 }
@@ -1367,10 +1386,10 @@ function closeMoonSettings(restore){
   if (!moonSetOpen()) return;
   moonSetEl.hidden = true;
   ME.querySelector('.moonset-scrim').hidden = true;
-  ME.querySelector('.peers-gear').setAttribute('aria-expanded', 'false');
+  if (gearEl()) gearEl().setAttribute('aria-expanded', 'false');
   closeMoonMenu();
   if (restore !== false) {
-    var g = ME.querySelector('.peers-gear');
+    var g = gearEl();
     (moonSetBack && moonSetBack.isConnected && moonSetBack !== document.body ? moonSetBack : g).focus();
   }
 }
@@ -1518,9 +1537,6 @@ function moonDragStart(e, li, id){
 
 (function(){
   if (!moonSetEl) return;
-  ME.querySelector('.peers-gear').addEventListener('click', function(){
-    if (moonSetOpen()) closeMoonSettings(); else openMoonSettings();
-  });
   moonSetEl.querySelector('.moonset-x').addEventListener('click', function(){ closeMoonSettings(); });
   ME.querySelector('.moonset-scrim').addEventListener('click', function(){ closeMoonSettings(); });
   moonSetEl.addEventListener('keydown', function(e){
@@ -2973,23 +2989,6 @@ function showAddresses(addrs){
   document.addEventListener('nb-details', show);
   document.addEventListener('nb-ui-ready', show);
   show();
-})();
-
-// The bell (§X.6): Newbound's, at the end of the right plate after a line.
-// app.alerts (mounted by ⌂) draws it, shows it to admins only, keeps its
-// badge and opens its panel under this plate, right edges lined up.
-(function(){
-  var plate = ME.querySelector('.toprightcorner');
-  if (!plate) return;
-  function hook(){
-    if (!window.NBAlerts || !NBAlerts.mountBell) return;
-    document.removeEventListener('nb-alerts-ready', hook);
-    NBAlerts.mountBell(plate, { under: plate });
-    // You ends the plate, after the bell (§X.6)
-    if (UI && UI.you && UI.you.mount) UI.you.mount(plate);
-  }
-  if (window.NBAlerts) hook();
-  else document.addEventListener('nb-alerts-ready', hook);
 })();
 
 // Copy the device ID (the button next to it)
