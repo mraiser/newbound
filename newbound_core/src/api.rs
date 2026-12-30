@@ -632,6 +632,12 @@ pub mod dev {
             ::flowlang::rustcmd::RustCmd::call("vxmxql1a2bddcbb4ay1", d).get_object("a")
         }
 
+        pub fn autostart(action: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("action", &action);
+            ::flowlang::rustcmd::RustCmd::call("ljhjot1a2c4188346h1", d).get_object("a")
+        }
+
     }
     pub mod editcommand {
         use ::ndata::dataobject::DataObject;
