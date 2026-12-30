@@ -79,12 +79,22 @@ impl Instance {
     }
 
     pub fn start_with(apps: &[&str], config: &[(&str, &str)]) -> Instance {
+        Instance::start_prepared(apps, config, |_| Ok(()))
+    }
+
+    /// Like `start_with`, and `prepare` adds files to the instance directory
+    /// before the server starts (a library the server must load at startup).
+    pub fn start_prepared(
+        apps: &[&str],
+        config: &[(&str, &str)],
+        prepare: impl FnOnce(&Path) -> std::io::Result<()>,
+    ) -> Instance {
         let dir = unique_dir();
         let admin_password = random_token();
         let user_password = random_token();
 
         // A failed setup must not leave the directory behind.
-        if let Err(e) = build_fixture(&dir, apps, config, &admin_password, &user_password) {
+        if let Err(e) = build_fixture(&dir, apps, config, &admin_password, &user_password).and_then(|_| prepare(&dir)) {
             let _ = fs::remove_dir_all(&dir);
             panic!("could not build the fixture in {}: {}", dir.display(), e);
         }
