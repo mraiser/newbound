@@ -21,8 +21,8 @@
 
 var R = document.documentElement;
 var GAIN = .085;              /* what "Brightness 100%" means (the mockup's) */
-var WALL_TOP = '#000000', WALL_BOTTOM = '#0b0b0b';   /* HALF-LIGHT.md, Numbers: the walls */
-var ROOM_DEFAULT = '#c9bcae'; /* Half-Light's neutral room, as in its css */
+var WALL_TOP = '#000000', WALL_BOTTOM = '#0b0b0b';   /* design-ok: Half-Light's walls, top and bottom (HALF-LIGHT.md, Numbers); the shader needs the values */
+var ROOM_DEFAULT = '#c9bcae'; /* design-ok: Half-Light's neutral room, as in its css (--room's fallback) */
 var SLOW_KEY = 'nb-hl-slow';  /* this browser draws the lamp slowly: still */
 
 /* Each effect, as the Themes page's editor will show it. The values are the
