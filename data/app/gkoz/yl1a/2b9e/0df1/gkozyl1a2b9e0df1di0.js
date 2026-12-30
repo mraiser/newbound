@@ -1,0 +1,271 @@
+/* Half-Light's script (DESIGN.md §X.17; HL-Design/guide/HALF-LIGHT.md v1.1,
+   "The light"). What a stylesheet can't do: the ceiling lamp that lights the
+   wall and breathes like a candle. app.ui runs it while Half-Light is on and
+   takes everything back when the theme changes (ui.theme, kit 9): every
+   listener, element, frame and timer goes through fx.
+
+   Like the theme's css it hangs on the kit only: the page's room color
+   (--room, ui.room), app:header's parts, the page frame. It works on any app
+   on the kit, also one it has never seen, and never touches an app's own
+   markup. Written for Newbound from HL-Design's mockup (core/light.js); no
+   library, no third-party code.
+
+   The light is one small shader (WebGL) that adds up what each lamp throws
+   on the wall behind the page: true distance falloff in linear light, with a
+   pinch of noise so nothing bands. It draws only when something changes, and
+   about 30 times a second for the flame. A computer that draws it slowly
+   (no graphics card: about 10 frames a second in the mockup) gets the still
+   picture instead, the stylesheet's lamp, which costs nothing: found by the
+   graphics driver's name or by measuring the first frames, and kept for this
+   browser. "Reduce motion" stops the flame and every fade. */
+
+var R = document.documentElement;
+var GAIN = .085;              /* what "Brightness 100%" means (the mockup's) */
+var WALL_TOP = '#000000', WALL_BOTTOM = '#0b0b0b';   /* HALF-LIGHT.md, Numbers: the walls */
+var ROOM_DEFAULT = '#c9bcae'; /* Half-Light's neutral room, as in its css */
+var SLOW_KEY = 'nb-hl-slow';  /* this browser draws the lamp slowly: still */
+
+/* Each effect, as the Themes page's editor will show it. The values are the
+   locked defaults (HALF-LIGHT.md v1.1 and its tokens). */
+var EFFECTS = [
+  { id: 'lamp', name: 'Ceiling lamp', type: 'choice', value: 'auto',
+    options: [{ value: 'auto', name: 'Moving where this computer can' }, { value: 'moving', name: 'Moving' },
+              { value: 'still', name: 'Still' }, { value: 'off', name: 'Off' }],
+    help: 'The lamp over every page. A computer that draws it slowly shows it still.' },
+  { id: 'brightness', name: 'Brightness', type: 'range', value: 50, min: 20, max: 70, step: 5, unit: '%' },
+  { id: 'flame', name: 'Flame', type: 'choice', value: 'candle',
+    options: [{ value: 'candle', name: 'Candle' }, { value: 'steady', name: 'Steady' }],
+    help: 'A candle moves a little. "Reduce motion" keeps it steady.' },
+  { id: 'shape', name: 'Shape', type: 'choice', value: 'down',
+    options: [{ value: 'pool', name: 'Pool' }, { value: 'down', name: 'Downlight' }, { value: 'cove', name: 'Along the ceiling' }] },
+  { id: 'reach', name: 'Reach', type: 'range', value: 460, min: 120, max: 800, step: 20, unit: 'px',
+    help: 'How far the light gets before it is gone.' },
+  { id: 'spot', name: 'Bright spot', type: 'range', value: 90, min: 30, max: 150, step: 5, unit: 'px' },
+  { id: 'height', name: 'Lamp above the page', type: 'range', value: 24, min: 0, max: 120, step: 4, unit: 'px' },
+  { id: 'hall', name: 'Light in Applications', type: 'range', value: 30, min: 0, max: 100, step: 5, unit: '%',
+    help: 'Applications is the hall: its own light stays low, so the apps\u2019 lamps show.' },
+  { id: 'smoothing', name: 'Smoothing', type: 'range', value: 25, min: 0, max: 80, step: 1,
+    help: 'A pinch of noise so the light never shows bands.' }
+];
+var lampEffect = EFFECTS[0];
+
+/* ---------- color: linear light, one luminance for every room ---------- */
+function lin(v) { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }
+function hexl(h) { return [1, 3, 5].map(function(i) { return lin(parseInt(h.substr(i, 2), 16)); }); }
+function lum(c) { return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
+/* the room's color at luminance 1: a yellow room and a blue one are equally bright */
+function lightOf(hex) { var c = hexl(hex), l = Math.max(.0001, lum(c)); return c.map(function(x) { return x / l; }); }
+function mix(a, b, t) { return a.map(function(x, i) { return x + (b[i] - x) * t; }); }
+function roomHex() {
+  var c = (ui.room && ui.room.current ? ui.room.current() : '') || '';
+  return /^#[0-9a-f]{6}$/i.test(c) ? c : ROOM_DEFAULT;
+}
+function hall() { return (location.pathname.split('/')[1] || '').toLowerCase() === 'app'; }
+
+/* ---------- the shader ---------- */
+var FS = 'precision highp float;uniform vec2 R;uniform float D,NS,CR,Z1,Z2,SH;uniform vec3 G1,G2;uniform vec4 P[8];uniform vec4 Q[8];uniform float SM;uniform vec4 T[24];uniform vec3 U[24];' +
+  'float h(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}' +
+  'float fall(float d2,float z){float q=z*z/(d2+z*z);return q*sqrt(q);}' +
+  'void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/D;vec3 g=mix(G1,G2,p.y*D/R.y);vec3 e=vec3(0.);' +
+  'for(int i=0;i<8;i++){float I=P[i].w;if(I<=0.)continue;float s=P[i].z;vec2 v=p-P[i].xy;float b=Q[i].w;' +
+  'if(SH>1.5)v.x*=mix(1.,.34,b);float d2=dot(v,v);float an=v.y/sqrt(d2+900.*s*s);' +
+  'float w=SH>.5&&SH<1.5?mix(1.,smoothstep(.34,1.02,an)*1.5,b):1.;' +
+  'e+=Q[i].rgb*I*(CR*fall(d2,Z1*s)+fall(d2,Z2*s)*w);}' +
+  'if(SM>.5)for(int i=0;i<24;i++){if(T[i].w<=0.)continue;vec2 v=p-T[i].xy;e+=U[i]*T[i].w*fall(dot(v,v),T[i].z);}' +
+  'float L=dot(e,vec3(.2126,.7152,.0722));e*=1.2*L/(L+.011);' +
+  'vec3 c=g+1.-exp(-e);c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(vec3(.0031308),c));' +
+  'vec2 u=gl_FragCoord.xy;vec3 n=SM>.5?vec3(h(u)+h(u+71.7)-1.)/1.5:vec3(fract(52.9829189*fract(dot(u,vec2(.06711056,.00583715))))-.5);' +
+  'gl_FragColor=vec4(c+n*NS/255.,1.);}';
+
+var L = {
+  cv: null, g: null, u: null, on: false, mode: '', raf: 0, last: 0, lastDraw: 0,
+  room: { f: [1, 1, 1], t: [1, 1, 1], c: [1, 1, 1], t0: 0, d: 0 },
+  I: { f: 0, t: 0, c: 0, t0: 0, d: 0 },          /* the lamp's brightness, fading */
+  times: [], checked: false,
+  tiles: null                                     /* the app tiles' lamps (Applications) */
+};
+
+function softwareGL(g) {
+  var r = '';
+  try {
+    var x = g.getExtension('WEBGL_debug_renderer_info');
+    r = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER) || '');
+  } catch (e) {}
+  return /swiftshader|llvmpipe|softpipe|software|basic render|offscreen/i.test(r);
+}
+function glInit(cv) {
+  var g = null;
+  try { g = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' }); } catch (e) {}
+  if (!g) return null;
+  function sh(t, s) { var o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); return g.getShaderParameter(o, g.COMPILE_STATUS) ? o : null; }
+  var v = sh(g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'), f = sh(g.FRAGMENT_SHADER, FS);
+  if (!v || !f) return null;
+  var p = g.createProgram();
+  g.attachShader(p, v); g.attachShader(p, f); g.bindAttribLocation(p, 0, 'a'); g.linkProgram(p);
+  if (!g.getProgramParameter(p, g.LINK_STATUS)) return null;
+  g.useProgram(p);
+  var b = g.createBuffer();
+  g.bindBuffer(g.ARRAY_BUFFER, b);
+  g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+  g.enableVertexAttribArray(0);
+  g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+  L.u = {};
+  ['R', 'D', 'NS', 'CR', 'Z1', 'Z2', 'SH', 'G1', 'G2', 'P', 'Q', 'SM', 'T', 'U'].forEach(function(n) { L.u[n] = g.getUniformLocation(p, n); });
+  return g;
+}
+
+/* ---------- which lamp: moving, still or off ---------- */
+function slowHere() { try { return !!localStorage.getItem(SLOW_KEY); } catch (e) { return false; } }
+function wanted() {
+  var m = fx.get('lamp');
+  if (m === 'auto') return slowHere() ? 'still' : 'moving';
+  return m;
+}
+function setMode(m) {
+  /* the html attribute tells the css which lamp is up: none (the still
+     picture), "lit" (the canvas covers it) or "off" */
+  if (m === 'moving' && !L.cv) {
+    var cv = document.createElement('canvas');
+    cv.setAttribute('aria-hidden', 'true');
+    cv.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:-1;pointer-events:none;opacity:0;transition:opacity .6s ease-out';
+    var g = glInit(cv);
+    if (!g || (softwareGL(g) && fx.get('lamp') === 'auto')) {
+      /* no WebGL, or (on Auto) no graphics card worth the name: the still
+         picture. Moving, picked by hand, still draws it */
+      lampEffect.note = 'This computer shows it still: it has no graphics card for the moving light.';
+      m = 'still';
+    } else {
+      L.cv = fx.add(cv); L.g = g;
+      fx.on(cv, 'webglcontextlost', function(e) { e.preventDefault(); L.g = null; });
+      fx.on(cv, 'webglcontextrestored', function() { L.g = glInit(cv); kick(); });
+      document.body.appendChild(cv);
+    }
+  }
+  if (m !== 'moving' && L.cv) { L.cv.remove(); L.cv = null; L.g = null; }
+  L.mode = m;
+  if (m === 'still') R.removeAttribute('data-nb-lamp');
+  else R.setAttribute('data-nb-lamp', m === 'off' ? 'off' : 'lit');
+  if (m === 'moving') {
+    L.I.c = 0; aim(0); L.room.c = L.room.t = L.room.f = lightOf(roomHex());
+    L.times = []; L.checked = false;
+    draw(performance.now());              /* the first frame at once: compiles and warms the shader */
+    fx.frame(function() { if (L.cv) L.cv.style.opacity = '1'; });
+    aim(fx.motion() ? 600 : 0);
+  }
+}
+
+/* ---------- where the lamp hangs ---------- */
+function roomSize() { return Math.max(.5, Math.min(1, innerWidth / 1000)); }
+function spot() {
+  var h = fx.get('height');
+  if (hall()) return [innerWidth < ui.PHONE ? 110 : 210, -h];
+  /* over the page's own corner: app:header's ⌂ and title, top left */
+  var e = document.querySelector('.nb-hdr .nb-home, .nb-hdr .nb-hdr-title');
+  var b = e && e.getBoundingClientRect();
+  return [b && b.width ? Math.max(0, Math.min(innerWidth, b.left + Math.min(b.width, 48) / 2)) : 60, -h];
+}
+function target() {
+  return GAIN * fx.get('brightness') / 100 * (hall() ? fx.get('hall') / 100 : 1);
+}
+function aim(ms) {
+  var o = L.I;
+  o.f = o.c; o.t = target(); o.t0 = performance.now(); o.d = fx.motion() ? ms : 0;
+  kick();
+}
+function recolor(ms) {
+  var o = L.room;
+  o.f = o.c; o.t = lightOf(roomHex()); o.t0 = performance.now(); o.d = fx.motion() ? ms : 0;
+  kick();
+}
+
+/* ---------- drawing ---------- */
+function ease(t) { return t * t * (3 - 2 * t); }
+function step(o, now) { var t = o.d ? Math.max(0, Math.min(1, (now - o.t0) / o.d)) : 1; return [ease(t), t < 1]; }
+function flame(now) {
+  if (fx.get('flame') !== 'candle' || !fx.motion()) return 1;
+  var s = now / 1000;
+  return 1 + .10 * (Math.sin(s * 2.1) + Math.sin(s * 3.7 + 1) * .6 + Math.sin(s * 7.3) * .25);
+}
+function kick() { if (!L.raf && L.mode === 'moving') L.raf = fx.frame(frame); }
+function frame(now) {
+  L.raf = 0;
+  if (L.mode !== 'moving' || !L.g) return;
+  var a = step(L.I, now), b = step(L.room, now);
+  L.I.c = L.I.f + (L.I.t - L.I.f) * a[0];
+  L.room.c = mix(L.room.f, L.room.t, b[0]);
+  var busy = a[1] || b[1] || (L.tiles && L.tiles.step(now));
+  var candle = fx.get('flame') === 'candle' && fx.motion();
+  /* the flame alone needs no more than 30 frames a second */
+  if (busy || !candle || now - L.lastDraw >= 32) draw(now);
+  if (busy || candle) kick();
+}
+function draw(now) {
+  var g = L.g, cv = L.cv;
+  if (!g || !cv) return;
+  var D = Math.min(2, devicePixelRatio || 1), w = Math.round(innerWidth * D), h = Math.round(innerHeight * D);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  g.viewport(0, 0, w, h);
+  var u = L.u, q = spot(), P = new Float32Array(32), Q = new Float32Array(32);
+  P.set([q[0], q[1], roomSize(), Math.max(0, L.I.c) * flame(now)], 0);
+  Q.set([L.room.c[0], L.room.c[1], L.room.c[2], 1], 0);
+  g.uniform2f(u.R, w, h);
+  g.uniform1f(u.D, D);
+  g.uniform1f(u.NS, fx.get('smoothing') / 10);
+  g.uniform1f(u.CR, 1);
+  g.uniform1f(u.Z1, fx.get('spot'));
+  g.uniform1f(u.Z2, fx.get('reach'));
+  g.uniform1f(u.SH, { pool: 0, down: 1, cove: 2 }[fx.get('shape')] || 0);
+  g.uniform3fv(u.G1, hexl(WALL_TOP));
+  g.uniform3fv(u.G2, hexl(WALL_BOTTOM));
+  g.uniform4fv(u.P, P);
+  g.uniform4fv(u.Q, Q);
+  var t = L.tiles && L.tiles.lamps();
+  g.uniform1f(u.SM, t ? 1 : 0);
+  if (t) { g.uniform4fv(u.T, t.p); g.uniform3fv(u.U, t.q); }
+  g.drawArrays(g.TRIANGLES, 0, 3);
+  /* how fast this computer draws: if the first frames come slowly, the
+     still picture from now on (for this browser; Auto only) */
+  if (!L.checked && !document.hidden) {
+    if (L.lastDraw && now - L.lastDraw < 400) L.times.push(now - L.lastDraw);
+    if (L.times.length >= 24) {
+      L.checked = true;
+      var s = L.times.slice().sort(function(x, y) { return x - y; }), med = s[s.length >> 1];
+      if (med > 55 && fx.get('lamp') === 'auto') {
+        try { localStorage.setItem(SLOW_KEY, 'slow: ' + Math.round(1000 / med) + ' frames a second'); } catch (e) {}
+        lampEffect.note = 'This computer draws it still: the moving light came at ' + Math.round(1000 / med) + ' frames a second.';
+        setMode('still');
+      }
+    }
+  }
+  L.lastDraw = now;
+}
+
+/* ---------- the room changes ---------- */
+function sync() { var m = wanted(); if (m !== L.mode) setMode(m); else { aim(300); kick(); } }
+
+return {
+  effects: EFFECTS,
+  start: function() {
+    lampEffect.note = slowHere() ? 'This computer draws it still.' : '';
+    setMode(wanted());
+    fx.on(window, 'resize', function() { kick(); });
+    fx.on(document, 'nb-room', function() { recolor(400); });
+    fx.on(document, 'nb-ui-ready', function() { kick(); });
+    /* the header may draw after this starts: the lamp moves to its corner */
+    fx.later(function() { kick(); }, 400);
+    fx.on(window.matchMedia('(prefers-reduced-motion: reduce)'), 'change', function() { aim(0); kick(); });
+    fx.on(document, 'visibilitychange', function() { if (!document.hidden) { L.lastDraw = 0; kick(); } });
+  },
+  stop: function() {
+    R.removeAttribute('data-nb-lamp');
+    L.cv = null; L.g = null; L.raf = 0;
+  },
+  change: function(id) {
+    if (id === 'lamp') {
+      /* a choice made by hand forgets what Auto found */
+      if (fx.get('lamp') !== 'auto') try { localStorage.removeItem(SLOW_KEY); } catch (e) {}
+      lampEffect.note = '';
+    }
+    sync();
+  }
+};
