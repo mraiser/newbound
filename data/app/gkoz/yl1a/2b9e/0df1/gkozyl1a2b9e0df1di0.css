@@ -630,6 +630,15 @@
   }
 }
 
+/* ---- 11d. Failures (kit 12: data-nb-fail) ----
+   A failure you've seen keeps a solid red edge until it works again; a new
+   one flashes (the script). An old one (data-nb-past) goes back to its red
+   dot and word. A table row shows it on its first cell. */
+:root[data-theme="half-light"] [data-nb-fail]:not([data-nb-past], tr),
+:root[data-theme="half-light"] tr[data-nb-fail]:not([data-nb-past]) > td:first-child {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger-text) 70%, transparent), inset 0 0 18px -4px color-mix(in srgb, var(--danger) 60%, transparent); /* design-ok: Half-Light's red edge on a failure (HALF-LIGHT.md, What's lit without pointing) */
+}
+
 /* ---- 12. Touch screens: a finger can't point, so the edges stay ---- */
 @media (any-hover: none) {
   :root[data-theme="half-light"] :is(.nb-btn, .nb-ib, .nb-hdr-ib, .nb-hdr .nb-home, .nb-sysbar-home, .nb-hdr-bell, .nb-compact .nb-find, .nb-hdr-action, .nb-pagefind, .nb-info) {

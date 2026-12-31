@@ -2,12 +2,13 @@
 // deleting the signed-in account or the last admin; this command's desc is
 // the warning for callers that have no dialog.
 let (found, file_gone, _ended) = remove_user(&id);
-// The person's theme record (app.app.set_theme) and Applications home record
-// (app.app.set_home: order, folds, icons, room colors) go with them, so a new
-// user given the same name later starts from the default look and home.
+// The person's theme record (app.app.set_theme), Applications home record
+// (app.app.set_home: order, folds, icons, room colors) and the failures
+// they've seen (app.app.set_seen) go with them, so a new user given the same
+// name later starts from the default look and home and sees every failure as new.
 if found {
   let store = DataStore::new();
-  for rid in [format!("theme_{}", id), format!("home_{}", id)] {
+  for rid in [format!("theme_{}", id), format!("home_{}", id), format!("seen_{}", id)] {
     if store.exists("runtime", &rid) { let _ = std::fs::remove_file(store.get_data_file("runtime", &rid)); }
   }
 }
