@@ -4,7 +4,8 @@ var ME = document.getElementById(me.UUID);
 // One tile on Applications home (DESIGN.md §X.5). Its picture is the one
 // this person sees (app.ui's ui.home.iconOf: their own pick, else the app's).
 // Kit hooks for a theme: .nb-tile (the tile), .nb-tile-face (its face),
-// .nb-tile-name (its name), data-nb-app (the app's id), --nb-tile-icon (its
+// .nb-tile-name (its name), .nb-tile-more (⋯), .nb-tile-badge (the offered
+// badge), data-nb-app (the app's id), data-nb-tile (on, off or offered), --nb-tile-icon (its
 // picture) and --nb-tile-room (its room color, set by Applications).
 // A click opens the app (an inactive or offered one: its Details); ⋯, a
 // right-click, a long press, Shift+F10 or the menu key ask Applications for
@@ -14,6 +15,7 @@ me.ready = function() {
   var data = ME.DATA;
   ME.classList.add('nb-tile');
   ME.setAttribute('data-nb-app', data.id);
+  ME.setAttribute('data-nb-tile', data.active ? 'on' : data.remote ? 'offered' : 'off');
   var card = ME.querySelector(".appcard");
   card.classList.add('nb-tile-face');
   ME.querySelector('.card-title').classList.add('nb-tile-name');

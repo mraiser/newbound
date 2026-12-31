@@ -306,7 +306,7 @@ me.theme = {
   themeApply(c.id, c.id === THEME_DEFAULT ? '' : c.css);
   json('../app/theme', '', function(r) {
     if (!r || r.status != 'ok' || !r.data || !r.data.person) return;
-    if (Array.isArray(r.data.themes)) mineSet(r.data.themes);
+    if (Array.isArray(r.data.themes)) { mineSet(r.data.themes); document.dispatchEvent(new CustomEvent('nb-themes-mine', { detail: { themes: me.theme.mine() } })); }
     var id = r.data.theme;
     themeCSS(id, function(css) {
       if (css === null) { id = THEME_DEFAULT; css = ''; }
