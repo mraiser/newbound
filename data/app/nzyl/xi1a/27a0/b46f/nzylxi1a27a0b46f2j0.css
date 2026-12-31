@@ -465,7 +465,7 @@
 /* pop-ups, bottom right */
 .nba-toasts { position: fixed; right: 16px; bottom: 16px; z-index: 9989; width: 360px; max-width: calc(100vw - 24px); display: flex; flex-direction: column; gap: 8px; }
 .nba-toasts:empty { display: none; }
-.nba-toast { display: flex; align-items: flex-start; gap: 12px; padding: 12px 6px 12px 12px; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; box-shadow: 0 12px 36px #000b; text-align: left; }
+.nba-toast { display: flex; align-items: flex-start; gap: 12px; padding: 12px 6px 12px 12px; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--accent); text-align: left; } /* design-ok: 6 px on the right puts the ✕'s box 6 px from the edge, as before */
 .nba-toast[data-nba-go] { cursor: pointer; }
 .nba-toast[data-nba-go]:hover { background: #222830; }
 .nba-enter { animation: nba-up .22s ease-out; }
