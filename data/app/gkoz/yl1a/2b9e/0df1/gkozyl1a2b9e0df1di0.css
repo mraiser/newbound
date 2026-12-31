@@ -686,22 +686,51 @@
 }
 
 /* ---- 9. Tables: no lines; the row you point at turns to glass ----
-   The shape reaches 14 px past the words, which stay on the content's edge:
-   the first and last cells throw their color 14 px out, with round ends. */
+   HL-Design's Table: 14 px words, 28 px between columns, rows 40 px. The
+   table reaches 14 px past the words on both sides (its first and last words
+   stay on the content's edge), so a lit row's shape does too, round at its
+   ends, with the room's edge. A failed row has a red edge (kit 12). */
 :root[data-theme="half-light"] .nb-table-t {
+  width: calc(100% + 28px);
+  margin: 0 -14px; /* design-ok: the row's shape reaches 14 px past its words (HALF-LIGHT.md, Details) */
   border-collapse: separate;
   border-spacing: 0;
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+  line-height: 20px;
+}
+:root[data-theme="half-light"] .nb-table-t :is(th, td):not(.nb-table-ck, .nb-table-act) {
+  padding: 0 14px; /* design-ok: HL-Design's 14 px each side of a cell's words */
+}
+:root[data-theme="half-light"] .nb-table-t :is(th, td).nb-table-ck {
+  padding-left: 14px; /* design-ok: the checkbox's column starts where the words would */
+  width: 46px;
+}
+:root[data-theme="half-light"] .nb-table-t td.nb-table-act {
+  padding-right: 6px; /* design-ok: a button at a lit row's end keeps 6 px of air (HALF-LIGHT.md, Details) */
+}
+:root[data-theme="half-light"] .nb-table-t th:not(.nb-table-ck, .nb-table-act) {
+  height: 26px; /* design-ok: HL-Design's table heading, 6 px over the first row */
+  padding-bottom: 6px; /* design-ok: HL-Design's 6 px under a heading */
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+  line-height: 20px;
+}
+:root[data-theme="half-light"] .nb-table-t th button {
+  height: 20px;
 }
 :root[data-theme="half-light"] .nb-table-t :is(th, td),
 :root[data-theme="half-light"] :is(.nb-table-li, .nb-table-sortrow) {
   border-bottom-color: transparent;
+}
+:root[data-theme="half-light"] .nb-table-t tbody tr {
+  border-radius: var(--radius-card);
+  transition: box-shadow .25s;
 }
 :root[data-theme="half-light"] .nb-table-t tbody tr,
 :root[data-theme="half-light"] .nb-table-t tbody tr:is(:hover, .nb-table-sel) {
   background: transparent;
 }
 :root[data-theme="half-light"] .nb-table-t tbody td {
-  transition: background-color .18s, box-shadow .18s;
+  transition: background-color .25s;
 }
 :root[data-theme="half-light"] .nb-table-t tbody td:first-child {
   border-radius: var(--radius-card) 0 0 var(--radius-card);
@@ -709,23 +738,29 @@
 :root[data-theme="half-light"] .nb-table-t tbody td:last-child {
   border-radius: 0 var(--radius-card) var(--radius-card) 0;
 }
-:root[data-theme="half-light"] .nb-table-t tbody tr.nb-table-sel td {
-  background: var(--accent-tint);
+:root[data-theme="half-light"] .nb-table-t tbody tr:is(:hover, :focus-visible, :focus-within, .nb-table-sel) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), inset 0 0 20px -5px color-mix(in srgb, var(--accent) 62%, transparent); /* design-ok: Half-Light's lit row edge */
 }
-:root[data-theme="half-light"] .nb-table-t tbody tr.nb-table-sel td:first-child {
-  box-shadow: -14px 0 0 var(--accent-tint); /* design-ok: the row's shape reaches 14 px past its words */
+:root[data-theme="half-light"] .nb-table-t tbody tr:is(:hover, :focus-visible, :focus-within, .nb-table-sel) td {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
-:root[data-theme="half-light"] .nb-table-t tbody tr.nb-table-sel td:last-child {
-  box-shadow: 14px 0 0 var(--accent-tint); /* design-ok: the row's shape reaches 14 px past its end */
+/* a failed row: a red edge round the whole row (HL-Design's data-bad edge) */
+:root[data-theme="half-light"] .nb-table-t tr[data-nb-fail]:not([data-nb-past]) {
+  position: relative;
 }
-:root[data-theme="half-light"] .nb-table-t tbody tr:is(:hover, :focus-visible, :focus-within) td {
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
+:root[data-theme="half-light"] .nb-table-t tr[data-nb-fail]:not([data-nb-past]) > td:first-child {
+  box-shadow: none;
 }
-:root[data-theme="half-light"] .nb-table-t tbody tr:is(:hover, :focus-visible, :focus-within) td:first-child {
-  box-shadow: -14px 0 0 color-mix(in srgb, var(--accent) 16%, transparent); /* design-ok: the row's shape reaches 14 px past its words */
+:root[data-theme="half-light"] .nb-table-t tr[data-nb-fail]:not([data-nb-past]) > td:first-child::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1.5px rgb(255 106 92 / .9), inset 0 0 22px -5px rgb(255 90 76 / .85); /* design-ok: Half-Light's red edge on a failure, the mockup's */
 }
-:root[data-theme="half-light"] .nb-table-t tbody tr:is(:hover, :focus-visible, :focus-within) td:last-child {
-  box-shadow: 14px 0 0 color-mix(in srgb, var(--accent) 16%, transparent); /* design-ok: the row's shape reaches 14 px past its end */
+:root[data-theme="half-light"] .nb-table-t tr[data-nb-fail]:not([data-nb-past]):is(:hover, :focus-within, .nb-table-sel) {
+  box-shadow: none;
 }
 :root[data-theme="half-light"] .nb-table-li:is(:hover, :focus-within, .nb-table-sel) {
   background: var(--accent-tint);
@@ -786,30 +821,55 @@
   text-transform: uppercase;
 }
 
-/* ---- 10. Status dots: OK and Failed glow softly; none ever blinks ---- */
+/* ---- 10. Status dots: OK and Failed glow softly; none ever blinks ----
+   HL-Design's five: green, red #ff6a5c, grey #8f979f; Running and Queued
+   are rings. OK, Running and Failed glow. */
 :root[data-theme="half-light"] .nb-dot:not(.bad, .off, .run, .wait) {
   box-shadow: 0 0 9px 1px color-mix(in srgb, var(--good) 75%, transparent); /* design-ok: Half-Light's lit status dot (part B) */
 }
 :root[data-theme="half-light"] .nb-dot.bad {
-  box-shadow: 0 0 9px 1px color-mix(in srgb, var(--danger) 75%, transparent); /* design-ok: Half-Light's lit status dot (part B) */
+  background: #ff6a5c; /* design-ok: HL-Design's Failed dot */
+  box-shadow: 0 0 9px 1px rgb(255 106 92 / .75); /* design-ok: Half-Light's lit status dot (part B) */
+}
+:root[data-theme="half-light"] .nb-dot.off {
+  background: #8f979f; /* design-ok: HL-Design's grey dot */
 }
 :root[data-theme="half-light"] .nb-dot.run {
   box-shadow: inset 0 0 0 2px var(--good), 0 0 9px 1px color-mix(in srgb, var(--good) 60%, transparent); /* design-ok: Half-Light's lit status dot (part B) */
 }
+:root[data-theme="half-light"] .nb-dot.wait {
+  box-shadow: inset 0 0 0 2px #8f979f; /* design-ok: HL-Design's grey ring */
+}
 
 /* ---- 11. Pills, counts, the switch and the checkbox ---- */
+/* a pill is just the dot and the word, 7 px apart; a Failed one's word is a little red */
 :root[data-theme="half-light"] .nb-pill {
+  gap: 7px; /* design-ok: HL-Design's dot and word */
   padding: 0;
   border-color: transparent;
   background: transparent;
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+  line-height: 20px;
 }
-/* a count is a thin ring round its number; a red one glows, like a Failed dot */
+:root[data-theme="half-light"] .nb-pill:has(> .nb-dot.bad) {
+  color: #ffd3cc; /* design-ok: HL-Design's Failed word */
+}
+/* a count is a small lit number (HL-Design's People and unread): no ring,
+   the number in the room's light; the red one, what needs you, in orange light */
 :root[data-theme="half-light"] .nb-count {
+  min-width: 0;
+  padding: 0;
+  border: 0;
   background: transparent;
+  color: color-mix(in srgb, var(--accent) 45%, #fff); /* design-ok: HL-Design's lit number */
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+  line-height: 20px;
+  text-shadow: 0 0 10px var(--accent);
 }
 :root[data-theme="half-light"] .nb-count.red {
   background: transparent;
-  box-shadow: 0 0 9px 1px color-mix(in srgb, var(--danger) 60%, transparent); /* design-ok: Half-Light's lit red count, like the Failed dot (part B) */
+  color: #ffc59a; /* design-ok: HL-Design's "needs you" number */
+  text-shadow: 0 0 12px rgb(251 126 20 / .75); /* design-ok: in the orange of "needs you" */
 }
 :root[data-theme="half-light"] :is(.nb-hdr-sw, .nb-you-sw2, .nb-sw)[aria-checked="true"] i {
   box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 50%, transparent); /* design-ok: Half-Light's switch, lit when on */
