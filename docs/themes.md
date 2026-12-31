@@ -36,19 +36,21 @@ The theme's css is the `css` attachment of `app.half_light`. What it does, part 
 | The page | Flat | One still lamp top left, in the room's color. An app's whole-page wrapper (`.nb-page`, kit 13) is see-through, so the lamp shows behind it |
 | Header (`app:header`, the slim header) | A panel with a line under it | No bar, so the lamp shows. Same items, same order. The app's icon before its name (kit 14, `--nb-app-glyph`; not on phones), with the lamp hanging over it |
 | Tabs | Amber line under the chosen one | The chosen one always shows its glass shape |
-| Buttons, icon buttons, switches, the bell, ⓘ, menu rows | Outlined or filled | Words at rest; glass (a lit edge, a little glow) when you point or reach them with the keyboard. The main button fills with the room's color. Delete is red words, then red glass |
-| Fields (the kit's fields, text areas and selects, search boxes, the delete confirm, `.textinput`) | Boxed | A thin line under them; glass while you type. A mistake glows red |
+| Buttons, icon buttons, switches, the bell, ⓘ, menu rows | Outlined or filled | Words at rest; glass when you point or reach them with the keyboard: HL-Design's (step 2) 24% dark pane with a lit rim and the light under the pointer, the room's edge on secondary and icon buttons. 14 px words, 16 px sides (quiet 14), no border. Secondary and quiet words in the room's color (Color on every action). The main button fills with the room's color, a little gloss on it. Delete is red words, then red glass |
+| Fields (the kit's fields, text areas and selects, search boxes, the delete confirm, `.textinput`) | Boxed | A thin line under them; glass while you type or point. A kit field (step 2) is 36 px and fully round, 14 px words, its words on the page's edge and its line and glass 14 px past them (10 px in a popover or drawer, where it's a little darker); the label 10 px above, the rule 10 px under. A mistake glows red |
 | Menus, popovers, drawers, toasts, the search panel, the bell's panel | `--panel` with a shadow | Glass: 80% solid with a 14 px blur, no shadow. A drawer floats 12 px in from the window's edges, with a panel's corners (a sheet on phones). Where they open over the page, the room dims 35% (`--scrim`) |
-| Side lists | `--panel`, a line on the right, the picked row's amber bar | No panel, no line. Rows are round, 8 px in from the sides, words where they were; the picked one is lightly tinted, the one you point at turns to glass |
+| Side lists | `--panel`, a line on the right; rows 8 px in from the sides (step 2), the picked one `--panel-2` with amber words | No panel, no line. Rows are fully round, 8 px in from the sides, their words 14 px in, on the group labels' edge; the picked one has no shape at rest, its words in the room's light; the one you point at turns to glass |
 | Banners | A filled bar | One quiet line across the page |
-| Tables | Lines between rows | No lines; the row you point at lights up, 14 px past its words |
+| Tables | Lines between rows | No lines; 14 px words, 28 px between columns, a 26 px heading. The table reaches 14 px past the content on both sides, so the row you point at lights up 14 px past its words, round, with the room's edge. A failed row (kit 12) has a red edge round it |
 | Status dots | Flat | OK and Failed glow softly. None blinks |
-| Pills | A box | Just the dot and the word |
-| Switches | Amber track | Lit when on; the edge and the light knob always 3:1 |
+| Pills | The dot and the word (step 2; was a box) | The dot and the word, 7 px apart; a Failed one's word a little red |
+| Switches | Amber track | HL-Design's 34 × 20 glass track with a pill knob: off at rest an empty ring with a grey knob (3:1), on it fills with the room's color; the knob stretches when pressed |
 | Checkboxes | Square, amber when checked | Square, the edge always there; checked, it fills with the room's color and glows |
 | Choices (`.nb-choices`, kit 13) | A box per choice, the picked one with an amber edge | Words with a dot, no box (HL-Design's settings): a row turns to glass when you point; the picked dot is lit in the room's color |
-| Counts | A filled ring | Just the ring and the number; a red one glows like a Failed dot |
+| Counts | A filled ring | A small lit number, no ring; the red one in the orange light of "needs you" |
 | Corners | 8 and 10 px | 16 px (every 32 px control is fully round), 20 px for panels |
+| States inside a page, system pages | On the content's left edge | Centered under HL-Design's door (step 2): shut and dim for empty, no matches, no access and not found; shut under a small red lamp when something went wrong; ajar with light behind it while loading. Not in a side list |
+| Settings rows | A line between rows | No lines; 44 px rows reaching 14 px past their words (10 in a panel), fully round, glass when you point |
 | Touch screens | | The edges always show: a finger can't point |
 | More contrast | | Lines and quiet words step up, every edge shows |
 | Reduce motion | | No transitions |
@@ -60,7 +62,9 @@ The theme's css is the `css` attachment of `app.half_light`. What it does, part 
 **Not in Half-Light yet**, because a theme is css only and the kit doesn't have these yet:
 
 - **A person's own pick of a room color**: Half-Light uses whatever the kit's `--room` says (from kit v3: the app's `kit.room`, else its icon's color, else `#d8dee6`). A place to save a person's own pick is the kit's to add.
-- **The door, the sign and someone at the door**, paper for your own content, and text sizes (26 px page titles, 14 px small text): they need kit parts or markup the kit doesn't have, or they move the layout.
+- **The sign and someone at the door**, paper for your own content, and 26 px page titles: they need kit parts or markup the kit doesn't have, or they move the layout. (The door in a state and 14 px small text in the kit's lists and forms came in step 2.)
+- **The light under the pointer follows the pointer** in HL-Design; on the kit it stays in the middle of the button (it would need the theme's script).
+- **The door's breathing light while loading**: a theme has no `@keyframes`.
 
 ## Trying a theme on an app
 

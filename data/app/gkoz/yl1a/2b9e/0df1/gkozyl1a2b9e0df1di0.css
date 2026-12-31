@@ -283,7 +283,7 @@
 :root[data-theme="half-light"] .nb-field {
   margin-bottom: 18px; /* design-ok: Half-Light's air under a field */
 }
-:root[data-theme="half-light"] :is(.nb-label, .nb-help, .nb-field-err) {
+:root[data-theme="half-light"] :is(.nb-label, .nb-help, .nb-field-err, fieldset.nb-checks > legend) {
   font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
   line-height: 20px;
 }
