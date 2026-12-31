@@ -15,10 +15,11 @@ pub fn execute(o: DataObject) -> DataObject {
 pub fn set_theme(theme: String, nn_sessionid: String) -> DataObject {
 // Saves the person's theme (DESIGN.md §X.17) in their own runtime record,
 // theme_<username> in the runtime library, made the first time they pick one.
+// The themes they made (app.app.set_look) stay in it as they are.
 // The security user record is never touched, and devices (other Newbound
 // peers, which sign in as users with a 36-character id) get no record.
-// The theme is an id ('graphite', 'half-light', or one the Theme manager adds
-// later): lower-case letters, digits and - _ . : only, at most 64 characters.
+// The theme is an id ('graphite', 'half-light', or one of the person's own):
+// lower-case letters, digits and - _ . : only, at most 64 characters.
 // Readers and writers stay empty: only an admin reads someone else's record.
 let mut o = DataObject::new();
 let theme = theme.trim().to_string();
@@ -45,10 +46,15 @@ if user.len() == 36 {
   o.put_string("msg", "Devices get no theme.");
   return o;
 }
+let rid = format!("theme_{}", user);
+let store = DataStore::new();
 let mut d = DataObject::new();
 d.put_string("user", &user);
 d.put_string("theme", &theme);
-write("runtime".to_string(), format!("theme_{}", user), d, DataArray::new(), DataArray::new());
+if store.exists("runtime", &rid) {
+  if let Ok(a) = store.get_data("runtime", &rid).get_object("data").try_get_array("themes") { d.put_array("themes", a); }
+}
+write("runtime".to_string(), rid, d, DataArray::new(), DataArray::new());
 
 let mut r = DataObject::new();
 r.put_string("theme", &theme);

@@ -52,9 +52,10 @@ The theme's css is the `css` attachment of `app.half_light`. What it does, part 
 
 **Keyboard focus** keeps the kit's 2 px ring (in the room's color) and also shows the glass, so it shows everything pointing shows.
 
+**The moving lamp** is Half-Light's script (kit 10: `app.half_light`'s js facet, which `app.ui` starts and stops with the theme). The ceiling lamp lights the wall behind the page: about 30 frames a second for the flame, nothing while a page is still. It needs a graphics card. A computer without one shows Graphite instead, so it stays quick (kit 12). `app.ui` finds that out by the graphics driver's name, or the script finds it by timing the first frames and tells `fx.weak`. It's per browser (`localStorage` `nb-theme-device`): the person's own theme stays Half-Light, in their record and on their other devices. Applications ▸ Themes says so in one line, and the theme's drawer can show it on that computer anyway, with the still lamp above.
+
 **Not in Half-Light yet**, because a theme is css only and the kit doesn't have these yet:
 
-- **The moving lamp.** The flame, the light that follows you and the lamps on Applications' tiles are a script (`half-light.js` in HL-Design). `app.ui` loads only a theme's css. Until it can load a built-in theme's script, the lamp is the still picture above.
 - **A person's own pick of a room color**: Half-Light uses whatever the kit's `--room` says (from kit v3: the app's `kit.room`, else its icon's color, else `#d8dee6`). A place to save a person's own pick is the kit's to add.
 - **The door, the sign and someone at the door**, paper for your own content, and text sizes (26 px page titles, 14 px small text): they need kit parts or markup the kit doesn't have, or they move the layout.
 
@@ -64,4 +65,4 @@ The theme's css is the `css` attachment of `app.half_light`. What it does, part 
 python3 tools/kitmove/kitmove.py run <app> --theme-css data/app/gkoz/yl1a/2b9e/0df1/gkozyl1a2b9e0df1di0.css
 ```
 
-with `KITMOVE_THEME_ATTRS="data-theme=half-light"` runs the app's tasks with Half-Light on. An app has really moved onto the kit when its tasks pass in both looks. Leave out the tasks that check which theme is picked (`theme-*`, and Applications' `you-menu`): this way puts Half-Light on the page by script, while the person's own record still says Graphite.
+with `KITMOVE_THEME_ATTRS="data-theme=half-light"` runs the app's tasks with Half-Light on. An app has really moved onto the kit when its tasks pass in both looks. Leave out the tasks that check which theme is picked (`theme-*`, and Applications' `you-menu`): this way puts Half-Light on the page by script, while the person's own record still says Graphite. kitmove's browser draws in software, like a computer without a graphics card, so it marks itself "shown anyway" (`nb-theme-device`) before every page; Applications' `theme-weak-device` takes that away to test the Graphite side.

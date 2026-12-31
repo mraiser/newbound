@@ -14,6 +14,8 @@ import { v16Tasks } from './v16.mjs';
 import { v16AlignTasks } from './v16_align.mjs';
 import { gearGroups, gearTasks } from './gear.mjs';
 import { addonsGroups, addonsTasks } from './addons.mjs';
+import { themesPageGroups, themesPageTasks } from './themes_page.mjs';
+import { homeGroups, homeTasks } from './home.mjs';
 
 const CORE = ['app', 'dev', 'security'];
 
@@ -40,6 +42,10 @@ export const groups = {
   ...gearGroups,
   // header add-ons, ui.version 8 (addons.mjs)
   ...addonsGroups,
+  // Applications ▸ Themes, v1.18 (themes_page.mjs)
+  ...themesPageGroups,
+  // Applications home, v1.21 (home.mjs)
+  ...homeGroups,
 };
 
 // Open Applications and put away the first-visit alerts banner, which
@@ -69,6 +75,21 @@ async function details(t, on) {
   return true;
 }
 
+// Details for an app. Since v1.21 a tile's ⋯ opens its menu (the kit's card
+// menu), with Details in it; before, ⋯ opened Details straight away.
+async function openDetails(t, name) {
+  if (await t.has('button', 'Details for ' + name)) { await t.click('button', 'Details for ' + name); return; }
+  await t.click('button', 'More for ' + name);
+  await t.click('menuitem', 'Details');
+}
+// The inactive tiles: before v1.21 behind the Show inactive switch; since,
+// always in the Not active section (opened if it was folded)
+async function showInactive(t) {
+  if (await t.has('switch', INACTIVE)) { if (!(await t.state('switch', INACTIVE)).checked) await t.click('switch', INACTIVE); return; }
+  if (await t.has('button', 'Not active') && (await t.eval(`__km.one('button','Not active').getAttribute('aria-expanded')`)) === 'false') await t.click('button', 'Not active');
+}
+const sections = (t) => t.has('button', 'Your apps');
+
 async function openSettings(t) {
   await t.click('button', 'Settings');
   await t.find('dialog', SETTINGS);
@@ -91,7 +112,7 @@ export const tasks = [
       await t.click('button', 'Not now');
       const names = await tileNames(t);
       t.expect(JSON.stringify(names) === JSON.stringify(['Applications', 'Development', 'Security']), 'tiles are ' + JSON.stringify(names));
-      for (const n of names) await t.find('button', 'Details for ' + n);
+      for (const n of names) await t.find('button', new RegExp('^(Details|More) for ' + n + '$'));
       const hrefs = await t.eval(`__km.all('link').filter(a=>(${NOT_TILES})(__km.name(a))).map(a=>a.getAttribute('href'))`);
       t.expect(hrefs.every((h) => /^\.\.\/\w+\/index\.html$/.test(h)), 'tile links: ' + hrefs);
       // keyboard: Tab walks the header, the switches, then each tile
@@ -142,7 +163,7 @@ export const tasks = [
       await home(t);
       // on the kit the commands and the technical facts show with Show details
       const kit = await details(t, true);
-      await t.click('button', 'Details for Development');
+      await openDetails(t, 'Development');
       await t.find('dialog', 'Development');
       await t.find('button', RUN);
       await t.find('button', EDIT);
@@ -170,7 +191,7 @@ export const tasks = [
       await t.gone('dialog', 'Development');
       if (kit) await details(t, false);
       // ⋮ again, then Edit opens the app's control in Development
-      await t.click('button', 'Details for Development');
+      await openDetails(t, 'Development');
       await t.click('button', EDIT);
       await t.until(() => t.eval(`location.pathname.startsWith('/dev/')`), 'Edit opens Development', 15000);
       const url = await t.eval('location.href');
@@ -182,7 +203,7 @@ export const tasks = [
     title: 'Run in Details opens the app',
     run: async (t) => {
       await home(t);
-      await t.click('button', 'Details for Security');
+      await openDetails(t, 'Security');
       await t.click('button', RUN);
       await t.until(() => t.eval(`location.pathname.startsWith('/security/')`), 'Run opens Security');
     },
@@ -191,9 +212,29 @@ export const tasks = [
   // ---------------------------------------------------------------- switches
   {
     id: 'filters-remembered', group: 'filters', features: ['APPS-05'],
-    title: 'Inactive and Available are remembered for the device, in every browser',
+    title: 'What you show is remembered for you, in every browser: the Inactive and Available switches (before v1.21), a folded section (since)',
     run: async (t) => {
       await home(t);
+      if (await sections(t)) {
+        // v1.21: a section folds with a click on its name; yours, in every browser
+        t.expect((await t.eval(`__km.one('button','Your apps').getAttribute('aria-expanded')`)) === 'true', 'Your apps starts folded');
+        await t.click('button', 'Your apps');
+        await t.until(() => t.eval(`__km.one('button','Your apps').getAttribute('aria-expanded') === 'false'`), 'Your apps folds');
+        t.expect(!(await t.has('link', 'Security')), 'a folded section still shows its tiles');
+        await t.sleep(800);
+        await home(t);
+        t.expect((await t.eval(`__km.one('button','Your apps').getAttribute('aria-expanded')`)) === 'false', 'the fold was not remembered after a reload');
+        const t2 = await t.tab();
+        await t2.open('/app/index.html');
+        await t2.sleep(1500);
+        t.expect((await t2.eval(`__km.one('button','Your apps').getAttribute('aria-expanded')`)) === 'false', 'the fold is not there in another tab');
+        await t.shot('folded');
+        await t.click('button', 'Your apps');
+        await t.find('link', 'Security');
+        // an empty section doesn't show
+        t.expect(!(await t.has('button', 'Not active')) && !(await t.has('button', 'Offered by your peers')), 'an empty section shows');
+        return;
+      }
       t.expect((await t.state('switch', INACTIVE)).checked === false, 'Inactive starts on');
       await t.click('switch', INACTIVE);
       await t.until(async () => (await t.state('switch', INACTIVE)).checked, 'Inactive turns on');
@@ -218,11 +259,11 @@ export const tasks = [
     title: 'deactivate and activate apply at once; Inactive shows the app in gray, its tile opens Details',
     run: async (t) => {
       await home(t);
-      await t.click('button', 'Details for Security');
+      await openDetails(t, 'Security');
       await t.click('button', OFF, { settle: 1500 });
       await t.until(async () => !(await t.has('link', 'Security')), 'Security leaves the grid', 15000);
-      t.expect(!(await t.has('button', /^Security/)), 'an inactive tile shows with Inactive off');
-      await t.click('switch', INACTIVE);
+      if (!(await sections(t))) t.expect(!(await t.has('button', /^Security/)), 'an inactive tile shows with Inactive off');
+      await showInactive(t);
       await t.find('button', 'Security, inactive');
       await t.shot('inactive-on');
       const gray = await t.eval(`(()=>{const b=__km.one('button','Security, inactive'); const card=b.closest('[class*=appcard]')||b; const f=getComputedStyle(card.closest('.appcard')||card).filter; return f;})()`);
@@ -243,10 +284,10 @@ export const tasks = [
     title: 'Uninstall asks for the app ID, removes the app, keeps its libraries',
     run: async (t) => {
       await home(t);
-      await t.click('button', 'Details for Security');
+      await openDetails(t, 'Security');
       await t.click('button', OFF, { settle: 1500 });
       await t.until(async () => !(await t.has('link', 'Security')), 'Security leaves the grid', 15000);
-      await t.click('switch', INACTIVE);
+      await showInactive(t);
       await t.click('button', 'Security, inactive');
       await t.click('button', 'Uninstall…');
       const GO = /^Uninstall(?!…)/;
@@ -800,7 +841,7 @@ export const tasks = [
       await t.press('Escape');
       await t.gone('dialog', SETTINGS);
       await t.sleep(600);
-      await t.click('button', 'Details for Development');
+      await openDetails(t, 'Development');
       await t.sleep(800);
       await t.shot('phone-details', { full: true });
     },
@@ -826,4 +867,8 @@ export const tasks = [
   ...addonsTasks,
   ...v16Tasks,
   ...v16AlignTasks,
+  // Applications ▸ Themes, v1.18: themes_page.mjs
+  ...themesPageTasks,
+  // Applications home, v1.21: home.mjs
+  ...homeTasks,
 ];

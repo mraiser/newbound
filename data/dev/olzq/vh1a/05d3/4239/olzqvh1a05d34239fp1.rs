@@ -22,6 +22,27 @@ fn head_name(repo: &str, relpath: &str) -> String {
         Err(_) => String::new(),
     }
 }
+// The library whose bundle (data/<lib>/_APPS/<app>) ships runtime/<app>/<rest>,
+// or "" when no bundle does. The library is the app's own name, else the ctldb
+// of the installed app.properties. A file gone from both sides (deleted from
+// the bundle and from runtime) still belongs to the bundle's library.
+fn app_lib(app: &str, rest: &str) -> String {
+    if rest == "botd.properties" { return String::new(); }
+    let store = DataStore::new();
+    let inst = match store.root.parent() { Some(p) => p.to_path_buf(), None => return String::new() };
+    let mut libs = vec![app.to_string()];
+    if let Ok(s) = std::fs::read_to_string(inst.join("runtime").join(app).join("app.properties")) {
+        for l in s.lines() {
+            if let Some(v) = l.strip_prefix("ctldb=") { let v = v.trim(); if !v.is_empty() && v != app { libs.push(v.to_string()); } }
+        }
+    }
+    for lib in libs {
+        let bundle = store.root.join(&lib).join("_APPS").join(app);
+        if !bundle.is_dir() { continue; }
+        if bundle.join(rest).exists() || !inst.join("runtime").join(app).join(rest).exists() { return lib; }
+    }
+    String::new()
+}
 fn build_map(lib: &str, labels: &mut DataObject, units: &mut DataObject) {
     let store = DataStore::new();
     let idx = store.root.join(lib).join("cont").join("rols").join("____").join("____").join("controls");
@@ -108,6 +129,16 @@ for line in out.lines() {
                 (unit, what)
             }
         }
+    } else if path.starts_with("runtime/") && {
+        // the installed copy of a file an app bundle ships (runtime/<app>/<rest>
+        // mirrors data/<lib>/_APPS/<app>/<rest>): it belongs to the library's
+        // group, so whoever commits the bundle commits its installed copy too
+        let c: Vec<&str> = path.split('/').collect();
+        c.len() >= 3 && !app_lib(c[1], &c[2..].join("/")).is_empty()
+    } {
+        let c: Vec<&str> = path.split('/').collect();
+        let rest = c[2..].join("/");
+        (app_lib(c[1], &rest), format!("installed app file {}/{}", c[1], rest))
     } else if {
         // generated sources: <crate>/src/<lib>/[<ctl>/]file - newbound_core for
         // the core libraries, the library's own crate in a repositories/* clone

@@ -1158,6 +1158,13 @@ body.nb-details .nb-info { display: inline-grid; }
   cursor: pointer;
 }
 .nb-you-row:last-child { border-bottom: 0; }
+/* More themes… (§X.17, v1.18): the list's last row, outside the theme
+   radios, in --text-dim with a › at its right end; it opens Applications ▸
+   Themes (admins only) */
+.nb-you-more { border-top: 1px solid var(--line-soft); color: var(--text-dim); text-decoration: none; }
+.nb-you-more:hover, .nb-you-more:focus-visible { color: var(--text); }
+.nb-you-more img { width: 16px; height: 16px; flex: none; opacity: .6; display: block; }
+.nb-you-more:hover img, .nb-you-more:focus-visible img { opacity: 1; }
 .nb-you-row:hover, .nb-you-row[aria-checked='true'] { background: var(--panel-2); }
 .nb-you-row:focus:not(:focus-visible) { outline: none; }
 .nb-you-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -1248,6 +1255,15 @@ body.nb-details .nb-info { display: inline-grid; }
   .nb-you-scrim { display: block; position: fixed; inset: 0; z-index: 9992; background: var(--scrim); }
   .nb-you-det { display: block; }
 }
+
+/* --- An app's tile (kit 12) ---
+   The hooks a theme finds an app's tile by. They have no look of their own:
+   the tile is the app's, drawn as §X.14 says. .nb-tile is the tile
+   (data-nb-app = the app's id; data-nb-tile = on, off or offered), its face
+   .nb-tile-face carries the app's icon, .nb-tile-name its name, .nb-tile-more
+   its ⋯ and .nb-tile-badge its badge. Applications' gallery uses them. */
+.nb-tile, .nb-tile-face { position: relative; }
+.nb-tile :is(.nb-tile-name, .nb-tile-more, .nb-tile-badge) { pointer-events: auto; }
 
 /* --- The kit's parts (kit v1; DESIGN.md §X.5, §X.10, §X.14, §X.18–§X.22) ---
    Tokens only. The components' own off-scale values are the ones §X.14 lists

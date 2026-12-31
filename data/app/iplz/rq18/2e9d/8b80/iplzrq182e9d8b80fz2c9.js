@@ -46,7 +46,26 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 // bell, each opening the library's control in the drawer beside the page
 // (header.api.addons(), nb-header-addon {id, open}); ui.context(), what's on
 // screen for such a helper, and ui.context.add(key, fn) for a page's facts.
-me.version = 8;
+// 9: Applications ▸ Themes (§X.17, v1.18): ui.theme.mine(), save(list, cb),
+// css(theme, cb), base(id), tryOn(theme, cb) and tryOff(): the themes a
+// person made, kept in their own record (app.app.set_look), cssWith(theme,
+// baseCss) at once for a preview, trying(), and a theme on
+// this tab only; the You menu's More themes… row.
+// 10: a built-in theme's script (its control's js facet), started and
+// stopped with its theme, also for a theme made from it, and its effects:
+// ui.theme.effects(), ui.theme.effect(id, value), 'nb-theme-fx'.
+// 11: Applications home (§X.5, §X.25): ui.home, the person's own order,
+// folds, icons and room colors (app.app.home, set_home), with iconOf for
+// every place an app's picture shows; ui.room.auto; ui.panelsOver.
+// 12: a theme that needs a graphics card (Half-Light's lamp): a computer
+// without one shows Graphite instead, per browser, and the person's theme
+// stays theirs: ui.theme.picked(), device(), force(on), the script's
+// fx.weak(why), 'nb-theme-device'. An app's tile as a kit part for a theme
+// (.nb-tile, data-nb-app, data-nb-tile, .nb-tile-face/-name/-more/-badge;
+// Applications draws them), ui.room.glyph (an app's icon without its tile),
+// one app.apps for all the rooms a page asks about. Failures you've seen:
+// data-nb-fail and ui.seen.
+me.version = 12;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
 // Show details is one setting for all of Newbound, saved per browser in
@@ -100,15 +119,63 @@ window.addEventListener('storage', function(e) {
 // api.js, so a page that skips the kit keeps its own look.
 // ui.theme: current() → id, list() → [{id, name, builtIn}], set(id, cb)
 // (applies at once, saves the record, other tabs follow). The document gets
-// 'nb-theme' {id} when it changes, here or in another tab.
+// 'nb-theme' {id} when it changes, here or in another tab. A built-in theme
+// may bring a script too (below: ui.theme.effects, ui.theme.effect).
 var THEME_KEY = 'nb-theme', THEME_CSS_KEY = 'nb-theme-css', THEME_DEFAULT = 'graphite';
 var THEMES = [
   { id: 'graphite', name: 'Graphite', builtIn: true, lib: 'app', ctl: 'graphite' },
-  { id: 'half-light', name: 'Half-Light', builtIn: true, lib: 'app', ctl: 'half_light' }
+  { id: 'half-light', name: 'Half-Light', builtIn: true, lib: 'app', ctl: 'half_light', gpu: true }
 ];
+// The themes the person made on Applications ▸ Themes (§X.17, v1.18), from
+// their own record (app.app.theme's "themes"; saved with app.app.set_look):
+// {id, name, from, base, room, ver, saved, v}. A theme of yours is its base's
+// css (graphite: none; half-light: app.half_light's) with the base's id
+// changed to its own, and then its values v: token names and short values,
+// written under :root[data-theme="<id>"]. So a copy keeps only what the
+// person changed, and an update of its base still reaches it. Only colors
+// and sizes get through (MINE_VAL): no rule, no url(), no @import.
+// This browser keeps a copy of the list ('nb-themes-mine') so the You menu
+// can name the theme in use before the record answers.
+var MINE = [], MINE_KEY = 'nb-themes-mine';
+var MINE_ID = /^[a-z0-9._:-]{1,64}$/, MINE_KEYNAME = /^[a-z0-9-]{1,32}$/, MINE_VAL = /^[A-Za-z0-9#.,%() \/-]{1,48}$/;
+function mineClean(list) {
+  var out = [], seen = {};
+  (Array.isArray(list) ? list : []).forEach(function(t) {
+    if (!t || typeof t != 'object' || !MINE_ID.test(String(t.id || '')) || t.id === 'graphite' || t.id === 'half-light' || seen[t.id]) return;
+    if (t.base !== 'graphite' && t.base !== 'half-light') return;
+    var v = {};
+    Object.keys(t.v && typeof t.v == 'object' ? t.v : {}).forEach(function(k) {
+      var x = String(t.v[k]);
+      if (MINE_KEYNAME.test(k) && MINE_VAL.test(x) && !/url|expression/i.test(x)) v[k] = x;
+    });
+    seen[t.id] = 1;
+    out.push({ id: t.id, name: String(t.name || t.id).slice(0, 64), from: String(t.from || '').slice(0, 64), base: t.base,
+      room: !!t.room, ver: +t.ver || 1, saved: +t.saved || 0, v: v });
+  });
+  return out;
+}
+function mineSet(list) {
+  MINE = mineClean(list);
+  try { localStorage.setItem(MINE_KEY, JSON.stringify(MINE.map(function(t) { return { id: t.id, name: t.name, base: t.base, room: t.room, v: t.v }; }))); } catch (x) {}
+}
+try { MINE = mineClean(JSON.parse(localStorage.getItem(MINE_KEY) || '[]')); } catch (x) {}
+function mineOf(id) {
+  for (var i = 0; i < MINE.length; i++) if (MINE[i].id === id) return MINE[i];
+  return null;
+}
 function themeOf(id) {
   for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i];
   return null;
+}
+// a theme of yours as css, from its base's css
+function mineCSS(t, baseCss) {
+  var css = String(baseCss || '').split('data-theme="' + t.base + '"').join('data-theme="' + t.id + '"');
+  // tm- keys are the editor's own (what the person picked, before edges and
+  // the rest are worked out): kept with the theme, never written as css
+  var v = mineClean([t])[0], keys = v ? Object.keys(v.v).filter(function(k) { return k.indexOf('tm-') !== 0; }) : [];
+  if (keys.length) css += '\n/* ' + String(v.name).replace(/\*\//g, '') + ', made from ' + v.base + ' */\n:root[data-theme="' + v.id + '"] {\n'
+    + keys.map(function(k) { return '  --' + k + ': ' + v.v[k] + ';'; }).join('\n') + '\n}\n';
+  return css;
 }
 function themeNow() { return document.documentElement.getAttribute('data-theme') || THEME_DEFAULT; }
 function themeApply(id, css) {
@@ -135,6 +202,8 @@ function themeCache(id, css) {
 }
 // The theme's css from its control; '' for Graphite, null for no such theme.
 function themeCSS(id, cb) {
+  var m = id && typeof id == 'object' ? id : mineOf(id);
+  if (m) return themeCSS(m.base, function(b) { cb(b === null ? null : mineCSS(m, b)); });
   var t = themeOf(id);
   if (!t) return cb(null);
   if (id === THEME_DEFAULT) return cb('');
@@ -144,14 +213,171 @@ function themeCSS(id, cb) {
     });
   });
 }
-function themeUse(id, css) { themeApply(id, css); themeCache(id, css); }
+// A theme that needs a graphics card (kit 12; THEMES' gpu): Half-Light, for
+// its moving lamp. A computer without one shows Graphite instead, so it stays
+// quick: found by the graphics driver's name (checked here, once per
+// browser) or by the theme's script when its first frames come slowly
+// (fx.weak). Per browser, in localStorage 'nb-theme-device' ({gl: the
+// driver, weak, why, force}); force is the person's "show it here anyway"
+// (Applications ▸ Themes). The person's theme stays theirs: their record and
+// their other devices never change. This browser's copy ('nb-theme',
+// 'nb-theme-css') is what this device shows, so the head lines draw Graphite
+// before the body; 'nb-theme-pick' keeps the person's own for picked().
+var DEV_KEY = 'nb-theme-device', PICK_KEY = 'nb-theme-pick', PICK = null;
+var SOFT_GL = /swiftshader|llvmpipe|softpipe|software|basic render|offscreen/i;
+try { PICK = localStorage.getItem(PICK_KEY) || null; } catch (x) {}
+function devRead() {
+  try { var d = JSON.parse(localStorage.getItem(DEV_KEY) || '{}'); return d && typeof d == 'object' ? d : {}; } catch (x) { return {}; }
+}
+function devSave(d) { try { localStorage.setItem(DEV_KEY, JSON.stringify(d)); } catch (x) {} }
+function needsGpu(id) { var b = me.theme.base(id), t = b && themeOf(b); return !!(t && t.gpu); }
+// the graphics driver's name, asked once per browser: a software one means
+// there is no graphics card
+function devCheck() {
+  var d = devRead();
+  if (d.gl != null || d.weak) return d;
+  var r = '', g = null;
+  try {
+    g = document.createElement('canvas').getContext('webgl');
+    if (g) {
+      var x = g.getExtension('WEBGL_debug_renderer_info');
+      r = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER) || '');
+      var lose = g.getExtension('WEBGL_lose_context');
+      if (lose) lose.loseContext();
+    }
+  } catch (x) {}
+  d.gl = r || 'none';
+  if (!g || SOFT_GL.test(r)) { d.weak = true; d.why = 'it has no graphics card for the moving light'; }
+  devSave(d);
+  return d;
+}
+// the theme this device shows for the person's theme
+function shownFor(id) {
+  if (!needsGpu(id)) return id;
+  var d = devCheck();
+  return d.weak && !d.force ? THEME_DEFAULT : id;
+}
+function themeUse(id, css) {
+  TRY = null;
+  PICK = id;
+  try { localStorage.setItem(PICK_KEY, id); } catch (x) {}
+  var s = shownFor(id);
+  if (s !== id) { id = s; css = ''; }
+  themeApply(id, css);
+  themeCache(id, css);
+}
+// what this device shows changed (force, or found weak): the person's theme
+// again, through shownFor; a theme being tried stays on until it ends
+function devReapply() {
+  var p = me.theme.picked();
+  themeCSS(p, function(css) {
+    if (css === null) { p = THEME_DEFAULT; css = ''; }
+    if (!TRY) themeUse(p, css);
+    else { var s = shownFor(p); themeCache(s, s === p ? css : ''); }
+    document.dispatchEvent(new CustomEvent('nb-theme-device', { detail: me.theme.device() }));
+  });
+}
+// Try in this tab (§X.17, v1.18): a theme on this page only, nothing saved
+// or kept for the next page; tryOff() puts the person's own theme back.
+var TRY = null;
+function themeSaved() { var c = themeCached(); return c.id; }
 me.theme = {
+  // the theme on the page: the one being tried, else the person's
   current: themeNow,
+  // the person's own theme (kit 12): the one current() shows, except while
+  // one is tried in this tab or when this device shows Graphite for it
+  picked: function() { return PICK || themeSaved(); },
+  // this device and the person's theme (kit 12): needs (their theme needs a
+  // graphics card), weak (this computer has none, or drew it slowly), why
+  // (in words), force (shown here anyway), shown (what this device shows)
+  device: function() {
+    var p = me.theme.picked(), d = devRead();
+    return { needs: needsGpu(p), weak: !!d.weak, why: String(d.why || ''), force: !!d.force, shown: shownFor(p) };
+  },
+  // true: show a theme that needs a graphics card here anyway; false: let
+  // this computer decide again (it checks its graphics card once more)
+  force: function(on) {
+    var d = devRead();
+    if (on) d.force = true;
+    else d = {};
+    devSave(d);
+    devReapply();
+  },
+  // the built-ins, and the theme in use when it is one of yours (the You
+  // menu's rows); mine() lists all of yours
   list: function() {
     var out = THEMES.map(function(t) { return { id: t.id, name: t.name, builtIn: true }; });
-    var cur = themeNow();
-    if (!themeOf(cur)) out.push({ id: cur, name: cur, builtIn: false });
+    var cur = me.theme.picked(), m = mineOf(cur);
+    if (!themeOf(cur)) out.push({ id: cur, name: m ? m.name : cur, builtIn: false, mine: !!m });
     return out;
+  },
+  mine: function() { return JSON.parse(JSON.stringify(MINE)); },
+  // the person's whole list of their own themes, saved in their record;
+  // the theme in use follows at once (gone from the list: back to Graphite)
+  save: function(list, cb) {
+    cb = cb || function() {};
+    var clean = mineClean(list);
+    json('../app/set_look', 'themes=' + encodeURIComponent(JSON.stringify(clean)), function(r) {
+      if (!r || r.status != 'ok') return cb(r || { status: 'err', msg: 'No answer from this device.' });
+      mineSet(r.data && r.data.themes);
+      var id = (r.data && r.data.theme) || THEME_DEFAULT;
+      themeCSS(id, function(css) {
+        if (css === null) { id = THEME_DEFAULT; css = ''; }
+        if (TRY) themeCache(id, css); else themeUse(id, css);
+        document.dispatchEvent(new CustomEvent('nb-themes-mine', { detail: { themes: me.theme.mine() } }));
+        cb(r);
+      });
+    });
+  },
+  // a theme's css: a built-in's id, one of yours, or a draft {id, base, v}
+  css: function(t, cb) { themeCSS(t, function(c) { cb(c); }); },
+  // the same at once, when the base's css is at hand (the editor's preview)
+  cssWith: function(t, baseCss) { return mineCSS(t, baseCss); },
+  // the built-in a theme is made from ('graphite', 'half-light'), or null
+  base: function(id) { var m = mineOf(id); return themeOf(id) ? id : m ? m.base : null; },
+  tryOn: function(t, cb) {
+    cb = cb || function() {};
+    var id = t && typeof t == 'object' ? t.id : t;
+    themeCSS(t, function(css) {
+      if (css === null) return cb({ status: 'err', msg: 'There is no theme ' + id + ' on this device.' });
+      TRY = id;
+      themeApply(id, css);
+      document.dispatchEvent(new CustomEvent('nb-theme-try', { detail: { id: id } }));
+      cb({ status: 'ok' });
+    });
+  },
+  tryOff: function() {
+    if (!TRY) return;
+    TRY = null;
+    var c = themeCached();
+    themeApply(c.id, c.id === THEME_DEFAULT ? '' : c.css);
+    document.dispatchEvent(new CustomEvent('nb-theme-try', { detail: { id: null } }));
+  },
+  trying: function() { return TRY; },
+  // the running theme script's effects (kit 10, below)
+  effects: function() {
+    var f = FX, l = f && f.api && Array.isArray(f.api.effects) ? f.api.effects : [];
+    return l.filter(function(e) { return e && e.id; }).map(function(e) {
+      var o = {};
+      for (var k in e) o[k] = e[k];
+      o.value = fxGet(f, e.id);
+      o['default'] = e.value;
+      return o;
+    });
+  },
+  effect: function(id, value) {
+    var f = FX, e = fxDef(f, id);
+    if (!e) return false;
+    var v = value === null ? null : fxCheck(e, value);
+    if (v === undefined) return false;
+    var a = fxAll(), t = a[f.id] && typeof a[f.id] == 'object' ? a[f.id] : (a[f.id] = {});
+    if (v === null || v === e.value) delete t[id]; else t[id] = v;
+    try { localStorage.setItem(FX_KEY, JSON.stringify(a)); } catch (x) {}
+    v = fxGet(f, id);
+    try { if (typeof f.api.change == 'function') f.api.change(id, v); }
+    catch (x) { console.warn('Theme ' + f.id + ': ' + x); }
+    fxTell(f.id, id, v);
+    return true;
   },
   set: function(id, cb) {
     cb = cb || function() {};
@@ -166,24 +392,276 @@ me.theme = {
 // A page whose head has no theme lines yet still gets the copy, then the
 // person's record (anonymous callers and devices get none: keep the copy).
 (function() {
-  var c = themeCached();
-  themeApply(c.id, c.id === THEME_DEFAULT ? '' : c.css);
+  var c = themeCached(), s = shownFor(c.id);
+  themeApply(s, s === THEME_DEFAULT ? '' : c.css);
   json('../app/theme', '', function(r) {
     if (!r || r.status != 'ok' || !r.data || !r.data.person) return;
+    if (Array.isArray(r.data.themes)) { mineSet(r.data.themes); document.dispatchEvent(new CustomEvent('nb-themes-mine', { detail: { themes: me.theme.mine() } })); }
     var id = r.data.theme;
     themeCSS(id, function(css) {
       if (css === null) { id = THEME_DEFAULT; css = ''; }
-      var now = themeCached();
-      if (id !== themeNow() || id !== now.id || css !== now.css) themeUse(id, css);
+      var now = themeCached(), s = shownFor(id), sc = s === id ? css : '';
+      if (id !== PICK || s !== themeNow() || s !== now.id || sc !== now.css) themeUse(id, css);
     });
   });
 })();
 window.addEventListener('storage', function(e) {
-  if (e.key === THEME_KEY || e.key === THEME_CSS_KEY || e.key === null) {
+  if (e.key === MINE_KEY || e.key === null) { try { MINE = mineClean(JSON.parse(localStorage.getItem(MINE_KEY) || '[]')); } catch (x) {} }
+  if (e.key === PICK_KEY || e.key === null) { try { PICK = localStorage.getItem(PICK_KEY) || null; } catch (x) {} }
+  if (e.key === DEV_KEY || e.key === null) document.dispatchEvent(new CustomEvent('nb-theme-device', { detail: me.theme.device() }));
+  if ((e.key === THEME_KEY || e.key === THEME_CSS_KEY || e.key === null) && !TRY) {
     var c = themeCached();
     themeApply(c.id, c.id === THEME_DEFAULT ? '' : c.css);
   }
 });
+
+// --- A theme's script (kit 10) ---
+// A built-in theme may bring a script, its control's js facet, for what a
+// stylesheet can't do (Half-Light's lamp that moves and lights up). Only the
+// built-in themes in THEMES have one, and it runs only as just read from
+// their control on this device, never from this browser's copy: a theme's
+// script runs with the page's full rights. A theme of yours made from one
+// (ui.theme.base) runs its base's script, with effect values of its own. It
+// runs while its theme is on the page (picked, or tried in this tab) and
+// stops cleanly when the theme changes, here or in another tab. Like the theme's css it hangs on
+// the kit's parts and classes only, so it works on any app on the kit and an
+// app that skips the kit never sees it.
+// The facet is the body of function(ui, fx) and returns
+//   { start(), stop(), change(id, value),
+//     effects: [{ id, name, type: 'switch' | 'choice' | 'range', value (the
+//       default), options: [{ value, name }] (choice), min, max, step, unit
+//       (range), help }] }
+// fx gives it what app.ui takes back when it stops: on(target, type, fn,
+// opts) a listener, add(el) an element, frame(fn) an animation frame,
+// later(fn, ms) a timeout; and get(id) an effect's value, motion() false
+// when the person asked for less motion, live() false once stopped.
+// Each effect's value is kept per browser (localStorage 'nb-theme-fx',
+// {theme: {effect: value}}), since what a device can draw is the device's.
+// ui.theme.effects() → the running theme's effects, each with its value now
+// ([] for none); ui.theme.effect(id, value) sets one (null: back to its
+// default). The document gets 'nb-theme-fx' {theme, id, value} when the
+// script starts or stops (id null) or an effect changes.
+var FX_KEY = 'nb-theme-fx', FX = null;
+function fxAll() {
+  try { var a = JSON.parse(localStorage.getItem(FX_KEY) || '{}'); return a && typeof a == 'object' ? a : {}; }
+  catch (x) { return {}; }
+}
+function fxDef(f, id) {
+  var l = f && f.api && Array.isArray(f.api.effects) ? f.api.effects : [];
+  for (var i = 0; i < l.length; i++) if (l[i] && l[i].id === id) return l[i];
+  return null;
+}
+// a value the effect takes, or undefined
+function fxCheck(e, v) {
+  if (!e || v === undefined || v === null) return undefined;
+  if (e.type == 'switch') return typeof v == 'boolean' ? v : undefined;
+  if (e.type == 'range') {
+    v = Number(v);
+    if (!isFinite(v)) return undefined;
+    return Math.min(e.max == null ? v : e.max, Math.max(e.min == null ? v : e.min, v));
+  }
+  if (e.type == 'choice') return (e.options || []).some(function(o) { return o.value === v; }) ? v : undefined;
+  return undefined;
+}
+function fxGet(f, id) {
+  var e = fxDef(f, id);
+  if (!e) return undefined;
+  var v = fxCheck(e, (fxAll()[f.id] || {})[id]);
+  return v === undefined ? e.value : v;
+}
+function fxTell(theme, id, value) {
+  document.dispatchEvent(new CustomEvent('nb-theme-fx', { detail: { theme: theme, id: id, value: value } }));
+}
+function fxStop() {
+  var f = FX;
+  if (!f) return;
+  FX = null;
+  f.on = false;
+  try { if (f.api && typeof f.api.stop == 'function') f.api.stop(); }
+  catch (x) { console.warn('Theme ' + f.id + ': its script did not stop cleanly: ' + x); }
+  Object.keys(f.rafs).forEach(function(k) { cancelAnimationFrame(+k); });
+  Object.keys(f.timers).forEach(function(k) { clearTimeout(+k); });
+  f.offs.forEach(function(o) { try { o(); } catch (x) {} });
+  f.els.forEach(function(e) { if (e && e.parentNode) e.parentNode.removeChild(e); });
+  fxTell(null, null, null);
+}
+function fxStart(id, js) {
+  if (FX && FX.id === id && FX.js === js) return;
+  fxStop();
+  var base = me.theme.base(id);
+  if (!js || !base || !themeOf(base) || base === THEME_DEFAULT || id !== themeNow()) return;
+  var f = { id: id, js: js, on: true, api: null, offs: [], els: [], rafs: {}, timers: {} };
+  var less = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var fx = {
+    theme: id,
+    base: base,
+    on: function(t, type, fn, o) { t.addEventListener(type, fn, o); f.offs.push(function() { t.removeEventListener(type, fn, o); }); },
+    add: function(el) { f.els.push(el); return el; },
+    frame: function(fn) {
+      if (!f.on) return 0;
+      var k = requestAnimationFrame(function(t) { delete f.rafs[k]; if (f.on) fn(t); });
+      f.rafs[k] = 1;
+      return k;
+    },
+    later: function(fn, ms) {
+      if (!f.on) return 0;
+      var k = setTimeout(function() { delete f.timers[k]; if (f.on) fn(); }, ms);
+      f.timers[k] = 1;
+      return k;
+    },
+    get: function(e) { return fxGet(f, e); },
+    motion: function() { return !less.matches; },
+    live: function() { return f.on; },
+    // the script finds this computer too slow for it (kit 12): Graphite here
+    // from now on, unless the person shows it here anyway or tries it in this
+    // tab. True when Graphite takes over (the script is stopped right after).
+    weak: function(why) {
+      var t = themeOf(base);
+      if (!f.on || TRY || !t || !t.gpu) return false;
+      var d = devRead();
+      if (d.force) return false;
+      d.weak = true;
+      d.why = String(why || 'it drew the moving light slowly').slice(0, 120);
+      devSave(d);
+      setTimeout(devReapply, 0);
+      return true;
+    }
+  };
+  try { f.api = (new Function('ui', 'fx', '"use strict";\n' + js))(me, fx) || {}; }
+  catch (x) { console.warn('Theme ' + id + ': its script did not load: ' + x); return; }
+  FX = f;
+  try { if (typeof f.api.start == 'function') f.api.start(); }
+  catch (x) { console.warn('Theme ' + id + ': its script did not start: ' + x); fxStop(); return; }
+  fxTell(id, null, null);
+}
+// The script of a theme's base, read from its control (a theme without one,
+// or Graphite: '').
+function themeJS(id, cb) {
+  var b = me.theme.base(id), t = b && themeOf(b);
+  if (!t || b === THEME_DEFAULT) return cb('');
+  lookupID(t.lib, t.ctl, function(cid) {
+    json('../app/read', 'lib=' + encodeURIComponent(t.lib) + '&id=' + encodeURIComponent(cid), function(r) {
+      cb(r && r.status == 'ok' && r.data && typeof r.data.js == 'string' ? r.data.js : '');
+    });
+  });
+}
+// The script follows the theme on the page: picked here or in another tab,
+// tried in this tab (ui.theme.tryOn) or back (tryOff), or a theme of yours
+// whose base becomes known when your list arrives.
+function fxSync() {
+  var id = themeNow(), b = me.theme.base(id);
+  if (FX && FX.id !== id) fxStop();
+  if (!b || b === THEME_DEFAULT || (FX && FX.id === id)) return;
+  themeJS(id, function(js) { if (themeNow() === id) fxStart(id, js); });
+}
+document.addEventListener('nb-theme', fxSync);
+document.addEventListener('nb-themes-mine', fxSync);
+fxSync();
+// another tab changed an effect: the script here follows
+window.addEventListener('storage', function(e) {
+  if ((e.key === FX_KEY || e.key === null) && FX && FX.api && typeof FX.api.change == 'function') {
+    var f = FX;
+    me.theme.effects().forEach(function(x) {
+      try { f.api.change(x.id, x.value); } catch (y) {}
+    });
+    fxTell(f.id, null, null);
+  }
+});
+
+// --- Failures you've seen (kit 12) ---
+// A failure on a page is an element with data-nb-fail="<key>": the app's own
+// name for that one failure (a run's id, a lost connection's time), so the
+// next failure of the same thing is new again; data-nb-past on it once the
+// thing works again. The person's seen list (app.app.seen, app.app.set_seen:
+// their own runtime record) is shared by every page and every browser they
+// sign in on: app.ui marks each failure in it data-nb-seen. Opening a failure
+// (a click or Enter inside it) is seeing it; an app marks it too where seeing
+// happens elsewhere (the bell: reading or removing the alert). How a failure
+// looks is the theme's: Graphite shows it as it always did, Half-Light
+// flashes a new one and keeps a solid red edge on a seen one until it works.
+// Without a person (signed out, a device) the list lives as long as the page.
+// ui.seen: has(key) (once ready(fn) has called fn), mark(keys, cb) (a key
+// or a list), unseen(root) → the
+// keys of the new failures under root (for a "Mark all as seen"). The
+// document gets 'nb-seen' {keys} when keys are added.
+var SEEN = { keys: {}, person: false, loaded: false, waiting: null, timer: 0 };
+// the list is read once, the first time a page has a failure or marks one
+// (a page without failures asks nothing)
+function seenLoad(cb) {
+  if (SEEN.loaded) return cb();
+  if (SEEN.waiting) return SEEN.waiting.push(cb);
+  SEEN.waiting = [cb];
+  json('../app/seen', '', function(r) {
+    SEEN.loaded = true;
+    if (r && r.status == 'ok' && r.data) {
+      SEEN.person = !!r.data.person;
+      seenAdd(Array.isArray(r.data.keys) ? r.data.keys : []);
+    }
+    var w = SEEN.waiting;
+    SEEN.waiting = null;
+    w.forEach(function(f) { f(); });
+  });
+}
+function seenPaint() {
+  SEEN.timer = 0;
+  document.querySelectorAll('[data-nb-fail]').forEach(function(e) {
+    var on = !!SEEN.keys[e.getAttribute('data-nb-fail')];
+    if (on !== e.hasAttribute('data-nb-seen')) e.toggleAttribute('data-nb-seen', on);
+  });
+}
+function seenSoon() { if (!SEEN.timer) SEEN.timer = setTimeout(function() { seenLoad(seenPaint); }, 30); }
+function seenAdd(keys) {
+  var fresh = [];
+  keys.forEach(function(k) {
+    k = String(k || '');
+    if (k && k.length <= 200 && !/[\u0000-\u001f\u007f]/.test(k) && !SEEN.keys[k] && fresh.indexOf(k) < 0) fresh.push(k);
+  });
+  fresh.forEach(function(k) { SEEN.keys[k] = true; });
+  return fresh;
+}
+me.seen = {
+  has: function(k) { return !!SEEN.keys[String(k)]; },
+  ready: function(fn) { seenLoad(fn); },
+  mark: function(keys, cb) {
+    cb = cb || function() {};
+    if (!SEEN.loaded) return seenLoad(function() { me.seen.mark(keys, cb); });
+    var fresh = seenAdd(Array.isArray(keys) ? keys : [keys]);
+    if (!fresh.length) return cb({ status: 'ok', data: { added: 0 } });
+    seenPaint();
+    document.dispatchEvent(new CustomEvent('nb-seen', { detail: { keys: fresh } }));
+    if (!SEEN.person) return cb({ status: 'ok', data: { added: fresh.length, person: false } });
+    // at most 100 a call, as the command takes them
+    var left = fresh.slice(), last = null;
+    (function next() {
+      if (!left.length) return cb(last);
+      json('../app/set_seen', 'keys=' + encodeURIComponent(left.splice(0, 100).join('\n')), function(r) { last = r; next(); });
+    })();
+  },
+  unseen: function(root) {
+    var out = [];
+    (root || document).querySelectorAll('[data-nb-fail]:not([data-nb-past])').forEach(function(e) {
+      var k = e.getAttribute('data-nb-fail');
+      if (k && !SEEN.keys[k] && out.indexOf(k) < 0) out.push(k);
+    });
+    return out;
+  }
+};
+if (document.querySelector('[data-nb-fail]')) seenSoon();
+// opening a failure is seeing it
+document.addEventListener('click', function(e) {
+  var f = e.target && e.target.closest && e.target.closest('[data-nb-fail]');
+  if (f) me.seen.mark(f.getAttribute('data-nb-fail'));
+}, true);
+// failures drawn later get their mark as they come
+new MutationObserver(function(l) {
+  for (var i = 0; i < l.length; i++) {
+    if (l[i].type === 'attributes' && l[i].attributeName === 'data-nb-fail') return seenSoon();
+    for (var j = 0; j < l[i].addedNodes.length; j++) {
+      var n = l[i].addedNodes[j];
+      if (n.nodeType === 1 && (n.hasAttribute('data-nb-fail') || n.querySelector('[data-nb-fail]'))) return seenSoon();
+    }
+  }
+}).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-nb-fail'] });
 
 // --- Addresses after # (DESIGN.md §X.15) ---
 // Every app on the kit opens from an address: #tab=runs, #settings, #q=backup,
@@ -354,13 +832,21 @@ me.you = {
   open: function() { var b = YOU.boxes.filter(function(x) { return x.btn.isConnected; })[0]; if (b) youOpen(b.btn); },
   close: function() { youClose(false); }
 };
+// a theme of yours: its own walls, raised panels and accent where it changed
+// them, else its base's
+function youSwatchMine(id) {
+  var m = mineOf(id), b = m && YOU_SWATCH[m.base];
+  if (!b) return null;
+  var hex = function(x, d) { return /^#[0-9a-f]{6}$/i.test(x || '') ? x : d; };
+  return [hex(m.v.ground, b[0]), hex(m.v['panel-2'], b[1]), hex(m.room ? '' : m.v.accent, b[2])];
+}
 function youRows() {
-  var cur = me.theme.current();
+  var cur = me.theme.picked(), here = TRY ? cur : themeNow();
   if (!YOU.rows) YOU.rows = me.theme.list();
   if (!YOU.rows.some(function(t) { return t.id === cur; })) YOU.rows.push({ id: cur, name: cur, builtIn: false });
   return YOU.rows.map(function(t) {
-    var on = t.id === cur, sw = YOU_SWATCH[t.id];
-    var meta = t.id === THEME_DEFAULT ? 'Default' : !t.builtIn ? 'from the Theme manager' : '';
+    var on = t.id === cur, sw = YOU_SWATCH[t.id] || youSwatchMine(t.id);
+    var meta = t.id === THEME_DEFAULT ? 'Default' : on && here !== cur ? 'Graphite here' : !t.builtIn ? 'from Themes' : '';
     return '<button type="button" class="nb-you-row" role="radio" aria-checked="' + on + '" tabindex="' + (on ? 0 : -1) + '" data-theme-id="' + escHTML(t.id) + '">'
       + '<span class="nb-you-rd" aria-hidden="true"></span>'
       + '<span class="nb-you-sw' + (sw ? '' : ' nb-you-sw-none') + '" aria-hidden="true"' + (sw ? ' style="--sw-g:' + sw[0] + ';--sw-p:' + sw[1] + ';--sw-a:' + sw[2] + '"' : '') + '><i></i><b></b></span>'
@@ -371,7 +857,7 @@ function youRows() {
 }
 function youDrawRows() {
   if (!YOU.menu) return;
-  var list = YOU.menu.querySelector('.nb-you-list'), had = list.contains(document.activeElement);
+  var list = YOU.menu.querySelector('.nb-you-rows'), had = list.contains(document.activeElement);
   list.innerHTML = youRows();
   if (had) { var c = list.querySelector('[aria-checked="true"]'); if (c) c.focus(); }
 }
@@ -397,8 +883,13 @@ function youOpen(btn) {
     + me.info({ name: 'Theme', text: 'Changes how Newbound looks for you: colors, light and the shared parts. Apps that draw their own screens keep their look.',
         details: [{ title: 'Saved as', value: 'runtime › theme_' + w.user }] })
     + '</div>'
-    + '<div class="nb-you-list" role="radiogroup" aria-labelledby="nb-you-theme">' + youRows() + '</div>'
-    + '<p class="nb-you-note">Applies at once, only for you, on every device you sign in on.</p>'
+    + '<div class="nb-you-list"><div class="nb-you-rows" role="radiogroup" aria-labelledby="nb-you-theme">' + youRows() + '</div>'
+    // More themes… (§X.17, v1.18) opens Applications ▸ Themes: only for
+    // people who can open Applications (admins)
+    + (w.admin ? '<a class="nb-you-row nb-you-more" href="../app/index.html#themes"><span class="nb-you-t">More themes…</span>'
+      + '<img src="' + YOU_ICONS + 'chevron-right.svg" alt=""></a>' : '')
+    + '</div>'
+    + '<p class="nb-you-note">Applies at once, only for you, wherever you sign in to this Newbound.</p>'
     + '<div class="nb-you-det"><button type="button" class="nb-you-sw2" role="switch" aria-checked="' + me.details.on() + '"><i aria-hidden="true"></i><span>Show details</span></button></div>'
     + '<div class="nb-you-out"><button type="button" class="nb-you-signout"><img src="' + YOU_ICONS + 'logout.svg" alt="">Sign out</button></div>'
     + '</div>';
@@ -413,11 +904,17 @@ function youOpen(btn) {
   btn.classList.add('nb-you-open');
   m.querySelector('.nb-you-x').addEventListener('click', function() { youClose(true); });
   m.querySelector('.nb-you-list').addEventListener('click', function(e) {
-    var r = e.target.closest('.nb-you-row');
+    var more = e.target.closest('.nb-you-more');
+    if (more) {
+      // already on Applications: only its address changes, so close the menu
+      if ((location.pathname.split('/')[1] || '') === 'app') { e.preventDefault(); youClose(false); me.go('#themes'); }
+      return;
+    }
+    var r = e.target.closest('.nb-you-row[data-theme-id]');
     if (r) youPick(r.getAttribute('data-theme-id'));
   });
   m.querySelector('.nb-you-list').addEventListener('keydown', function(e) {
-    var rows = Array.prototype.slice.call(m.querySelectorAll('.nb-you-row'));
+    var rows = Array.prototype.slice.call(m.querySelectorAll('.nb-you-row[data-theme-id]'));
     var i = rows.indexOf(document.activeElement);
     if (i < 0) return;
     var j = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? (i + 1) % rows.length
@@ -435,7 +932,11 @@ function youOpen(btn) {
   (c || m).focus();
 }
 function youPick(id) {
-  if (!id || id === me.theme.current()) { youDrawRows(); return; }
+  // a theme being tried in this tab ends: the pick is saved, even when it is
+  // the theme the person already had
+  var wasTry = !!TRY;
+  if (wasTry && id) { TRY = null; document.dispatchEvent(new CustomEvent('nb-theme-try', { detail: { id: null } })); }
+  if (!id || (!wasTry && id === me.theme.picked())) { youDrawRows(); return; }
   me.theme.set(id, function(r) {
     if (r && r.status != 'ok') me.announce(r.msg || 'Could not save the theme.', true);
   });
@@ -501,6 +1002,7 @@ document.addEventListener('keydown', function(e) {
 });
 document.addEventListener('nb-header-alerts', function(e) { if (e.detail && e.detail.open) youClose(false); });
 document.addEventListener('nb-theme', function() { youDrawRows(); });
+document.addEventListener('nb-theme-device', function() { youDrawRows(); });
 document.addEventListener('nb-details', function(e) {
   var sw = YOU.menu && YOU.menu.querySelector('.nb-you-sw2');
   if (sw) sw.setAttribute('aria-checked', e.detail && e.detail.on ? 'true' : 'false');
@@ -1898,7 +2400,9 @@ function findDraw() {
     g.items.forEach(function(it) {
       FIND.items.push(it);
       var sel = n === FIND.sel;
-      var icon = it.img ? '<span class="nb-find-ic"><img src="' + escHTML(it.img) + '" alt=""></span>'
+      // an app's picture as this person sees it (Change icon, Applications home)
+      var src = it.img ? homeIcon(it.app || (it.go && it.kind !== 'peer' ? String(it.go).split('#')[0] : ''), it.img) : '';
+      var icon = src ? '<span class="nb-find-ic"><img src="' + escHTML(src) + '" alt=""></span>'
         : '<span class="nb-find-ic nb-find-ui">' + kitIcon(it.ui || 'search') + '</span>';
       var title = it.plain || !q ? escHTML(it.title) : findMark(it.title, q.toLowerCase());
       h += '<div class="nb-find-it' + (sel ? ' nb-find-sel' : '') + '" role="option" id="nb-find-' + n + '" data-i="' + n + '" aria-selected="' + sel + '">' + icon
@@ -2307,7 +2811,8 @@ function whenAllowed(fn) {
 // #rrggbb. This browser keeps a copy per app (localStorage 'nb-rooms'), so the
 // next page has it at once. ui.room: current() → this page's --room,
 // of(app, cb) → cb(color or null) for an app (its id, or its app.apps
-// record); the document gets 'nb-room' {color} when it changes.
+// record); glyph(src, cb) → cb(the app's icon without its tile, or null);
+// the document gets 'nb-room' {color} when it changes.
 var ROOM_KEY = 'nb-rooms', ROOM_HEX = /^#[0-9a-f]{6}$/i;
 // the tile's own colors (outline, plate, paper) are not the glyph's ink
 var ROOM_NOT_INK = ['#1f242a', '#3b4550', '#f6f4ee', '#d9d2c4'];
@@ -2330,8 +2835,10 @@ function roomInk(svg) {
   });
   return best;
 }
-function roomOfRecord(a, cb) {
+function roomOfRecord(a, cb, auto) {
   if (!a) return cb(null);
+  // the person's own pick (Room color…, Applications home), unless asked for the app's own
+  if (!auto && a.id && typeof HOME != 'undefined' && ROOM_HEX.test(String(HOME.rooms[a.id] || ''))) return cb(String(HOME.rooms[a.id]).toLowerCase());
   var k = a.kit && typeof a.kit == 'object' ? a.kit : null;
   if (k && ROOM_HEX.test(String(k.room || ''))) return cb(String(k.room).toLowerCase());
   // only this device's own icons: a path on this server, an svg
@@ -2348,8 +2855,16 @@ function roomApply(color) {
   if (color) s.setProperty('--room', color); else s.removeProperty('--room');
   if (was !== (color || '')) document.dispatchEvent(new CustomEvent('nb-room', { detail: { color: me.room.current() } }));
 }
+// one app.apps for every room asked about at once (a gallery of tiles asks
+// for each), then asked again after a few seconds
+var ROOM_LIST = null;
+function roomList(cb) {
+  if (ROOM_LIST && ROOM_LIST.t > Date.now() - 5000) { if (ROOM_LIST.r) cb(ROOM_LIST.r); else ROOM_LIST.w.push(cb); return; }
+  var me2 = ROOM_LIST = { t: Date.now(), r: null, w: [cb] };
+  json('../app/apps', '', function(r) { me2.r = r || {}; me2.w.forEach(function(f) { f(me2.r); }); me2.w = []; });
+}
 function roomFor(app, cb) {
-  json('../app/apps', '', function(r) {
+  roomList(function(r) {
     var list = r && r.status == 'ok' && Array.isArray(r.data) ? r.data : [];
     roomOfRecord(list.filter(function(x) { return x && x.id === app; })[0], function(c) {
       if (app) roomCache(app, c);
@@ -2363,8 +2878,29 @@ function roomSync() {
   roomApply(roomCache(ROOM_APP));
   roomFor(ROOM_APP, function(c) { if (themeNow() !== THEME_DEFAULT) roomApply(c); });
 }
+// An app's icon without its tile's outline and plate (icons.md: the tile is
+// drawn in #3b4550 and #1f242a), for a theme that lights the tile itself:
+// cb(a data: url, or null). Only this device's own svg icons, as for the room.
+var GLYPHS = {};
+function roomGlyph(src, cb) {
+  var img = String(src || '');
+  if (!/^\/[A-Za-z0-9_\/.-]+\.svg$/.test(img) || img.indexOf('..') > -1) return cb(null);
+  if (GLYPHS[img] !== undefined) { if (Array.isArray(GLYPHS[img])) GLYPHS[img].push(cb); else cb(GLYPHS[img]); return; }
+  GLYPHS[img] = [cb];
+  var done = function(v) { var w = GLYPHS[img]; GLYPHS[img] = v; w.forEach(function(f) { f(v); }); };
+  try {
+    fetch(img, { credentials: 'same-origin' }).then(function(r) { return r.ok ? r.text() : ''; }).then(function(t) {
+      if (!/^\s*<svg[\s>]/i.test(t)) return done(null);
+      var g = t.replace(/<rect\b[^>]*(?:fill|stroke)\s*=\s*["'](?:#3b4550|#1f242a)["'][^>]*\/>/gi, '');
+      done('url("data:image/svg+xml,' + encodeURIComponent(g) + '")');
+    }, function() { done(null); });
+  } catch (x) { done(null); }
+}
 me.room = {
   current: function() { return getComputedStyle(document.documentElement).getPropertyValue('--room').trim().toLowerCase(); },
+  glyph: roomGlyph,
+  // the app's own room color (its kit.room or its icon's ink), whatever the person picked
+  auto: function(a, cb) { roomOfRecord(a, cb || function() {}, true); },
   of: function(app, cb) {
     cb = cb || function() {};
     if (app && typeof app == 'object') return roomOfRecord(app, cb);
@@ -2372,6 +2908,117 @@ me.room = {
   }
 };
 document.addEventListener('nb-theme', roomSync);
+
+// --- Your Applications home (DESIGN.md §X.5, Applications home) ---
+// What a person arranged on Applications home, kept for them alone in their
+// runtime record home_<username> (next to their theme): the order of each
+// section, which sections are folded, the icon they see for an app and its
+// room color. The app's own record never changes. ui.home:
+//   get(cb)                  → cb({order, folds, icons, rooms}) (app.app.home)
+//   save(part, value, cb)    app.app.set_home: 'order' {mine, off, peers},
+//                            'folds' {mine, off, peers}, 'icon' {app, icon},
+//                            'room' {app, color}
+//   now()                    → the copy this page has
+//   iconOf(app, own)         → the picture this person sees for an app: their
+//                            pick (another app's icon, a stock icon of the
+//                            kit, their own PNG), else `own`
+//   stock()                  → the kit's stock icons [{id, name, src}]
+// Everywhere an app's picture shows (Applications, Newbound search, Alerts)
+// draws iconOf. A room color they picked wins over the app's own (ui.room).
+// The document gets 'nb-home' {home} when it changes, here or in another tab.
+// This browser keeps a copy ('nb-home') so it shows at once.
+var HOME_KEY = 'nb-home', HOME_APPS = null, HOME_APPS_WAIT = null;
+var HOME_STOCK = [['analytics', 'Analytics'], ['app-builder', 'App Builder'], ['automation', 'Automation'], ['backup', 'Backup'], ['browser', 'Browser'],
+  ['calendar', 'Calendar'], ['camera', 'Camera'], ['cloud', 'Cloud'], ['database', 'Database'], ['files', 'Files'], ['gallery', 'Gallery'], ['games', 'Games'],
+  ['library', 'Library'], ['mail', 'Mail'], ['maps', 'Maps'], ['messages', 'Messages'], ['music', 'Music'], ['notes', 'Notes'], ['packages', 'Packages'],
+  ['raspberry-pi', 'Raspberry Pi'], ['robot', 'Robot'], ['sensors', 'Sensors'], ['smart-home', 'Smart Home'], ['swirl', 'Swirl'], ['terminal', 'Terminal'],
+  ['video', 'Video'], ['wallet', 'Wallet'], ['workflow', 'Workflow']];
+function homeClean(h) {
+  var o = {};
+  ['order', 'folds', 'icons', 'rooms'].forEach(function(k) { o[k] = h && h[k] && typeof h[k] == 'object' && !Array.isArray(h[k]) ? h[k] : {}; });
+  return o;
+}
+var HOME = homeClean(null);
+try { HOME = homeClean(JSON.parse(localStorage.getItem(HOME_KEY) || 'null')); } catch (x) {}
+function homeStore() {
+  try { localStorage.setItem(HOME_KEY, JSON.stringify(HOME)); }
+  catch (x) {
+    // too big for this browser (pictures of your own): keep all but those
+    var lite = homeClean(HOME), icons = {};
+    Object.keys(HOME.icons).forEach(function(a) { if (String(HOME.icons[a]).indexOf('data:') !== 0) icons[a] = HOME.icons[a]; });
+    lite.icons = icons;
+    try { localStorage.setItem(HOME_KEY, JSON.stringify(lite)); } catch (y) {}
+  }
+}
+function homeSet(h, quiet) {
+  var was = HOME.rooms;
+  HOME = homeClean(h);
+  homeStore();
+  // room colors: this browser's copy per app ('nb-rooms') is what the page's
+  // theme line sets before the body draws, so a pick goes in it at once, and
+  // one taken back goes out (the app's own is found again)
+  Object.keys(was).forEach(function(a) { if (!HOME.rooms[a]) roomCache(a, null); });
+  Object.keys(HOME.rooms).forEach(function(a) { if (ROOM_HEX.test(HOME.rooms[a])) roomCache(a, HOME.rooms[a].toLowerCase()); });
+  if (!quiet) {
+    roomSync();
+    document.dispatchEvent(new CustomEvent('nb-home', { detail: { home: me.home.now() } }));
+  }
+}
+// the apps' own pictures, for an icon picked from another app
+function homeApps(cb) {
+  if (HOME_APPS) return cb(HOME_APPS);
+  if (HOME_APPS_WAIT) { HOME_APPS_WAIT.push(cb); return; }
+  HOME_APPS_WAIT = [cb];
+  json('../app/apps', '', function(r) {
+    HOME_APPS = {};
+    (r && r.status == 'ok' && Array.isArray(r.data) ? r.data : []).forEach(function(a) { if (a && a.id) HOME_APPS[a.id] = a; });
+    var q = HOME_APPS_WAIT; HOME_APPS_WAIT = null;
+    q.forEach(function(f) { f(HOME_APPS); });
+  });
+}
+function homeIcon(app, own) {
+  var v = app && HOME.icons[app];
+  if (!v) return own;
+  v = String(v);
+  if (/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(v)) return v;
+  if (/^s:[a-z0-9-]+$/.test(v)) return '../app/asset/app/icons/stock/' + v.slice(2) + '.svg';
+  if (/^n:[A-Za-z0-9_.-]+$/.test(v)) {
+    var a = HOME_APPS && HOME_APPS[v.slice(2)];
+    if (a && a.img) return String(a.img).replace('botmanager/asset/', 'app/asset/');
+    // not known yet: ask once, then say the home changed so pictures redraw
+    if (!HOME_APPS) homeApps(function() { document.dispatchEvent(new CustomEvent('nb-home', { detail: { home: me.home.now() } })); });
+  }
+  return own;
+}
+me.home = {
+  now: function() { return JSON.parse(JSON.stringify(HOME)); },
+  get: function(cb) {
+    cb = cb || function() {};
+    json('../app/home', '', function(r) {
+      if (r && r.status == 'ok' && r.data && r.data.person) homeSet(r.data);
+      cb(me.home.now());
+    });
+  },
+  save: function(part, value, cb) {
+    cb = cb || function() {};
+    json('../app/set_home', 'part=' + encodeURIComponent(part) + '&value=' + encodeURIComponent(JSON.stringify(value == null ? null : value)), function(r) {
+      if (r && r.status == 'ok' && r.data) homeSet(r.data);
+      cb(r || { status: 'err', msg: 'No answer from this device.' });
+    });
+  },
+  iconOf: homeIcon,
+  stock: function() { return HOME_STOCK.map(function(s) { return { id: s[0], name: s[1], src: '../app/asset/app/icons/stock/' + s[0] + '.svg' }; }); },
+  apps: homeApps
+};
+// a page that has the copy and someone signed in: the record, once
+if (Object.keys(HOME.icons).some(function(a) { return /^n:/.test(String(HOME.icons[a])); })) homeApps(function() {});
+json('../app/home', '', function(r) { if (r && r.status == 'ok' && r.data && r.data.person) homeSet(r.data, JSON.stringify(homeClean(r.data)) === JSON.stringify(HOME)); });
+window.addEventListener('storage', function(e) {
+  if (e.key !== HOME_KEY && e.key !== null) return;
+  try { HOME = homeClean(JSON.parse(localStorage.getItem(HOME_KEY) || 'null')); } catch (x) {}
+  roomSync();
+  document.dispatchEvent(new CustomEvent('nb-home', { detail: { home: me.home.now() } }));
+});
 roomSync();
 
 // --- The page frame's regions (kit v1; three parts, later) ---
@@ -2746,8 +3393,13 @@ function popPlace() {
   s.top = Math.round(Math.max(8, top)) + 'px';
   s.left = Math.round(Math.max(8, left)) + 'px';
 }
+// ui.panelsOver (Applications home, §X.5): a page that sets it gets every
+// panel over it, never beside it, so nothing on it reflows (help, header
+// add-ons)
+me.panelsOver = false;
 function popOpen(kind, btn, o) {
   o = o || {};
+  if (o.beside && me.panelsOver) { o = Object.assign({}, o); o.beside = false; }
   var again = POP && POP.kind === kind && btn && POP.btn === btn;
   popClose(false);
   if (again) return null;

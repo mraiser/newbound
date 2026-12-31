@@ -745,6 +745,9 @@ export const partsTasks = [
       await t.press('Enter');
       await t.find('dialog', /Test Admin/);
       t.expect(await t.eval('__km.name(document.activeElement)') === 'Graphite Default', 'Enter doesn\'t open the menu on your theme: ' + await t.eval('__km.name(document.activeElement)'));
+      // the theme list ends with More themes… (v1.18, for admins), then Sign out
+      await t.press('Tab');
+      t.expect(await t.eval('__km.name(document.activeElement)') === 'More themes…', 'Tab doesn\'t reach More themes…: ' + await t.eval('__km.name(document.activeElement)'));
       // past the last control (Sign out): closed, and on to what follows You
       await t.press('Tab');
       t.expect(await t.eval('__km.name(document.activeElement)') === 'Sign out', 'Tab doesn\'t reach Sign out');

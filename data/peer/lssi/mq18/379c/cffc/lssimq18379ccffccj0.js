@@ -2802,7 +2802,7 @@ function publicAddress(refresh, cb){
   });
 }
 
-// cb(err, code, about): about = {net, hasPublic, hasKey, lookupFailed}.
+// cb(err, code, about): about = {net, hasPublic, hasKey, lookupFailed, off, error}.
 function makeConnectionCode(cb){
   if (!me.info) return cb('Not ready yet.');
   publicAddress(!me.codeLooked, function(pa){
@@ -2815,7 +2815,10 @@ function makeConnectionCode(cb){
     });
     var o = { v: 1, name: me.info.name, uuid: me.info.uuid, publickey: me.info.publickey || '',
               port: me.info.p2p_port, lan: lan, public: pub, net: pa ? pa.net : 'unknown' };
-    var about = { net: o.net, hasPublic: pub.length > 0, hasKey: !!o.publickey, lookupFailed: !pa };
+    // off: config.properties has stun_servers=off; error: peer.public_address
+    // couldn't ask yet (the P2P UDP socket isn't running).
+    var about = { net: o.net, hasPublic: pub.length > 0, hasKey: !!o.publickey, lookupFailed: !pa,
+                  off: !!pa && pa.net == 'off', error: !!pa && !!pa.error };
     var text = JSON.stringify(o);
     if (typeof CompressionStream == 'undefined') return cb(null, text, about);
     var st = new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'));
@@ -2977,7 +2980,11 @@ function renderMyCode(){
     codeText(codeEl('.codehint'), {
       normal: 'Send it any way you like: a message, an email, or show the QR. It has no password in it.',
       strict: 'Connecting still works if the other side’s network isn’t strict. If both are, connect through a device you both already use.',
-      none: 'Couldn’t look it up (offline, or the address checkers are turned off in Settings). This code only works on the same local network.'
+      none: (about.off
+        ? 'Looking up your public address is turned off on this device (the stun_servers=off line in config.properties).'
+        : about.error
+          ? 'Couldn’t look it up: this device’s P2P connection isn’t running yet. Close this and open it again in a few seconds.'
+          : 'Couldn’t look it up (offline?).') + ' This code only works on the same local network.'
     }[net]);
   });
 }
