@@ -8,6 +8,9 @@
 //   kit-app-glyph  the page's app for a theme (kit 14): nothing in Graphite; in Half-Light <html> has data-nb-app and
 //                  --nb-app-glyph, the header shows the icon before the name, the name doesn't move once it's in;
 //                  not on phones
+//   kit-flat       Graphite stays light (kit 15): no theme script, no theme sheet, the flat look's sheet right after
+//                  app.ui's (from kit 15 on), nothing with a filter, backdrop-filter, blend mode or animation at
+//                  rest; the kit's CSS bytes, first paint and frame times go in its note, to compare before/after
 
 const CORE = ['app', 'dev', 'security'];
 export const hlKitGroups = {
@@ -124,6 +127,53 @@ export const hlKitTasks = [
         await t.viewport(1440, 900, false);
         await setTheme(t, 'graphite');
       }
+    },
+  },
+  {
+    id: 'kit-flat', group: 'hlkit', features: [], timeout: 240,
+    title: 'Graphite stays light (kit 15): no theme script or sheet, the flat sheet after app.ui\'s, no filter, blend or animation at rest; bytes and timing noted',
+    run: async (t) => {
+      // a whole-suite run in another look (KITMOVE_LOOK) picks that look on every page: this one is Graphite's
+      if (process.env.KITMOVE_LOOK && process.env.KITMOVE_LOOK !== 'graphite') { t.ctx.note = 'not in a ' + process.env.KITMOVE_LOOK + ' run'; return; }
+      const seen = {};
+      for (const [name, path] of [['applications', '/app/index.html'], ['security', '/security/index.html'], ['development', '/dev/index.html']]) {
+        await fresh(t, path);
+        await t.sleep(600);
+        const m = await t.eval(`new Promise((done) => {
+          const ui = ${UIJS}, html = document.documentElement;
+          const own = (s) => { const c = s.parentElement && s.parentElement.getAttribute('data-control') || ''; return s.id || c.split(':').slice(0, 2).join(':'); };
+          const sheets = {};
+          for (const s of document.querySelectorAll('style')) { const k = own(s); if (/^(app:ui|app:header|app:alerts|nb-flat-css|nb-theme-css)$/.test(k)) sheets[k] = (sheets[k] || 0) + new Blob([s.textContent]).size; }
+          const uiStyle = [...document.querySelectorAll('style')].find((s) => own(s) === 'app:ui');
+          const flat = document.getElementById('nb-flat-css');
+          const light = { filter: 0, backdrop: 0, blend: 0, animation: [] };
+          for (const el of document.querySelectorAll('*')) {
+            const cs = getComputedStyle(el);
+            if (cs.filter !== 'none') light.filter++;
+            if (cs.backdropFilter !== 'none' && cs.backdropFilter) light.backdrop++;
+            if (cs.mixBlendMode !== 'normal') light.blend++;
+            if (cs.animationName !== 'none') light.animation.push(el.tagName.toLowerCase() + '.' + String(el.className).split(' ')[0] + ':' + cs.animationName);
+          }
+          const paint = performance.getEntriesByType('paint').map((p) => p.name + ' ' + Math.round(p.startTime)).join(', ');
+          // frame times over 2 s, at rest
+          const f = []; let last = performance.now(); const end = last + 2000;
+          (function tick(now) { f.push(now - last); last = now; if (now < end) requestAnimationFrame(tick); else {
+            f.sort((a, b) => a - b);
+            done({ theme: html.getAttribute('data-theme'), version: ui.version, fx: ui.theme.effects ? ui.theme.effects().length : 0,
+              script: html.hasAttribute('data-nb-lamp'),
+              sheets, flatAfterUi: !!(flat && uiStyle && uiStyle.nextElementSibling === flat), flatHasPalette: !!(flat && /--ground/.test(flat.textContent)),
+              light, paint, frames: { n: f.length, median: +f[f.length >> 1].toFixed(1), p95: +f[Math.floor(f.length * 0.95)].toFixed(1) } });
+          } })(last);
+        })`, { timeout: 20000 });
+        seen[name] = m;
+        t.expect(m.theme === 'graphite', name + ': not Graphite: ' + m.theme);
+        t.expect(m.fx === 0 && !m.script, name + ': a theme script runs in Graphite');
+        t.expect(!m.sheets['nb-theme-css'], name + ': a theme sheet is loaded in Graphite');
+        if (m.version >= 15) t.expect(m.flatAfterUi && m.flatHasPalette, name + ': the flat sheet isn\'t right after app.ui\'s: ' + JSON.stringify(m.sheets));
+        t.expect(m.light.filter === 0 && m.light.backdrop === 0 && m.light.blend === 0 && m.light.animation.length === 0,
+          name + ': light or motion at rest in Graphite: ' + JSON.stringify(m.light));
+      }
+      t.ctx.note = JSON.stringify(seen);
     },
   },
 ];

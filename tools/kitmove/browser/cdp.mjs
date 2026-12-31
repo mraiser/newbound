@@ -120,6 +120,10 @@ export class Page {
     // anyway" on Applications ▸ Themes), with the still lamp, as always;
     // theme-weak-device clears this to test the Graphite side.
     await this.send('Page.addScriptToEvaluateOnNewDocument', { source: `try { if (localStorage.getItem('nb-theme-device') === null) localStorage.setItem('nb-theme-device', '{"gl":"kitmove","force":true,"kitmove":1}'); } catch (e) {}` });
+    // KITMOVE_LOOK=half-light runs a whole suite in that look (runner.mjs
+    // open() picks it for the person): its pictures stay the same run to run
+    // with the still lamp (above) and a new failure's flash off.
+    if (process.env.KITMOVE_LOOK) await this.send('Page.addScriptToEvaluateOnNewDocument', { source: `try { if (localStorage.getItem('nb-theme-fx') === null) localStorage.setItem('nb-theme-fx', '{"half-light":{"flash":false,"lamp":"still"}}'); } catch (e) {}` });
     this.b.on(this.s, (method, p) => this.onEvent(method, p));
   }
 

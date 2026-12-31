@@ -34,6 +34,7 @@ const OUT = resolve(args.out);
 const only = args.only ? String(args.only).split(',') : null;
 const themeCss = args['theme-css'] && existsSync(args['theme-css']) ? readFileSync(args['theme-css'], 'utf8') : null;
 // e.g. "data-theme=half-light;data-hl=colors": attributes the theme needs on <html>
+const LOOK = process.env.KITMOVE_LOOK || '';
 const themeAttrs = String(args['theme-attrs'] || process.env.KITMOVE_THEME_ATTRS || '').split(';').filter(Boolean).map((kv) => kv.split('='));
 mkdirSync(join(OUT, 'calls'), { recursive: true });
 mkdirSync(join(OUT, 'shots'), { recursive: true });
@@ -63,6 +64,13 @@ function T(browser, page, task, ctx) {
         await page.setCookie(i.url, sessionCookie(i.url), sid);
       }
       await page.goto(i.url + path, { settle });
+      // KITMOVE_LOOK: every page in that look, the way a person gets it (their
+      // theme record, then this browser's copy in the head lines): picked
+      // here through the kit when the page shows another, then loaded again
+      if (LOOK && await page.eval(`!!(document.body.ui && document.body.ui.theme && document.body.ui.theme.picked() !== ${JSON.stringify(LOOK)})`)) {
+        await page.eval(`new Promise((ok) => document.body.ui.theme.set(${JSON.stringify(LOOK)}, ok))`);
+        await page.reload({ settle });
+      }
       if (themeCss) {
         await page.eval(`(()=>{const s=document.createElement('style');s.id='kitmove-theme';s.textContent=${JSON.stringify(themeCss)};document.head.appendChild(s);
           for (const [k, v] of ${JSON.stringify(themeAttrs)}) document.documentElement.setAttribute(k, v);})()`);

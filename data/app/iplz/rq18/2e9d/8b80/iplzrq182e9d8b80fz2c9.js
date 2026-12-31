@@ -69,6 +69,10 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 // app uses that we didn't write, read from its `notices` command; the row in
 // This app; the section that ends ? › How it works; Device settings' list
 // (ui.noticesAll). ui.notices, ui.hasNotices, ui.noticesLine.
+// 15: the kit's base is look-neutral: app.ui's sheet is the shape and what
+// both looks share, Half-Light the full look on it, and Graphite the flat
+// look, app.graphite's css (its palette and a few rules), loaded after it
+// (the style element 'nb-flat-css').
 me.version = 15;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
@@ -191,7 +195,59 @@ function themeApply(id, css) {
     if (st.textContent !== css) st.textContent = css;
   }
   else if (st) st.parentNode.removeChild(st);
+  flatShow(flatFor(id));
   if (was !== id) document.dispatchEvent(new CustomEvent('nb-theme', { detail: { id: id } }));
+}
+// --- The flat look (kit 15, DESIGN.md §X.17) ---
+// app.ui's sheet is the kit's base: the parts' shape and all that every look
+// shares. Half-Light (app.half_light) is the full look on top of it. Graphite
+// is the same parts flat: app.graphite's css, its palette and the few rules
+// Half-Light draws its own way. It goes right after this sheet (the place in
+// the cascade those rules had in it) whenever the look on the page isn't made
+// from Half-Light: Graphite, a theme made from it, a weak computer's
+// Graphite. It never comes with Half-Light, and Graphite never loads
+// Half-Light's sheet or a script. This browser keeps a copy ('nb-flat-css'),
+// so the page draws it in the same moment as this sheet; it's read again on
+// each page, and without a copy yet the app's uiReady waits for it.
+var FLAT_KEY = 'nb-flat-css', FLAT = { css: null, asked: false, done: false, wait: [] };
+try { FLAT.css = localStorage.getItem(FLAT_KEY); } catch (x) {}
+function flatFor(id) { return (me.theme.base(id) || THEME_DEFAULT) !== 'half-light'; }
+function flatShow(on) {
+  var st = document.getElementById('nb-flat-css');
+  if (!on) { if (st) st.parentNode.removeChild(st); return; }
+  if (!st) {
+    st = document.createElement('style');
+    st.id = 'nb-flat-css';
+    var base = ME && ME.querySelector(':scope > style');
+    if (base) base.parentNode.insertBefore(st, base.nextSibling);
+    else document.head.appendChild(st);
+  }
+  if (FLAT.css != null && st.textContent !== FLAT.css) st.textContent = FLAT.css;
+  flatRead();
+}
+function flatRead() {
+  if (FLAT.asked) return;
+  FLAT.asked = true;
+  lookupID('app', 'graphite', function(cid) {
+    json('../app/read', 'lib=app&id=' + encodeURIComponent(cid), function(r) {
+      var css = r && r.status == 'ok' && r.data ? (r.data.css || '') : null;
+      if (css !== null) {
+        FLAT.css = css;
+        try { localStorage.setItem(FLAT_KEY, css); } catch (x) {}
+        var st = document.getElementById('nb-flat-css');
+        if (st && st.textContent !== css) st.textContent = css;
+      }
+      FLAT.done = true;
+      var q = FLAT.wait;
+      FLAT.wait = [];
+      q.forEach(function(f) { f(); });
+    });
+  });
+}
+// the app's uiReady: at once with a copy (or with Half-Light), else once read
+function afterFlat(fn) {
+  if (FLAT.css != null || FLAT.done || !document.getElementById('nb-flat-css')) fn();
+  else FLAT.wait.push(fn);
 }
 function themeCached() {
   try { return { id: localStorage.getItem(THEME_KEY) || THEME_DEFAULT, css: localStorage.getItem(THEME_CSS_KEY) || '' }; }
@@ -413,6 +469,9 @@ window.addEventListener('storage', function(e) {
   if (e.key === MINE_KEY || e.key === null) { try { MINE = mineClean(JSON.parse(localStorage.getItem(MINE_KEY) || '[]')); } catch (x) {} }
   if (e.key === PICK_KEY || e.key === null) { try { PICK = localStorage.getItem(PICK_KEY) || null; } catch (x) {} }
   if (e.key === DEV_KEY || e.key === null) document.dispatchEvent(new CustomEvent('nb-theme-device', { detail: me.theme.device() }));
+  if (e.key === FLAT_KEY || e.key === null) {
+    try { var f = localStorage.getItem(FLAT_KEY); if (f != null) { FLAT.css = f; var fs = document.getElementById('nb-flat-css'); if (fs && fs.textContent !== f) fs.textContent = f; } } catch (x) {}
+  }
   if ((e.key === THEME_KEY || e.key === THEME_CSS_KEY || e.key === null) && !TRY) {
     var c = themeCached();
     themeApply(c.id, c.id === THEME_DEFAULT ? '' : c.css);
@@ -4660,7 +4719,7 @@ me.ready = function() {
   // on a page on the kit that names who may use it, only once they may (above),
   // and once the header is in (above)
   if (el.api && el.api.uiReady)
-    whenAllowed(function() { afterHeader(function() { el.api.uiReady(me); }); });
+    whenAllowed(function() { afterHeader(function() { afterFlat(function() { el.api.uiReady(me); }); }); });
 };
 
 document.addEventListener('click', function(event) {
