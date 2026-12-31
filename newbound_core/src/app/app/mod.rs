@@ -2,6 +2,7 @@
 use flowlang::rustcmd::Transform;
 pub mod set_look;
 pub mod header_addons;
+pub mod notices;
 pub mod logout;
 pub mod set_theme;
 pub mod theme;
@@ -59,4 +60,5 @@ pub fn cmdinit(cmds: &mut Vec<(String, Transform, String)>) {
     cmds.push(("owihoq1a2bb339d35t1".to_string(), logout::execute, "".to_string()));
     cmds.push(("pyjkrt1a2c617e7ebl1".to_string(), header_addons::execute, "".to_string()));
     cmds.push(("mnnwpn1a2c8ffb3f9z1".to_string(), set_look::execute, "".to_string()));
+    cmds.push(("hyritv1a2c8e3310cs1".to_string(), notices::execute, "".to_string()));
 }

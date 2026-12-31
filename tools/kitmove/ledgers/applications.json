@@ -1284,6 +1284,25 @@
    },
    "code": [],
    "parity": []
+  },
+  {
+   "id": "APPS-55",
+   "text": "**Made by others** (Device settings, §X.23): how many things the apps on this device use that we didn't write, which apps, how many connect out; **Show the list** opens every one, what connects out first, each with the apps that use it (the kit's notice).",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "Checked by hand on 2026-12-31 (Graphite + Half-Light, 1440/768/390, network namespace with a local STUN responder): ~/Desktop/newbound-work/specs/third-party-notices/core/check.mjs and peers.mjs. No kitmove task yet."
+   },
+   "code": [
+    "app.app element button.nb-btn “Show the list”",
+    "app.app handler click .ss-mbo-open",
+    "app.app kit_api ui.madeByOthers",
+    "app.app kit_api ui.noticesAll"
+   ],
+   "parity": []
   }
  ],
  "parity_rows": [
@@ -2344,6 +2363,18 @@
   ],
   "app.themes message Imported your look: ": [
    "APPS-51"
+  ],
+  "app.app kit_api ui.noticesAll": [
+   "APPS-55"
+  ],
+  "app.app element button.nb-btn “Show the list”": [
+   "APPS-55"
+  ],
+  "app.app kit_api ui.madeByOthers": [
+   "APPS-55"
+  ],
+  "app.app handler click .ss-mbo-open": [
+   "APPS-55"
   ]
  },
  "contracts": [

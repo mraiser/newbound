@@ -2802,7 +2802,7 @@ function publicAddress(refresh, cb){
   });
 }
 
-// cb(err, code, about): about = {net, hasPublic, hasKey, lookupFailed, off, error}.
+// cb(err, code, about): about = {net, hasPublic, hasKey, lookupFailed, off, error, seenBy}.
 function makeConnectionCode(cb){
   if (!me.info) return cb('Not ready yet.');
   publicAddress(!me.codeLooked, function(pa){
@@ -2818,7 +2818,9 @@ function makeConnectionCode(cb){
     // off: config.properties has stun_servers=off; error: peer.public_address
     // couldn't ask yet (the P2P UDP socket isn't running).
     var about = { net: o.net, hasPublic: pub.length > 0, hasKey: !!o.publickey, lookupFailed: !pa,
-                  off: !!pa && pa.net == 'off', error: !!pa && !!pa.error };
+                  off: !!pa && pa.net == 'off', error: !!pa && !!pa.error,
+                  // the servers that answered: they surely got the question
+                  seenBy: ((pa && pa.mappings) || []).map(function(m){ return m.server; }).filter(Boolean) };
     var text = JSON.stringify(o);
     if (typeof CompressionStream == 'undefined') return cb(null, text, about);
     var st = new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'));
@@ -2986,8 +2988,32 @@ function renderMyCode(){
           ? 'Couldn’t look it up: this device’s P2P connection isn’t running yet. Close this and open it again in a few seconds.'
           : 'Couldn’t look it up (offline?).') + ' This code only works on the same local network.'
     }[net]);
+    codeStunLine(about);
   });
 }
+
+// Made by others (§X.23): one line under the code says who was asked for this
+// device's internet address, and About these servers opens the notice
+// (peer.notices, the kit's ui.madeByOthers). Only servers that answered are
+// named (offline, nothing was sent); no line when none did.
+function codeStunOwner(s){
+  var h = String(s).replace(/:\d+$/, '').replace(/^\[|\]$/g, '').toLowerCase();
+  return /google\.com$/.test(h) ? 'Google' : /cloudflare\.com$/.test(h) ? 'Cloudflare' : /nextcloud\.com$/.test(h) ? 'Nextcloud' : h;
+}
+function codeStunLine(about){
+  var p = codeEl('.codestun'), ui = document.body.api && document.body.api.ui;
+  p.hidden = !about.seenBy.length || !(ui && ui.madeByOthers);
+  if (p.hidden) return;
+  var who = [];
+  about.seenBy.forEach(function(s){ var o = codeStunOwner(s); if (who.indexOf(o) == -1) who.push(o); });
+  var list = who.length < 3 ? who.join(' and ') : who.slice(0, -1).join(', ') + ' and ' + who[who.length - 1];
+  codeText(codeEl('.codestuntext'), 'To make it, Newbound asked public servers run by ' + list + ' for this device’s internet address. They saw that address and nothing else.');
+}
+ME.querySelector('.codestunabout').addEventListener('click', function(e){
+  e.preventDefault();
+  var ui = document.body.api && document.body.api.ui;
+  if (ui && ui.madeByOthers) ui.madeByOthers({ app: 'peer', name: 'Peers', from: this });
+});
 
 ME.querySelector('.codecopy').addEventListener('click', function(){
   var btn = this, text = me.myCode;
