@@ -51,7 +51,10 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 // person made, kept in their own record (app.app.set_look), cssWith(theme,
 // baseCss) at once for a preview, trying(), and a theme on
 // this tab only; the You menu's More themes… row.
-me.version = 9;
+// 10: a built-in theme's script (its control's js facet), started and
+// stopped with its theme, also for a theme made from it, and its effects:
+// ui.theme.effects(), ui.theme.effect(id, value), 'nb-theme-fx'.
+me.version = 10;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
 // Show details is one setting for all of Newbound, saved per browser in
@@ -105,7 +108,8 @@ window.addEventListener('storage', function(e) {
 // api.js, so a page that skips the kit keeps its own look.
 // ui.theme: current() → id, list() → [{id, name, builtIn}], set(id, cb)
 // (applies at once, saves the record, other tabs follow). The document gets
-// 'nb-theme' {id} when it changes, here or in another tab.
+// 'nb-theme' {id} when it changes, here or in another tab. A built-in theme
+// may bring a script too (below: ui.theme.effects, ui.theme.effect).
 var THEME_KEY = 'nb-theme', THEME_CSS_KEY = 'nb-theme-css', THEME_DEFAULT = 'graphite';
 var THEMES = [
   { id: 'graphite', name: 'Graphite', builtIn: true, lib: 'app', ctl: 'graphite' },
@@ -257,6 +261,31 @@ me.theme = {
     document.dispatchEvent(new CustomEvent('nb-theme-try', { detail: { id: null } }));
   },
   trying: function() { return TRY; },
+  // the running theme script's effects (kit 10, below)
+  effects: function() {
+    var f = FX, l = f && f.api && Array.isArray(f.api.effects) ? f.api.effects : [];
+    return l.filter(function(e) { return e && e.id; }).map(function(e) {
+      var o = {};
+      for (var k in e) o[k] = e[k];
+      o.value = fxGet(f, e.id);
+      o['default'] = e.value;
+      return o;
+    });
+  },
+  effect: function(id, value) {
+    var f = FX, e = fxDef(f, id);
+    if (!e) return false;
+    var v = value === null ? null : fxCheck(e, value);
+    if (v === undefined) return false;
+    var a = fxAll(), t = a[f.id] && typeof a[f.id] == 'object' ? a[f.id] : (a[f.id] = {});
+    if (v === null || v === e.value) delete t[id]; else t[id] = v;
+    try { localStorage.setItem(FX_KEY, JSON.stringify(a)); } catch (x) {}
+    v = fxGet(f, id);
+    try { if (typeof f.api.change == 'function') f.api.change(id, v); }
+    catch (x) { console.warn('Theme ' + f.id + ': ' + x); }
+    fxTell(f.id, id, v);
+    return true;
+  },
   set: function(id, cb) {
     cb = cb || function() {};
     if (id && typeof id == 'object') id = id.id;
@@ -288,6 +317,145 @@ window.addEventListener('storage', function(e) {
   if ((e.key === THEME_KEY || e.key === THEME_CSS_KEY || e.key === null) && !TRY) {
     var c = themeCached();
     themeApply(c.id, c.id === THEME_DEFAULT ? '' : c.css);
+  }
+});
+
+// --- A theme's script (kit 10) ---
+// A built-in theme may bring a script, its control's js facet, for what a
+// stylesheet can't do (Half-Light's lamp that moves and lights up). Only the
+// built-in themes in THEMES have one, and it runs only as just read from
+// their control on this device, never from this browser's copy: a theme's
+// script runs with the page's full rights. A theme of yours made from one
+// (ui.theme.base) runs its base's script, with effect values of its own. It
+// runs while its theme is on the page (picked, or tried in this tab) and
+// stops cleanly when the theme changes, here or in another tab. Like the theme's css it hangs on
+// the kit's parts and classes only, so it works on any app on the kit and an
+// app that skips the kit never sees it.
+// The facet is the body of function(ui, fx) and returns
+//   { start(), stop(), change(id, value),
+//     effects: [{ id, name, type: 'switch' | 'choice' | 'range', value (the
+//       default), options: [{ value, name }] (choice), min, max, step, unit
+//       (range), help }] }
+// fx gives it what app.ui takes back when it stops: on(target, type, fn,
+// opts) a listener, add(el) an element, frame(fn) an animation frame,
+// later(fn, ms) a timeout; and get(id) an effect's value, motion() false
+// when the person asked for less motion, live() false once stopped.
+// Each effect's value is kept per browser (localStorage 'nb-theme-fx',
+// {theme: {effect: value}}), since what a device can draw is the device's.
+// ui.theme.effects() → the running theme's effects, each with its value now
+// ([] for none); ui.theme.effect(id, value) sets one (null: back to its
+// default). The document gets 'nb-theme-fx' {theme, id, value} when the
+// script starts or stops (id null) or an effect changes.
+var FX_KEY = 'nb-theme-fx', FX = null;
+function fxAll() {
+  try { var a = JSON.parse(localStorage.getItem(FX_KEY) || '{}'); return a && typeof a == 'object' ? a : {}; }
+  catch (x) { return {}; }
+}
+function fxDef(f, id) {
+  var l = f && f.api && Array.isArray(f.api.effects) ? f.api.effects : [];
+  for (var i = 0; i < l.length; i++) if (l[i] && l[i].id === id) return l[i];
+  return null;
+}
+// a value the effect takes, or undefined
+function fxCheck(e, v) {
+  if (!e || v === undefined || v === null) return undefined;
+  if (e.type == 'switch') return typeof v == 'boolean' ? v : undefined;
+  if (e.type == 'range') {
+    v = Number(v);
+    if (!isFinite(v)) return undefined;
+    return Math.min(e.max == null ? v : e.max, Math.max(e.min == null ? v : e.min, v));
+  }
+  if (e.type == 'choice') return (e.options || []).some(function(o) { return o.value === v; }) ? v : undefined;
+  return undefined;
+}
+function fxGet(f, id) {
+  var e = fxDef(f, id);
+  if (!e) return undefined;
+  var v = fxCheck(e, (fxAll()[f.id] || {})[id]);
+  return v === undefined ? e.value : v;
+}
+function fxTell(theme, id, value) {
+  document.dispatchEvent(new CustomEvent('nb-theme-fx', { detail: { theme: theme, id: id, value: value } }));
+}
+function fxStop() {
+  var f = FX;
+  if (!f) return;
+  FX = null;
+  f.on = false;
+  try { if (f.api && typeof f.api.stop == 'function') f.api.stop(); }
+  catch (x) { console.warn('Theme ' + f.id + ': its script did not stop cleanly: ' + x); }
+  Object.keys(f.rafs).forEach(function(k) { cancelAnimationFrame(+k); });
+  Object.keys(f.timers).forEach(function(k) { clearTimeout(+k); });
+  f.offs.forEach(function(o) { try { o(); } catch (x) {} });
+  f.els.forEach(function(e) { if (e && e.parentNode) e.parentNode.removeChild(e); });
+  fxTell(null, null, null);
+}
+function fxStart(id, js) {
+  if (FX && FX.id === id && FX.js === js) return;
+  fxStop();
+  var base = me.theme.base(id);
+  if (!js || !base || !themeOf(base) || base === THEME_DEFAULT || id !== themeNow()) return;
+  var f = { id: id, js: js, on: true, api: null, offs: [], els: [], rafs: {}, timers: {} };
+  var less = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var fx = {
+    theme: id,
+    base: base,
+    on: function(t, type, fn, o) { t.addEventListener(type, fn, o); f.offs.push(function() { t.removeEventListener(type, fn, o); }); },
+    add: function(el) { f.els.push(el); return el; },
+    frame: function(fn) {
+      if (!f.on) return 0;
+      var k = requestAnimationFrame(function(t) { delete f.rafs[k]; if (f.on) fn(t); });
+      f.rafs[k] = 1;
+      return k;
+    },
+    later: function(fn, ms) {
+      if (!f.on) return 0;
+      var k = setTimeout(function() { delete f.timers[k]; if (f.on) fn(); }, ms);
+      f.timers[k] = 1;
+      return k;
+    },
+    get: function(e) { return fxGet(f, e); },
+    motion: function() { return !less.matches; },
+    live: function() { return f.on; }
+  };
+  try { f.api = (new Function('ui', 'fx', '"use strict";\n' + js))(me, fx) || {}; }
+  catch (x) { console.warn('Theme ' + id + ': its script did not load: ' + x); return; }
+  FX = f;
+  try { if (typeof f.api.start == 'function') f.api.start(); }
+  catch (x) { console.warn('Theme ' + id + ': its script did not start: ' + x); fxStop(); return; }
+  fxTell(id, null, null);
+}
+// The script of a theme's base, read from its control (a theme without one,
+// or Graphite: '').
+function themeJS(id, cb) {
+  var b = me.theme.base(id), t = b && themeOf(b);
+  if (!t || b === THEME_DEFAULT) return cb('');
+  lookupID(t.lib, t.ctl, function(cid) {
+    json('../app/read', 'lib=' + encodeURIComponent(t.lib) + '&id=' + encodeURIComponent(cid), function(r) {
+      cb(r && r.status == 'ok' && r.data && typeof r.data.js == 'string' ? r.data.js : '');
+    });
+  });
+}
+// The script follows the theme on the page: picked here or in another tab,
+// tried in this tab (ui.theme.tryOn) or back (tryOff), or a theme of yours
+// whose base becomes known when your list arrives.
+function fxSync() {
+  var id = themeNow(), b = me.theme.base(id);
+  if (FX && FX.id !== id) fxStop();
+  if (!b || b === THEME_DEFAULT || (FX && FX.id === id)) return;
+  themeJS(id, function(js) { if (themeNow() === id) fxStart(id, js); });
+}
+document.addEventListener('nb-theme', fxSync);
+document.addEventListener('nb-themes-mine', fxSync);
+fxSync();
+// another tab changed an effect: the script here follows
+window.addEventListener('storage', function(e) {
+  if ((e.key === FX_KEY || e.key === null) && FX && FX.api && typeof FX.api.change == 'function') {
+    var f = FX;
+    me.theme.effects().forEach(function(x) {
+      try { f.api.change(x.id, x.value); } catch (y) {}
+    });
+    fxTell(f.id, null, null);
   }
 });
 
