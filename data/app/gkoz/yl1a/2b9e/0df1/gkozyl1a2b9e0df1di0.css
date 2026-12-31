@@ -838,7 +838,98 @@
   text-transform: uppercase;
 }
 
-/* ---- 10. Status dots: OK and Failed glow softly; none ever blinks ----
+/* ---- 9d. States inside a page (ui.state): the door tells you ----
+   HL-Design's Empty, loading, went wrong: centered, a door above the line,
+   the line in 14/500, the help quiet under it, one button. Shut and dim:
+   empty, no matches, no access. Shut under a small red lamp: something went
+   wrong. Ajar, light behind it: loading. Not in a side list, where a state
+   is one line. */
+:root[data-theme="half-light"] .nb-state:not(.nb-state-in-list) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: none;
+  padding: 48px 16px; /* design-ok: HL-Design's state */
+  text-align: center;
+}
+:root[data-theme="half-light"] .nb-state:not(.nb-state-in-list) .nb-state-ln {
+  justify-content: center;
+  font-weight: 500;
+  color: var(--text);
+}
+:root[data-theme="half-light"] .nb-state:not(.nb-state-in-list) .nb-state-ln > .nb-dot {
+  display: none;
+}
+:root[data-theme="half-light"] .nb-state:not(.nb-state-in-list) .nb-state-help {
+  max-width: 380px;
+  margin: 0;
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+}
+:root[data-theme="half-light"] .nb-state:not(.nb-state-in-list) .nb-state-acts {
+  justify-content: center;
+  margin-top: var(--space-8);
+}
+:root[data-theme="half-light"] .nb-state:not(.nb-state-in-list) .nb-state-acts .nb-btn.quiet:first-child {
+  margin-left: 0;
+}
+/* the door: shut, its leaf in the room's color with a white knob */
+:root[data-theme="half-light"] .nb-state:not(.nb-state-in-list)::before {
+  content: "";
+  flex: none;
+  width: 46px; /* design-ok: HL-Design's door, 74 px high, .62 wide */
+  height: 74px; /* design-ok: HL-Design's door */
+  margin: 14px 0 10px; /* design-ok: HL-Design's door, 14 px over it, 10 px under */
+  border-radius: 23px 23px 0 0; /* design-ok: the door's round top */
+  background:
+    radial-gradient(circle 2.2px at 37.3px 42.2px, #fff 90%, transparent),
+    linear-gradient(100deg, color-mix(in srgb, var(--accent) 30%, #101012), color-mix(in srgb, var(--accent) 13%, #0b0b0d)); /* design-ok: the door's leaf and knob (HALF-LIGHT.md, The door) */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, color-mix(in srgb, var(--accent) 45%, #fff) 36%, transparent), 0 0 0 1.2px color-mix(in srgb, color-mix(in srgb, var(--accent) 40%, #fff) 70%, transparent); /* design-ok: its edges */
+  opacity: .62;
+}
+/* went wrong: the shut door, not dim, under a small red lamp */
+:root[data-theme="half-light"] :is(.nb-state-error, .nb-state-peer):not(.nb-state-in-list)::before {
+  opacity: 1;
+}
+:root[data-theme="half-light"] :is(.nb-state-error, .nb-state-peer):not(.nb-state-in-list)::after {
+  content: "";
+  order: -1;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-bottom: -12px; /* design-ok: the lamp hangs 6 px over the door and takes no room */
+  border-radius: 50%;
+  background: #ff6a5c; /* design-ok: HL-Design's red lamp */
+  box-shadow: 0 0 18px 5px rgb(255 90 76 / .6); /* design-ok: its light */
+}
+:root[data-theme="half-light"] :is(.nb-state-error, .nb-state-peer):not(.nb-state-in-list) .nb-state-ln.nb-state-err {
+  color: var(--text);
+}
+/* loading: the door stands ajar, light behind it */
+:root[data-theme="half-light"] :is(.nb-state-loading, .nb-state-slow):not(.nb-state-in-list)::before {
+  background: linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--accent) 40%, #fff) 92%, transparent), color-mix(in srgb, color-mix(in srgb, var(--accent) 80%, #fff) 88%, transparent)); /* design-ok: the light behind the door */
+  box-shadow: 0 0 0 1.2px color-mix(in srgb, color-mix(in srgb, var(--accent) 40%, #fff) 70%, transparent), 0 0 34px 2px color-mix(in srgb, var(--accent) 45%, transparent); /* design-ok: its glow */
+  opacity: 1;
+}
+:root[data-theme="half-light"] :is(.nb-state-loading, .nb-state-slow):not(.nb-state-in-list)::after {
+  content: "";
+  position: absolute;
+  top: 62px; /* design-ok: on the door: 48 + 14 */
+  left: calc(50% - 23px);
+  width: 46px; /* design-ok: HL-Design's door */
+  height: 74px; /* design-ok: HL-Design's door */
+  border-radius: 23px 23px 0 0; /* design-ok: the door's round top */
+  background:
+    radial-gradient(circle 2.2px at 37.3px 42.2px, #fff 90%, transparent),
+    linear-gradient(100deg, color-mix(in srgb, var(--accent) 30%, #101012), color-mix(in srgb, var(--accent) 13%, #0b0b0d)); /* design-ok: the door's leaf and knob */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, color-mix(in srgb, var(--accent) 45%, #fff) 36%, transparent); /* design-ok: its edge */
+  transform: perspective(252px) rotateY(-34deg); /* design-ok: ajar, 34 degrees */
+  transform-origin: 0 50%;
+}
+
+/* ---- 10. Status dots
+: OK and Failed glow softly; none ever blinks ----
    HL-Design's five: green, red #ff6a5c, grey #8f979f; Running and Queued
    are rings. OK, Running and Failed glow. */
 :root[data-theme="half-light"] .nb-dot:not(.bad, .off, .run, .wait) {
