@@ -16,6 +16,7 @@ import { gearGroups, gearTasks } from './gear.mjs';
 import { addonsGroups, addonsTasks } from './addons.mjs';
 import { themesPageGroups, themesPageTasks } from './themes_page.mjs';
 import { homeGroups, homeTasks } from './home.mjs';
+import { hlKitGroups, hlKitTasks } from './hl_kit.mjs';
 
 const CORE = ['app', 'dev', 'security'];
 
@@ -46,6 +47,8 @@ export const groups = {
   ...themesPageGroups,
   // Applications home, v1.21 (home.mjs)
   ...homeGroups,
+  // the kit pieces Half-Light needed, kit 13 and 14 (hl_kit.mjs)
+  ...hlKitGroups,
 };
 
 // Open Applications and put away the first-visit alerts banner, which
@@ -871,4 +874,6 @@ export const tasks = [
   ...themesPageTasks,
   // Applications home, v1.21: home.mjs
   ...homeTasks,
+  // the kit pieces Half-Light needed, kit 13 and 14: hl_kit.mjs
+  ...hlKitTasks,
 ];
