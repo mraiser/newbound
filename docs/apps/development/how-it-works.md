@@ -1,6 +1,6 @@
 # How Development works
 
-Development is the `dev` library's app, served at `/dev/`. The page is one control, `dev.dev`, that mounts `dev.frame`. The frame routes between four screens on the URL hash: the shelf, the workbench, the flow editor and the git panel. Every edit goes through the `dev.code` commands (the write API), which change the store in `data/<lib>/` and record each change in a per-control patch journal. The same commands are what `newbound mcp` offers as tools, so a coding agent edits the store the same way the page does.
+Development is the `dev` library's app, served at `/dev/`. The page is one control, `dev.dev`, that mounts `dev.frame`. The frame routes between four screens on the URL hash: Libraries (`dev.libs`), a control's page (`dev.ctls`), the flow editor, the git panel and the deploy panel. Every edit goes through the `dev.code` commands (the write API), which change the store in `data/<lib>/` and record each change in a per-control patch journal. The same commands are what `newbound mcp` offers as tools, so a coding agent edits the store the same way the page does.
 
 Commands are listed in [dev.md](../../reference/dev.md).
 
@@ -9,10 +9,10 @@ Commands are listed in [dev.md](../../reference/dev.md).
 | Control | What it is |
 |---|---|
 | `dev.dev` | The boot control. Mounts `dev.plugins` (the registry pass) and `dev.frame`. Hosts the build commands (`compile`, `rebuild_lib`, `lib_archive`, `restart_instance`, …) |
-| `dev.frame` | The top bar (breadcrumb, jump, **⎇ git**, **▤ session**, user chip) and the hash router |
-| `dev.shelf` | The library gallery and one library's view with its panels |
+| `dev.frame` | The page on the kit: `app:header` (the path, the page action, **Git**, **Deploy**, **Session** and, with an add-on, **Agent**) and the hash router |
+| `dev.libs` | Libraries: the library gallery and one library's view with its panels |
 | `dev.card` | One control card: name, group chips, description, six facet dots |
-| `dev.workbench` | One control: control box, facet tabs, commands pane, preview, patch strip |
+| `dev.ctls` | One control's page: control box, facet tabs, commands pane, preview, patch strip |
 | `dev.editor` | The CodeMirror 6 editor used by every text pane |
 | `dev.preview` | The **static** preview: HTML and CSS in a shadow root, click-to-source |
 | `dev.sceneeditor` | The `scene` facet editor (build and play modes) |
@@ -20,7 +20,7 @@ Commands are listed in [dev.md](../../reference/dev.md).
 | `dev.floweditor` | The read-only 2D flow viewer, used when the browser has no WebGL |
 | `dev.session` | The notebook drawer |
 | `dev.git` | The git panel, and the `dev.git.*` commands |
-| `dev.jump` | The jump box |
+| `dev.jump` | Development's group in Newbound search (`ui.find.provide`) |
 | `dev.toast` | Short status messages |
 | `dev.code` | The write API: about 50 commands for libraries, controls, facets, commands, flows, scenes, assets, timers, events, tags, groups, plugins |
 | `dev.editcontrol` | Command host for publishing (`get_publish_context`, `publishapp`). Its old page is gone |
@@ -33,19 +33,19 @@ Commands are listed in [dev.md](../../reference/dev.md).
 
 | Hash | Screen |
 |---|---|
-| `#/shelf` | The gallery |
-| `#/shelf/<lib>` | One library |
-| `#/bench/<lib>/<ctlid>` | The workbench. `…/cmd/<name>` or `…/facet/<name>` presses that tab (and command row) once it's drawn, and stops trying after 8 s |
+| `#/libs` | The gallery |
+| `#/libs/<lib>` | One library |
+| `#/ctls/<lib>/<ctlid>` | One control's page. `…/cmd/<name>` or `…/facet/<name>` presses that tab (and command row) once it's drawn, and stops trying after 8 s |
 | `#/flow/<lib>/<ctlid>/<cmdid>` | The flow editor: `flowedit3d` when `app.webgl` reports WebGL, else `floweditor` |
 | `#/git` | The git panel |
 
-The frame disposes the mounted workbench or flow editor on every route change, because the 3D editor holds a WebGL stage and window listeners.
+The frame disposes the mounted control page or flow editor on every route change, because the 3D editor holds a WebGL stage and window listeners.
 
 ## Saving a facet
 
 1. Opening a tab calls `read_control_facet`, which returns the source and a content hash.
-2. **Save control** saves each changed `html`, `css` and `js` facet with one `patch_control_facet` call. The workbench computes the smallest exact-match snippet between the last known text and the editor, widens it until it's unique, or else replaces the whole facet (empty `old_snippet`).
-3. The call carries the hash as `base`. If the facet changed since, the reply is `stale_base` and the conflict banner appears. **overwrite anyway** re-reads for a fresh hash and replaces the whole facet. **load theirs** stashes the editor text in local storage (`bench.history.<lib>.<ctlid>`, kind `conflict-stash`, 30 entries) and loads the server copy.
+2. **Save control** saves each changed `html`, `css` and `js` facet with one `patch_control_facet` call. The control page computes the smallest exact-match snippet between the last known text and the editor, widens it until it's unique, or else replaces the whole facet (empty `old_snippet`).
+3. The call carries the hash as `base`. If the facet changed since, the reply is `stale_base` and the conflict banner appears. **overwrite anyway** re-reads for a fresh hash and replaces the whole facet. **load theirs** stashes the editor text in local storage (`ctls.history.<lib>.<ctlid>`, kind `conflict-stash`, 30 entries) and loads the server copy.
 4. Each patch is appended to the control's journal. The strip reads it with `list_control_patches` (40 entries).
 
 ↩ on a facet chip calls `patch_control_facet` with `old` and `new` swapped. If the old `new` text isn't found exactly once, nothing is written. Timer and event entries revert by calling `set_timer` / `set_event_handler` with the old fields (or `remove_*` when the entry was a create). Scene entries revert with `write_control_scene`. Command entries revert per `op`: `patch` by the inverse snippet, `imports` and `meta` by setting the old values, `upsert` and delete by re-authoring from the stored records, `create` by `delete_command`.
@@ -101,13 +101,17 @@ An app is routable at `/<lib>/` only when the control's name equals its library'
 - **⟳ sweep now** and the `autocommit` timer (first after 2 minutes, then every 5) call `autocommit_sweep`: fetch every repo, then on autocommit repos stage, commit and push. It refuses `master` and `main`.
 - **⇩ import from git** calls `dev.github.import`: clone to `repositories/<name>`, register, link each `data/<lib>` (and `runtime/<lib>`) into the instance, and activate with `dev.dev.activate_lib`.
 
+## The rename
+
+Development's words changed on Dec 30, 2026: Shelf is **Libraries** (`dev.libs`, `#/libs`, CSS `libs-`), Workbench is a control's page (`dev.ctls`, `#/ctls`, CSS `ctls-`), and Root is **project** on screen (the `meta.json` field stays `root`). `dev.code.rename_control` renamed the two controls, keeping their ids and journals. What still says the old words, on purpose, is migration code: the frame moves an old address (`#/shelf…`, `#/bench/…`) to the new one; `dev.ctls` moves a plugin registered for `target_ctl` `workbench` and `.wb-plugins` to `ctls` and `.ctls-plugins` in this device's `runtime/dev/plugins.json`, once, and mounts it; `dev.ctls` and `dev.session` move this browser's `bench.` keys to the new names, once.
+
 ## Search
 
-The jump box matches names in the browser from `app.libs` and each library's `controls` record. From 3 characters on it also calls `dev.search.query` (20 results). The index is one file per library, `runtime/dev/search/<lib>.idx`, built on demand and refreshed when its source files change. Every candidate is checked against the live record, so a hit is always real.
+Development's group in Newbound search matches names in the browser from `app.libs` and each library's `controls` record. From 3 characters on it also calls `dev.search.query` (20 results). The index is one file per library, `runtime/dev/search/<lib>.idx`, built on demand and refreshed when its source files change. Every candidate is checked against the live record, so a hit is always real.
 
 ## Plugins
 
-`runtime/dev/plugins.json` maps a name to `{target_lib, target_ctl, plugin_lib, plugin_ctl, selector}`. When the target control is on a page, the plugin control mounts at the selector. `dev.plugins.available` lists controls that declare themselves with a `plugin` facet. Changes apply on the next page load. The workbench (`.wb-plugins`, `.wb-tab-plugins`) and the session (`.ss-plugins`) have slots. The optional Agent overlay uses them for its chat; core Newbound registers nothing there.
+`runtime/dev/plugins.json` maps a name to `{target_lib, target_ctl, plugin_lib, plugin_ctl, selector}`. When the target control is on a page, the plugin control mounts at the selector. `dev.plugins.available` lists controls that declare themselves with a `plugin` facet. Changes apply on the next page load. The control page (`.ctls-plugins`, `.ctls-tab-plugins`) and the session (`.ss-plugins`) have slots. The optional Agent overlay uses them for its chat; core Newbound registers nothing there.
 
 ## MCP tools
 
@@ -131,7 +135,7 @@ The jump box matches names in the browser from `app.libs` and each library's `co
 | Plugin registry | `runtime/dev/plugins.json` |
 | Search index | `runtime/dev/search/<lib>.idx` |
 | Library repos | `repositories/<lib>/`, linked from `data/<lib>` |
-| Browser | Local storage: `bench.preview.mode`, `bench.preview.w`, `bench.preview.off`, `bench.session` (last 40 cells), `bench.session.height` |
+| Browser | Local storage: `ctls.preview.mode`, `ctls.preview.w`, `ctls.preview.off`, `ctls.history.<lib>.<ctl>`, `dev.session` (last 40 cells), `dev.session.height`. Values under the old `bench.` names move to these once |
 
 ## Over the network
 
@@ -173,7 +177,6 @@ Development has no keys in `config.properties`. What changes its behavior:
 - A library made with **New library** starts on the repo's default branch (normally `master`). The sweeper never commits there, so nothing is committed until the work is on another branch. **start branch…** needs an `origin` to cut from.
 - `dev.github.update`, `dev.github.remove`, `dev.code.unpublish_app` and `dev.code.move_control` have no button.
 - `/dev/github.html` and `/dev/editcontrol.html` are still served but mount controls whose pages were removed, so they show nothing.
-- The user chip at the top right is a button with no action.
 - The command reference ([dev.md](../../reference/dev.md)) is behind the store: it lacks `dev.git.after_update`, `dev.git.overlay`, `dev.git.local_only`, `dev.dev.refresh_apps`, `dev.dev.fetch_lib` and `dev.dev.activate_libs`.
 
 ## Feature checks
@@ -182,15 +185,15 @@ Setup for every check unless it says otherwise: one Newbound instance with secur
 
 | ID | Steps | Expected | Test |
 |---|---|---|---|
-| `DEV-01` | Open `/dev/`; open a library, then a control; click **shelf** | Breadcrumb follows each step; the chip shows `admin` | S `app_pages_are_served` (page only) |
+| `DEV-01` | Open `/dev/`; open a library, then a control; click **Development** | The header path follows each step; You is the signed-in person | S `app_pages_are_served` (page only) |
 | `DEV-02` | Open `/dev/` as a plain user; call `dev.code.list_libraries` signed out | Sent to sign-in; the call is denied | S `dev_code_read_commands` (commands only) |
 | `DEV-03` | Press Ctrl+K; type `sec`, then a word from a command body | Names first, then rows under **in content**; Enter opens the hit on its tab | *none* |
-| `DEV-04` | Open `#/bench/security/<id>/cmd/users` | The workbench opens with `users` open in the code pane | *none* |
-| `DEV-05` | Open the shelf | One card per library, sorted, with count, version, root and groups | *none* |
-| `DEV-06` | Type `zzz` in **Find a library…** | "No libraries match. Try another name or root." | *none* |
+| `DEV-04` | Open `#/ctls/security/<id>/cmd/users` | The control page opens with `users` open in the code pane | *none* |
+| `DEV-05` | Open Libraries | One card per library, sorted, with count, version, project and groups | *none* |
+| `DEV-06` | Type `zzz` in **Find a library…** | "No libraries match. Try another name or project." | *none* |
 | `DEV-07` | **New library** `Bad`, then `doctest`, then `doctest` | Error; library opens; "doctest already exists" | *none* |
 | `DEV-08` | Open `security` | Description, security line, cards sorted with facet dots and the legend | *none* |
-| `DEV-09` | **New control** `page` in `doctest` | Workbench opens; control security reads admin only | *none* |
+| `DEV-09` | **New control** `page` in `doctest` | The control page opens; control security reads admin only | *none* |
 | `DEV-10` | **delete** a control card, click again | "really delete?", then the card is gone | *none* |
 | `DEV-11` | Set a description and tags in **meta**; clear the description | Saved; "desc can't be cleared here" | *none* |
 | `DEV-12` | **Write an asset** `a.txt`; **Rename**; **Delete** | Listed with size; renamed; gone | W `dev_code_asset_write_list_delete` (commands only) |
@@ -223,10 +226,10 @@ Setup for every check unless it says otherwise: one Newbound instance with secur
 | `DEV-39` | Save a flow in two tabs; **revert** an older entry | Conflict choices; new journal entry | *none* |
 | `DEV-40` | Edit a flow without saving; **run ▸** | Result of the saved body; "ran the SAVED body" note | *none* |
 | `DEV-41` | **debug ⏯**; step over to the end; try to drag a node | Steps advance; editing refused until **stop** | *none* |
-| `DEV-42` | **▤ session**: run `dev.code.list_libraries`, then `dev.code.set_tags` | First runs at once; second asks for the typed name | *none* |
-| `DEV-43` | Open **⎇ git** with a dirty repo; click the count | "N uncommitted" chip; the file list | *none* |
+| `DEV-42` | **Session**: run `dev.code.list_libraries`, then `dev.code.set_tags` | First runs at once; second asks for the typed name | *none* |
+| `DEV-43` | Open **Git** with a dirty repo; click the count | "N uncommitted" chip; the file list | *none* |
 | `DEV-44` | In a repo with an `origin`, on `master`: check the buttons; **start branch…** `test` | **merge → master** and **abandon…** off; branch cut and pushed | *none* |
 | `DEV-45` | Turn **⟳ auto** on; change a file; **⟳ sweep now** | Committed and pushed; on `master` it's refused | *none* |
-| `DEV-46` | **⇩ import from git** with a library repo URL | Cloned to `repositories/`; appears on the shelf after reload | *none* |
+| `DEV-46` | **⇩ import from git** with a library repo URL | Cloned to `repositories/`; appears in Libraries after reload | *none* |
 
 Only the commands behind a few of these are tested. The pages have no automated tests.

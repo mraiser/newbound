@@ -1,17 +1,53 @@
-// frame — the persistent chrome: wordmark, two-level breadcrumb, jump slot,
-// connection chip, and the hash router that mounts shelf/workbench into the
-// stage. Routes: #/shelf · #/shelf/<lib> · #/bench/<lib>/<ctlId>
+// frame — Development's page on the kit (DESIGN.md §X.2): the shared header
+// (⌂, Development, the path library ▸ control, the page action, Newbound
+// search, Development's own tools Git, Deploy, Session and Agent, Show
+// details, ?, the bell and You), and the hash router that mounts Libraries
+// (dev.libs), a control's page (dev.ctls), the flow editor, git and deploy
+// into the stage.
+// Routes: #/libs · #/libs/<lib> · #/ctls/<lib>/<ctlId>[/cmd|facet/<name>]
+//         · #/flow/<lib>/<ctlId>/<cmdId> · #/git · #/deploy
 
 
 var me = this;
 var ME = document.getElementById(me.UUID);
 
-var readyP = new Promise(function (res) { me.ready = res; }).then(async () => {
+// The kit's ui (app.ui) arrives through uiReady, once the header is in. An
+// app.ui older than what this page uses (ui.version 5: setPath, setAction,
+// Newbound search's providers) gets "This app needs a newer Newbound"
+// instead of a broken page, and so does one so old it never calls uiReady.
+var UI = null;
+function tooOld() {
+  if (ME.querySelector(".fr-old")) return;
+  ME.querySelector(".fr-page").hidden = true;
+  var d = document.createElement("div");
+  d.className = "fr-old";
+  d.setAttribute("role", "alert");
+  d.innerHTML = '<h1>Development</h1><p>This app needs a newer Newbound on this device. Update Newbound in Peers.</p>'
+    + '<p><a href="../peer/index.html">Open Peers</a> · <a href="../app/index.html">All apps</a></p>';
+  ME.appendChild(d);
+}
+var uiP = new Promise(function (res) {
+  me.uiReady = function (ui) {
+    UI = ui;
+    if (!(ui.version >= 5)) { tooOld(); return; }
+    var old = ME.querySelector(".fr-old"); if (old) old.remove();
+    ME.querySelector(".fr-page").hidden = false;
+    res(ui);
+  };
+});
+
+var readyP = new Promise(function (res) {
+  me.ready = function () {
+    setTimeout(function () { if (!UI) tooOld(); }, 8000);
+    res();
+  };
+}).then(function () { return uiP; }).then(async (ui) => {
   // library apis ride their mounted elements (zero-globals doctrine);
   // .nb-viewctx on this frame's own mount is the page's one registry
   const { hasWebGL } = ME.querySelector('[data-control="app:webgl"]').api;
   const viewctx = document.querySelector(".nb-viewctx").api;
   const jsonP = (c2, v2) => new Promise((res2) => json(c2, v2, res2));
+  const invokeP = (l2, c2, m2, a2) => new Promise((res2) => invokeCommand(l2, c2, m2, a2, res2));
   const readRec = async (l2, id2) => {
     const r2 = await jsonP("../app/read", "lib=" + encodeURIComponent(l2) + "&id=" + encodeURIComponent(id2));
     return r2.status === "ok" ? r2.data : new Error(r2.msg || "read failed");
@@ -30,97 +66,162 @@ var readyP = new Promise(function (res) { me.ready = res; }).then(async () => {
 
 async function init(host) {
   const stage = host.querySelector(".fr-stage");
-  const crumb = {
-    shelf: host.querySelector(".seg-shelf"),
-    sep1: host.querySelector(".sep"),
-    lib: host.querySelector(".seg-lib"),
-    sep2: host.querySelector(".sep2"),
-    ctl: host.querySelector(".seg-ctl"),
-  };
-  const connBtn = host.querySelector(".fr-conn");
+  const hdrHost = host.querySelector(".fr-hdr");
+  const hdr = hdrHost.api;
 
   const toast = await mount("toast", host.querySelector(".fr-toast-slot"));
 
   const nav = {
-    openLib: (lib) => { location.hash = `#/shelf/${lib}`; },
-    openControl: (lib, id) => { location.hash = `#/bench/${lib}/${id}`; },
+    openLib: (lib) => { location.hash = `#/libs/${lib}`; },
+    openControl: (lib, id) => { location.hash = `#/ctls/${lib}/${id}`; },
     openGit: () => { location.hash = "#/git"; },
     openDeploy: () => { location.hash = "#/deploy"; },
   };
 
-  host.querySelector(".fr-git").addEventListener("click", nav.openGit);
-  host.querySelector(".fr-deploy").addEventListener("click", nav.openDeploy);
+  // ── Development's tools in the header (§X.2 item 7) ───────
+  // Git and Deploy are pages, Session and Agent drawers; each is a quiet
+  // button, highlighted (aria-pressed) while its page or drawer is open. They
+  // sit between Newbound search and Show details.
+  const tools = {
+    git: host.querySelector(".fr-git"),
+    deploy: host.querySelector(".fr-deploy"),
+    session: host.querySelector(".fr-session"),
+    agent: host.querySelector(".fr-agent"),
+  };
+  const toolsBox = host.querySelector(".fr-tools");
+  function placeTools() {
+    const right = hdrHost.querySelector(".nb-hdr-right");
+    const sw = right && right.querySelector(".nb-hdr-sw");
+    if (!sw) return;
+    for (const b of [tools.git, tools.deploy, tools.session, tools.agent]) right.insertBefore(b, sw);
+    // Newbound search comes before them (the kit puts its box before Show details)
+    const find = right.querySelector(".nb-find");
+    if (find && (find.compareDocumentPosition(tools.git) & Node.DOCUMENT_POSITION_PRECEDING)) right.insertBefore(find, tools.git);
+  }
+  placeTools();
+  toolsBox.remove();
+  const press = (b, on) => b.setAttribute("aria-pressed", String(Boolean(on)));
+  // a second press on Git or Deploy goes back where you were
+  let lastPlace = "#/libs";
+  tools.git.addEventListener("click", () => {
+    if (location.hash.startsWith("#/git")) location.hash = lastPlace; else nav.openGit();
+  });
+  tools.deploy.addEventListener("click", () => {
+    if (location.hash.startsWith("#/deploy")) location.hash = lastPlace; else nav.openDeploy();
+  });
 
+  // Newbound search does Development's jump (§X.18's one exception): the
+  // jump control registers itself as a provider and opens what's picked.
   await mount("jump", host.querySelector(".fr-jump-slot"), nav);
 
   // session drawer — mounted lazily on first open
-  const sessionBtn = host.querySelector(".fr-session");
   let sessionApi = null;
-  sessionBtn.addEventListener("click", async () => {
+  async function sessionOpen(on, focusPlugin) {
     if (!sessionApi) {
       sessionApi = await mount("session", host.querySelector(".fr-session-slot"), {
         toast,
-        onClose: () => sessionBtn.classList.remove("on"),
+        onClose: () => { press(tools.session, false); press(tools.agent, false); },
       });
     }
-    if (sessionApi.isOpen()) {
-      sessionApi.close();
-      sessionBtn.classList.remove("on");
-    } else {
-      sessionApi.open();
-      sessionBtn.classList.add("on");
+    if (on) sessionApi.open(); else sessionApi.close();
+    const open = sessionApi.isOpen();
+    press(tools.session, open);
+    press(tools.agent, open && focusPlugin);
+    if (open && focusPlugin) {
+      const slot = host.querySelector(".fr-session-slot .ss-plugins");
+      const first = slot && slot.querySelector("input, textarea, button");
+      if (slot && slot.scrollIntoView) slot.scrollIntoView({ block: "nearest" });
+      if (first) first.focus();
     }
-    sessionBtn.setAttribute("aria-pressed", String(sessionApi.isOpen()));
+  }
+  tools.session.addEventListener("click", () => {
+    sessionOpen(!(sessionApi && sessionApi.isOpen() && tools.session.getAttribute("aria-pressed") === "true"), false);
+  });
+  // Agent: only when an add-on registers a plugin into the session drawer
+  // (today the Agent's row lives there). The button takes that library's app
+  // name; without an add-on there is no button (Newbound works without AI).
+  tools.agent.addEventListener("click", () => {
+    const pressed = tools.agent.getAttribute("aria-pressed") === "true";
+    sessionOpen(!pressed, true);
+  });
+  invokeP("dev", "plugins", "list_plugins", {}).then(async (r2) => {
+    if (!r2 || r2.status !== "ok" || !r2.data) return;
+    const entry = Object.values(r2.data).find((e) => e && e.target_lib === "dev" && e.target_ctl === "session" && e.plugin_lib);
+    if (!entry) return;
+    const apps = await jsonP("../app/apps", null);
+    const app = apps && apps.status === "ok" && Array.isArray(apps.data)
+      ? apps.data.find((a) => a && (a.id === entry.plugin_lib || (a.libraries || "").split(",").includes(entry.plugin_lib)))
+      : null;
+    const name = (app && app.name) || (entry.plugin_lib.charAt(0).toUpperCase() + entry.plugin_lib.slice(1));
+    tools.agent.textContent = name;
+    tools.agent.title = name + ": in the Session drawer";
+    tools.agent.hidden = false;
+    placeTools();
   });
 
-  crumb.shelf.addEventListener("click", () => { location.hash = "#/shelf"; });
-  crumb.lib.addEventListener("click", () => {
-    nav.openLib(crumb.lib.textContent);
-  });
-
-  function setCrumb(lib, ctlName) {
-    crumb.sep1.hidden = crumb.lib.hidden = !lib;
-    crumb.sep2.hidden = crumb.ctl.hidden = !ctlName;
-    if (lib) crumb.lib.textContent = lib;
-    if (ctlName) crumb.ctl.textContent = ctlName;
-    crumb.shelf.classList.toggle("on", !lib);
-    crumb.lib.classList.toggle("on", Boolean(lib) && !ctlName);
+  // ── where you are: the header's path (§X.2, opened item) ──
+  function setCrumb(lib, ctlName, ctlHref) {
+    const steps = [];
+    if (lib) steps.push(ctlName ? { label: lib, href: `#/libs/${lib}` } : { label: lib });
+    if (ctlName) steps.push(ctlHref ? { label: ctlName, href: ctlHref } : { label: ctlName });
+    hdr.setPath(steps);
   }
 
+  // ── the page action: New library on the gallery, New control in a library
+  const ADD = "../app/asset/app/icons/ui/dark/add.svg";
+  let actionRun = null;
+  function setAction(a) {
+    actionRun = a ? a.run : null;
+    hdr.setAction(a ? { label: a.label, icon: ADD } : null);
+  }
+  hdrHost.addEventListener("nb-header-action", () => { if (actionRun) actionRun(); });
+
   // ── routing ───────────────────────────────────────────────
-  let shelfApi = null;
-  // the currently-mounted flow/bench control, disposed on navigation (the 3D
+  let libsApi = null;
+  // the currently-mounted flow editor or control page, disposed on navigation (the 3D
   // flow editor holds a WebGL stage with window listeners + a render loop —
   // dropping its DOM isn't enough; it must be torn down).
   let stageApi = null;
 
   async function route() {
+    // the rename (Shelf → Libraries, Workbench → controls), migration code:
+    // the only place the old addresses stay. A bookmark or a link from
+    // another app or an older peer (#/shelf…, #/bench/…) opens the same
+    // place under its new address.
+    const OLD = location.hash.match(/^#\/(shelf|bench)(\/.*)?$/);
+    if (OLD) { location.replace((OLD[1] === "shelf" ? "#/libs" : "#/ctls") + (OLD[2] || "")); return; }
     if (stageApi) { stageApi.dispose?.(); stageApi = null; }
     viewctx.unregister("flow");   // re-registered below when a flow mounts
     const [, screen, lib, ctlId] = location.hash.split("/");
+    const onGit = location.hash.startsWith("#/git");
+    const onDeploy = location.hash.startsWith("#/deploy");
+    press(tools.git, onGit);
+    press(tools.deploy, onDeploy);
+    if (!onGit && !onDeploy) lastPlace = location.hash || "#/libs";
+    if (!location.hash.startsWith("#/libs") && location.hash !== "") setAction(null);
 
-    if (location.hash.startsWith("#/git")) {
+    if (onGit) {
       // the instance's repos panel — registry, branch verbs, sweep, import
-      shelfApi = null;
+      libsApi = null;
       stage.replaceChildren();
       const slot = document.createElement("div");
       slot.style.height = "100%";
       slot.style.overflow = "auto";
       stage.appendChild(slot);
-      setCrumb("git", "repos");
+      hdr.setPath([{ label: "Git" }]);
       stageApi = await mount("git", slot, { toast });
       return;
     }
 
-    if (location.hash.startsWith("#/deploy")) {
+    if (onDeploy) {
       // the build/deploy panel — target records, pipeline, log, artifacts
-      shelfApi = null;
+      libsApi = null;
       stage.replaceChildren();
       const slot = document.createElement("div");
       slot.style.height = "100%";
       slot.style.overflow = "hidden";
       stage.appendChild(slot);
-      setCrumb("deploy", "targets");
+      hdr.setPath([{ label: "Deploy" }]);
       stageApi = await mount("deploy", slot, { toast });
       return;
     }
@@ -134,21 +235,21 @@ async function init(host) {
       const flowControl = hasWebGL() ? "flowedit3d" : "floweditor";
       // #/flow/sample — the bundled specimen; #/flow/<lib>/<ctl>/<cmd> when
       // real flow commands exist (none in this store yet).
-      shelfApi = null;
+      libsApi = null;
       stage.replaceChildren();
       const slot = document.createElement("div");
       slot.style.height = "100%";
       stage.appendChild(slot);
       if (lib === "sample") {
-        // the specimen fixture shipped with the repo-era static bench; the
+        // the specimen fixture shipped with the repo-era static IDE; the
         // platform-served IDE has no copy — the caption below says so
         const fx = null;
         if (!fx) {
           setCrumb("flowlang", "sample (unavailable here)");
-          slot.innerHTML = `<p style="font: 12px var(--mono, monospace);
-            color: var(--text-dim, #888); padding: 2rem; max-width: 60ch;">
+          slot.innerHTML = `<p style="font: 13px var(--mono);
+            color: var(--text-dim); padding: 2rem; max-width: 60ch;">
             The bundled specimen flow ships with the repo, not the installed
-            bench — open a real flow command from a control's commands pane
+            Development — open a real flow command from a control's commands pane
             instead.</p>`;
           return;
         }
@@ -157,7 +258,7 @@ async function init(host) {
           title: { prefix: "flowlang ▸", name: "sample", suffix: "(crate test data)" },
           graph: fx.response.data,
           source: null, // the bundled specimen isn't a real command — read-only
-          onBack: () => { location.hash = "#/shelf"; },
+          onBack: () => { location.hash = "#/libs"; },
         });
       } else {
         // real flow command: cmd record -> flow body record -> .flow attachment
@@ -169,10 +270,10 @@ async function init(host) {
         const ctlRecF = await readRec(lib, ctlIdF);
         const ctlName = ctlRecF instanceof Error ? "…" : ctlRecF.name;
         const cmdName = cmdRec instanceof Error ? "…" : cmdRec.name;
-        setCrumb(lib, `${ctlName} ▸ ${cmdName}`);
+        setCrumb(lib, `${ctlName} ▸ ${cmdName}`, `#/ctls/${lib}/${ctlIdF}`);
         if (!raw) {
           toast.show("could not load this flow command's graph");
-          location.hash = `#/bench/${lib}/${ctlIdF}`;
+          location.hash = `#/ctls/${lib}/${ctlIdF}`;
           return;
         }
         // view context: the flow body as loaded (in-flight 3D edits aren't
@@ -189,56 +290,57 @@ async function init(host) {
           // like the rest of dev.code. flowedit3d enables editing once it
           // reads the body back.
           source: { lib, ctl: ctlName, cmd: cmdName },
-          onBack: () => { location.hash = `#/bench/${lib}/${ctlIdF}`; },
+          onBack: () => { location.hash = `#/ctls/${lib}/${ctlIdF}`; },
         });
       }
-    } else if (screen === "#bench" || location.hash.startsWith("#/bench")) {
-      shelfApi = null;
+    } else if (location.hash.startsWith("#/ctls")) {
+      libsApi = null;
       stage.replaceChildren();
       const slot = document.createElement("div");
       slot.style.height = "100%";
       stage.appendChild(slot);
       setCrumb(lib, "…");
-      const wb = await mount("workbench", slot, { lib, ctlId, toast });
-      stageApi = wb;
-      setCrumb(lib, wb.name ?? "…");
-      // #/bench/<lib>/<ctlId>/cmd/<name> or …/facet/<name>: a link from
+      const ctls = await mount("ctls", slot, { lib, ctlId, toast });
+      stageApi = ctls;
+      setCrumb(lib, ctls.name ?? "…");
+      // #/ctls/<lib>/<ctlId>/cmd/<name> or …/facet/<name>: a link from
       // another app (Atlas's "Open in Development") lands on that command or
       // facet tab, not just the control.
       const [, , , , what, which] = location.hash.split("/");
-      if (which && (what === "cmd" || what === "facet")) revealInBench(what, decodeURIComponent(which));
+      if (which && (what === "cmd" || what === "facet")) revealInCtls(what, decodeURIComponent(which));
     } else {
-      if (!shelfApi) {
+      if (!libsApi) {
         stage.replaceChildren();
         const slot = document.createElement("div");
         slot.style.height = "100%";
         stage.appendChild(slot);
-        shelfApi = await mount("shelf", slot, { ...nav, toast });
+        libsApi = await mount("libs", slot, { ...nav, toast });
       }
       setCrumb(null, null);
       if (lib) {
         setCrumb(lib, null);
-        await shelfApi.showFan?.(lib);
+        await libsApi.showFan?.(lib);
       } else {
-        shelfApi.showAll?.();
+        libsApi.showAll?.();
       }
+      setAction(libsApi.pageAction ? libsApi.pageAction() : null);
     }
   }
 
   // Press the facet's tab (or the commands tab, then the command's row) once
-  // the workbench has drawn them, the way a person would. Gives up quietly
+  // the control page has drawn them, the way a person would. Gives up quietly
   // after 8 s, or as soon as the user navigates elsewhere.
-  function revealInBench(what, name) {
+  function revealInCtls(what, name) {
     const at = location.hash;
     const t0 = Date.now();
     let tabbed = false;
     const tick = () => {
       if (location.hash !== at || Date.now() - t0 > 8000) return;
-      const tab = stage.querySelector('.wb-chip[id$="-tab-' + (what === "cmd" ? "cmd" : name) + '"]');
+      const tab = stage.querySelector('.ctls-chip[id$="-tab-' + (what === "cmd" ? "cmd" : name) + '"]');
       if (!tab) return setTimeout(tick, 60);
       if (!tabbed) { tabbed = true; tab.click(); }
       if (what !== "cmd") return;
-      const hit = [...stage.querySelectorAll(".wb-cmd-main")]
+      const hit = [...stage.querySelectorAll(".ctls-cmd-main")]
         .find((b) => b.querySelector(".cname")?.textContent === name);
       if (hit) hit.click(); else setTimeout(tick, 60);
     };
@@ -246,17 +348,12 @@ async function init(host) {
   }
 
   window.addEventListener("hashchange", route);
-
-  // ── the identity chip (a readout — the platform serves this page) ──
-  jsonP("../security/current_user", null).then((r2) => {
-    if (r2.status === "ok" && r2.data) {
-      connBtn.querySelector(".conn-text").textContent = r2.data.id;
-      connBtn.classList.add("ok");
-    }
-  });
+  // the kit's header may draw Newbound search after the first look: keep
+  // the tools between it and Show details
+  document.addEventListener("nb-header-ready", placeTools);
 
   // ── startup ───────────────────────────────────────────────
-  if (!location.hash.startsWith("#/")) location.hash = "#/shelf";
+  if (!location.hash.startsWith("#/")) location.hash = "#/libs";
   await route();
 
   return {};

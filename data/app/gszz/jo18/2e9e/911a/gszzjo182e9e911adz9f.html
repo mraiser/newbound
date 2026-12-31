@@ -4,10 +4,24 @@
   <div class='nb-frame'><main data-region='center' class='apps-main'>
     <div class='apps-col'>
       <div class='nb-ph'><h2>On this device</h2><p class='apps-lead'>Apps installed here. Click one to open it.</p></div>
-      <div class='apps-filters'></div>
       <div class='apps-state'></div>
-      <div class='applist'></div>
+    <!-- Applications home (DESIGN.md §X.5): three sections, each folds; the
+         tiles (app.appcard) go into their section's list -->
+    <section class='apps-sec' data-sec='mine' aria-labelledby='apps-sec-mine' hidden>
+      <div class='apps-sec-h'><button type='button' class='apps-fold' id='apps-sec-mine' aria-label='Your apps' aria-describedby='apps-n-mine' aria-expanded='true' aria-controls='apps-list-mine'><img src='../app/asset/app/icons/ui/dark/chevron-down.svg' alt=''><span class='nb-mlabel'>Your apps</span><span class='apps-n' id='apps-n-mine'></span></button><button type='button' class='nb-btn quiet apps-az' hidden>Sort A to Z</button></div>
+      <div class='applist' id='apps-list-mine' role='list' aria-label='Your apps'></div>
+    </section>
+    <section class='apps-sec' data-sec='off' aria-labelledby='apps-sec-off' hidden>
+      <div class='apps-sec-h'><button type='button' class='apps-fold' id='apps-sec-off' aria-label='Not active' aria-describedby='apps-n-off' aria-expanded='true' aria-controls='apps-list-off'><img src='../app/asset/app/icons/ui/dark/chevron-down.svg' alt=''><span class='nb-mlabel'>Not active</span><span class='apps-n' id='apps-n-off'></span></button><button type='button' class='nb-btn quiet apps-az' hidden>Sort A to Z</button></div>
+      <div class='applist' id='apps-list-off' role='list' aria-label='Not active'></div>
+    </section>
+    <section class='apps-sec' data-sec='peers' aria-labelledby='apps-sec-peers' hidden>
+      <div class='apps-sec-h'><button type='button' class='apps-fold' id='apps-sec-peers' aria-label='Offered by your peers' aria-describedby='apps-n-peers' aria-expanded='true' aria-controls='apps-list-peers'><img src='../app/asset/app/icons/ui/dark/chevron-down.svg' alt=''><span class='nb-mlabel'>Offered by your peers</span><span class='apps-n' id='apps-n-peers'></span></button><button type='button' class='nb-btn quiet apps-az' hidden>Sort A to Z</button></div>
+      <div class='applist' id='apps-list-peers' role='list' aria-label='Offered by your peers'></div>
+    </section>
     </div>
+    <!-- Applications ▸ Themes (DESIGN.md §X.17): app.themes, mounted on #themes -->
+    <div class='apps-themes' hidden></div>
   </main></div>
 
   <!-- Settings (DESIGN.md §X.12): its body and footer live here and move into
@@ -35,6 +49,16 @@
           </div>
         </section>
 
+        <section class='ss-section ss-start' id='settings-start' aria-labelledby='ss-h-start' hidden>
+          <div class='ss-sec-head'>
+            <h3 class='ss-sec-title' id='ss-h-start'>Starting up</h3>
+            <span class='ss-tag'>Applies at once</span>
+          </div>
+          <div class='ss-st-row' aria-live='polite'></div>
+          <p class='nb-help ss-st-line'></p>
+          <div class='ss-st-extra'></div>
+        </section>
+
         <section class='ss-section ss-alerts' id='settings-alerts' aria-labelledby='ss-h-alerts' hidden>
           <div class='ss-sec-head'>
             <h3 class='ss-sec-title' id='ss-h-alerts'>Alerts</h3>
@@ -55,29 +79,29 @@
               <div class='nb-label ss-label' id='ss-bind-label'>Who can open this device <span class='ss-dot' aria-hidden='true'></span></div>
               <button type='button' class='nb-info' aria-label='About Who can open this device' data-info='{"text":"Which network addresses Newbound’s web interface answers on. Signing in still applies to everyone.","details":[{"title":"Setting key","value":"http_address"}]}'></button>
             </div>
-            <div class='ss-choices' role='radiogroup' aria-labelledby='ss-bind-label'>
-              <label class='ss-choice'>
+            <div class='nb-choices' role='radiogroup' aria-labelledby='ss-bind-label'>
+              <label class='nb-choice'>
                 <input type='radio' name='ss-bind' value='127.0.0.1'>
-                <span class='ss-choice-box'>
-                  <span class='ss-radio'></span>
-                  <span><span class='ss-choice-title'>Only this computer</span><span class='ss-choice-desc'>Other devices can't reach the web interface.</span></span>
-                  <span class='ss-choice-code'>127.0.0.1</span>
+                <span class='nb-choice-box'>
+                  <span class='nb-choice-dot'></span>
+                  <span><span class='nb-choice-t'>Only this computer</span><span class='nb-choice-d'>Other devices can't reach the web interface.</span></span>
+                  <span class='nb-choice-code'>127.0.0.1</span>
                 </span>
               </label>
-              <label class='ss-choice'>
+              <label class='nb-choice'>
                 <input type='radio' name='ss-bind' value='0.0.0.0'>
-                <span class='ss-choice-box'>
-                  <span class='ss-radio'></span>
-                  <span><span class='ss-choice-title'>Any device on the network</span><span class='ss-choice-desc'>Phones and other computers can open it too. Login still applies.</span></span>
-                  <span class='ss-choice-code'>0.0.0.0</span>
+                <span class='nb-choice-box'>
+                  <span class='nb-choice-dot'></span>
+                  <span><span class='nb-choice-t'>Any device on the network</span><span class='nb-choice-d'>Phones and other computers can open it too. Login still applies.</span></span>
+                  <span class='nb-choice-code'>0.0.0.0</span>
                 </span>
               </label>
-              <label class='ss-choice'>
+              <label class='nb-choice'>
                 <input type='radio' name='ss-bind' value='custom'>
-                <span class='ss-choice-box'>
-                  <span class='ss-radio'></span>
-                  <span><span class='ss-choice-title'>One specific address</span><span class='ss-choice-desc'>For computers with more than one network connection.</span></span>
-                  <span class='ss-choice-code'>custom</span>
+                <span class='nb-choice-box'>
+                  <span class='nb-choice-dot'></span>
+                  <span><span class='nb-choice-t'>One specific address</span><span class='nb-choice-d'>For computers with more than one network connection.</span></span>
+                  <span class='nb-choice-code'>custom</span>
                 </span>
               </label>
             </div>
@@ -119,6 +143,16 @@
             <div class='ss-sa-list'></div>
           </div>
           <div class='ss-al-note'><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg><span>localhost and plain http keep working as before, offline too.</span></div>
+        </section>
+
+        <section class='ss-section ss-foryou' aria-labelledby='ss-h-foryou'>
+          <div class='ss-sec-head'>
+            <h3 class='ss-sec-title' id='ss-h-foryou'>For you</h3>
+          </div>
+          <div class='ss-al-one'>
+            <span>Themes: your theme and the themes you made.</span>
+            <div class='ss-al-btns'><button type='button' class='nb-btn secondary ss-themes-open'>Open Themes</button></div>
+          </div>
         </section>
 
         <details class='ss-adv crate-section' style='display:none;'>

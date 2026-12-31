@@ -9,7 +9,10 @@ here. Whether a screen looks right stays with people.
 
 Ratchet: by default only lines added or changed against --base must comply.
 Older lines are counted and summed up, never failed, so a change that touches
-one line of an old file doesn't have to fix the whole file.
+one line of an old file doesn't have to fix the whole file. A CSS line whose only
+change is a renamed class in its selector (`.wb-left { gap: 6px }` becoming
+`.ctls-left { gap: 6px }`) counts as old too: its declarations are word for word
+what they were, so renaming a class never means restyling what it names.
 
     python3 tools/design_check.py                     changed lines vs origin/master
     python3 tools/design_check.py --base origin/master --committed   ignore uncommitted work
@@ -928,20 +931,62 @@ def read(path, committed):
     return p.read_text(encoding="utf-8", errors="replace") if p.exists() else None
 
 
+_CLASS = re.compile(r"\.-?[A-Za-z_][\w-]*")
+
+
+def same_but_class_names(path, line):
+    """A CSS line with every class name in its selector (the text before `{`)
+    blanked, so a line that only renamed a class compares equal to the old one.
+    Declarations are compared word for word. Other files and lines without `{`
+    are returned as they are."""
+    if not path.endswith(".css") or "{" not in line:
+        return line
+    sel, rest = line.split("{", 1)
+    return _CLASS.sub(".*", sel) + "{" + rest
+
+
+def new_lines_in_diff(diff):
+    """{path: set of new line numbers} from `git diff -U0` output: the lines
+    added or changed, less the CSS lines whose only change is a renamed class
+    (same_but_class_names), each matched to a removed line of the same hunk."""
+    out = defaultdict(set)
+    path, removed, added = None, Counter(), []
+
+    def close():
+        # each removed line can stand for one added line, no more
+        for n, text in added:
+            key = same_but_class_names(path, text)
+            if removed[key] > 0:
+                removed[key] -= 1
+            else:
+                out[path].add(n)
+
+    for line in diff.splitlines():
+        if line.startswith("+++ ") or line.startswith("@@"):
+            close()
+            removed, added = Counter(), []
+            if line.startswith("+++ "):
+                p = line[4:]
+                path = p[2:] if p.startswith("b/") else None
+            elif path and ui_file(path):
+                m = re.search(r"\+(\d+)(?:,(\d+))?", line)
+                start = int(m.group(1))
+                nxt = start
+        elif path and ui_file(path) and not line.startswith("--- "):
+            if line.startswith("-"):
+                removed[same_but_class_names(path, line[1:])] += 1
+            elif line.startswith("+"):
+                added.append((nxt, line[1:]))
+                nxt += 1
+    close()
+    return out
+
+
 def changed_lines(base, committed):
     """{path: set of new line numbers} for lines added or changed since base."""
     mb = git("merge-base", base, "HEAD").strip()
     args = ["diff", "-U0", "--no-color", "--no-ext-diff", mb] + (["HEAD"] if committed else []) + ["--", UI_ROOT]
-    out = defaultdict(set)
-    path = None
-    for line in git(*args).splitlines():
-        if line.startswith("+++ "):
-            p = line[4:]
-            path = p[2:] if p.startswith("b/") else None
-        elif line.startswith("@@") and path and ui_file(path):
-            m = re.search(r"\+(\d+)(?:,(\d+))?", line)
-            start, count = int(m.group(1)), int(m.group(2) if m.group(2) is not None else 1)
-            out[path].update(range(start, start + count))
+    out = new_lines_in_diff(git(*args))
     if not committed:
         for f in git("ls-files", "-z", "-o", "--exclude-standard", "--", UI_ROOT).split("\0"):
             if f and ui_file(f):

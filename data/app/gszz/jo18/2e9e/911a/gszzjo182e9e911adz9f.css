@@ -21,29 +21,74 @@
   box-sizing: border-box;
 }
 
-/* §X.5: a gallery is a 1056 px column, centered; the heading 24 px under the header */
+/* Applications home (§X.5): the one full-width gallery, 24 px from each
+   edge; the tiles fill each row from the left. Its width is this one rule. */
 .apps-col {
-  width: 1056px;
-  max-width: calc(100% - var(--space-32));
-  margin: 0 auto;
-  padding-top: var(--space-24);
+  width: auto;
+  padding: var(--space-24) var(--space-24) 0;
   box-sizing: border-box;
 }
-/* "Show inactive", "Show available": two switches on the gallery's left edge, 20 px after the heading */
-.apps-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-8) var(--space-24);
-  margin: 20px 0 var(--space-16); /* design-ok: §X.5, 20 px after the page heading */
-}
 .apps-state .nb-state { padding-top: 0; }
+/* Applications ▸ Themes (§X.17): app.themes in place of the gallery; its
+   editor fills the page and scrolls its own two columns (on phones the page
+   scrolls, the editor's columns one under the other) */
+.apps-themes { height: 100%; }
+@media (min-width: 760px) { .apps-main.apps-ed { overflow: hidden; padding-bottom: 0; } }
+.apps-col > .nb-ph { margin-bottom: var(--space-8); }
 
-/* The gallery: 192 px tiles, 24 px apart, rows fill from the left (5 to a row at 1056 px) */
+/* The three sections: a small uppercase label with its count; a click folds
+   it (the chevron turns); Sort A to Z at its end when the order isn't */
+.apps-sec { margin-top: var(--space-16); }
+.apps-sec-h { display: flex; align-items: center; gap: var(--space-8); min-height: 32px; margin-bottom: var(--space-12); }
+.apps-fold {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: 32px;
+  margin-left: calc(-1 * var(--space-8));
+  padding: 0 var(--space-8);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.apps-fold:hover { background: var(--panel-2); }
+.apps-fold:focus:not(:focus-visible) { outline: none; }
+.apps-fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.apps-fold img { width: 16px; height: 16px; opacity: .7; transition: transform .15s ease; }
+.apps-folded .apps-fold img { transform: rotate(-90deg); }
+.apps-n { font: 400 13px/20px var(--sans); color: var(--text-dim); }
+
+/* The gallery: 192 px tiles, 24 px apart, rows fill from the left */
 .applist {
   display: grid;
   grid-template-columns: repeat(auto-fill, 192px);
   gap: var(--space-24);
 }
+.applist[hidden] { display: none; }
+
+/* Dragging a tile: a copy follows the pointer, its place stays as an outline */
+.apps-ghost { position: fixed; z-index: 9990; margin: 0; pointer-events: none; will-change: transform; transform-origin: 50% 40%; }
+.apps-ghost .card.appcard { background-color: var(--panel-2); box-shadow: var(--shadow-popover); }
+.apps-slot > * { visibility: hidden; }
+.apps-slot { box-shadow: inset 0 0 0 1px var(--line); }
+body.apps-dragging, body.apps-dragging * { cursor: grabbing !important; user-select: none; }
+.appcard-wrap { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+.appcard-wrap a, .appcard-wrap img { -webkit-user-drag: none; }
+
+/* Room color… (Half-Light): twelve colors, then Automatic */
+.apps-room { width: 264px; }
+.apps-room-l { margin: 0 0 var(--space-8); font: 400 13px/20px var(--sans); color: var(--text-dim); }
+.apps-room-grid { display: grid; grid-template-columns: repeat(6, 32px); gap: var(--space-8); }
+.apps-room-sw { width: 32px; height: 32px; flex: none; padding: 0; border: 0; border-radius: var(--radius-control); background: var(--sw, var(--room)); box-shadow: inset 0 0 0 1px var(--glass-edge); cursor: pointer; }
+.apps-room-sw[aria-checked="true"] { outline: 2px solid var(--text); outline-offset: 2px; }
+.apps-room-sw:focus:not(:focus-visible) { outline: none; }
+.apps-room-sw:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.apps-room-auto { margin: var(--space-12) 0 0 calc(-1 * var(--space-8)); gap: var(--space-8); }
+.apps-room-auto .apps-room-sw { width: 16px; height: 16px; border-radius: var(--radius-round); }
+.apps-room-auto[aria-checked="true"] { color: var(--text); }
+
 .appcard-wrap {
   position: relative;
   aspect-ratio: 1;
@@ -67,6 +112,9 @@
 }
 /* Pointing: the see-through tile fills with --panel-2 inside its outline (§X.14) */
 .appcard-wrap:hover .card.appcard { background-color: var(--panel-2); }
+/* A picture of your own (Change icon) fills the tile; its name keeps a shadow to stay readable on it */
+.card.appcard.appcard-own { background-size: cover; }
+.card.appcard.appcard-own .card-title { text-shadow: 0 1px 3px var(--scrim); }
 /* The name sits inside the tile, 16 px above its bottom edge, with no shadow (§X.14) */
 .card-title {
   position: absolute;
@@ -161,9 +209,8 @@
 
 /* Phones (§X.15): two columns, 16 px apart; the switches stack under the heading */
 @media (max-width: 759px) {
-  .apps-col { max-width: calc(100% - var(--space-32)); }
+  .apps-col { padding: var(--space-16) var(--space-16) 0; }
   .applist { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-16); }
-  .apps-filters { flex-direction: column; align-items: flex-start; gap: 0; }
 }
 
 /* Details (app.appinfo) opens in the kit's drawer: its ⓘ comes 6 px after
@@ -209,27 +256,7 @@
 .system-settings .ss-warn::before { content: "⚠ "; }
 .system-settings .ss-warn.ss-show { display: block; }
 
-/* Who can open this device: three choices, one picked */
-.system-settings .ss-choices { display: grid; gap: var(--space-4); }
-.system-settings .ss-choice { position: relative; display: block; cursor: pointer; }
-.system-settings .ss-choice input { position: absolute; opacity: 0; pointer-events: none; }
-.system-settings .ss-choice-box {
-  display: grid; grid-template-columns: 16px 1fr auto; gap: var(--space-8); align-items: start;
-  padding: var(--space-8) var(--space-12); border: 1px solid var(--line); border-radius: var(--radius-control);
-  background: var(--ground);
-}
-.system-settings .ss-radio {
-  width: 16px; height: 16px; border-radius: var(--radius-round); border: 1px solid var(--text-dim); margin-top: 2px; /* design-ok: the 16 px circle centered on the 20 px first line */
-  display: flex; align-items: center; justify-content: center;
-}
-/* picked: the amber edge and dot; the box keeps --ground so its words stay 4.5:1 (on --accent-tint --text-dim was 4.2:1) */
-.system-settings .ss-choice input:checked + .ss-choice-box { border-color: var(--accent); }
-.system-settings .ss-choice input:checked + .ss-choice-box .ss-radio { border-color: var(--accent); }
-.system-settings .ss-choice input:checked + .ss-choice-box .ss-radio::after { content: ""; width: 8px; height: 8px; border-radius: var(--radius-round); background: var(--accent); }
-.system-settings .ss-choice input:focus-visible + .ss-choice-box { outline: 2px solid var(--accent); outline-offset: 2px; }
-.system-settings .ss-choice-title { display: block; font: 400 13px/20px var(--sans); color: var(--text); }
-.system-settings .ss-choice-desc { display: block; font: 400 13px/20px var(--sans); color: var(--text-dim); }
-.system-settings .ss-choice-code { font: 400 13px/20px var(--mono); color: var(--text-dim); }
+/* Who can open this device: three choices, one picked (the kit's .nb-choices, kit 13) */
 .system-settings .ss-custom-ip { margin-top: var(--space-8); display: none; }
 .system-settings .ss-custom-ip.ss-show { display: grid; gap: var(--space-4); }
 
@@ -326,6 +353,17 @@
 
 /* --- Alerts: one line that opens Alert settings in the bell's panel (app.alerts).
    The state box, box, note and label rules below are Secure address's too. --- */
+/* Starting up: one row like Alerts (words left, button right), a line under it */
+.system-settings .ss-st-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-12); }
+.system-settings .ss-st-left { min-width: 0; }
+.system-settings .ss-st-name { display: flex; align-items: center; font: 400 13px/20px var(--sans); color: var(--text); }
+.system-settings .ss-st-stat { display: flex; align-items: center; gap: var(--space-8); font: 400 13px/20px var(--sans); color: var(--text-dim); }
+.system-settings .ss-st-line { margin: var(--space-8) 0 0; }
+.system-settings .ss-st-line.ss-st-warn { color: var(--text); }
+.system-settings .ss-st-line.ss-st-err { color: var(--danger-text); }
+.system-settings .ss-st-code { margin-top: var(--space-8); padding: var(--space-8) var(--space-12); border: 1px solid var(--line-soft); border-radius: var(--radius-control); background: var(--ground); font: 400 11px/16px var(--mono); color: var(--text); overflow-wrap: anywhere; }
+.system-settings .ss-st-again { margin-top: var(--space-8); }
+.system-settings .ss-st-confirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-12); margin-top: var(--space-8); font: 400 13px/20px var(--sans); color: var(--text); }
 .system-settings .ss-al-one { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-12); font: 400 13px/20px var(--sans); color: var(--text-dim); }
 .system-settings .ss-al-btns { display: flex; gap: var(--space-8); flex: none; }
 .system-settings .ss-al-state { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-8) var(--space-12); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--ground); }

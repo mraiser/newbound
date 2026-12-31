@@ -8,5 +8,12 @@ Inferred text lives in `inferred-descriptions.json` next to these pages, keyed b
 
 | Command | Store description | Reference shows |
 |---|---|---|
-| [`peer.peer.local`](peer.md#peerpeerlocal) | Execute the given remote request as a local HTTP request. | store text + inferred detail |
-| [`security.security.current_user`](security.md#securitysecuritycurrent_user) | Retrieve the system metadata for the currently logged in user | store text + inferred detail |
+| [`app.https.check`](app.md#apphttpscheck) | (empty) | nothing yet |
+| [`app.https.disable`](app.md#apphttpsdisable) | (empty) | nothing yet |
+| [`app.https.enable`](app.md#apphttpsenable) | (empty) | nothing yet |
+| [`app.https.listener`](app.md#apphttpslistener) | (empty) | nothing yet |
+| [`app.https.renew`](app.md#apphttpsrenew) | (empty) | nothing yet |
+| [`app.https.secure_url`](app.md#apphttpssecure_url) | (empty) | nothing yet |
+| [`app.https.status`](app.md#apphttpsstatus) | (empty) | nothing yet |
+| [`dev.code.rename_control`](dev.md#devcoderename_control) | (empty) | nothing yet |
+| [`peer.peer.local`](peer.md#peerpeerlocal) | Execute the given remote request as a local HTTP request. | store text + inferred detail (stale) |

@@ -594,11 +594,14 @@ function mount(box, opts){
 // until app.ui has loaded on this page, place the panel as on a wide window.
 var PHONE = { matches: false };
 var ICONS = '../app/asset/app/icons/';
-var IMG = { close: ICONS+'ui/dark/close.svg', check: ICONS+'ui/dark/check.svg', back: ICONS+'ui/dark/arrow-left.svg', bell: ICONS+'ui/dark/bell.svg', app: ICONS+'application.svg',
+var IMG = { close: ICONS+'ui/dark/close.svg', settings: ICONS+'ui/dark/settings.svg', check: ICONS+'ui/dark/check.svg', back: ICONS+'ui/dark/arrow-left.svg', bell: ICONS+'ui/dark/bell.svg', app: ICONS+'application.svg',
   play: ICONS+'ui/dark/play.svg', info: ICONS+'ui/dark/info.svg' };
 var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 var FILTER = 'all', UNDO = null, NAMES = {}, READS = {}, DROPPED = {}, KEYED = false, TICK = null, SCRIM = null, CUR = null;
 function img(src){ return '<img src="'+esc(src)+'" alt="">'; }
+// an app's picture as this person sees it (Change icon, Applications home: app.ui's ui.home)
+function appImg(app, src){ var u = document.body.ui; return u && u.home && app ? u.home.iconOf(app, src) : src; }
+document.addEventListener('nb-home', function(){ try { draw(); } catch (x) {} });
 function gone(seq){ return !!(DROPPED[seq] || (UNDO && UNDO.seqs.indexOf(seq) != -1)); }
 function kept(){ return ROWS.filter(function(r){ return !gone(r.seq); }); }
 function shown(){ return kept().filter(function(r){ return FILTER == 'all' || r.app == FILTER; }); }
@@ -643,7 +646,7 @@ function titleRow(){
   var unread = shown().some(function(r){ return !r.read; });
   return '<div class="nba-pop-h"><h2 class="nba-pop-t" id="nba-pop-t">Alerts</h2>'
     + '<button type="button" class="nba-q nba-mark" data-nba-a="markall" data-k="p:markall"'+(unread ? '' : ' disabled')+'>Mark all read</button>'
-    + '<button type="button" class="nba-ib nba-gear" data-nba-a="settings" data-k="p:settings" aria-label="Alert settings" title="Alert settings">&#9881;</button>'
+    + '<button type="button" class="nba-ib nba-gear" data-nba-a="settings" data-k="p:settings" aria-label="Alert settings" title="Alert settings">'+img(IMG.settings)+'</button>'
     + '<button type="button" class="nba-ib" data-nba-a="close" data-k="p:close" aria-label="Close" title="Close">'+img(IMG.close)+'</button></div>';
 }
 function filterRow(){
@@ -654,12 +657,12 @@ function filterRow(){
   };
   return '<div class="nba-bar"><div class="nba-chips" role="group" aria-label="Show alerts from">'
     + chip('all', 'All', 'All apps')
-    + list.map(function(a){ return chip(a, img(NAMES[a].img || IMG.app), NAMES[a].name); }).join('')
+    + list.map(function(a){ return chip(a, img(appImg(a, NAMES[a].img || IMG.app)), NAMES[a].name); }).join('')
     + '</div><button type="button" class="nba-q nba-clear" data-nba-a="clear" data-k="p:clear"'+(shown().length ? '' : ' disabled')+'>'+(FILTER == 'all' ? 'Clear all' : 'Clear these')+'</button></div>';
 }
 function listBody(){
   if (!kept().length)
-    return '<div class="nba-empty">'+img(IMG.bell)+'<div class="nba-eh">No alerts</div><div class="nba-help">When something needs you, it shows up here. Choose which apps can alert you with ⚙ above.</div></div>';
+    return '<div class="nba-empty">'+img(IMG.bell)+'<div class="nba-eh">No alerts</div><div class="nba-help">When something needs you, it shows up here. Choose which apps can alert you in Alert settings, above.</div></div>';
   var list = shown();
   if (!list.length)
     return '<div class="nba-empty"><div class="nba-eh">No '+esc(NAMES[FILTER] ? NAMES[FILTER].name : FILTER)+' alerts</div><div class="nba-help">Pick All to see the rest.</div></div>';
@@ -671,8 +674,8 @@ function listBody(){
   var ti = function(r){ return r.seq == cur ? '' : ' tabindex="-1"'; };
   return '<div class="nba-scroll">' + groups.filter(function(g){ return g[2].length; }).map(function(g){
     return '<div class="nba-g" id="nba-g-'+g[0]+'">'+g[1]+'</div><div role="list" aria-labelledby="nba-g-'+g[0]+'">' + g[2].map(function(r){
-      return '<div class="nba-row'+(r.read ? ' read' : '')+'" role="listitem" tabindex="'+(r.seq == cur ? 0 : -1)+'" data-nba-seq="'+r.seq+'" data-k="row:'+r.seq+'" aria-label="'+esc(label(r))+'">'
-        + img(r.img || IMG.app)
+      return '<div class="nba-row'+(r.read ? ' read' : '')+'" role="listitem" tabindex="'+(r.seq == cur ? 0 : -1)+'" data-nba-seq="'+r.seq+'" data-k="row:'+r.seq+'" aria-label="'+esc(label(r))+'"'+failAttr(r)+'>'
+        + img(appImg(r.app, r.img || IMG.app))
         + '<div class="nba-txt"><div class="nba-l1"><span class="nba-t">'+esc(r.title)+'</span><span class="nba-tm" data-at="'+(r.at || 0)+'">'+esc(ago(r.at))+'</span></div>'
         + '<div class="nba-l2"><span class="nba-b">'+esc(r.body)+'</span><span class="nba-dot"></span></div></div>'
         + '<div class="nba-racts">'
@@ -733,7 +736,7 @@ function settingsBody(){
   var snd = sound(), vol = volume(), mute = snd == 'none' ? ' disabled' : '';
   var opt = function(v, t){ return '<option value="'+v+'"'+(snd == v ? ' selected' : '')+'>'+t+'</option>'; };
   var kinds = KINDS.length ? '<div role="group" aria-labelledby="nba-g-kinds">' + KINDS.map(function(k){
-      return '<label class="nba-kind'+(k.on ? '' : ' nba-off')+'" title="'+esc(k.app_name)+'">'+img(k.img || IMG.app)+'<span class="nba-kw">'+esc(k.what)+'</span>'
+      return '<label class="nba-kind'+(k.on ? '' : ' nba-off')+'" title="'+esc(k.app_name)+'">'+img(appImg(k.app, k.img || IMG.app))+'<span class="nba-kw">'+esc(k.what)+'</span>'
         + sw(k.on, 'data-nba-a="kind" data-kind="'+esc(k.kind)+'" data-k="k:'+esc(k.kind)+'"', k.app_name+': '+k.what) + '</label>';
     }).join('') + '</div>'
     : '<div class="nba-help nba-shelp">No installed app sends alerts yet.</div>';
@@ -827,10 +830,20 @@ function start1(){
   (t || el).focus();
 }
 
+// An error alert not read yet is a failure (kit 12, data-nb-fail): its key is
+// the alert itself. Reading, opening or removing it is seeing it (ui.seen),
+// so the person's other pages and browsers stop showing it as new.
+function failKey(r){ return 'alert/' + r.kind + '/' + r.seq; }
+function failAttr(r){ return r.level == 'error' && !r.read ? ' data-nb-fail="'+esc(failKey(r))+'"' : ''; }
+function seeRows(seqs){
+  var ui = document.body.ui, k = seqs.map(rowOf).filter(function(r){ return r && r.level == 'error'; }).map(failKey);
+  if (k.length && ui && ui.seen) ui.seen.mark(k);
+}
 // what the buttons do
 function markRead(seqs){
   seqs = seqs.filter(function(s){ var r = rowOf(s); return r && !r.read; });
   if (!seqs.length) return;
+  seeRows(seqs);
   seqs.forEach(function(s){ READS[s] = true; rowOf(s).read = true; });
   send('read', { seqs: seqs });
   draw();
@@ -839,12 +852,13 @@ function openRow(seq){
   var r = rowOf(seq); if (!r) return;
   var url = sameSite(r.url);
   if (!url) return markRead([seq]);
-  if (!r.read) { READS[seq] = true; r.read = true; send('read', { seqs: [seq] }, true); }
+  if (!r.read) { seeRows([seq]); READS[seq] = true; r.read = true; send('read', { seqs: [seq] }, true); }
   closePanel(false);
   location.href = url;
 }
 function removeRows(seqs, text, want){
   if (!seqs.length) return;
+  seeRows(seqs);
   commit();                                    // a second removal sends the first now
   UNDO = { seqs: seqs, text: text, t: setTimeout(function(){ commit(); }, 6000) };
   count();
@@ -1017,6 +1031,17 @@ function openPanel(btn, page){
   return true;
 }
 // Alert settings on the page's bell if it has one, else under `at`.
+// This app's Alerts row opens Alert settings at that app's first kind: it
+// comes into view and gets the focus (none: the page opens as usual)
+var WANT_APP = null;
+function wantApp(){
+  if (!WANT_APP || !PANEL || PANEL.page != 'settings') return null;
+  var k = KINDS.filter(function(x){ return x.app == WANT_APP; })[0];
+  var t = k && PANEL.el.querySelector('[data-k="k:'+k.kind.replace(/"/g, '')+'"]');
+  if (t) t.scrollIntoView({ block: 'center' });
+  return t || null;
+}
+function wantFocus(){ var t = wantApp(); if (t) t.focus(); WANT_APP = null; }
 function settingsAt(at){
   for (var i = 0; i < BELLS.length; i++) { var x = BELLS[i].btn; if (x.isConnected && !x.hidden && x.offsetParent !== null) return openPanel(x, 'settings'); }
   return at ? openPanel(at, 'settings') : false;
@@ -1103,7 +1128,7 @@ window.NBAlerts = {
   bell: attach,                                             // bell(button, {sep, under, onToggle(open)})
   mountBell: mount,                                         // mountBell(box, {under, onToggle(open)}): draws line + bell + badge, returns the button
   panel: function(btn, page){ return openPanel(btn, page); },
-  settings: function(at){ return settingsAt(at); },          // Alert settings: on the bell, else under `at`
+  settings: function(at, app){ WANT_APP = app || null; var r = settingsAt(at); wantFocus(); return r; },   // Alert settings: on the bell, else under `at`; at `app`'s kinds (This app)
   closePanel: function(){ closePanel(true); },
   settled: function(cb){ if (SETTLED) cb(); else SETTLERS.push(cb); }    // cb once this page's ask is decided (kit gaps)
 };

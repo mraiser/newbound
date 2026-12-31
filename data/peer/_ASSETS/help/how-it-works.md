@@ -8,7 +8,7 @@ Commands are listed in [peer.md](../../reference/peer.md). A few newer ones (`pe
 
 | Control | What it is |
 |---|---|
-| `peer.peer` | The page: data feed, local device box, **Add Connection**, **Update Peers**, list view. Its scene facet is the 3D view, run in the page by the stock player |
+| `peer.peer` | The page: data feed, local device box, **Add Connection**, **Update Peers**, the 3D / Flat switch and the Flat table (`ui.table`). Its scene facet is the 3D view, run in the page by the stock player, mounted only while 3D shows |
 | `peer.peer_model` | One orb: physics, tint and label |
 | `peer.headsup` | The panel for one peer: **Info** and **Dashboard** tabs |
 | `peer.peer_select` | A peer picker other apps embed |
@@ -92,6 +92,8 @@ A peer's dashboard is the record `controls_shared` in that peer's `runtime` libr
 | Peers (group, address, port, `keepalive`, key, `key_source`) | `users/<uuid>.properties` in the Newbound folder |
 | LAN discovery list | Memory only, refreshed every 10 s |
 | Panel width | Browser local storage, `peer.headsup.width` |
+| 3D or Flat, and whether it asked or said so once | Browser local storage, `peer.view` (`3d` or `flat`; none means Auto), `peer.view.asked`, `peer.view.told` |
+| Flat's sort order | Browser local storage, `nb-table-sort:peer.flat` |
 | A peer's dashboard | `controls_shared` in that peer's `runtime` library |
 
 ## Security
@@ -117,7 +119,7 @@ Setup for every check unless it says otherwise: two Newbound instances, A and B,
 | `PEERS-01` | Look at B's orb on A; stop B | Green (or blue/yellow by link), then gray | *none* |
 | `PEERS-02` | Watch B's dots after B stops | 3 dots, then 2 after 30 s, 1 after 5 min | *none* |
 | `PEERS-03` | Click B's orb twice | Panel opens, then closes | *none* |
-| `PEERS-04` | Open `/peer/index.html?view=list` | List with dots, kind and last check | *none* |
+| `PEERS-04` | Open `/peer/index.html?view=list` | Flat: the table with status, connection, activity, latency and last check | `tools/kitmove/apps/peers_app.mjs` › flat-table |
 | `PEERS-05` | Stop B; wait 10 s | The view updates without a reload | *none* |
 | `PEERS-06` | Drag the panel edge; reload | Width kept, within 360 px and 90% | *none* |
 | `PEERS-07` | Look at the bottom left on A | A's name, ID, P2P port, HTTP port | *none* |
@@ -147,5 +149,11 @@ Setup for every check unless it says otherwise: two Newbound instances, A and B,
 | `PEERS-31` | Run an update with one failing library | ✓ on the others; the error with **Retry** on the failing one | *none* |
 | `PEERS-32` | Open **Update peers** with everything current | "All connected peers are up to date" | *none* |
 | `PEERS-33` | Press `?`; press it again; open it and press Escape; press the `?` key twice; open a peer's panel and press the `?` key; switch to Half-Light and open it; open `/peer/index.html#help` | Peers help opens on the right with this guide, the right plate 12 px from it in both looks, and closes; the peer's panel closes when help opens | `tools/kitmove/apps/peers_app.mjs` › help |
+| `PEERS-34` | Press **Flat**, reload; press **3D**; press **Flat** and then **Undo** in the toast | Flat after the reload; 3D; back to 3D | `tools/kitmove/apps/peers_app.mjs` › flat-switch |
+| `PEERS-35` | In a fresh browser: open Peers in a browser without WebGL; with WebGL, make 3D draw under 24 frames a second | Flat with "Showing Flat: this browser can’t draw 3D."; 3D with "3D is slow on this device", **Use Flat** and **Keep 3D**, asked once | `tools/kitmove/apps/peers_app.mjs` › flat-auto, flat-slow |
+| `PEERS-36` | In Flat: sort by Name and Latency; type a name in **Find a peer**; type nonsense; pick a group; click a row; turn on **Show details** | Sorted; one row; "No peer matches."; that group's peers; the peer's panel; the ID under each name | `tools/kitmove/apps/peers_app.mjs` › flat-table |
+| `PEERS-37` | Press a row's **⋯**; turn Stay connected off and on; open an offline row's **⋯** | The quick actions; a toast each time and the record changed; only Stay connected | `tools/kitmove/apps/peers_app.mjs` › flat-menu |
+| `PEERS-38` | ⚙ → **View** → Flat, then Auto | Flat; Auto's own choice, with its reason under the list | `tools/kitmove/apps/peers_app.mjs` › flat-switch |
+| `PEERS-39` | Switch to Flat; count animation frames for a second | None | `tools/kitmove/apps/peers_app.mjs` › flat-switch |
 
 The link layer has good unit tests (framing, encryption rounds, connection selection, address filtering). The page and the panel have none. The table above is the list for a browser test.

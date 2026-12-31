@@ -12,7 +12,7 @@
   },
   {
    "lib": "dev",
-   "ctl": "shelf",
+   "ctl": "libs",
    "id": "qtryxq19f9af532e2gb",
    "kit": false,
    "shared": false,
@@ -45,7 +45,7 @@
   },
   {
    "lib": "dev",
-   "ctl": "workbench",
+   "ctl": "ctls",
    "id": "sijpxr19f9af532e7yd",
    "kit": false,
    "shared": false,
@@ -217,7 +217,7 @@
    "found": true,
    "loaded_by": [
     "dev.card",
-    "dev.workbench"
+    "dev.ctls"
    ]
   },
   {
@@ -228,7 +228,7 @@
    "shared": false,
    "found": true,
    "loaded_by": [
-    "dev.workbench",
+    "dev.ctls",
     "dev.sceneeditor",
     "dev.frame"
    ]
@@ -366,10 +366,10 @@
   },
   {
    "lib": "app",
-   "ctl": "home",
-   "id": "lqjgsq1a03ef45425nf",
-   "kit": false,
-   "shared": true,
+   "ctl": "tokens",
+   "id": null,
+   "kit": true,
+   "shared": false,
    "found": true,
    "loaded_by": [
     "dev.frame"
@@ -377,74 +377,61 @@
   },
   {
    "lib": "app",
-   "ctl": "tokens",
+   "ctl": "ui",
    "id": null,
    "kit": true,
    "shared": false,
    "found": true,
    "loaded_by": [
-    "dev.frame",
-    "app.alerts",
-    "app.https"
+    "dev.frame"
    ]
   },
   {
    "lib": "app",
-   "ctl": "alerts",
-   "id": "nzylxi1a27a0b46f2j0",
-   "kit": false,
-   "shared": true,
+   "ctl": "header",
+   "id": null,
+   "kit": true,
+   "shared": false,
    "found": true,
    "loaded_by": [
-    "app.home"
-   ]
-  },
-  {
-   "lib": "app",
-   "ctl": "https",
-   "id": "ukgtwr1a28012d618k0",
-   "kit": false,
-   "shared": true,
-   "found": true,
-   "loaded_by": [
-    "app.home"
+    "dev.frame"
    ]
   }
  ],
  "items": {
-  "dev.shelf dynamic_control installControl(el, \"dev\", name)": {
+  "dev.libs dynamic_control installControl(el, \"dev\", name)": {
    "kind": "dynamic_control",
    "key": "installControl(el, \"dev\", name)",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 74,
    "file": "js",
    "near": "mount",
    "shared": false
   },
-  "dev.shelf dynamic_call json(c2, ...)": {
+  "dev.libs dynamic_call json(c2, ...)": {
    "kind": "dynamic_call",
    "key": "json(c2, ...)",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 16,
    "file": "js",
    "near": "(top level)",
    "via": "json",
    "shared": false
   },
-  "dev.shelf dynamic_call json(the instance re-reads it on restart)\");\n    };\n  }\n\n                                                                        \n                                                                            \n                                                                       \n                                                                        \n  function wireLibGroups(lib) {\n    const form = host.querySelector(\".fh-groups\");\n    const input = form.querySelector(\".fg-input\");\n    const note = form.querySelector(\".fg-note\");\n    const apply = form.querySelector(\".fg-apply\");\n    onOpen.groups = async () => {\n                                                                        \n      input.value = lib.groups ?? libReaders(lib).join(\", ...)": {
+  "dev.libs dynamic_call json(the instance re-reads it on restart)\");\n    };\n  }\n\n                                                                        \n                                                                            \n                                                                       \n                                                                        \n  function wireLibGroups(lib) {\n    const form = host.querySelector(\".fh-groups\");\n    const input = form.querySelector(\".fg-input\");\n    const note = form.querySelector(\".fg-note\");\n    const apply = form.querySelector(\".fg-apply\");\n    onOpen.groups = async () => {\n                                                                        \n      input.value = lib.groups ?? libReaders(lib).join(\", ...)": {
    "kind": "dynamic_call",
    "key": "json(the instance re-reads it on restart)\");\n    };\n  }\n\n                                                                        \n                                                                            \n                                                                       \n                                                                        \n  function wireLibGroups(lib) {\n    const form = host.querySelector(\".fh-groups\");\n    const input = form.querySelector(\".fg-input\");\n    const note = form.querySelector(\".fg-note\");\n    const apply = form.querySelector(\".fg-apply\");\n    onOpen.groups = async () => {\n                                                                        \n      input.value = lib.groups ?? libReaders(lib).join(\", ...)",
-   "where": "dev.shelf",
-   "line": 300,
+   "where": "dev.libs",
+   "line": 355,
    "file": "js",
    "near": "wireLibMeta",
    "via": "json",
    "shared": false
   },
-  "dev.shelf command dev.set_library_meta(lib,desc,groups)": {
+  "dev.libs command dev.set_library_meta(lib,desc,groups)": {
    "kind": "command",
    "key": "dev.set_library_meta",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 36,
    "file": "js",
    "near": "(top level)",
@@ -467,10 +454,10 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.shelf command dev.set_tags(lib,ctl,cmd,tags,author)": {
+  "dev.libs command dev.set_tags(lib,ctl,cmd,tags,author)": {
    "kind": "command",
    "key": "dev.set_tags",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 37,
    "file": "js",
    "near": "(top level)",
@@ -498,10 +485,10 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.shelf command dev.set_groups(lib,ctl,cmd,groups,author)": {
+  "dev.libs command dev.set_groups(lib,ctl,cmd,groups,author)": {
    "kind": "command",
    "key": "dev.set_groups",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 38,
    "file": "js",
    "near": "(top level)",
@@ -529,10 +516,10 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.shelf command dev.delete_library(lib,author)": {
+  "dev.libs command dev.delete_library(lib,author)": {
    "kind": "command",
    "key": "dev.delete_library",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 43,
    "file": "js",
    "near": "(top level)",
@@ -554,10 +541,10 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.shelf command dev.delete_control(lib,ctl,author)": {
+  "dev.libs command dev.delete_control(lib,ctl,author)": {
    "kind": "command",
    "key": "dev.delete_control",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 44,
    "file": "js",
    "near": "(top level)",
@@ -581,10 +568,10 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.shelf command dev.create_control(lib,name,desc,author)": {
+  "dev.libs command dev.create_control(lib,name,desc,author)": {
    "kind": "command",
    "key": "dev.create_control",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 45,
    "file": "js",
    "near": "(top level)",
@@ -610,10 +597,10 @@
    "groups": "admin",
    "returntype": "FLAT"
   },
-  "dev.shelf command dev.add_library(lib)": {
+  "dev.libs command dev.add_library(lib)": {
    "kind": "command",
    "key": "dev.add_library",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 46,
    "file": "js",
    "near": "(top level)",
@@ -632,10 +619,10 @@
    "groups": "",
    "returntype": "String"
   },
-  "dev.shelf command dev.list_assets(lib)": {
+  "dev.libs command dev.list_assets(lib)": {
    "kind": "command",
    "key": "dev.list_assets",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 47,
    "file": "js",
    "near": "(top level)",
@@ -654,10 +641,10 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.shelf command dev.write_asset(lib,name,content,tempfile)": {
+  "dev.libs command dev.write_asset(lib,name,content,tempfile)": {
    "kind": "command",
    "key": "dev.write_asset",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 48,
    "file": "js",
    "near": "(top level)",
@@ -682,10 +669,10 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.shelf command dev.rename_asset(lib,from,to)": {
+  "dev.libs command dev.rename_asset(lib,from,to)": {
    "kind": "command",
    "key": "dev.rename_asset",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 49,
    "file": "js",
    "near": "(top level)",
@@ -708,10 +695,10 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.shelf command dev.delete_asset(lib,name)": {
+  "dev.libs command dev.delete_asset(lib,name)": {
    "kind": "command",
    "key": "dev.delete_asset",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 50,
    "file": "js",
    "near": "(top level)",
@@ -732,10 +719,10 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.shelf command dev.set_plugin(name,target_lib,target_ctl,plugin_lib,plugin_ctl,selector,author)": {
+  "dev.libs command dev.set_plugin(name,target_lib,target_ctl,plugin_lib,plugin_ctl,selector,author)": {
    "kind": "command",
    "key": "dev.set_plugin",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 51,
    "file": "js",
    "near": "(top level)",
@@ -767,10 +754,10 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.shelf command dev.remove_plugin(name,author)": {
+  "dev.libs command dev.remove_plugin(name,author)": {
    "kind": "command",
    "key": "dev.remove_plugin",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 54,
    "file": "js",
    "near": "(top level)",
@@ -792,10 +779,10 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.shelf command dev.list_plugins()": {
+  "dev.libs command dev.list_plugins()": {
    "kind": "command",
    "key": "dev.list_plugins",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 56,
    "file": "js",
    "near": "(top level)",
@@ -810,10 +797,10 @@
    "groups": "",
    "returntype": "JSONObject"
   },
-  "dev.shelf command dev.available()": {
+  "dev.libs command dev.available()": {
    "kind": "command",
    "key": "dev.available",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 63,
    "file": "js",
    "near": "(top level)",
@@ -828,11 +815,11 @@
    "groups": "",
    "returntype": "JSONObject"
   },
-  "dev.shelf command dev.get_library_config(id)": {
+  "dev.libs command dev.get_library_config(id)": {
    "kind": "command",
    "key": "dev.get_library_config",
-   "where": "dev.shelf",
-   "line": 507,
+   "where": "dev.libs",
+   "line": 567,
    "file": "js",
    "near": "wireSettings",
    "lib": "dev",
@@ -850,11 +837,11 @@
    "groups": "",
    "returntype": "JSONObject"
   },
-  "dev.shelf command dev.save_library_config(data)": {
+  "dev.libs command dev.save_library_config(data)": {
    "kind": "command",
    "key": "dev.save_library_config",
-   "where": "dev.shelf",
-   "line": 528,
+   "where": "dev.libs",
+   "line": 588,
    "file": "js",
    "near": "wireSettings",
    "lib": "dev",
@@ -872,11 +859,11 @@
    "groups": "",
    "returntype": "JSONObject"
   },
-  "dev.shelf command dev.rebuild_lib(lib)": {
+  "dev.libs command dev.rebuild_lib(lib)": {
    "kind": "command",
    "key": "dev.rebuild_lib",
-   "where": "dev.shelf",
-   "line": 565,
+   "where": "dev.libs",
+   "line": 625,
    "file": "js",
    "near": "wireRebuild",
    "lib": "dev",
@@ -894,11 +881,11 @@
    "groups": "",
    "returntype": "String"
   },
-  "dev.shelf command dev.lib_info(lib)": {
+  "dev.libs command dev.lib_info(lib)": {
    "kind": "command",
    "key": "dev.lib_info",
-   "where": "dev.shelf",
-   "line": 596,
+   "where": "dev.libs",
+   "line": 656,
    "file": "js",
    "near": "wireArchive",
    "lib": "dev",
@@ -916,20 +903,44 @@
    "groups": "update",
    "returntype": "JSONObject"
   },
-  "dev.shelf dynamic_call invokeCommand(l2, c2, m2)": {
+  "dev.libs command dev.dirty_libs(libs,refresh)": {
+   "kind": "command",
+   "key": "dev.dirty_libs",
+   "where": "dev.libs",
+   "line": 207,
+   "file": "js",
+   "near": "checkDirty",
+   "lib": "dev",
+   "ctl": "dev",
+   "cmd": "dirty_libs",
+   "via": "invokeP()",
+   "sent_params": [
+    "libs",
+    "refresh"
+   ],
+   "shared": false,
+   "resolved": true,
+   "declared_params": [
+    "libs",
+    "refresh"
+   ],
+   "groups": "",
+   "returntype": "FLAT"
+  },
+  "dev.libs dynamic_call invokeCommand(l2, c2, m2)": {
    "kind": "dynamic_call",
    "key": "invokeCommand(l2, c2, m2)",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 17,
    "file": "js",
    "near": "(top level)",
    "via": "invokeCommand",
    "shared": false
   },
-  "dev.shelf command app.read()": {
+  "dev.libs command app.read()": {
    "kind": "command",
    "key": "app.read",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 25,
    "file": "js",
    "near": "(top level)",
@@ -955,10 +966,10 @@
     "declared but not sent: lib, id"
    ]
   },
-  "dev.shelf command app.libs()": {
+  "dev.libs command app.libs()": {
    "kind": "command",
    "key": "app.libs",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 33,
    "file": "js",
    "near": "(top level)",
@@ -973,10 +984,10 @@
    "groups": "",
    "returntype": "JSONArray"
   },
-  "dev.shelf command security.groups()": {
+  "dev.libs command security.groups()": {
    "kind": "command",
    "key": "security.groups",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 40,
    "file": "js",
    "near": "(top level)",
@@ -991,19 +1002,19 @@
    "groups": "",
    "returntype": "JSONArray"
   },
-  "dev.shelf link ../ + (dynamic)": {
+  "dev.libs link ../ + (dynamic)": {
    "kind": "link",
    "key": "../ + (dynamic)",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 67,
    "file": "js",
    "near": "(top level)",
    "shared": false
   },
-  "dev.shelf handler click (card)": {
+  "dev.libs handler click (card)": {
    "kind": "handler",
    "key": "click (card)",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 150,
    "file": "js",
    "near": "addLibCard",
@@ -1011,99 +1022,110 @@
    "target": "(card)",
    "shared": false
   },
-  "dev.shelf handler input .sh-search": {
+  "dev.libs handler click .libs-dirty-only": {
    "kind": "handler",
-   "key": "input .sh-search",
-   "where": "dev.shelf",
-   "line": 188,
+   "key": "click .libs-dirty-only",
+   "where": "dev.libs",
+   "line": 214,
+   "file": "js",
+   "near": "checkDirty",
+   "event": "click",
+   "target": ".libs-dirty-only",
+   "shared": false
+  },
+  "dev.libs handler input .libs-search": {
+   "kind": "handler",
+   "key": "input .libs-search",
+   "where": "dev.libs",
+   "line": 243,
    "file": "js",
    "near": "onFilter",
    "event": "input",
-   "target": ".sh-search",
+   "target": ".libs-search",
    "shared": false
   },
-  "dev.shelf handler change .sh-root": {
+  "dev.libs handler change .libs-project": {
    "kind": "handler",
-   "key": "change .sh-root",
-   "where": "dev.shelf",
-   "line": 189,
+   "key": "change .libs-project",
+   "where": "dev.libs",
+   "line": 244,
    "file": "js",
    "near": "onFilter",
    "event": "change",
-   "target": ".sh-root",
+   "target": ".libs-project",
    "shared": false
   },
-  "dev.shelf handler click .sh-lib": {
+  "dev.libs handler click .libs-lib": {
    "kind": "handler",
-   "key": "click .sh-lib",
-   "where": "dev.shelf",
-   "line": 206,
+   "key": "click .libs-lib",
+   "where": "dev.libs",
+   "line": 261,
    "file": "js",
    "near": "showPanel",
    "event": "click",
-   "target": ".sh-lib",
+   "target": ".libs-lib",
    "shared": false
   },
-  "dev.shelf handler click .sh-back": {
+  "dev.libs handler click .libs-back": {
    "kind": "handler",
-   "key": "click .sh-back",
-   "where": "dev.shelf",
-   "line": 214,
+   "key": "click .libs-back",
+   "where": "dev.libs",
+   "line": 269,
    "file": "js",
    "near": "showPanel",
    "event": "click",
-   "target": ".sh-back",
+   "target": ".libs-back",
    "shared": false
   },
-  "dev.shelf handler click .sh-close": {
+  "dev.libs handler click .libs-close": {
    "kind": "handler",
-   "key": "click .sh-close",
-   "where": "dev.shelf",
-   "line": 215,
+   "key": "click .libs-close",
+   "where": "dev.libs",
+   "line": 270,
    "file": "js",
    "near": "showPanel",
    "event": "click",
-   "target": ".sh-close",
+   "target": ".libs-close",
    "shared": false
   },
-  "dev.shelf handler click (yes)": {
+  "dev.libs handler click (yes)": {
    "kind": "handler",
    "key": "click (yes)",
-   "where": "dev.shelf",
-   "line": 359,
+   "where": "dev.libs",
+   "line": 414,
    "file": "js",
    "near": "wireLibGroups",
    "event": "click",
    "target": "(yes)",
    "shared": false
   },
-  "dev.shelf handler click (no)": {
+  "dev.libs handler click (no)": {
    "kind": "handler",
    "key": "click (no)",
-   "where": "dev.shelf",
-   "line": 360,
+   "where": "dev.libs",
+   "line": 415,
    "file": "js",
    "near": "wireLibGroups",
    "event": "click",
    "target": "(no)",
    "shared": false
   },
-  "dev.shelf handler click (ren)": {
+  "dev.libs handler click (ren)": {
    "kind": "handler",
    "key": "click (ren)",
-   "where": "dev.shelf",
-   "line": 441,
+   "where": "dev.libs",
+   "line": 496,
    "file": "js",
    "near": "refresh",
    "event": "click",
    "target": "(ren)",
    "shared": false
   },
-  "dev.shelf handler click .fh-del-btn": {
+  "dev.libs handler click .fh-del-btn": {
    "kind": "handler",
    "key": "click .fh-del-btn",
-   "where": "dev.shelf",
-   "line": 452,
+   "where": "dev.libs",
+   "line": 512,
    "file": "js",
    "near": "refresh",
    "event": "click",
@@ -1111,158 +1133,158 @@
    "shared": false,
    "count": 2,
    "lines": [
-    452,
-    971
+    512,
+    1034
    ]
   },
-  "dev.shelf handler submit .sh-newctl": {
+  "dev.libs handler submit .libs-newctl": {
    "kind": "handler",
-   "key": "submit .sh-newctl",
-   "where": "dev.shelf",
-   "line": 643,
+   "key": "submit .libs-newctl",
+   "where": "dev.libs",
+   "line": 703,
    "file": "js",
    "near": "nameComplaint",
    "event": "submit",
-   "target": ".sh-newctl",
+   "target": ".libs-newctl",
    "shared": false
   },
-  "dev.shelf handler click .sh-newlib-open": {
+  "dev.libs handler click .libs-newlib-open": {
    "kind": "handler",
-   "key": "click .sh-newlib-open",
-   "where": "dev.shelf",
-   "line": 686,
+   "key": "click .libs-newlib-open",
+   "where": "dev.libs",
+   "line": 746,
    "file": "js",
    "near": "setNewLib",
    "event": "click",
-   "target": ".sh-newlib-open",
+   "target": ".libs-newlib-open",
    "shared": false
   },
-  "dev.shelf handler click .sh-newlib-cancel": {
+  "dev.libs handler click .libs-newlib-cancel": {
    "kind": "handler",
-   "key": "click .sh-newlib-cancel",
-   "where": "dev.shelf",
-   "line": 687,
+   "key": "click .libs-newlib-cancel",
+   "where": "dev.libs",
+   "line": 747,
    "file": "js",
    "near": "setNewLib",
    "event": "click",
-   "target": ".sh-newlib-cancel",
+   "target": ".libs-newlib-cancel",
    "shared": false
   },
-  "dev.shelf handler submit .sh-newlib": {
+  "dev.libs handler submit .libs-newlib": {
    "kind": "handler",
-   "key": "submit .sh-newlib",
-   "where": "dev.shelf",
-   "line": 689,
+   "key": "submit .libs-newlib",
+   "where": "dev.libs",
+   "line": 749,
    "file": "js",
    "near": "setNewLib",
    "event": "submit",
-   "target": ".sh-newlib",
+   "target": ".libs-newlib",
    "shared": false
   },
-  "dev.shelf handler change .sh-plug-pick": {
+  "dev.libs handler change .libs-plug-pick": {
    "kind": "handler",
-   "key": "change .sh-plug-pick",
-   "where": "dev.shelf",
-   "line": 757,
+   "key": "change .libs-plug-pick",
+   "where": "dev.libs",
+   "line": 817,
    "file": "js",
    "near": "syncPlugPick",
    "event": "change",
-   "target": ".sh-plug-pick",
+   "target": ".libs-plug-pick",
    "shared": false
   },
-  "dev.shelf handler click (edit)": {
+  "dev.libs handler click (edit)": {
    "kind": "handler",
    "key": "click (edit)",
-   "where": "dev.shelf",
-   "line": 820,
+   "where": "dev.libs",
+   "line": 880,
    "file": "js",
    "near": "renderPlugins",
    "event": "click",
    "target": "(edit)",
    "shared": false
   },
-  "dev.shelf handler click (rm)": {
+  "dev.libs handler click (rm)": {
    "kind": "handler",
    "key": "click (rm)",
-   "where": "dev.shelf",
-   "line": 829,
+   "where": "dev.libs",
+   "line": 889,
    "file": "js",
    "near": "renderPlugins",
    "event": "click",
    "target": "(rm)",
    "shared": false
   },
-  "dev.shelf handler click .sh-plugins-open": {
+  "dev.libs handler click .libs-plugins-open": {
    "kind": "handler",
-   "key": "click .sh-plugins-open",
-   "where": "dev.shelf",
-   "line": 856,
+   "key": "click .libs-plugins-open",
+   "where": "dev.libs",
+   "line": 916,
    "file": "js",
    "near": "setPlugins",
    "event": "click",
-   "target": ".sh-plugins-open",
+   "target": ".libs-plugins-open",
    "shared": false
   },
-  "dev.shelf handler click .sh-plugins-close": {
+  "dev.libs handler click .libs-plugins-close": {
    "kind": "handler",
-   "key": "click .sh-plugins-close",
-   "where": "dev.shelf",
-   "line": 857,
+   "key": "click .libs-plugins-close",
+   "where": "dev.libs",
+   "line": 917,
    "file": "js",
    "near": "setPlugins",
    "event": "click",
-   "target": ".sh-plugins-close",
+   "target": ".libs-plugins-close",
    "shared": false
   },
-  "dev.shelf handler click .sh-plug-add": {
+  "dev.libs handler click .libs-plug-add": {
    "kind": "handler",
-   "key": "click .sh-plug-add",
-   "where": "dev.shelf",
-   "line": 858,
+   "key": "click .libs-plug-add",
+   "where": "dev.libs",
+   "line": 918,
    "file": "js",
    "near": "setPlugins",
    "event": "click",
-   "target": ".sh-plug-add",
+   "target": ".libs-plug-add",
    "shared": false
   },
-  "dev.shelf handler click .sh-plug-cancel": {
+  "dev.libs handler click .libs-plug-cancel": {
    "kind": "handler",
-   "key": "click .sh-plug-cancel",
-   "where": "dev.shelf",
-   "line": 859,
+   "key": "click .libs-plug-cancel",
+   "where": "dev.libs",
+   "line": 919,
    "file": "js",
    "near": "setPlugins",
    "event": "click",
-   "target": ".sh-plug-cancel",
+   "target": ".libs-plug-cancel",
    "shared": false
   },
-  "dev.shelf handler submit .sh-plugins": {
+  "dev.libs handler submit .libs-plugins": {
    "kind": "handler",
-   "key": "submit .sh-plugins",
-   "where": "dev.shelf",
-   "line": 863,
+   "key": "submit .libs-plugins",
+   "where": "dev.libs",
+   "line": 923,
    "file": "js",
    "near": "setPlugins",
    "event": "submit",
-   "target": ".sh-plugins",
+   "target": ".libs-plugins",
    "shared": false
   },
-  "dev.shelf handler click (.onclick)": {
+  "dev.libs handler click (.onclick)": {
    "kind": "handler",
    "key": "click (.onclick)",
-   "where": "dev.shelf",
-   "line": 240,
+   "where": "dev.libs",
+   "line": 295,
    "file": "js",
    "near": "wireLibDelete",
    "event": "click",
    "target": "(property)",
    "shared": false
   },
-  "dev.shelf handler submit (.onsubmit)": {
+  "dev.libs handler submit (.onsubmit)": {
    "kind": "handler",
    "key": "submit (.onsubmit)",
-   "where": "dev.shelf",
-   "line": 271,
+   "where": "dev.libs",
+   "line": 326,
    "file": "js",
    "near": "wireLibMeta",
    "event": "submit",
@@ -1270,107 +1292,125 @@
    "shared": false,
    "count": 5,
    "lines": [
-    271,
-    323,
-    475,
-    523,
-    558
+    326,
+    378,
+    535,
+    583,
+    618
    ]
   },
-  "dev.shelf timer setTimeout 2500 in wireLibDelete": {
+  "dev.libs timer setTimeout 2500 in wireLibDelete": {
    "kind": "timer",
    "key": "setTimeout 2500 in wireLibDelete",
-   "where": "dev.shelf",
-   "line": 243,
+   "where": "dev.libs",
+   "line": 298,
    "file": "js",
    "near": "wireLibDelete",
    "delay": "2500",
    "shared": false
   },
-  "dev.shelf timer setTimeout 2500 in refresh": {
+  "dev.libs timer setTimeout 2500 in refresh": {
    "kind": "timer",
    "key": "setTimeout 2500 in refresh",
-   "where": "dev.shelf",
-   "line": 456,
+   "where": "dev.libs",
+   "line": 516,
    "file": "js",
    "near": "refresh",
    "delay": "2500",
    "shared": false
   },
-  "dev.shelf timer setTimeout 2500 in renderPlugins": {
+  "dev.libs timer setTimeout 2500 in renderPlugins": {
    "kind": "timer",
    "key": "setTimeout 2500 in renderPlugins",
-   "where": "dev.shelf",
-   "line": 833,
+   "where": "dev.libs",
+   "line": 893,
    "file": "js",
    "near": "renderPlugins",
    "delay": "2500",
    "shared": false
   },
-  "dev.shelf timer setTimeout 2500 in showFan": {
+  "dev.libs timer setTimeout 2500 in showFan": {
    "kind": "timer",
    "key": "setTimeout 2500 in showFan",
-   "where": "dev.shelf",
-   "line": 974,
+   "where": "dev.libs",
+   "line": 1037,
    "file": "js",
    "near": "showFan",
    "delay": "2500",
    "shared": false
   },
-  "dev.shelf route #hash": {
+  "dev.libs route #hash": {
    "kind": "route",
    "key": "#hash",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "line": 97,
    "file": "js",
    "near": "init",
    "shared": false
   },
-  "dev.shelf element button.sh-btn “Plugins”": {
+  "dev.libs kit_api ui.prompt": {
+   "kind": "kit_api",
+   "key": "ui.prompt",
+   "where": "dev.libs",
+   "line": 498,
+   "file": "js",
+   "near": "refresh",
+   "shared": false
+  },
+  "dev.libs kit_api ui.escHTML": {
+   "kind": "kit_api",
+   "key": "ui.escHTML",
+   "where": "dev.libs",
+   "line": 500,
+   "file": "js",
+   "near": "refresh",
+   "shared": false
+  },
+  "dev.libs element button.libs-btn “Plugins”": {
    "kind": "element",
-   "key": "button.sh-btn “Plugins”",
-   "where": "dev.shelf",
+   "key": "button.libs-btn “Plugins”",
+   "where": "dev.libs",
    "file": "html",
    "line": 7,
    "tag": "button",
    "elid": "",
-   "class": "sh-btn sh-outline sh-plugins-open",
+   "class": "libs-btn libs-outline libs-plugins-open",
    "role": "",
    "name": "Plugins",
    "has_name": true,
    "handlers": [
-    "click .sh-plugins-open"
+    "click .libs-plugins-open"
    ],
    "status": "handled",
    "shared": false
   },
-  "dev.shelf element button.sh-btn “New library”": {
+  "dev.libs element button.libs-btn “New library”": {
    "kind": "element",
-   "key": "button.sh-btn “New library”",
-   "where": "dev.shelf",
+   "key": "button.libs-btn “New library”",
+   "where": "dev.libs",
    "file": "html",
    "line": 9,
    "tag": "button",
    "elid": "",
-   "class": "sh-btn sh-primary sh-newlib-open",
+   "class": "libs-btn libs-primary libs-newlib-open",
    "role": "",
    "name": "New library",
    "has_name": true,
    "handlers": [
-    "click .sh-newlib-open"
+    "click .libs-newlib-open"
    ],
    "status": "handled",
    "shared": false
   },
-  "dev.shelf element input.sh-newlib-name “New library name”": {
+  "dev.libs element input.libs-newlib-name “New library name”": {
    "kind": "element",
-   "key": "input.sh-newlib-name “New library name”",
-   "where": "dev.shelf",
+   "key": "input.libs-newlib-name “New library name”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 17,
+   "line": 16,
    "tag": "input",
    "elid": "",
-   "class": "sh-newlib-name",
+   "class": "libs-newlib-name",
    "role": "",
    "name": "New library name",
    "has_name": true,
@@ -1378,15 +1418,15 @@
    "status": "field",
    "shared": false
   },
-  "dev.shelf element button.sh-btn “Create library”": {
+  "dev.libs element button.libs-btn “Create library”": {
    "kind": "element",
-   "key": "button.sh-btn “Create library”",
-   "where": "dev.shelf",
+   "key": "button.libs-btn “Create library”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 19,
+   "line": 18,
    "tag": "button",
    "elid": "",
-   "class": "sh-btn sh-primary sh-newlib-go",
+   "class": "libs-btn libs-primary libs-newlib-go",
    "role": "",
    "name": "Create library",
    "has_name": true,
@@ -1394,96 +1434,96 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.shelf element button.sh-btn “Cancel”": {
+  "dev.libs element button.libs-btn “Cancel”": {
    "kind": "element",
-   "key": "button.sh-btn “Cancel”",
-   "where": "dev.shelf",
+   "key": "button.libs-btn “Cancel”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 20,
+   "line": 19,
    "tag": "button",
    "elid": "",
-   "class": "sh-btn sh-newlib-cancel",
+   "class": "libs-btn libs-newlib-cancel",
    "role": "",
    "name": "Cancel",
    "has_name": true,
    "handlers": [
-    "click .sh-newlib-cancel"
+    "click .libs-newlib-cancel"
    ],
    "status": "handled",
    "shared": false,
    "count": 6,
    "lines": [
-    20,
-    58,
-    118,
-    141,
-    200,
-    243
+    19,
+    57,
+    119,
+    142,
+    201,
+    244
    ]
   },
-  "dev.shelf element button.sh-btn “Add registration”": {
+  "dev.libs element button.libs-btn “Add registration”": {
    "kind": "element",
-   "key": "button.sh-btn “Add registration”",
-   "where": "dev.shelf",
+   "key": "button.libs-btn “Add registration”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 28,
+   "line": 27,
    "tag": "button",
    "elid": "",
-   "class": "sh-btn sh-outline sh-plug-add",
+   "class": "libs-btn libs-outline libs-plug-add",
    "role": "",
    "name": "Add registration",
    "has_name": true,
    "handlers": [
-    "click .sh-plug-add"
+    "click .libs-plug-add"
    ],
    "status": "handled",
    "shared": false
   },
-  "dev.shelf element button.sh-btn “Close plugins”": {
+  "dev.libs element button.libs-btn “Close plugins”": {
    "kind": "element",
-   "key": "button.sh-btn “Close plugins”",
-   "where": "dev.shelf",
+   "key": "button.libs-btn “Close plugins”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 29,
+   "line": 28,
    "tag": "button",
    "elid": "",
-   "class": "sh-btn sh-outline sh-icon-btn sh-plugins-close",
+   "class": "libs-btn libs-outline libs-icon-btn libs-plugins-close",
    "role": "",
    "name": "Close plugins",
    "has_name": true,
    "handlers": [
-    "click .sh-plugins-close"
+    "click .libs-plugins-close"
    ],
    "status": "handled",
    "shared": false
   },
-  "dev.shelf element select.sh-plug-pick “Plugin to add”": {
+  "dev.libs element select.libs-plug-pick “Plugin to add”": {
    "kind": "element",
-   "key": "select.sh-plug-pick “Plugin to add”",
-   "where": "dev.shelf",
+   "key": "select.libs-plug-pick “Plugin to add”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 40,
+   "line": 39,
    "tag": "select",
    "elid": "",
-   "class": "sh-plug-pick",
+   "class": "libs-plug-pick",
    "role": "",
    "name": "Plugin to add",
    "has_name": true,
    "handlers": [
-    "change .sh-plug-pick"
+    "change .libs-plug-pick"
    ],
    "status": "handled",
    "shared": false
   },
-  "dev.shelf element input.sh-plug-name “Registration entry name”": {
+  "dev.libs element input.libs-plug-name “Registration entry name”": {
    "kind": "element",
-   "key": "input.sh-plug-name “Registration entry name”",
-   "where": "dev.shelf",
+   "key": "input.libs-plug-name “Registration entry name”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 44,
+   "line": 43,
    "tag": "input",
    "elid": "",
-   "class": "sh-plug-name",
+   "class": "libs-plug-name",
    "role": "",
    "name": "Registration entry name",
    "has_name": true,
@@ -1491,15 +1531,15 @@
    "status": "field",
    "shared": false
   },
-  "dev.shelf element input.sh-plug-sel “Slot CSS selector”": {
+  "dev.libs element input.libs-plug-sel “Slot CSS selector”": {
    "kind": "element",
-   "key": "input.sh-plug-sel “Slot CSS selector”",
-   "where": "dev.shelf",
+   "key": "input.libs-plug-sel “Slot CSS selector”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 46,
+   "line": 45,
    "tag": "input",
    "elid": "",
-   "class": "sh-plug-sel",
+   "class": "libs-plug-sel",
    "role": "",
    "name": "Slot CSS selector",
    "has_name": true,
@@ -1507,15 +1547,15 @@
    "status": "field",
    "shared": false
   },
-  "dev.shelf element input.sh-plug-tlib “Target library”": {
+  "dev.libs element input.libs-plug-tlib “Target library”": {
    "kind": "element",
-   "key": "input.sh-plug-tlib “Target library”",
-   "where": "dev.shelf",
+   "key": "input.libs-plug-tlib “Target library”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 48,
+   "line": 47,
    "tag": "input",
    "elid": "",
-   "class": "sh-plug-tlib",
+   "class": "libs-plug-tlib",
    "role": "",
    "name": "Target library",
    "has_name": true,
@@ -1523,15 +1563,15 @@
    "status": "field",
    "shared": false
   },
-  "dev.shelf element input.sh-plug-tctl “Target control”": {
+  "dev.libs element input.libs-plug-tctl “Target control”": {
    "kind": "element",
-   "key": "input.sh-plug-tctl “Target control”",
-   "where": "dev.shelf",
+   "key": "input.libs-plug-tctl “Target control”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 50,
+   "line": 49,
    "tag": "input",
    "elid": "",
-   "class": "sh-plug-tctl",
+   "class": "libs-plug-tctl",
    "role": "",
    "name": "Target control",
    "has_name": true,
@@ -1539,15 +1579,15 @@
    "status": "field",
    "shared": false
   },
-  "dev.shelf element input.sh-plug-plib “Plugin library”": {
+  "dev.libs element input.libs-plug-plib “Plugin library”": {
    "kind": "element",
-   "key": "input.sh-plug-plib “Plugin library”",
-   "where": "dev.shelf",
+   "key": "input.libs-plug-plib “Plugin library”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 52,
+   "line": 51,
    "tag": "input",
    "elid": "",
-   "class": "sh-plug-plib",
+   "class": "libs-plug-plib",
    "role": "",
    "name": "Plugin library",
    "has_name": true,
@@ -1555,15 +1595,15 @@
    "status": "field",
    "shared": false
   },
-  "dev.shelf element input.sh-plug-pctl “Plugin control”": {
+  "dev.libs element input.libs-plug-pctl “Plugin control”": {
    "kind": "element",
-   "key": "input.sh-plug-pctl “Plugin control”",
-   "where": "dev.shelf",
+   "key": "input.libs-plug-pctl “Plugin control”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 54,
+   "line": 53,
    "tag": "input",
    "elid": "",
-   "class": "sh-plug-pctl",
+   "class": "libs-plug-pctl",
    "role": "",
    "name": "Plugin control",
    "has_name": true,
@@ -1571,15 +1611,15 @@
    "status": "field",
    "shared": false
   },
-  "dev.shelf element button.sh-btn “Save registration”": {
+  "dev.libs element button.libs-btn “Save registration”": {
    "kind": "element",
-   "key": "button.sh-btn “Save registration”",
-   "where": "dev.shelf",
+   "key": "button.libs-btn “Save registration”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 57,
+   "line": 56,
    "tag": "button",
    "elid": "",
-   "class": "sh-btn sh-primary sh-plug-save",
+   "class": "libs-btn libs-primary libs-plug-save",
    "role": "",
    "name": "Save registration",
    "has_name": true,
@@ -1587,69 +1627,87 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.shelf element input.sh-search “Find a library”": {
+  "dev.libs element input.libs-search “Find a library”": {
    "kind": "element",
-   "key": "input.sh-search “Find a library”",
-   "where": "dev.shelf",
+   "key": "input.libs-search “Find a library”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 65,
+   "line": 64,
    "tag": "input",
    "elid": "",
-   "class": "sh-search",
+   "class": "libs-search",
    "role": "",
    "name": "Find a library",
    "has_name": true,
    "handlers": [
-    "input .sh-search"
+    "input .libs-search"
    ],
    "status": "handled",
    "shared": false
   },
-  "dev.shelf element select.sh-root “Filter by root”": {
+  "dev.libs element select.libs-project “Filter by project”": {
    "kind": "element",
-   "key": "select.sh-root “Filter by root”",
-   "where": "dev.shelf",
+   "key": "select.libs-project “Filter by project”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 67,
+   "line": 66,
    "tag": "select",
    "elid": "",
-   "class": "sh-root",
+   "class": "libs-project",
    "role": "",
-   "name": "Filter by root",
+   "name": "Filter by project",
    "has_name": true,
    "handlers": [
-    "change .sh-root"
+    "change .libs-project"
    ],
    "status": "handled",
    "shared": false
   },
-  "dev.shelf element button.sh-btn “All libraries”": {
+  "dev.libs element button.libs-btn “Show only libraries that differ from their last package on this device”": {
    "kind": "element",
-   "key": "button.sh-btn “All libraries”",
-   "where": "dev.shelf",
+   "key": "button.libs-btn “Show only libraries that differ from their last package on this device”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 76,
+   "line": 69,
    "tag": "button",
    "elid": "",
-   "class": "sh-btn sh-outline sh-back",
+   "class": "libs-btn libs-outline libs-dirty-only",
+   "role": "",
+   "name": "Show only libraries that differ from their last package on this device",
+   "has_name": true,
+   "handlers": [
+    "click .libs-dirty-only"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "dev.libs element button.libs-btn “All libraries”": {
+   "kind": "element",
+   "key": "button.libs-btn “All libraries”",
+   "where": "dev.libs",
+   "file": "html",
+   "line": 77,
+   "tag": "button",
+   "elid": "",
+   "class": "libs-btn libs-outline libs-back",
    "role": "",
    "name": "All libraries",
    "has_name": true,
    "handlers": [
-    "click .sh-back"
+    "click .libs-back"
    ],
    "status": "handled",
    "shared": false
   },
-  "dev.shelf element button.sh-btn “New control”": {
+  "dev.libs element button.libs-btn “New control”": {
    "kind": "element",
-   "key": "button.sh-btn “New control”",
-   "where": "dev.shelf",
+   "key": "button.libs-btn “New control”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 82,
+   "line": 83,
    "tag": "button",
    "elid": "",
-   "class": "sh-btn sh-primary",
+   "class": "libs-btn libs-primary",
    "role": "",
    "name": "New control",
    "has_name": true,
@@ -1657,30 +1715,30 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.shelf element button.sh-btn “Close library”": {
+  "dev.libs element button.libs-btn “Close library”": {
    "kind": "element",
-   "key": "button.sh-btn “Close library”",
-   "where": "dev.shelf",
+   "key": "button.libs-btn “Close library”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 83,
+   "line": 84,
    "tag": "button",
    "elid": "",
-   "class": "sh-btn sh-outline sh-icon-btn sh-close",
+   "class": "libs-btn libs-outline libs-icon-btn libs-close",
    "role": "",
    "name": "Close library",
    "has_name": true,
    "handlers": [
-    "click .sh-close"
+    "click .libs-close"
    ],
    "status": "handled",
    "shared": false
   },
-  "dev.shelf element button “meta”": {
+  "dev.libs element button “meta”": {
    "kind": "element",
    "key": "button “meta”",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "file": "html",
-   "line": 91,
+   "line": 92,
    "tag": "button",
    "elid": "",
    "class": "",
@@ -1691,12 +1749,12 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.shelf element button “change library security”": {
+  "dev.libs element button “change library security”": {
    "kind": "element",
    "key": "button “change library security”",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "file": "html",
-   "line": 92,
+   "line": 93,
    "tag": "button",
    "elid": "",
    "class": "",
@@ -1707,12 +1765,12 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.shelf element button “assets”": {
+  "dev.libs element button “assets”": {
    "kind": "element",
    "key": "button “assets”",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "file": "html",
-   "line": 94,
+   "line": 95,
    "tag": "button",
    "elid": "",
    "class": "",
@@ -1723,12 +1781,12 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.shelf element button “rust settings”": {
+  "dev.libs element button “rust settings”": {
    "kind": "element",
    "key": "button “rust settings”",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "file": "html",
-   "line": 95,
+   "line": 96,
    "tag": "button",
    "elid": "",
    "class": "",
@@ -1739,12 +1797,12 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.shelf element button “rebuild”": {
+  "dev.libs element button “rebuild”": {
    "kind": "element",
    "key": "button “rebuild”",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "file": "html",
-   "line": 96,
+   "line": 97,
    "tag": "button",
    "elid": "",
    "class": "",
@@ -1755,12 +1813,12 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.shelf element button “archive”": {
+  "dev.libs element button “archive”": {
    "kind": "element",
    "key": "button “archive”",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "file": "html",
-   "line": 97,
+   "line": 98,
    "tag": "button",
    "elid": "",
    "class": "",
@@ -1771,12 +1829,12 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.shelf element button.fh-del-btn “delete library”": {
+  "dev.libs element button.fh-del-btn “delete library”": {
    "kind": "element",
    "key": "button.fh-del-btn “delete library”",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "file": "html",
-   "line": 98,
+   "line": 99,
    "tag": "button",
    "elid": "",
    "class": "fh-del-btn",
@@ -1790,15 +1848,15 @@
    "status": "handled",
    "shared": false
   },
-  "dev.shelf element button.sh-btn “Close metadata”": {
+  "dev.libs element button.libs-btn “Close metadata”": {
    "kind": "element",
-   "key": "button.sh-btn “Close metadata”",
-   "where": "dev.shelf",
+   "key": "button.libs-btn “Close metadata”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 105,
+   "line": 106,
    "tag": "button",
    "elid": "",
-   "class": "sh-btn sh-outline sh-icon-btn",
+   "class": "libs-btn libs-outline libs-icon-btn",
    "role": "",
    "name": "Close metadata",
    "has_name": true,
@@ -1806,12 +1864,12 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.shelf element textarea.fm-desc": {
+  "dev.libs element textarea.fm-desc": {
    "kind": "element",
    "key": "textarea.fm-desc",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "file": "html",
-   "line": 111,
+   "line": 112,
    "tag": "textarea",
    "elid": "",
    "class": "fm-desc",
@@ -1822,12 +1880,12 @@
    "status": "field",
    "shared": false
   },
-  "dev.shelf element input.fm-tags": {
+  "dev.libs element input.fm-tags": {
    "kind": "element",
    "key": "input.fm-tags",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "file": "html",
-   "line": 113,
+   "line": 114,
    "tag": "input",
    "elid": "",
    "class": "fm-tags",
@@ -1838,15 +1896,15 @@
    "status": "field",
    "shared": false
   },
-  "dev.shelf element button.sh-btn “Save metadata”": {
+  "dev.libs element button.libs-btn “Save metadata”": {
    "kind": "element",
-   "key": "button.sh-btn “Save metadata”",
-   "where": "dev.shelf",
+   "key": "button.libs-btn “Save metadata”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 117,
+   "line": 118,
    "tag": "button",
    "elid": "",
-   "class": "sh-btn sh-primary fm-apply",
+   "class": "libs-btn libs-primary fm-apply",
    "role": "",
    "name": "Save metadata",
    "has_name": true,
@@ -1854,15 +1912,15 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.shelf element button.sh-btn “Close groups”": {
+  "dev.libs element button.libs-btn “Close groups”": {
    "kind": "element",
-   "key": "button.sh-btn “Close groups”",
-   "where": "dev.shelf",
+   "key": "button.libs-btn “Close groups”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 126,
+   "line": 127,
    "tag": "button",
    "elid": "",
-   "class": "sh-btn sh-outline sh-icon-btn",
+   "class": "libs-btn libs-outline libs-icon-btn",
    "role": "",
    "name": "Close groups",
    "has_name": true,
@@ -1870,12 +1928,12 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.shelf element input.fg-input": {
+  "dev.libs element input.fg-input": {
    "kind": "element",
    "key": "input.fg-input",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "file": "html",
-   "line": 137,
+   "line": 138,
    "tag": "input",
    "elid": "",
    "class": "fg-input",
@@ -1886,15 +1944,15 @@
    "status": "field",
    "shared": false
   },
-  "dev.shelf element button.sh-btn “Change library security…”": {
+  "dev.libs element button.libs-btn “Change library security…”": {
    "kind": "element",
-   "key": "button.sh-btn “Change library security…”",
-   "where": "dev.shelf",
+   "key": "button.libs-btn “Change library security…”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 140,
+   "line": 141,
    "tag": "button",
    "elid": "",
-   "class": "sh-btn sh-primary fg-apply",
+   "class": "libs-btn libs-primary fg-apply",
    "role": "",
    "name": "Change library security…",
    "has_name": true,
@@ -1902,15 +1960,15 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.shelf element button.sh-btn “Close assets”": {
+  "dev.libs element button.libs-btn “Close assets”": {
    "kind": "element",
-   "key": "button.sh-btn “Close assets”",
-   "where": "dev.shelf",
+   "key": "button.libs-btn “Close assets”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 150,
+   "line": 151,
    "tag": "button",
    "elid": "",
-   "class": "sh-btn sh-outline sh-icon-btn",
+   "class": "libs-btn libs-outline libs-icon-btn",
    "role": "",
    "name": "Close assets",
    "has_name": true,
@@ -1918,12 +1976,12 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.shelf element input.fa-name": {
+  "dev.libs element input.fa-name": {
    "kind": "element",
    "key": "input.fa-name",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "file": "html",
-   "line": 161,
+   "line": 162,
    "tag": "input",
    "elid": "",
    "class": "fa-name",
@@ -1934,12 +1992,12 @@
    "status": "field",
    "shared": false
   },
-  "dev.shelf element textarea.fa-content": {
+  "dev.libs element textarea.fa-content": {
    "kind": "element",
    "key": "textarea.fa-content",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "file": "html",
-   "line": 163,
+   "line": 164,
    "tag": "textarea",
    "elid": "",
    "class": "fa-content",
@@ -1950,12 +2008,12 @@
    "status": "field",
    "shared": false
   },
-  "dev.shelf element input.fa-tempfile": {
+  "dev.libs element input.fa-tempfile": {
    "kind": "element",
    "key": "input.fa-tempfile",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "file": "html",
-   "line": 166,
+   "line": 167,
    "tag": "input",
    "elid": "",
    "class": "fa-tempfile",
@@ -1966,15 +2024,15 @@
    "status": "field",
    "shared": false
   },
-  "dev.shelf element button.sh-btn “Write asset”": {
+  "dev.libs element button.libs-btn “Write asset”": {
    "kind": "element",
-   "key": "button.sh-btn “Write asset”",
-   "where": "dev.shelf",
+   "key": "button.libs-btn “Write asset”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 169,
+   "line": 170,
    "tag": "button",
    "elid": "",
-   "class": "sh-btn sh-primary fa-write",
+   "class": "libs-btn libs-primary fa-write",
    "role": "",
    "name": "Write asset",
    "has_name": true,
@@ -1982,15 +2040,15 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.shelf element button.sh-btn “Close Rust settings”": {
+  "dev.libs element button.libs-btn “Close Rust settings”": {
    "kind": "element",
-   "key": "button.sh-btn “Close Rust settings”",
-   "where": "dev.shelf",
+   "key": "button.libs-btn “Close Rust settings”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 178,
+   "line": 179,
    "tag": "button",
    "elid": "",
-   "class": "sh-btn sh-outline sh-icon-btn",
+   "class": "libs-btn libs-outline libs-icon-btn",
    "role": "",
    "name": "Close Rust settings",
    "has_name": true,
@@ -1998,15 +2056,15 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.shelf element input.fs-root": {
+  "dev.libs element input.fs-project": {
    "kind": "element",
-   "key": "input.fs-root",
-   "where": "dev.shelf",
+   "key": "input.fs-project",
+   "where": "dev.libs",
    "file": "html",
-   "line": 186,
+   "line": 187,
    "tag": "input",
    "elid": "",
-   "class": "fs-root",
+   "class": "fs-project",
    "role": "",
    "name": "",
    "has_name": false,
@@ -2014,12 +2072,12 @@
    "status": "field",
    "shared": false
   },
-  "dev.shelf element input.fs-types": {
+  "dev.libs element input.fs-types": {
    "kind": "element",
    "key": "input.fs-types",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "file": "html",
-   "line": 187,
+   "line": 188,
    "tag": "input",
    "elid": "",
    "class": "fs-types",
@@ -2030,12 +2088,12 @@
    "status": "field",
    "shared": false
   },
-  "dev.shelf element input.fs-ffi": {
+  "dev.libs element input.fs-ffi": {
    "kind": "element",
    "key": "input.fs-ffi",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "file": "html",
-   "line": 188,
+   "line": 189,
    "tag": "input",
    "elid": "",
    "class": "fs-ffi",
@@ -2046,12 +2104,12 @@
    "status": "field",
    "shared": false
   },
-  "dev.shelf element input.fs-uses": {
+  "dev.libs element input.fs-uses": {
    "kind": "element",
    "key": "input.fs-uses",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "file": "html",
-   "line": 194,
+   "line": 195,
    "tag": "input",
    "elid": "",
    "class": "fs-uses",
@@ -2062,12 +2120,12 @@
    "status": "field",
    "shared": false
   },
-  "dev.shelf element textarea.fs-deps": {
+  "dev.libs element textarea.fs-deps": {
    "kind": "element",
    "key": "textarea.fs-deps",
-   "where": "dev.shelf",
+   "where": "dev.libs",
    "file": "html",
-   "line": 196,
+   "line": 197,
    "tag": "textarea",
    "elid": "",
    "class": "fs-deps",
@@ -2078,15 +2136,15 @@
    "status": "field",
    "shared": false
   },
-  "dev.shelf element button.sh-btn “Save settings”": {
+  "dev.libs element button.libs-btn “Save settings”": {
    "kind": "element",
-   "key": "button.sh-btn “Save settings”",
-   "where": "dev.shelf",
+   "key": "button.libs-btn “Save settings”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 199,
+   "line": 200,
    "tag": "button",
    "elid": "",
-   "class": "sh-btn sh-primary fs-save",
+   "class": "libs-btn libs-primary fs-save",
    "role": "",
    "name": "Save settings",
    "has_name": true,
@@ -2094,15 +2152,15 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.shelf element button.sh-btn “Close rebuild”": {
+  "dev.libs element button.libs-btn “Close rebuild”": {
    "kind": "element",
-   "key": "button.sh-btn “Close rebuild”",
-   "where": "dev.shelf",
+   "key": "button.libs-btn “Close rebuild”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 208,
+   "line": 209,
    "tag": "button",
    "elid": "",
-   "class": "sh-btn sh-outline sh-icon-btn",
+   "class": "libs-btn libs-outline libs-icon-btn",
    "role": "",
    "name": "Close rebuild",
    "has_name": true,
@@ -2110,15 +2168,15 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.shelf element button.sh-btn “Rebuild now”": {
+  "dev.libs element button.libs-btn “Rebuild now”": {
    "kind": "element",
-   "key": "button.sh-btn “Rebuild now”",
-   "where": "dev.shelf",
+   "key": "button.libs-btn “Rebuild now”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 217,
+   "line": 218,
    "tag": "button",
    "elid": "",
-   "class": "sh-btn sh-primary fr-go",
+   "class": "libs-btn libs-primary fr-go",
    "role": "",
    "name": "Rebuild now",
    "has_name": true,
@@ -2126,15 +2184,15 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.shelf element button.sh-btn “Close archive”": {
+  "dev.libs element button.libs-btn “Close archive”": {
    "kind": "element",
-   "key": "button.sh-btn “Close archive”",
-   "where": "dev.shelf",
+   "key": "button.libs-btn “Close archive”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 226,
+   "line": 227,
    "tag": "button",
    "elid": "",
-   "class": "sh-btn sh-outline sh-icon-btn",
+   "class": "libs-btn libs-outline libs-icon-btn",
    "role": "",
    "name": "Close archive",
    "has_name": true,
@@ -2142,15 +2200,15 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.shelf element input.sh-newctl-name “New control name”": {
+  "dev.libs element input.libs-newctl-name “New control name”": {
    "kind": "element",
-   "key": "input.sh-newctl-name “New control name”",
-   "where": "dev.shelf",
+   "key": "input.libs-newctl-name “New control name”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 240,
+   "line": 241,
    "tag": "input",
    "elid": "",
-   "class": "sh-newctl-name",
+   "class": "libs-newctl-name",
    "role": "",
    "name": "New control name",
    "has_name": true,
@@ -2158,15 +2216,15 @@
    "status": "field",
    "shared": false
   },
-  "dev.shelf element button.sh-btn “Create control”": {
+  "dev.libs element button.libs-btn “Create control”": {
    "kind": "element",
-   "key": "button.sh-btn “Create control”",
-   "where": "dev.shelf",
+   "key": "button.libs-btn “Create control”",
+   "where": "dev.libs",
    "file": "html",
-   "line": 242,
+   "line": 243,
    "tag": "button",
    "elid": "",
-   "class": "sh-btn sh-primary sh-newctl-go",
+   "class": "libs-btn libs-primary libs-newctl-go",
    "role": "",
    "name": "Create control",
    "has_name": true,
@@ -2207,7 +2265,7 @@
    "kind": "dynamic_call",
    "key": "json(c2, ...)",
    "where": "dev.jump",
-   "line": 25,
+   "line": 17,
    "file": "js",
    "near": "(top level)",
    "via": "json",
@@ -2217,7 +2275,7 @@
    "kind": "command",
    "key": "app.libs",
    "where": "dev.jump",
-   "line": 32,
+   "line": 27,
    "file": "js",
    "near": "searchIndex",
    "lib": "app",
@@ -2235,7 +2293,7 @@
    "kind": "command",
    "key": "app.read",
    "where": "dev.jump",
-   "line": 36,
+   "line": 31,
    "file": "js",
    "near": "searchIndex",
    "lib": "app",
@@ -2261,15 +2319,15 @@
    ],
    "count": 2,
    "lines": [
-    36,
-    54
+    31,
+    52
    ]
   },
   "dev.jump command app.exec()": {
    "kind": "command",
    "key": "app.exec",
    "where": "dev.jump",
-   "line": 60,
+   "line": 58,
    "file": "js",
    "near": "contentQuery",
    "lib": "app",
@@ -2291,129 +2349,35 @@
     "declared but not sent: lib, id, args"
    ]
   },
-  "dev.jump handler mousedown (btn)": {
-   "kind": "handler",
-   "key": "mousedown (btn)",
-   "where": "dev.jump",
-   "line": 157,
-   "file": "js",
-   "near": "render",
-   "event": "mousedown",
-   "target": "(btn)",
-   "shared": false
-  },
   "dev.jump handler hashchange (window)": {
    "kind": "handler",
    "key": "hashchange (window)",
    "where": "dev.jump",
-   "line": 181,
+   "line": 179,
    "file": "js",
    "near": "open",
    "event": "hashchange",
    "target": "(window)",
    "shared": false
   },
-  "dev.jump handler input .j-input": {
+  "dev.jump handler nb-ui-ready (document)": {
    "kind": "handler",
-   "key": "input .j-input",
+   "key": "nb-ui-ready (document)",
    "where": "dev.jump",
-   "line": 220,
+   "line": 214,
    "file": "js",
-   "near": "close",
-   "event": "input",
-   "target": ".j-input",
-   "shared": false
-  },
-  "dev.jump handler blur .j-input": {
-   "kind": "handler",
-   "key": "blur .j-input",
-   "where": "dev.jump",
-   "line": 221,
-   "file": "js",
-   "near": "close",
-   "event": "blur",
-   "target": ".j-input",
-   "shared": false
-  },
-  "dev.jump handler keydown .j-input": {
-   "kind": "handler",
-   "key": "keydown .j-input",
-   "where": "dev.jump",
-   "line": 222,
-   "file": "js",
-   "near": "close",
-   "event": "keydown",
-   "target": ".j-input",
-   "shared": false
-  },
-  "dev.jump handler keydown (document)": {
-   "kind": "handler",
-   "key": "keydown (document)",
-   "where": "dev.jump",
-   "line": 229,
-   "file": "js",
-   "near": "close",
-   "event": "keydown",
+   "near": "provide",
+   "event": "nb-ui-ready",
    "target": "(document)",
    "shared": false
   },
-  "dev.jump shortcut Escape": {
-   "kind": "shortcut",
-   "key": "Escape",
-   "where": "dev.jump",
-   "line": 223,
-   "file": "js",
-   "near": "close",
-   "keyname": "Escape",
-   "shared": false
-  },
-  "dev.jump shortcut ArrowDown": {
-   "kind": "shortcut",
-   "key": "ArrowDown",
-   "where": "dev.jump",
-   "line": 224,
-   "file": "js",
-   "near": "close",
-   "keyname": "ArrowDown",
-   "shared": false
-  },
-  "dev.jump shortcut ArrowUp": {
-   "kind": "shortcut",
-   "key": "ArrowUp",
-   "where": "dev.jump",
-   "line": 225,
-   "file": "js",
-   "near": "close",
-   "keyname": "ArrowUp",
-   "shared": false
-  },
-  "dev.jump shortcut ctrl+meta+Enter": {
-   "kind": "shortcut",
-   "key": "ctrl+meta+Enter",
-   "where": "dev.jump",
-   "line": 226,
-   "file": "js",
-   "near": "close",
-   "keyname": "Enter",
-   "shared": false
-  },
-  "dev.jump shortcut ctrl+meta+k": {
-   "kind": "shortcut",
-   "key": "ctrl+meta+k",
-   "where": "dev.jump",
-   "line": 230,
-   "file": "js",
-   "near": "close",
-   "keyname": "k",
-   "shared": false
-  },
-  "dev.jump timer setTimeout CONTENT_DELAY in search": {
+  "dev.jump timer setTimeout CONTENT_DELAY in askContent": {
    "kind": "timer",
-   "key": "setTimeout CONTENT_DELAY in search",
+   "key": "setTimeout CONTENT_DELAY in askContent",
    "where": "dev.jump",
-   "line": 94,
+   "line": 83,
    "file": "js",
-   "near": "search",
+   "near": "askContent",
    "delay": "CONTENT_DELAY",
    "shared": false
   },
@@ -2421,90 +2385,69 @@
    "kind": "timer",
    "key": "setTimeout 60 in reveal",
    "where": "dev.jump",
-   "line": 198,
+   "line": 194,
    "file": "js",
    "near": "reveal",
    "delay": "60",
    "shared": false,
    "count": 2,
    "lines": [
-    198,
-    205
+    194,
+    201
    ]
-  },
-  "dev.jump timer setTimeout 150 in close": {
-   "kind": "timer",
-   "key": "setTimeout 150 in close",
-   "where": "dev.jump",
-   "line": 221,
-   "file": "js",
-   "near": "close",
-   "delay": "150",
-   "shared": false
   },
   "dev.jump route #hash": {
    "kind": "route",
    "key": "#hash",
    "where": "dev.jump",
-   "line": 177,
+   "line": 175,
    "file": "js",
    "near": "open",
    "shared": false,
    "count": 5,
    "lines": [
-    177,
-    180,
-    181,
-    190,
-    194
+    175,
+    178,
+    179,
+    187,
+    191
    ]
   },
-  "dev.jump element input.j-input “Jump to a library or control”": {
-   "kind": "element",
-   "key": "input.j-input “Jump to a library or control”",
-   "where": "dev.jump",
-   "file": "html",
-   "line": 2,
-   "tag": "input",
-   "elid": "",
-   "class": "j-input",
-   "role": "",
-   "name": "Jump to a library or control",
-   "has_name": true,
-   "handlers": [
-    "input .j-input",
-    "blur .j-input",
-    "keydown .j-input"
-   ],
-   "status": "handled",
-   "shared": false
-  },
-  "dev.workbench dynamic_control installControl(el, \"dev\", name)": {
+  "dev.ctls dynamic_control installControl(el, \"dev\", name)": {
    "kind": "dynamic_control",
    "key": "installControl(el, \"dev\", name)",
-   "where": "dev.workbench",
-   "line": 155,
+   "where": "dev.ctls",
+   "line": 171,
    "file": "js",
    "near": "mount",
    "shared": false
   },
-  "dev.workbench dynamic_call json(c2, ...)": {
+  "dev.ctls dynamic_control installControl(slot, e.plugin_lib, e.plugin_ctl)": {
+   "kind": "dynamic_control",
+   "key": "installControl(slot, e.plugin_lib, e.plugin_ctl)",
+   "where": "dev.ctls",
+   "line": 294,
+   "file": "js",
+   "near": "makeChip",
+   "shared": false
+  },
+  "dev.ctls dynamic_call json(c2, ...)": {
    "kind": "dynamic_call",
    "key": "json(c2, ...)",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "line": 16,
    "file": "js",
    "near": "(top level)",
    "via": "json",
    "shared": false
   },
-  "dev.workbench command dev.read_control_facet(lib,ctl,facet)": {
+  "dev.ctls command dev.read_control_facet(lib,ctl,facet)": {
    "kind": "command",
    "key": "dev.read_control_facet",
-   "where": "dev.workbench",
-   "line": 32,
+   "where": "dev.ctls",
+   "line": 48,
    "file": "js",
-   "near": "(top level)",
+   "near": "moveOldKeys",
    "lib": "dev",
    "ctl": "code",
    "cmd": "read_control_facet",
@@ -2524,13 +2467,13 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.patch_control_facet(lib,ctl,facet,old_snippet,new_snippet,base,label,author)": {
+  "dev.ctls command dev.patch_control_facet(lib,ctl,facet,old_snippet,new_snippet,base,label,author)": {
    "kind": "command",
    "key": "dev.patch_control_facet",
-   "where": "dev.workbench",
-   "line": 34,
+   "where": "dev.ctls",
+   "line": 50,
    "file": "js",
-   "near": "(top level)",
+   "near": "moveOldKeys",
    "lib": "dev",
    "ctl": "code",
    "cmd": "patch_control_facet",
@@ -2561,13 +2504,13 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.list_control_patches(lib,ctl,limit)": {
+  "dev.ctls command dev.list_control_patches(lib,ctl,limit)": {
    "kind": "command",
    "key": "dev.list_control_patches",
-   "where": "dev.workbench",
-   "line": 36,
+   "where": "dev.ctls",
+   "line": 52,
    "file": "js",
-   "near": "(top level)",
+   "near": "moveOldKeys",
    "lib": "dev",
    "ctl": "code",
    "cmd": "list_control_patches",
@@ -2587,13 +2530,13 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.set_control_meta(lib,ctl,desc,groups)": {
+  "dev.ctls command dev.set_control_meta(lib,ctl,desc,groups)": {
    "kind": "command",
    "key": "dev.set_control_meta",
-   "where": "dev.workbench",
-   "line": 37,
+   "where": "dev.ctls",
+   "line": 53,
    "file": "js",
-   "near": "(top level)",
+   "near": "moveOldKeys",
    "lib": "dev",
    "ctl": "code",
    "cmd": "set_control_meta",
@@ -2615,13 +2558,13 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.set_command_meta(lib,ctl,cmd,desc,groups,label,author)": {
+  "dev.ctls command dev.set_command_meta(lib,ctl,cmd,desc,groups,label,author)": {
    "kind": "command",
    "key": "dev.set_command_meta",
-   "where": "dev.workbench",
-   "line": 39,
+   "where": "dev.ctls",
+   "line": 55,
    "file": "js",
-   "near": "(top level)",
+   "near": "moveOldKeys",
    "lib": "dev",
    "ctl": "code",
    "cmd": "set_command_meta",
@@ -2650,13 +2593,13 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.set_tags(lib,ctl,cmd,tags,author)": {
+  "dev.ctls command dev.set_tags(lib,ctl,cmd,tags,author)": {
    "kind": "command",
    "key": "dev.set_tags",
-   "where": "dev.workbench",
-   "line": 40,
+   "where": "dev.ctls",
+   "line": 56,
    "file": "js",
-   "near": "(top level)",
+   "near": "moveOldKeys",
    "lib": "dev",
    "ctl": "code",
    "cmd": "set_tags",
@@ -2681,13 +2624,13 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.set_groups(lib,ctl,cmd,groups,author)": {
+  "dev.ctls command dev.set_groups(lib,ctl,cmd,groups,author)": {
    "kind": "command",
    "key": "dev.set_groups",
-   "where": "dev.workbench",
-   "line": 41,
+   "where": "dev.ctls",
+   "line": 57,
    "file": "js",
-   "near": "(top level)",
+   "near": "moveOldKeys",
    "lib": "dev",
    "ctl": "code",
    "cmd": "set_groups",
@@ -2712,11 +2655,11 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.write_control_scene(lib,ctl,scene,base,label,author)": {
+  "dev.ctls command dev.write_control_scene(lib,ctl,scene,base,label,author)": {
    "kind": "command",
    "key": "dev.write_control_scene",
-   "where": "dev.workbench",
-   "line": 126,
+   "where": "dev.ctls",
+   "line": 142,
    "file": "js",
    "near": "confirmSecurity",
    "lib": "dev",
@@ -2745,11 +2688,11 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.read_command(lib,ctl,cmd)": {
+  "dev.ctls command dev.read_command(lib,ctl,cmd)": {
    "kind": "command",
    "key": "dev.read_command",
-   "where": "dev.workbench",
-   "line": 128,
+   "where": "dev.ctls",
+   "line": 144,
    "file": "js",
    "near": "confirmSecurity",
    "lib": "dev",
@@ -2771,11 +2714,11 @@
    "groups": "",
    "returntype": "JSONObject"
   },
-  "dev.workbench command dev.patch_command_body(lib,ctl,cmd,old_snippet,new_snippet,label,author)": {
+  "dev.ctls command dev.patch_command_body(lib,ctl,cmd,old_snippet,new_snippet,label,author)": {
    "kind": "command",
    "key": "dev.patch_command_body",
-   "where": "dev.workbench",
-   "line": 135,
+   "where": "dev.ctls",
+   "line": 151,
    "file": "js",
    "near": "confirmSecurity",
    "lib": "dev",
@@ -2806,11 +2749,11 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.set_command_imports(lib,ctl,cmd,imports,label,author)": {
+  "dev.ctls command dev.set_command_imports(lib,ctl,cmd,imports,label,author)": {
    "kind": "command",
    "key": "dev.set_command_imports",
-   "where": "dev.workbench",
-   "line": 137,
+   "where": "dev.ctls",
+   "line": 153,
    "file": "js",
    "near": "confirmSecurity",
    "lib": "dev",
@@ -2839,11 +2782,11 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.upsert_command(lib,ctl,cmd,lang,return_type,params,imports,code_body,label,author)": {
+  "dev.ctls command dev.upsert_command(lib,ctl,cmd,lang,return_type,params,imports,code_body,label,author)": {
    "kind": "command",
    "key": "dev.upsert_command",
-   "where": "dev.workbench",
-   "line": 139,
+   "where": "dev.ctls",
+   "line": 155,
    "file": "js",
    "near": "confirmSecurity",
    "lib": "dev",
@@ -2880,11 +2823,11 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.write_flow_body(lib,ctl,cmd,body,base,label,author)": {
+  "dev.ctls command dev.write_flow_body(lib,ctl,cmd,body,base,label,author)": {
    "kind": "command",
    "key": "dev.write_flow_body",
-   "where": "dev.workbench",
-   "line": 142,
+   "where": "dev.ctls",
+   "line": 158,
    "file": "js",
    "near": "confirmSecurity",
    "lib": "dev",
@@ -2915,11 +2858,11 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.delete_command(lib,ctl,cmd,author)": {
+  "dev.ctls command dev.delete_command(lib,ctl,cmd,author)": {
    "kind": "command",
    "key": "dev.delete_command",
-   "where": "dev.workbench",
-   "line": 143,
+   "where": "dev.ctls",
+   "line": 159,
    "file": "js",
    "near": "confirmSecurity",
    "lib": "dev",
@@ -2944,11 +2887,11 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.set_timer(dynamic)": {
+  "dev.ctls command dev.set_timer(dynamic)": {
    "kind": "command",
    "key": "dev.set_timer",
-   "where": "dev.workbench",
-   "line": 144,
+   "where": "dev.ctls",
+   "line": 160,
    "file": "js",
    "near": "confirmSecurity",
    "lib": "dev",
@@ -2974,11 +2917,11 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.remove_timer(lib,ctl,name,author)": {
+  "dev.ctls command dev.remove_timer(lib,ctl,name,author)": {
    "kind": "command",
    "key": "dev.remove_timer",
-   "where": "dev.workbench",
-   "line": 145,
+   "where": "dev.ctls",
+   "line": 161,
    "file": "js",
    "near": "confirmSecurity",
    "lib": "dev",
@@ -3003,11 +2946,11 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.set_event_handler(dynamic)": {
+  "dev.ctls command dev.set_event_handler(dynamic)": {
    "kind": "command",
    "key": "dev.set_event_handler",
-   "where": "dev.workbench",
-   "line": 146,
+   "where": "dev.ctls",
+   "line": 162,
    "file": "js",
    "near": "confirmSecurity",
    "lib": "dev",
@@ -3030,11 +2973,11 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.remove_event_handler(lib,ctl,name,author)": {
+  "dev.ctls command dev.remove_event_handler(lib,ctl,name,author)": {
    "kind": "command",
    "key": "dev.remove_event_handler",
-   "where": "dev.workbench",
-   "line": 147,
+   "where": "dev.ctls",
+   "line": 163,
    "file": "js",
    "near": "confirmSecurity",
    "lib": "dev",
@@ -3059,11 +3002,11 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.get_meta_identity()": {
+  "dev.ctls command dev.get_meta_identity()": {
    "kind": "command",
    "key": "dev.get_meta_identity",
-   "where": "dev.workbench",
-   "line": 148,
+   "where": "dev.ctls",
+   "line": 164,
    "file": "js",
    "near": "confirmSecurity",
    "lib": "dev",
@@ -3077,11 +3020,11 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.set_meta_identity(displayname,organization,author)": {
+  "dev.ctls command dev.set_meta_identity(displayname,organization,author)": {
    "kind": "command",
    "key": "dev.set_meta_identity",
-   "where": "dev.workbench",
-   "line": 149,
+   "where": "dev.ctls",
+   "line": 165,
    "file": "js",
    "near": "confirmSecurity",
    "lib": "dev",
@@ -3104,11 +3047,46 @@
    "groups": "",
    "returntype": "FLAT"
   },
-  "dev.workbench command dev.get_publish_context(lib,control_id)": {
+  "dev.ctls command dev.set_plugin(name,target_lib,target_ctl,plugin_lib,plugin_ctl,selector,author)": {
+   "kind": "command",
+   "key": "dev.set_plugin",
+   "where": "dev.ctls",
+   "line": 288,
+   "file": "js",
+   "near": "makeChip",
+   "lib": "dev",
+   "ctl": "code",
+   "cmd": "set_plugin",
+   "via": "code()",
+   "sent_params": [
+    "name",
+    "target_lib",
+    "target_ctl",
+    "plugin_lib",
+    "plugin_ctl",
+    "selector",
+    "author"
+   ],
+   "shared": false,
+   "resolved": true,
+   "declared_params": [
+    "name",
+    "target_lib",
+    "target_ctl",
+    "plugin_lib",
+    "plugin_ctl",
+    "selector",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "returntype": "FLAT"
+  },
+  "dev.ctls command dev.get_publish_context(lib,control_id)": {
    "kind": "command",
    "key": "dev.get_publish_context",
-   "where": "dev.workbench",
-   "line": 1050,
+   "where": "dev.ctls",
+   "line": 1089,
    "file": "js",
    "near": "renderIdentity",
    "lib": "dev",
@@ -3129,11 +3107,11 @@
    "groups": "",
    "returntype": "JSONObject"
   },
-  "dev.workbench command dev.publish_state(libs,detail)": {
+  "dev.ctls command dev.publish_state(libs,detail)": {
    "kind": "command",
    "key": "dev.publish_state",
-   "where": "dev.workbench",
-   "line": 1107,
+   "where": "dev.ctls",
+   "line": 1146,
    "file": "js",
    "near": "renderPubState",
    "lib": "dev",
@@ -3154,15 +3132,15 @@
    "returntype": "FLAT",
    "count": 2,
    "lines": [
-    1107,
-    1139
+    1146,
+    1178
    ]
   },
-  "dev.workbench command dev.publishapp(data)": {
+  "dev.ctls command dev.publishapp(data)": {
    "kind": "command",
    "key": "dev.publishapp",
-   "where": "dev.workbench",
-   "line": 1178,
+   "where": "dev.ctls",
+   "line": 1217,
    "file": "js",
    "near": "pubStateRow",
    "lib": "dev",
@@ -3180,23 +3158,41 @@
    "groups": "",
    "returntype": "JSONArray"
   },
-  "dev.workbench dynamic_call invokeCommand(l2, c2, m2)": {
+  "dev.ctls command dev.list_plugins()": {
+   "kind": "command",
+   "key": "dev.list_plugins",
+   "where": "dev.ctls",
+   "line": 283,
+   "file": "js",
+   "near": "makeChip",
+   "lib": "dev",
+   "ctl": "plugins",
+   "cmd": "list_plugins",
+   "via": "invokeP()",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "declared_params": [],
+   "groups": "",
+   "returntype": "JSONObject"
+  },
+  "dev.ctls dynamic_call invokeCommand(l2, c2, m2)": {
    "kind": "dynamic_call",
    "key": "invokeCommand(l2, c2, m2)",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "line": 17,
    "file": "js",
    "near": "(top level)",
    "via": "invokeCommand",
    "shared": false
   },
-  "dev.workbench command app.read()": {
+  "dev.ctls command app.read()": {
    "kind": "command",
    "key": "app.read",
-   "where": "dev.workbench",
-   "line": 25,
+   "where": "dev.ctls",
+   "line": 41,
    "file": "js",
-   "near": "(top level)",
+   "near": "moveOldKeys",
    "lib": "app",
    "cmd": "read",
    "via": "url",
@@ -3220,15 +3216,15 @@
    ],
    "count": 2,
    "lines": [
-    25,
-    47
+    41,
+    63
    ]
   },
-  "dev.workbench command security.groups()": {
+  "dev.ctls command security.groups()": {
    "kind": "command",
    "key": "security.groups",
-   "where": "dev.workbench",
-   "line": 122,
+   "where": "dev.ctls",
+   "line": 138,
    "file": "js",
    "near": "confirmSecurity",
    "lib": "security",
@@ -3242,33 +3238,33 @@
    "groups": "",
    "returntype": "JSONArray"
   },
-  "dev.workbench handler click (yes)": {
+  "dev.ctls handler click (yes)": {
    "kind": "handler",
    "key": "click (yes)",
-   "where": "dev.workbench",
-   "line": 114,
+   "where": "dev.ctls",
+   "line": 130,
    "file": "js",
    "near": "confirmSecurity",
    "event": "click",
    "target": "(yes)",
    "shared": false
   },
-  "dev.workbench handler click (no)": {
+  "dev.ctls handler click (no)": {
    "kind": "handler",
    "key": "click (no)",
-   "where": "dev.workbench",
-   "line": 115,
+   "where": "dev.ctls",
+   "line": 131,
    "file": "js",
    "near": "confirmSecurity",
    "event": "click",
    "target": "(no)",
    "shared": false
   },
-  "dev.workbench handler click (chip)": {
+  "dev.ctls handler click (chip)": {
    "kind": "handler",
    "key": "click (chip)",
-   "where": "dev.workbench",
-   "line": 250,
+   "where": "dev.ctls",
+   "line": 266,
    "file": "js",
    "near": "makeChip",
    "event": "click",
@@ -3276,104 +3272,104 @@
    "shared": false,
    "count": 3,
    "lines": [
-    250,
-    698,
-    719
+    266,
+    737,
+    758
    ]
   },
-  "dev.workbench handler keydown .wb-chips": {
+  "dev.ctls handler keydown .ctls-chips": {
    "kind": "handler",
-   "key": "keydown .wb-chips",
-   "where": "dev.workbench",
-   "line": 295,
+   "key": "keydown .ctls-chips",
+   "where": "dev.ctls",
+   "line": 334,
    "file": "js",
    "near": "addFacetTab",
    "event": "keydown",
-   "target": ".wb-chips",
+   "target": ".ctls-chips",
    "shared": false
   },
-  "dev.workbench handler click .wb-save": {
+  "dev.ctls handler click .ctls-save": {
    "kind": "handler",
-   "key": "click .wb-save",
-   "where": "dev.workbench",
-   "line": 312,
+   "key": "click .ctls-save",
+   "where": "dev.ctls",
+   "line": 351,
    "file": "js",
    "near": "addFacetTab",
    "event": "click",
-   "target": ".wb-save",
+   "target": ".ctls-save",
    "shared": false
   },
-  "dev.workbench handler click (undo)": {
+  "dev.ctls handler click (undo)": {
    "kind": "handler",
    "key": "click (undo)",
-   "where": "dev.workbench",
-   "line": 632,
+   "where": "dev.ctls",
+   "line": 671,
    "file": "js",
    "near": "renderStrip",
    "event": "click",
    "target": "(undo)",
    "shared": false
   },
-  "dev.workbench handler click .wm-details": {
+  "dev.ctls handler click .wm-details": {
    "kind": "handler",
    "key": "click .wm-details",
-   "where": "dev.workbench",
-   "line": 838,
+   "where": "dev.ctls",
+   "line": 877,
    "file": "js",
    "near": "renderMeta",
    "event": "click",
    "target": ".wm-details",
    "shared": false
   },
-  "dev.workbench handler click .wm-edit": {
+  "dev.ctls handler click .wm-edit": {
    "kind": "handler",
    "key": "click .wm-edit",
-   "where": "dev.workbench",
-   "line": 846,
+   "where": "dev.ctls",
+   "line": 885,
    "file": "js",
    "near": "renderMeta",
    "event": "click",
    "target": ".wm-edit",
    "shared": false
   },
-  "dev.workbench handler submit .wm-form": {
+  "dev.ctls handler submit .wm-form": {
    "kind": "handler",
    "key": "submit .wm-form",
-   "where": "dev.workbench",
-   "line": 858,
+   "where": "dev.ctls",
+   "line": 897,
    "file": "js",
    "near": "renderMeta",
    "event": "submit",
    "target": ".wm-form",
    "shared": false
   },
-  "dev.workbench handler click .wm-groups-btn": {
+  "dev.ctls handler click .wm-groups-btn": {
    "kind": "handler",
    "key": "click .wm-groups-btn",
-   "where": "dev.workbench",
-   "line": 944,
+   "where": "dev.ctls",
+   "line": 983,
    "file": "js",
    "near": "changeGroups",
    "event": "click",
    "target": ".wm-groups-btn",
    "shared": false
   },
-  "dev.workbench handler submit .wm-groups-form": {
+  "dev.ctls handler submit .wm-groups-form": {
    "kind": "handler",
    "key": "submit .wm-groups-form",
-   "where": "dev.workbench",
-   "line": 963,
+   "where": "dev.ctls",
+   "line": 1002,
    "file": "js",
    "near": "changeGroups",
    "event": "submit",
    "target": ".wm-groups-form",
    "shared": false
   },
-  "dev.workbench handler click .wpi-edit": {
+  "dev.ctls handler click .wpi-edit": {
    "kind": "handler",
    "key": "click .wpi-edit",
-   "where": "dev.workbench",
-   "line": 1027,
+   "where": "dev.ctls",
+   "line": 1066,
    "file": "js",
    "near": "renderIdentity",
    "event": "click",
@@ -3381,70 +3377,70 @@
    "shared": false,
    "count": 2,
    "lines": [
-    1027,
-    1237
+    1066,
+    1276
    ]
   },
-  "dev.workbench handler submit .wpi-form": {
+  "dev.ctls handler submit .wpi-form": {
    "kind": "handler",
    "key": "submit .wpi-form",
-   "where": "dev.workbench",
-   "line": 1031,
+   "where": "dev.ctls",
+   "line": 1070,
    "file": "js",
    "near": "renderIdentity",
    "event": "submit",
    "target": ".wpi-form",
    "shared": false
   },
-  "dev.workbench handler click .wm-publish": {
+  "dev.ctls handler click .wm-publish": {
    "kind": "handler",
    "key": "click .wm-publish",
-   "where": "dev.workbench",
-   "line": 1044,
+   "where": "dev.ctls",
+   "line": 1083,
    "file": "js",
    "near": "renderIdentity",
    "event": "click",
    "target": ".wm-publish",
    "shared": false
   },
-  "dev.workbench handler click (more)": {
+  "dev.ctls handler click (more)": {
    "kind": "handler",
    "key": "click (more)",
-   "where": "dev.workbench",
-   "line": 1134,
+   "where": "dev.ctls",
+   "line": 1173,
    "file": "js",
    "near": "pubStateRow",
    "event": "click",
    "target": "(more)",
    "shared": false
   },
-  "dev.workbench handler change .wp-fields": {
+  "dev.ctls handler change .wp-fields": {
    "kind": "handler",
    "key": "change .wp-fields",
-   "where": "dev.workbench",
-   "line": 1167,
+   "where": "dev.ctls",
+   "line": 1206,
    "file": "js",
    "near": "pubStateRow",
    "event": "change",
    "target": ".wp-fields",
    "shared": false
   },
-  "dev.workbench handler click .wp-go": {
+  "dev.ctls handler click .wp-go": {
    "kind": "handler",
    "key": "click .wp-go",
-   "where": "dev.workbench",
-   "line": 1171,
+   "where": "dev.ctls",
+   "line": 1210,
    "file": "js",
    "near": "pubStateRow",
    "event": "click",
    "target": ".wp-go",
    "shared": false
   },
-  "dev.workbench handler click (del)": {
+  "dev.ctls handler click (del)": {
    "kind": "handler",
    "key": "click (del)",
-   "where": "dev.workbench",
-   "line": 1245,
+   "where": "dev.ctls",
+   "line": 1284,
    "file": "js",
    "near": "wiringRow",
    "event": "click",
@@ -3452,433 +3448,433 @@
    "shared": false,
    "count": 2,
    "lines": [
-    1245,
-    2367
+    1284,
+    2406
    ]
   },
-  "dev.workbench handler click .wm-wiring": {
+  "dev.ctls handler click .wm-wiring": {
    "kind": "handler",
    "key": "click .wm-wiring",
-   "where": "dev.workbench",
-   "line": 1323,
+   "where": "dev.ctls",
+   "line": 1362,
    "file": "js",
    "near": "renderWiring",
    "event": "click",
    "target": ".wm-wiring",
    "shared": false
   },
-  "dev.workbench handler click .ww-timer-add": {
+  "dev.ctls handler click .ww-timer-add": {
    "kind": "handler",
    "key": "click .ww-timer-add",
-   "where": "dev.workbench",
-   "line": 1328,
+   "where": "dev.ctls",
+   "line": 1367,
    "file": "js",
    "near": "renderWiring",
    "event": "click",
    "target": ".ww-timer-add",
    "shared": false
   },
-  "dev.workbench handler click .ww-event-add": {
+  "dev.ctls handler click .ww-event-add": {
    "kind": "handler",
    "key": "click .ww-event-add",
-   "where": "dev.workbench",
-   "line": 1329,
+   "where": "dev.ctls",
+   "line": 1368,
    "file": "js",
    "near": "renderWiring",
    "event": "click",
    "target": ".ww-event-add",
    "shared": false
   },
-  "dev.workbench handler submit .ww-timer-form": {
+  "dev.ctls handler submit .ww-timer-form": {
    "kind": "handler",
    "key": "submit .ww-timer-form",
-   "where": "dev.workbench",
-   "line": 1331,
+   "where": "dev.ctls",
+   "line": 1370,
    "file": "js",
    "near": "renderWiring",
    "event": "submit",
    "target": ".ww-timer-form",
    "shared": false
   },
-  "dev.workbench handler submit .ww-event-form": {
+  "dev.ctls handler submit .ww-event-form": {
    "kind": "handler",
    "key": "submit .ww-event-form",
-   "where": "dev.workbench",
-   "line": 1355,
+   "where": "dev.ctls",
+   "line": 1394,
    "file": "js",
    "near": "renderWiring",
    "event": "submit",
    "target": ".ww-event-form",
    "shared": false
   },
-  "dev.workbench handler click .wcc-sec": {
+  "dev.ctls handler click .wcc-sec": {
    "kind": "handler",
    "key": "click .wcc-sec",
-   "where": "dev.workbench",
-   "line": 1463,
+   "where": "dev.ctls",
+   "line": 1502,
    "file": "js",
    "near": "closePaneSecForm",
    "event": "click",
    "target": ".wcc-sec",
    "shared": false
   },
-  "dev.workbench handler submit .wcc-sec-form": {
+  "dev.ctls handler submit .wcc-sec-form": {
    "kind": "handler",
    "key": "submit .wcc-sec-form",
-   "where": "dev.workbench",
-   "line": 1480,
+   "where": "dev.ctls",
+   "line": 1519,
    "file": "js",
    "near": "closePaneSecForm",
    "event": "submit",
    "target": ".wcc-sec-form",
    "shared": false
   },
-  "dev.workbench handler click .wcc-back": {
+  "dev.ctls handler click .wcc-back": {
    "kind": "handler",
    "key": "click .wcc-back",
-   "where": "dev.workbench",
-   "line": 1518,
+   "where": "dev.ctls",
+   "line": 1557,
    "file": "js",
    "near": "closeCommandPane",
    "event": "click",
    "target": ".wcc-back",
    "shared": false
   },
-  "dev.workbench handler click .wcc-guard-save": {
+  "dev.ctls handler click .wcc-guard-save": {
    "kind": "handler",
    "key": "click .wcc-guard-save",
-   "where": "dev.workbench",
-   "line": 1531,
+   "where": "dev.ctls",
+   "line": 1570,
    "file": "js",
    "near": "closeCommandPane",
    "event": "click",
    "target": ".wcc-guard-save",
    "shared": false
   },
-  "dev.workbench handler click .wcc-guard-discard": {
+  "dev.ctls handler click .wcc-guard-discard": {
    "kind": "handler",
    "key": "click .wcc-guard-discard",
-   "where": "dev.workbench",
-   "line": 1536,
+   "where": "dev.ctls",
+   "line": 1575,
    "file": "js",
    "near": "closeCommandPane",
    "event": "click",
    "target": ".wcc-guard-discard",
    "shared": false
   },
-  "dev.workbench handler click .wcc-guard-keep": {
+  "dev.ctls handler click .wcc-guard-keep": {
    "kind": "handler",
    "key": "click .wcc-guard-keep",
-   "where": "dev.workbench",
-   "line": 1537,
+   "where": "dev.ctls",
+   "line": 1576,
    "file": "js",
    "near": "closeCommandPane",
    "event": "click",
    "target": ".wcc-guard-keep",
    "shared": false
   },
-  "dev.workbench handler click .wcc-save": {
+  "dev.ctls handler click .wcc-save": {
    "kind": "handler",
    "key": "click .wcc-save",
-   "where": "dev.workbench",
-   "line": 1631,
+   "where": "dev.ctls",
+   "line": 1670,
    "file": "js",
    "near": "openCommandPane",
    "event": "click",
    "target": ".wcc-save",
    "shared": false
   },
-  "dev.workbench handler input .wcc-imports": {
+  "dev.ctls handler input .wcc-imports": {
    "kind": "handler",
    "key": "input .wcc-imports",
-   "where": "dev.workbench",
-   "line": 1632,
+   "where": "dev.ctls",
+   "line": 1671,
    "file": "js",
    "near": "openCommandPane",
    "event": "input",
    "target": ".wcc-imports",
    "shared": false
   },
-  "dev.workbench handler keydown .wb-cmd-code": {
+  "dev.ctls handler keydown .ctls-cmd-code": {
    "kind": "handler",
-   "key": "keydown .wb-cmd-code",
-   "where": "dev.workbench",
-   "line": 1638,
+   "key": "keydown .ctls-cmd-code",
+   "where": "dev.ctls",
+   "line": 1677,
    "file": "js",
    "near": "openCommandPane",
    "event": "keydown",
-   "target": ".wb-cmd-code",
+   "target": ".ctls-cmd-code",
    "shared": false
   },
-  "dev.workbench handler click .wb-newbtn": {
+  "dev.ctls handler click .ctls-newbtn": {
    "kind": "handler",
-   "key": "click .wb-newbtn",
-   "where": "dev.workbench",
-   "line": 1804,
+   "key": "click .ctls-newbtn",
+   "where": "dev.ctls",
+   "line": 1843,
    "file": "js",
    "near": "setNewFormOpen",
    "event": "click",
-   "target": ".wb-newbtn",
+   "target": ".ctls-newbtn",
    "shared": false
   },
-  "dev.workbench handler click .wc-cancel": {
+  "dev.ctls handler click .wc-cancel": {
    "kind": "handler",
    "key": "click .wc-cancel",
-   "where": "dev.workbench",
-   "line": 1805,
+   "where": "dev.ctls",
+   "line": 1844,
    "file": "js",
    "near": "setNewFormOpen",
    "event": "click",
    "target": ".wc-cancel",
    "shared": false
   },
-  "dev.workbench handler change .wc-lang": {
+  "dev.ctls handler change .wc-lang": {
    "kind": "handler",
    "key": "change .wc-lang",
-   "where": "dev.workbench",
-   "line": 1823,
+   "where": "dev.ctls",
+   "line": 1862,
    "file": "js",
    "near": "syncLangUi",
    "event": "change",
    "target": ".wc-lang",
    "shared": false
   },
-  "dev.workbench handler submit .wb-newcmd": {
+  "dev.ctls handler submit .ctls-newcmd": {
    "kind": "handler",
-   "key": "submit .wb-newcmd",
-   "where": "dev.workbench",
-   "line": 1854,
+   "key": "submit .ctls-newcmd",
+   "where": "dev.ctls",
+   "line": 1893,
    "file": "js",
    "near": "starterFlowBody",
    "event": "submit",
-   "target": ".wb-newcmd",
+   "target": ".ctls-newcmd",
    "shared": false
   },
-  "dev.workbench handler click .wb-toast-x": {
+  "dev.ctls handler click .ctls-toast-x": {
    "kind": "handler",
-   "key": "click .wb-toast-x",
-   "where": "dev.workbench",
-   "line": 1917,
+   "key": "click .ctls-toast-x",
+   "where": "dev.ctls",
+   "line": 1956,
    "file": "js",
    "near": "starterFlowBody",
    "event": "click",
-   "target": ".wb-toast-x",
+   "target": ".ctls-toast-x",
    "shared": false
   },
-  "dev.workbench handler click (main)": {
+  "dev.ctls handler click (main)": {
    "kind": "handler",
    "key": "click (main)",
-   "where": "dev.workbench",
-   "line": 2173,
+   "where": "dev.ctls",
+   "line": 2212,
    "file": "js",
    "near": "commandRow",
    "event": "click",
    "target": "(main)",
    "shared": false
   },
-  "dev.workbench handler click (detailsBtn)": {
+  "dev.ctls handler click (detailsBtn)": {
    "kind": "handler",
    "key": "click (detailsBtn)",
-   "where": "dev.workbench",
-   "line": 2222,
+   "where": "dev.ctls",
+   "line": 2261,
    "file": "js",
    "near": "openPanel",
    "event": "click",
    "target": "(detailsBtn)",
    "shared": false
   },
-  "dev.workbench handler click (metaBtn)": {
+  "dev.ctls handler click (metaBtn)": {
    "kind": "handler",
    "key": "click (metaBtn)",
-   "where": "dev.workbench",
-   "line": 2223,
+   "where": "dev.ctls",
+   "line": 2262,
    "file": "js",
    "near": "openPanel",
    "event": "click",
    "target": "(metaBtn)",
    "shared": false
   },
-  "dev.workbench handler click .cm-groups-apply": {
+  "dev.ctls handler click .cm-groups-apply": {
    "kind": "handler",
    "key": "click .cm-groups-apply",
-   "where": "dev.workbench",
-   "line": 2308,
+   "where": "dev.ctls",
+   "line": 2347,
    "file": "js",
    "near": "fillMeta",
    "event": "click",
    "target": ".cm-groups-apply",
    "shared": false
   },
-  "dev.workbench handler click .cm-apply": {
+  "dev.ctls handler click .cm-apply": {
    "kind": "handler",
    "key": "click .cm-apply",
-   "where": "dev.workbench",
-   "line": 2330,
+   "where": "dev.ctls",
+   "line": 2369,
    "file": "js",
    "near": "fillMeta",
    "event": "click",
    "target": ".cm-apply",
    "shared": false
   },
-  "dev.workbench handler click (cancel)": {
+  "dev.ctls handler click (cancel)": {
    "kind": "handler",
    "key": "click (cancel)",
-   "where": "dev.workbench",
-   "line": 2396,
+   "where": "dev.ctls",
+   "line": 2435,
    "file": "js",
    "near": "fillMeta",
    "event": "click",
    "target": "(cancel)",
    "shared": false
   },
-  "dev.workbench handler keydown (confirm)": {
+  "dev.ctls handler keydown (confirm)": {
    "kind": "handler",
    "key": "keydown (confirm)",
-   "where": "dev.workbench",
-   "line": 2397,
+   "where": "dev.ctls",
+   "line": 2436,
    "file": "js",
    "near": "fillMeta",
    "event": "keydown",
    "target": "(confirm)",
    "shared": false
   },
-  "dev.workbench handler click (go)": {
+  "dev.ctls handler click (go)": {
    "kind": "handler",
    "key": "click (go)",
-   "where": "dev.workbench",
-   "line": 2400,
+   "where": "dev.ctls",
+   "line": 2439,
    "file": "js",
    "near": "fillMeta",
    "event": "click",
    "target": "(go)",
    "shared": false
   },
-  "dev.workbench handler click .wm-preview": {
+  "dev.ctls handler click .wm-preview": {
    "kind": "handler",
    "key": "click .wm-preview",
-   "where": "dev.workbench",
-   "line": 2516,
+   "where": "dev.ctls",
+   "line": 2555,
    "file": "js",
    "near": "setPvFull",
    "event": "click",
    "target": ".wm-preview",
    "shared": false
   },
-  "dev.workbench handler pointerdown .wb-resize": {
+  "dev.ctls handler pointerdown .ctls-resize": {
    "kind": "handler",
-   "key": "pointerdown .wb-resize",
-   "where": "dev.workbench",
-   "line": 2521,
+   "key": "pointerdown .ctls-resize",
+   "where": "dev.ctls",
+   "line": 2560,
    "file": "js",
    "near": "setPvFull",
    "event": "pointerdown",
-   "target": ".wb-resize",
+   "target": ".ctls-resize",
    "shared": false
   },
-  "dev.workbench handler pointermove .wb-resize": {
+  "dev.ctls handler pointermove .ctls-resize": {
    "kind": "handler",
-   "key": "pointermove .wb-resize",
-   "where": "dev.workbench",
-   "line": 2534,
+   "key": "pointermove .ctls-resize",
+   "where": "dev.ctls",
+   "line": 2573,
    "file": "js",
    "near": "setPvFull",
    "event": "pointermove",
-   "target": ".wb-resize",
+   "target": ".ctls-resize",
    "shared": false
   },
-  "dev.workbench handler pointerup .wb-resize": {
+  "dev.ctls handler pointerup .ctls-resize": {
    "kind": "handler",
-   "key": "pointerup .wb-resize",
-   "where": "dev.workbench",
-   "line": 2535,
+   "key": "pointerup .ctls-resize",
+   "where": "dev.ctls",
+   "line": 2574,
    "file": "js",
    "near": "setPvFull",
    "event": "pointerup",
-   "target": ".wb-resize",
+   "target": ".ctls-resize",
    "shared": false
   },
-  "dev.workbench handler pointercancel .wb-resize": {
+  "dev.ctls handler pointercancel .ctls-resize": {
    "kind": "handler",
-   "key": "pointercancel .wb-resize",
-   "where": "dev.workbench",
-   "line": 2536,
+   "key": "pointercancel .ctls-resize",
+   "where": "dev.ctls",
+   "line": 2575,
    "file": "js",
    "near": "setPvFull",
    "event": "pointercancel",
-   "target": ".wb-resize",
+   "target": ".ctls-resize",
    "shared": false
   },
-  "dev.workbench handler dblclick .wb-resize": {
+  "dev.ctls handler dblclick .ctls-resize": {
    "kind": "handler",
-   "key": "dblclick .wb-resize",
-   "where": "dev.workbench",
-   "line": 2538,
+   "key": "dblclick .ctls-resize",
+   "where": "dev.ctls",
+   "line": 2577,
    "file": "js",
    "near": "setPvFull",
    "event": "dblclick",
-   "target": ".wb-resize",
+   "target": ".ctls-resize",
    "shared": false
   },
-  "dev.workbench handler keydown .wb-resize": {
+  "dev.ctls handler keydown .ctls-resize": {
    "kind": "handler",
-   "key": "keydown .wb-resize",
-   "where": "dev.workbench",
-   "line": 2542,
+   "key": "keydown .ctls-resize",
+   "where": "dev.ctls",
+   "line": 2581,
    "file": "js",
    "near": "setPvFull",
    "event": "keydown",
-   "target": ".wb-resize",
+   "target": ".ctls-resize",
    "shared": false
   },
-  "dev.workbench handler keydown (host)": {
+  "dev.ctls handler keydown (host)": {
    "kind": "handler",
    "key": "keydown (host)",
-   "where": "dev.workbench",
-   "line": 2556,
+   "where": "dev.ctls",
+   "line": 2595,
    "file": "js",
    "near": "setPvFull",
    "event": "keydown",
    "target": "(host)",
    "shared": false
   },
-  "dev.workbench handler click (b)": {
+  "dev.ctls handler click (b)": {
    "kind": "handler",
    "key": "click (b)",
-   "where": "dev.workbench",
-   "line": 2579,
+   "where": "dev.ctls",
+   "line": 2618,
    "file": "js",
    "near": "refreshPreview",
    "event": "click",
    "target": "(b)",
    "shared": false
   },
-  "dev.workbench handler click (full)": {
+  "dev.ctls handler click (full)": {
    "kind": "handler",
    "key": "click (full)",
-   "where": "dev.workbench",
-   "line": 2602,
+   "where": "dev.ctls",
+   "line": 2641,
    "file": "js",
    "near": "refreshPreview",
    "event": "click",
    "target": "(full)",
    "shared": false
   },
-  "dev.workbench handler click (re)": {
+  "dev.ctls handler click (re)": {
    "kind": "handler",
    "key": "click (re)",
-   "where": "dev.workbench",
-   "line": 2637,
+   "where": "dev.ctls",
+   "line": 2676,
    "file": "js",
    "near": "refreshPreview",
    "event": "click",
    "target": "(re)",
    "shared": false
   },
-  "dev.workbench handler click (.onclick)": {
+  "dev.ctls handler click (.onclick)": {
    "kind": "handler",
    "key": "click (.onclick)",
-   "where": "dev.workbench",
-   "line": 528,
+   "where": "dev.ctls",
+   "line": 567,
    "file": "js",
    "near": "savePatch",
    "event": "click",
@@ -3886,179 +3882,179 @@
    "shared": false,
    "count": 3,
    "lines": [
-    528,
-    544,
-    1925
+    567,
+    583,
+    1964
    ]
   },
-  "dev.workbench shortcut ArrowRight": {
+  "dev.ctls shortcut ArrowRight": {
    "kind": "shortcut",
    "key": "ArrowRight",
-   "where": "dev.workbench",
-   "line": 299,
+   "where": "dev.ctls",
+   "line": 338,
    "file": "js",
    "near": "addFacetTab",
    "keyname": "ArrowRight",
    "shared": false
   },
-  "dev.workbench shortcut ArrowLeft": {
+  "dev.ctls shortcut ArrowLeft": {
    "kind": "shortcut",
    "key": "ArrowLeft",
-   "where": "dev.workbench",
-   "line": 300,
+   "where": "dev.ctls",
+   "line": 339,
    "file": "js",
    "near": "addFacetTab",
    "keyname": "ArrowLeft",
    "shared": false
   },
-  "dev.workbench shortcut Home": {
+  "dev.ctls shortcut Home": {
    "kind": "shortcut",
    "key": "Home",
-   "where": "dev.workbench",
-   "line": 301,
+   "where": "dev.ctls",
+   "line": 340,
    "file": "js",
    "near": "addFacetTab",
    "keyname": "Home",
    "shared": false
   },
-  "dev.workbench shortcut End": {
+  "dev.ctls shortcut End": {
    "kind": "shortcut",
    "key": "End",
-   "where": "dev.workbench",
-   "line": 302,
+   "where": "dev.ctls",
+   "line": 341,
    "file": "js",
    "near": "addFacetTab",
    "keyname": "End",
    "shared": false
   },
-  "dev.workbench shortcut libraries": {
+  "dev.ctls shortcut libraries": {
    "kind": "shortcut",
    "key": "libraries",
-   "where": "dev.workbench",
-   "line": 1168,
+   "where": "dev.ctls",
+   "line": 1207,
    "file": "js",
    "near": "pubStateRow",
    "keyname": "libraries",
    "shared": false
   },
-  "dev.workbench shortcut ctrl+meta+s": {
+  "dev.ctls shortcut ctrl+meta+s": {
    "kind": "shortcut",
    "key": "ctrl+meta+s",
-   "where": "dev.workbench",
-   "line": 1639,
+   "where": "dev.ctls",
+   "line": 1678,
    "file": "js",
    "near": "openCommandPane",
    "keyname": "s",
    "shared": false
   },
-  "dev.workbench shortcut ctrl+meta+S": {
+  "dev.ctls shortcut ctrl+meta+S": {
    "kind": "shortcut",
    "key": "ctrl+meta+S",
-   "where": "dev.workbench",
-   "line": 1639,
+   "where": "dev.ctls",
+   "line": 1678,
    "file": "js",
    "near": "openCommandPane",
    "keyname": "S",
    "shared": false
   },
-  "dev.workbench shortcut Escape": {
+  "dev.ctls shortcut Escape": {
    "kind": "shortcut",
    "key": "Escape",
-   "where": "dev.workbench",
-   "line": 2398,
+   "where": "dev.ctls",
+   "line": 2437,
    "file": "js",
    "near": "fillMeta",
    "keyname": "Escape",
    "shared": false,
    "count": 2,
    "lines": [
-    2398,
-    2557
+    2437,
+    2596
    ]
   },
-  "dev.workbench shortcut shift+ArrowLeft": {
+  "dev.ctls shortcut shift+ArrowLeft": {
    "kind": "shortcut",
    "key": "shift+ArrowLeft",
-   "where": "dev.workbench",
-   "line": 2545,
+   "where": "dev.ctls",
+   "line": 2584,
    "file": "js",
    "near": "setPvFull",
    "keyname": "ArrowLeft",
    "shared": false
   },
-  "dev.workbench shortcut shift+ArrowRight": {
+  "dev.ctls shortcut shift+ArrowRight": {
    "kind": "shortcut",
    "key": "shift+ArrowRight",
-   "where": "dev.workbench",
-   "line": 2546,
+   "where": "dev.ctls",
+   "line": 2585,
    "file": "js",
    "near": "setPvFull",
    "keyname": "ArrowRight",
    "shared": false
   },
-  "dev.workbench shortcut shift+Home": {
+  "dev.ctls shortcut shift+Home": {
    "kind": "shortcut",
    "key": "shift+Home",
-   "where": "dev.workbench",
-   "line": 2547,
+   "where": "dev.ctls",
+   "line": 2586,
    "file": "js",
    "near": "setPvFull",
    "keyname": "Home",
    "shared": false
   },
-  "dev.workbench shortcut shift+End": {
+  "dev.ctls shortcut shift+End": {
    "kind": "shortcut",
    "key": "shift+End",
-   "where": "dev.workbench",
-   "line": 2548,
+   "where": "dev.ctls",
+   "line": 2587,
    "file": "js",
    "near": "setPvFull",
    "keyname": "End",
    "shared": false
   },
-  "dev.workbench shortcut Enter": {
+  "dev.ctls shortcut Enter": {
    "kind": "shortcut",
    "key": "Enter",
-   "where": "dev.workbench",
-   "line": 2549,
+   "where": "dev.ctls",
+   "line": 2588,
    "file": "js",
    "near": "setPvFull",
    "keyname": "Enter",
    "shared": false
   },
-  "dev.workbench timer setTimeout 2500 in wiringRow": {
+  "dev.ctls timer setTimeout 2500 in wiringRow": {
    "kind": "timer",
    "key": "setTimeout 2500 in wiringRow",
-   "where": "dev.workbench",
-   "line": 1248,
+   "where": "dev.ctls",
+   "line": 1287,
    "file": "js",
    "near": "wiringRow",
    "delay": "2500",
    "shared": false
   },
-  "dev.workbench route #hash": {
+  "dev.ctls route #hash": {
    "kind": "route",
    "key": "#hash",
-   "where": "dev.workbench",
-   "line": 1908,
+   "where": "dev.ctls",
+   "line": 1947,
    "file": "js",
    "near": "starterFlowBody",
    "shared": false,
    "count": 2,
    "lines": [
-    1908,
-    2174
+    1947,
+    2213
    ]
   },
-  "dev.workbench element button.wm-details “Details and config”": {
+  "dev.ctls element button.wm-details “Details and config”": {
    "kind": "element",
    "key": "button.wm-details “Details and config”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 22,
    "tag": "button",
    "elid": "",
-   "class": "wm-details wb-link",
+   "class": "wm-details ctls-link",
    "role": "",
    "name": "Details and config",
    "has_name": true,
@@ -4068,15 +4064,15 @@
    "status": "handled",
    "shared": false
   },
-  "dev.workbench element button.wm-preview “hide preview”": {
+  "dev.ctls element button.wm-preview “hide preview”": {
    "kind": "element",
    "key": "button.wm-preview “hide preview”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 31,
    "tag": "button",
    "elid": "",
-   "class": "wm-preview wb-tog",
+   "class": "wm-preview ctls-tog",
    "role": "",
    "name": "hide preview",
    "has_name": true,
@@ -4086,15 +4082,15 @@
    "status": "handled",
    "shared": false
   },
-  "dev.workbench element button.wm-edit “meta ▸”": {
+  "dev.ctls element button.wm-edit “meta ▸”": {
    "kind": "element",
    "key": "button.wm-edit “meta ▸”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 32,
    "tag": "button",
    "elid": "",
-   "class": "wm-edit wb-tog",
+   "class": "wm-edit ctls-tog",
    "role": "",
    "name": "meta ▸",
    "has_name": true,
@@ -4104,15 +4100,15 @@
    "status": "handled",
    "shared": false
   },
-  "dev.workbench element button.wm-publish “publish ▸”": {
+  "dev.ctls element button.wm-publish “publish ▸”": {
    "kind": "element",
    "key": "button.wm-publish “publish ▸”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 33,
    "tag": "button",
    "elid": "",
-   "class": "wm-publish wb-tog",
+   "class": "wm-publish ctls-tog",
    "role": "",
    "name": "publish ▸",
    "has_name": true,
@@ -4122,15 +4118,15 @@
    "status": "handled",
    "shared": false
   },
-  "dev.workbench element button.wm-wiring “timers/events ▸”": {
+  "dev.ctls element button.wm-wiring “timers/events ▸”": {
    "kind": "element",
    "key": "button.wm-wiring “timers/events ▸”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 34,
    "tag": "button",
    "elid": "",
-   "class": "wm-wiring wb-tog",
+   "class": "wm-wiring ctls-tog",
    "role": "",
    "name": "timers/events ▸",
    "has_name": true,
@@ -4140,15 +4136,15 @@
    "status": "handled",
    "shared": false
   },
-  "dev.workbench element button.wm-groups-btn “change control security ▸”": {
+  "dev.ctls element button.wm-groups-btn “change control security ▸”": {
    "kind": "element",
    "key": "button.wm-groups-btn “change control security ▸”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 35,
    "tag": "button",
    "elid": "",
-   "class": "wm-groups-btn wb-tog",
+   "class": "wm-groups-btn ctls-tog",
    "role": "",
    "name": "change control security ▸",
    "has_name": true,
@@ -4158,10 +4154,10 @@
    "status": "handled",
    "shared": false
   },
-  "dev.workbench element input.wm-desc": {
+  "dev.ctls element input.wm-desc": {
    "kind": "element",
    "key": "input.wm-desc",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 38,
    "tag": "input",
@@ -4174,10 +4170,10 @@
    "status": "field",
    "shared": false
   },
-  "dev.workbench element input.wm-tags": {
+  "dev.ctls element input.wm-tags": {
    "kind": "element",
    "key": "input.wm-tags",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 39,
    "tag": "input",
@@ -4190,10 +4186,10 @@
    "status": "field",
    "shared": false
   },
-  "dev.workbench element button.wm-apply “set”": {
+  "dev.ctls element button.wm-apply “set”": {
    "kind": "element",
    "key": "button.wm-apply “set”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 40,
    "tag": "button",
@@ -4206,10 +4202,10 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.workbench element input.wm-groups-in “security groups of this control”": {
+  "dev.ctls element input.wm-groups-in “security groups of this control”": {
    "kind": "element",
    "key": "input.wm-groups-in “security groups of this control”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 45,
    "tag": "input",
@@ -4222,10 +4218,10 @@
    "status": "field",
    "shared": false
   },
-  "dev.workbench element button.wm-groups-apply “change control security…”": {
+  "dev.ctls element button.wm-groups-apply “change control security…”": {
    "kind": "element",
    "key": "button.wm-groups-apply “change control security…”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 47,
    "tag": "button",
@@ -4238,10 +4234,10 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.workbench element button.wpi-edit “identity ▸”": {
+  "dev.ctls element button.wpi-edit “identity ▸”": {
    "kind": "element",
    "key": "button.wpi-edit “identity ▸”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 57,
    "tag": "button",
@@ -4257,10 +4253,10 @@
    "status": "handled",
    "shared": false
   },
-  "dev.workbench element input.wpi-name": {
+  "dev.ctls element input.wpi-name": {
    "kind": "element",
    "key": "input.wpi-name",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 59,
    "tag": "input",
@@ -4273,10 +4269,10 @@
    "status": "field",
    "shared": false
   },
-  "dev.workbench element input.wpi-org": {
+  "dev.ctls element input.wpi-org": {
    "kind": "element",
    "key": "input.wpi-org",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 60,
    "tag": "input",
@@ -4289,10 +4285,10 @@
    "status": "field",
    "shared": false
   },
-  "dev.workbench element button.wpi-save “set identity”": {
+  "dev.ctls element button.wpi-save “set identity”": {
    "kind": "element",
    "key": "button.wpi-save “set identity”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 61,
    "tag": "button",
@@ -4305,10 +4301,10 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.workbench element button.wp-go “publish”": {
+  "dev.ctls element button.wp-go “publish”": {
    "kind": "element",
    "key": "button.wp-go “publish”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 69,
    "tag": "button",
@@ -4323,10 +4319,10 @@
    "status": "handled",
    "shared": false
   },
-  "dev.workbench element button.ww-add “set a timer ▸”": {
+  "dev.ctls element button.ww-add “set a timer ▸”": {
    "kind": "element",
    "key": "button.ww-add “set a timer ▸”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 78,
    "tag": "button",
@@ -4341,10 +4337,10 @@
    "status": "handled",
    "shared": false
   },
-  "dev.workbench element input.wt-name": {
+  "dev.ctls element input.wt-name": {
    "kind": "element",
    "key": "input.wt-name",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 81,
    "tag": "input",
@@ -4357,10 +4353,10 @@
    "status": "field",
    "shared": false
   },
-  "dev.workbench element select.wt-cmd": {
+  "dev.ctls element select.wt-cmd": {
    "kind": "element",
    "key": "select.wt-cmd",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 82,
    "tag": "select",
@@ -4373,10 +4369,10 @@
    "status": "field",
    "shared": false
   },
-  "dev.workbench element input.wt-start": {
+  "dev.ctls element input.wt-start": {
    "kind": "element",
    "key": "input.wt-start",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 83,
    "tag": "input",
@@ -4389,10 +4385,10 @@
    "status": "field",
    "shared": false
   },
-  "dev.workbench element select.wt-startunit": {
+  "dev.ctls element select.wt-startunit": {
    "kind": "element",
    "key": "select.wt-startunit",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 84,
    "tag": "select",
@@ -4405,10 +4401,10 @@
    "status": "field",
    "shared": false
   },
-  "dev.workbench element input.wt-repeat": {
+  "dev.ctls element input.wt-repeat": {
    "kind": "element",
    "key": "input.wt-repeat",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 85,
    "tag": "input",
@@ -4421,10 +4417,10 @@
    "status": "field",
    "shared": false
   },
-  "dev.workbench element input.wt-interval": {
+  "dev.ctls element input.wt-interval": {
    "kind": "element",
    "key": "input.wt-interval",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 86,
    "tag": "input",
@@ -4437,10 +4433,10 @@
    "status": "field",
    "shared": false
   },
-  "dev.workbench element select.wt-intervalunit": {
+  "dev.ctls element select.wt-intervalunit": {
    "kind": "element",
    "key": "select.wt-intervalunit",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 87,
    "tag": "select",
@@ -4453,10 +4449,10 @@
    "status": "field",
    "shared": false
   },
-  "dev.workbench element button.ww-apply “set timer”": {
+  "dev.ctls element button.ww-apply “set timer”": {
    "kind": "element",
    "key": "button.ww-apply “set timer”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 88,
    "tag": "button",
@@ -4469,10 +4465,10 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.workbench element button.ww-add “set a handler ▸”": {
+  "dev.ctls element button.ww-add “set a handler ▸”": {
    "kind": "element",
    "key": "button.ww-add “set a handler ▸”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 93,
    "tag": "button",
@@ -4487,10 +4483,10 @@
    "status": "handled",
    "shared": false
   },
-  "dev.workbench element input.we-name": {
+  "dev.ctls element input.we-name": {
    "kind": "element",
    "key": "input.we-name",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 96,
    "tag": "input",
@@ -4503,10 +4499,10 @@
    "status": "field",
    "shared": false
   },
-  "dev.workbench element input.we-bot": {
+  "dev.ctls element input.we-bot": {
    "kind": "element",
    "key": "input.we-bot",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 97,
    "tag": "input",
@@ -4519,10 +4515,10 @@
    "status": "field",
    "shared": false
   },
-  "dev.workbench element input.we-event": {
+  "dev.ctls element input.we-event": {
    "kind": "element",
    "key": "input.we-event",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 98,
    "tag": "input",
@@ -4535,10 +4531,10 @@
    "status": "field",
    "shared": false
   },
-  "dev.workbench element select.we-cmd": {
+  "dev.ctls element select.we-cmd": {
    "kind": "element",
    "key": "select.we-cmd",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 99,
    "tag": "select",
@@ -4551,10 +4547,10 @@
    "status": "field",
    "shared": false
   },
-  "dev.workbench element button.ww-apply “set handler”": {
+  "dev.ctls element button.ww-apply “set handler”": {
    "kind": "element",
    "key": "button.ww-apply “set handler”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 100,
    "tag": "button",
@@ -4567,15 +4563,15 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.workbench element input.wb-label “label this patch (optional)”": {
+  "dev.ctls element input.ctls-label “label this patch (optional)”": {
    "kind": "element",
-   "key": "input.wb-label “label this patch (optional)”",
-   "where": "dev.workbench",
+   "key": "input.ctls-label “label this patch (optional)”",
+   "where": "dev.ctls",
    "file": "html",
    "line": 113,
    "tag": "input",
    "elid": "",
-   "class": "wb-label",
+   "class": "ctls-label",
    "role": "",
    "name": "label this patch (optional)",
    "has_name": true,
@@ -4583,28 +4579,28 @@
    "status": "field",
    "shared": false
   },
-  "dev.workbench element button.wb-save “Save control”": {
+  "dev.ctls element button.ctls-save “Save control”": {
    "kind": "element",
-   "key": "button.wb-save “Save control”",
-   "where": "dev.workbench",
+   "key": "button.ctls-save “Save control”",
+   "where": "dev.ctls",
    "file": "html",
    "line": 116,
    "tag": "button",
    "elid": "",
-   "class": "wb-save",
+   "class": "ctls-save",
    "role": "",
    "name": "Save control",
    "has_name": true,
    "handlers": [
-    "click .wb-save"
+    "click .ctls-save"
    ],
    "status": "handled",
    "shared": false
   },
-  "dev.workbench element button.wc-theirs “load theirs”": {
+  "dev.ctls element button.wc-theirs “load theirs”": {
    "kind": "element",
    "key": "button.wc-theirs “load theirs”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 122,
    "tag": "button",
@@ -4617,10 +4613,10 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.workbench element button.wc-mine “overwrite anyway”": {
+  "dev.ctls element button.wc-mine “overwrite anyway”": {
    "kind": "element",
    "key": "button.wc-mine “overwrite anyway”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 123,
    "tag": "button",
@@ -4633,28 +4629,28 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.workbench element button.wb-newbtn “+ new command”": {
+  "dev.ctls element button.ctls-newbtn “+ new command”": {
    "kind": "element",
-   "key": "button.wb-newbtn “+ new command”",
-   "where": "dev.workbench",
+   "key": "button.ctls-newbtn “+ new command”",
+   "where": "dev.ctls",
    "file": "html",
    "line": 131,
    "tag": "button",
    "elid": "",
-   "class": "wb-newbtn",
+   "class": "ctls-newbtn",
    "role": "",
    "name": "+ new command",
    "has_name": true,
    "handlers": [
-    "click .wb-newbtn"
+    "click .ctls-newbtn"
    ],
    "status": "handled",
    "shared": false
   },
-  "dev.workbench element input.wc-name": {
+  "dev.ctls element input.wc-name": {
    "kind": "element",
    "key": "input.wc-name",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 135,
    "tag": "input",
@@ -4667,10 +4663,10 @@
    "status": "field",
    "shared": false
   },
-  "dev.workbench element input.wc-params": {
+  "dev.ctls element input.wc-params": {
    "kind": "element",
    "key": "input.wc-params",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 137,
    "tag": "input",
@@ -4683,10 +4679,10 @@
    "status": "field",
    "shared": false
   },
-  "dev.workbench element select.wc-ret": {
+  "dev.ctls element select.wc-ret": {
    "kind": "element",
    "key": "select.wc-ret",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 140,
    "tag": "select",
@@ -4699,10 +4695,10 @@
    "status": "field",
    "shared": false
   },
-  "dev.workbench element select.wc-lang “Rust Python JavaScript TypeScript Flow”": {
+  "dev.ctls element select.wc-lang “Rust Python JavaScript TypeScript Flow”": {
    "kind": "element",
    "key": "select.wc-lang “Rust Python JavaScript TypeScript Flow”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 142,
    "tag": "select",
@@ -4717,15 +4713,15 @@
    "status": "handled",
    "shared": false
   },
-  "dev.workbench element button.wc-create “Create command”": {
+  "dev.ctls element button.wc-create “Create command”": {
    "kind": "element",
    "key": "button.wc-create “Create command”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 150,
    "tag": "button",
    "elid": "",
-   "class": "wc-create wb-btn primary",
+   "class": "wc-create ctls-btn primary",
    "role": "",
    "name": "Create command",
    "has_name": true,
@@ -4733,15 +4729,15 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.workbench element button.wc-cancel “Cancel”": {
+  "dev.ctls element button.wc-cancel “Cancel”": {
    "kind": "element",
    "key": "button.wc-cancel “Cancel”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 151,
    "tag": "button",
    "elid": "",
-   "class": "wc-cancel wb-btn",
+   "class": "wc-cancel ctls-btn",
    "role": "",
    "name": "Cancel",
    "has_name": true,
@@ -4751,15 +4747,15 @@
    "status": "handled",
    "shared": false
   },
-  "dev.workbench element button.wcc-back “‹ commands”": {
+  "dev.ctls element button.wcc-back “‹ commands”": {
    "kind": "element",
    "key": "button.wcc-back “‹ commands”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 158,
    "tag": "button",
    "elid": "",
-   "class": "wcc-back wb-tog",
+   "class": "wcc-back ctls-tog",
    "role": "",
    "name": "‹ commands",
    "has_name": true,
@@ -4769,15 +4765,15 @@
    "status": "handled",
    "shared": false
   },
-  "dev.workbench element button.wcc-sec": {
+  "dev.ctls element button.wcc-sec": {
    "kind": "element",
    "key": "button.wcc-sec",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 162,
    "tag": "button",
    "elid": "",
-   "class": "wcc-sec wb-sec",
+   "class": "wcc-sec ctls-sec",
    "role": "",
    "name": "",
    "has_name": false,
@@ -4787,10 +4783,10 @@
    "status": "handled",
    "shared": false
   },
-  "dev.workbench element button.wcc-save": {
+  "dev.ctls element button.wcc-save": {
    "kind": "element",
    "key": "button.wcc-save",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 165,
    "tag": "button",
@@ -4805,15 +4801,15 @@
    "status": "handled",
    "shared": false
   },
-  "dev.workbench element button.wcc-guard-save “Save and go back”": {
+  "dev.ctls element button.wcc-guard-save “Save and go back”": {
    "kind": "element",
    "key": "button.wcc-guard-save “Save and go back”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 170,
    "tag": "button",
    "elid": "",
-   "class": "wcc-guard-save wb-btn primary",
+   "class": "wcc-guard-save ctls-btn primary",
    "role": "",
    "name": "Save and go back",
    "has_name": true,
@@ -4823,15 +4819,15 @@
    "status": "handled",
    "shared": false
   },
-  "dev.workbench element button.wcc-guard-discard “Discard changes”": {
+  "dev.ctls element button.wcc-guard-discard “Discard changes”": {
    "kind": "element",
    "key": "button.wcc-guard-discard “Discard changes”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 171,
    "tag": "button",
    "elid": "",
-   "class": "wcc-guard-discard wb-btn",
+   "class": "wcc-guard-discard ctls-btn",
    "role": "",
    "name": "Discard changes",
    "has_name": true,
@@ -4841,15 +4837,15 @@
    "status": "handled",
    "shared": false
   },
-  "dev.workbench element button.wcc-guard-keep “keep editing”": {
+  "dev.ctls element button.wcc-guard-keep “keep editing”": {
    "kind": "element",
    "key": "button.wcc-guard-keep “keep editing”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 172,
    "tag": "button",
    "elid": "",
-   "class": "wcc-guard-keep wb-tog",
+   "class": "wcc-guard-keep ctls-tog",
    "role": "",
    "name": "keep editing",
    "has_name": true,
@@ -4859,10 +4855,10 @@
    "status": "handled",
    "shared": false
   },
-  "dev.workbench element input.wcc-sec-in “security groups of this command”": {
+  "dev.ctls element input.wcc-sec-in “security groups of this command”": {
    "kind": "element",
    "key": "input.wcc-sec-in “security groups of this command”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 177,
    "tag": "input",
@@ -4875,10 +4871,10 @@
    "status": "field",
    "shared": false
   },
-  "dev.workbench element button.wcc-sec-apply “change command security…”": {
+  "dev.ctls element button.wcc-sec-apply “change command security…”": {
    "kind": "element",
    "key": "button.wcc-sec-apply “change command security…”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 179,
    "tag": "button",
@@ -4891,10 +4887,10 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.workbench element textarea.wcc-imports “file-level use/import statements (the impl record's import field) — saved via set_command_imports”": {
+  "dev.ctls element textarea.wcc-imports “file-level use/import statements (the impl record's import field) — saved via set_command_imports”": {
    "kind": "element",
    "key": "textarea.wcc-imports “file-level use/import statements (the impl record's import field) — saved via set_command_imports”",
-   "where": "dev.workbench",
+   "where": "dev.ctls",
    "file": "html",
    "line": 186,
    "tag": "textarea",
@@ -4909,15 +4905,15 @@
    "status": "handled",
    "shared": false
   },
-  "dev.workbench element button.wb-toast-act": {
+  "dev.ctls element button.ctls-toast-act": {
    "kind": "element",
-   "key": "button.wb-toast-act",
-   "where": "dev.workbench",
+   "key": "button.ctls-toast-act",
+   "where": "dev.ctls",
    "file": "html",
    "line": 226,
    "tag": "button",
    "elid": "",
-   "class": "wb-toast-act wb-btn",
+   "class": "ctls-toast-act ctls-btn",
    "role": "",
    "name": "",
    "has_name": false,
@@ -4925,20 +4921,20 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.workbench element button.wb-toast-x “dismiss”": {
+  "dev.ctls element button.ctls-toast-x “dismiss”": {
    "kind": "element",
-   "key": "button.wb-toast-x “dismiss”",
-   "where": "dev.workbench",
+   "key": "button.ctls-toast-x “dismiss”",
+   "where": "dev.ctls",
    "file": "html",
    "line": 227,
    "tag": "button",
    "elid": "",
-   "class": "wb-toast-x wb-btn icon",
+   "class": "ctls-toast-x ctls-btn icon",
    "role": "",
    "name": "dismiss",
    "has_name": true,
    "handlers": [
-    "click .wb-toast-x"
+    "click .ctls-toast-x"
    ],
    "status": "handled",
    "shared": false
@@ -7552,7 +7548,7 @@
    "kind": "dynamic_call",
    "key": "invokeCommand(target.lib, target.ctl, target.cmd)",
    "where": "dev.session",
-   "line": 256,
+   "line": 269,
    "file": "js",
    "near": "run",
    "via": "invokeCommand",
@@ -7562,7 +7558,7 @@
    "kind": "handler",
    "key": "click .ss-close",
    "where": "dev.session",
-   "line": 41,
+   "line": 54,
    "file": "js",
    "near": "isReadListed",
    "event": "click",
@@ -7573,7 +7569,7 @@
    "kind": "handler",
    "key": "click .ss-max",
    "where": "dev.session",
-   "line": 63,
+   "line": 76,
    "file": "js",
    "near": "setMax",
    "event": "click",
@@ -7584,7 +7580,7 @@
    "kind": "handler",
    "key": "pointerdown .ss-grip",
    "where": "dev.session",
-   "line": 66,
+   "line": 79,
    "file": "js",
    "near": "setMax",
    "event": "pointerdown",
@@ -7595,7 +7591,7 @@
    "kind": "handler",
    "key": "pointermove .ss-grip",
    "where": "dev.session",
-   "line": 78,
+   "line": 91,
    "file": "js",
    "near": "setMax",
    "event": "pointermove",
@@ -7606,7 +7602,7 @@
    "kind": "handler",
    "key": "pointerup .ss-grip",
    "where": "dev.session",
-   "line": 79,
+   "line": 92,
    "file": "js",
    "near": "setMax",
    "event": "pointerup",
@@ -7617,7 +7613,7 @@
    "kind": "handler",
    "key": "click .ss-newctx",
    "where": "dev.session",
-   "line": 82,
+   "line": 95,
    "file": "js",
    "near": "setMax",
    "event": "click",
@@ -7628,7 +7624,7 @@
    "kind": "handler",
    "key": "click .ss-wipe",
    "where": "dev.session",
-   "line": 90,
+   "line": 103,
    "file": "js",
    "near": "setMax",
    "event": "click",
@@ -7639,7 +7635,7 @@
    "kind": "handler",
    "key": "keydown .nb-session",
    "where": "dev.session",
-   "line": 101,
+   "line": 114,
    "file": "js",
    "near": "setMax",
    "event": "keydown",
@@ -7650,7 +7646,7 @@
    "kind": "handler",
    "key": "click (toggle)",
    "where": "dev.session",
-   "line": 152,
+   "line": 165,
    "file": "js",
    "near": "clampOutput",
    "event": "click",
@@ -7661,7 +7657,7 @@
    "kind": "handler",
    "key": "click .rerun",
    "where": "dev.session",
-   "line": 206,
+   "line": 219,
    "file": "js",
    "near": "renderCell",
    "event": "click",
@@ -7672,7 +7668,7 @@
    "kind": "handler",
    "key": "click .ss-run",
    "where": "dev.session",
-   "line": 330,
+   "line": 343,
    "file": "js",
    "near": "askConfirmLite",
    "event": "click",
@@ -7683,7 +7679,7 @@
    "kind": "handler",
    "key": "keydown .ss-args",
    "where": "dev.session",
-   "line": 331,
+   "line": 344,
    "file": "js",
    "near": "askConfirmLite",
    "event": "keydown",
@@ -7694,7 +7690,7 @@
    "kind": "handler",
    "key": "keydown (.onkeydown)",
    "where": "dev.session",
-   "line": 292,
+   "line": 305,
    "file": "js",
    "near": "askConfirm",
    "event": "keydown",
@@ -7702,17 +7698,17 @@
    "shared": false,
    "count": 4,
    "lines": [
-    292,
-    295,
-    319,
-    322
+    305,
+    308,
+    332,
+    335
    ]
   },
   "dev.session handler click (.onclick)": {
    "kind": "handler",
    "key": "click (.onclick)",
    "where": "dev.session",
-   "line": 299,
+   "line": 312,
    "file": "js",
    "near": "askConfirm",
    "event": "click",
@@ -7720,47 +7716,47 @@
    "shared": false,
    "count": 2,
    "lines": [
-    299,
-    326
+    312,
+    339
    ]
   },
   "dev.session shortcut Escape": {
    "kind": "shortcut",
    "key": "Escape",
    "where": "dev.session",
-   "line": 102,
+   "line": 115,
    "file": "js",
    "near": "setMax",
    "keyname": "Escape",
    "shared": false,
    "count": 3,
    "lines": [
-    102,
-    297,
-    324
+    115,
+    310,
+    337
    ]
   },
   "dev.session shortcut Enter": {
    "kind": "shortcut",
    "key": "Enter",
    "where": "dev.session",
-   "line": 296,
+   "line": 309,
    "file": "js",
    "near": "askConfirm",
    "keyname": "Enter",
    "shared": false,
    "count": 3,
    "lines": [
-    296,
-    323,
-    332
+    309,
+    336,
+    345
    ]
   },
   "dev.session timer setTimeout 2500 in setMax": {
    "kind": "timer",
    "key": "setTimeout 2500 in setMax",
    "where": "dev.session",
-   "line": 93,
+   "line": 106,
    "file": "js",
    "near": "setMax",
    "delay": "2500",
@@ -7770,7 +7766,7 @@
    "kind": "timer",
    "key": "requestAnimationFrame  in clampOutput",
    "where": "dev.session",
-   "line": 138,
+   "line": 151,
    "file": "js",
    "near": "clampOutput",
    "delay": "",
@@ -7936,7 +7932,7 @@
    "kind": "command",
    "key": "dev.set_repo",
    "where": "dev.git",
-   "line": 132,
+   "line": 140,
    "file": "js",
    "near": "openAdd",
    "lib": "dev",
@@ -7969,7 +7965,7 @@
    "kind": "command",
    "key": "dev.set_autocommit",
    "where": "dev.git",
-   "line": 286,
+   "line": 294,
    "file": "js",
    "near": "paintAuto",
    "lib": "dev",
@@ -7993,7 +7989,7 @@
    "kind": "command",
    "key": "dev.store_status",
    "where": "dev.git",
-   "line": 432,
+   "line": 440,
    "file": "js",
    "near": "act",
    "lib": "dev",
@@ -8015,7 +8011,7 @@
    "kind": "command",
    "key": "dev.commit_unit",
    "where": "dev.git",
-   "line": 446,
+   "line": 454,
    "file": "js",
    "near": "act",
    "lib": "dev",
@@ -8046,7 +8042,7 @@
    "kind": "command",
    "key": "dev.remove_repo",
    "where": "dev.git",
-   "line": 467,
+   "line": 475,
    "file": "js",
    "near": "act",
    "lib": "dev",
@@ -8071,7 +8067,7 @@
    "kind": "command",
    "key": "dev.repos",
    "where": "dev.git",
-   "line": 482,
+   "line": 490,
    "file": "js",
    "near": "refresh",
    "lib": "dev",
@@ -8089,7 +8085,7 @@
    "kind": "command",
    "key": "dev.autocommit_sweep",
    "where": "dev.git",
-   "line": 511,
+   "line": 519,
    "file": "js",
    "near": "refresh",
    "lib": "dev",
@@ -8107,7 +8103,7 @@
    "kind": "dynamic_call",
    "key": "git(<computed>)",
    "where": "dev.git",
-   "line": 20,
+   "line": 28,
    "file": "js",
    "near": "runGit",
    "via": "git()",
@@ -8117,7 +8113,7 @@
    "kind": "command",
    "key": "dev.list",
    "where": "dev.git",
-   "line": 93,
+   "line": 101,
    "file": "js",
    "near": "openAdd",
    "lib": "dev",
@@ -8135,7 +8131,7 @@
    "kind": "command",
    "key": "dev.import",
    "where": "dev.git",
-   "line": 110,
+   "line": 118,
    "file": "js",
    "near": "openAdd",
    "lib": "dev",
@@ -8167,7 +8163,7 @@
    "kind": "handler",
    "key": "click (.onclick)",
    "where": "dev.git",
-   "line": 41,
+   "line": 49,
    "file": "js",
    "near": "init",
    "event": "click",
@@ -8175,38 +8171,38 @@
    "shared": false,
    "count": 25,
    "lines": [
-    41,
-    77,
-    88,
-    151,
-    284,
-    299,
-    321,
-    337,
-    343,
-    353,
-    381,
-    382,
-    384,
-    385,
-    395,
-    398,
-    401,
-    407,
-    412,
-    429,
-    438,
-    458,
-    460,
-    507,
-    508
+    49,
+    85,
+    96,
+    159,
+    292,
+    307,
+    329,
+    345,
+    351,
+    361,
+    389,
+    390,
+    392,
+    393,
+    403,
+    406,
+    409,
+    415,
+    420,
+    437,
+    446,
+    466,
+    468,
+    515,
+    516
    ]
   },
   "dev.git handler submit (.onsubmit)": {
    "kind": "handler",
    "key": "submit (.onsubmit)",
    "where": "dev.git",
-   "line": 105,
+   "line": 113,
    "file": "js",
    "near": "openAdd",
    "event": "submit",
@@ -8214,15 +8210,15 @@
    "shared": false,
    "count": 2,
    "lines": [
-    105,
-    126
+    113,
+    134
    ]
   },
   "dev.git timer setTimeout 6000 in init": {
    "kind": "timer",
    "key": "setTimeout 6000 in init",
    "where": "dev.git",
-   "line": 36,
+   "line": 44,
    "file": "js",
    "near": "init",
    "delay": "6000",
@@ -8232,28 +8228,48 @@
    "kind": "timer",
    "key": "setTimeout 2500 in act",
    "where": "dev.git",
-   "line": 464,
+   "line": 472,
    "file": "js",
    "near": "act",
    "delay": "2500",
+   "shared": false
+  },
+  "dev.git kit_api ui.escHTML": {
+   "kind": "kit_api",
+   "key": "ui.escHTML",
+   "where": "dev.git",
+   "line": 19,
+   "file": "js",
+   "near": "(top level)",
+   "shared": false
+  },
+  "dev.git kit_api ui.prompt": {
+   "kind": "kit_api",
+   "key": "ui.prompt",
+   "where": "dev.git",
+   "line": 20,
+   "file": "js",
+   "near": "(top level)",
+   "shared": false
+  },
+  "dev.git kit_api ui.confirm": {
+   "kind": "kit_api",
+   "key": "ui.confirm",
+   "where": "dev.git",
+   "line": 22,
+   "file": "js",
+   "near": "(top level)",
    "shared": false
   },
   "dev.git message confirm(dynamic text)": {
    "kind": "message",
    "key": "confirm(dynamic text)",
    "where": "dev.git",
-   "line": 333,
+   "line": 22,
    "file": "js",
-   "near": "compound",
+   "near": "(top level)",
    "via": "confirm",
-   "shared": false,
-   "count": 4,
-   "lines": [
-    333,
-    349,
-    362,
-    403
-   ]
+   "shared": false
   },
   "dev.git element button.gp-refresh “↻ refresh”": {
    "kind": "element",
@@ -8530,9 +8546,9 @@
    "status": "no handler found",
    "shared": false
   },
-  "dev.libsettings element input#libraryRoot “Library Root:”": {
+  "dev.libsettings element input#libraryRoot “Library project:”": {
    "kind": "element",
-   "key": "input#libraryRoot “Library Root:”",
+   "key": "input#libraryRoot “Library project:”",
    "where": "dev.libsettings",
    "file": "html",
    "line": 12,
@@ -8540,7 +8556,7 @@
    "elid": "libraryRoot",
    "class": "textinput",
    "role": "",
-   "name": "Library Root:",
+   "name": "Library project:",
    "has_name": true,
    "handlers": [],
    "status": "field",
@@ -8813,10 +8829,19 @@
    "kind": "timer",
    "key": "setTimeout 2600 in show",
    "where": "dev.toast",
-   "line": 14,
+   "line": 18,
    "file": "js",
    "near": "show",
    "delay": "2600",
+   "shared": false
+  },
+  "dev.toast kit_api ui.toast": {
+   "kind": "kit_api",
+   "key": "ui.toast",
+   "where": "dev.toast",
+   "line": 14,
+   "file": "js",
+   "near": "show",
    "shared": false
   },
   "dev.floweditor handler click .fe-back": {
@@ -9345,7 +9370,7 @@
    "kind": "dynamic_control",
    "key": "installControl(el, \"dev\", name)",
    "where": "dev.frame",
-   "line": 24,
+   "line": 60,
    "file": "js",
    "near": "mount",
    "shared": false
@@ -9354,19 +9379,65 @@
    "kind": "dynamic_call",
    "key": "json(c2, ...)",
    "where": "dev.frame",
-   "line": 14,
+   "line": 49,
    "file": "js",
-   "near": "(top level)",
+   "near": "ready",
    "via": "json",
+   "shared": false
+  },
+  "dev.frame command dev.list_plugins()": {
+   "kind": "command",
+   "key": "dev.list_plugins",
+   "where": "dev.frame",
+   "line": 147,
+   "file": "js",
+   "near": "sessionOpen",
+   "lib": "dev",
+   "ctl": "plugins",
+   "cmd": "list_plugins",
+   "via": "invokeP()",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "declared_params": [],
+   "groups": "",
+   "returntype": "JSONObject"
+  },
+  "dev.frame dynamic_call invokeCommand(l2, c2, m2)": {
+   "kind": "dynamic_call",
+   "key": "invokeCommand(l2, c2, m2)",
+   "where": "dev.frame",
+   "line": 50,
+   "file": "js",
+   "near": "ready",
+   "via": "invokeCommand",
+   "shared": false
+  },
+  "dev.frame link ../peer/index.html": {
+   "kind": "link",
+   "key": "../peer/index.html",
+   "where": "dev.frame",
+   "line": 26,
+   "file": "js",
+   "near": "tooOld",
+   "shared": false
+  },
+  "dev.frame link ../app/index.html": {
+   "kind": "link",
+   "key": "../app/index.html",
+   "where": "dev.frame",
+   "line": 26,
+   "file": "js",
+   "near": "tooOld",
    "shared": false
   },
   "dev.frame command app.read()": {
    "kind": "command",
    "key": "app.read",
    "where": "dev.frame",
-   "line": 16,
+   "line": 52,
    "file": "js",
-   "near": "(top level)",
+   "near": "ready",
    "lib": "app",
    "cmd": "read",
    "via": "url",
@@ -9389,237 +9460,234 @@
     "declared but not sent: lib, id"
    ]
   },
-  "dev.frame command security.current_user()": {
+  "dev.frame command app.apps()": {
    "kind": "command",
-   "key": "security.current_user",
+   "key": "app.apps",
    "where": "dev.frame",
-   "line": 251,
+   "line": 151,
    "file": "js",
-   "near": "revealInBench",
-   "lib": "security",
-   "cmd": "current_user",
+   "near": "sessionOpen",
+   "lib": "app",
+   "cmd": "apps",
    "via": "url",
    "sent_params": [],
    "shared": false,
    "resolved": true,
-   "ctl": "security",
-   "declared_params": [
-    "nn_sessionid"
-   ],
+   "ctl": "app",
+   "declared_params": [],
    "groups": "anonymous",
-   "returntype": "JSONObject"
+   "returntype": "JSONArray"
   },
-  "dev.frame handler click .fr-git": {
-   "kind": "handler",
-   "key": "click .fr-git",
+  "dev.frame link ../app/asset/app/icons/ui/dark/add.svg": {
+   "kind": "link",
+   "key": "../app/asset/app/icons/ui/dark/add.svg",
    "where": "dev.frame",
-   "line": 51,
+   "line": 171,
    "file": "js",
-   "near": "init",
-   "event": "click",
-   "target": ".fr-git",
+   "near": "setCrumb",
    "shared": false
   },
-  "dev.frame handler click .fr-deploy": {
+  "dev.frame handler click (tools.git)": {
    "kind": "handler",
-   "key": "click .fr-deploy",
+   "key": "click (tools.git)",
    "where": "dev.frame",
-   "line": 52,
+   "line": 106,
    "file": "js",
-   "near": "init",
+   "near": "placeTools",
    "event": "click",
-   "target": ".fr-deploy",
+   "target": "(tools.git)",
    "shared": false
   },
-  "dev.frame handler click .fr-session": {
+  "dev.frame handler click (tools.deploy)": {
    "kind": "handler",
-   "key": "click .fr-session",
+   "key": "click (tools.deploy)",
    "where": "dev.frame",
-   "line": 59,
+   "line": 109,
    "file": "js",
-   "near": "init",
+   "near": "placeTools",
    "event": "click",
-   "target": ".fr-session",
+   "target": "(tools.deploy)",
    "shared": false
   },
-  "dev.frame handler click (crumb.shelf)": {
+  "dev.frame handler click (tools.session)": {
    "kind": "handler",
-   "key": "click (crumb.shelf)",
+   "key": "click (tools.session)",
    "where": "dev.frame",
-   "line": 76,
+   "line": 137,
    "file": "js",
-   "near": "init",
+   "near": "sessionOpen",
    "event": "click",
-   "target": "(crumb.shelf)",
+   "target": "(tools.session)",
    "shared": false
   },
-  "dev.frame handler click (crumb.lib)": {
+  "dev.frame handler click (tools.agent)": {
    "kind": "handler",
-   "key": "click (crumb.lib)",
+   "key": "click (tools.agent)",
    "where": "dev.frame",
-   "line": 77,
+   "line": 143,
    "file": "js",
-   "near": "init",
+   "near": "sessionOpen",
    "event": "click",
-   "target": "(crumb.lib)",
+   "target": "(tools.agent)",
+   "shared": false
+  },
+  "dev.frame handler nb-header-action .fr-hdr": {
+   "kind": "handler",
+   "key": "nb-header-action .fr-hdr",
+   "where": "dev.frame",
+   "line": 177,
+   "file": "js",
+   "near": "setAction",
+   "event": "nb-header-action",
+   "target": ".fr-hdr",
    "shared": false
   },
   "dev.frame handler hashchange (window)": {
    "kind": "handler",
    "key": "hashchange (window)",
    "where": "dev.frame",
-   "line": 248,
+   "line": 350,
    "file": "js",
-   "near": "revealInBench",
+   "near": "revealInCtls",
    "event": "hashchange",
    "target": "(window)",
    "shared": false
   },
-  "dev.frame timer setTimeout 60 in revealInBench": {
-   "kind": "timer",
-   "key": "setTimeout 60 in revealInBench",
+  "dev.frame handler nb-header-ready (document)": {
+   "kind": "handler",
+   "key": "nb-header-ready (document)",
    "where": "dev.frame",
-   "line": 238,
+   "line": 353,
    "file": "js",
-   "near": "revealInBench",
+   "near": "revealInCtls",
+   "event": "nb-header-ready",
+   "target": "(document)",
+   "shared": false
+  },
+  "dev.frame timer setTimeout 8000 in ready": {
+   "kind": "timer",
+   "key": "setTimeout 8000 in ready",
+   "where": "dev.frame",
+   "line": 41,
+   "file": "js",
+   "near": "ready",
+   "delay": "8000",
+   "shared": false
+  },
+  "dev.frame timer setTimeout 60 in revealInCtls": {
+   "kind": "timer",
+   "key": "setTimeout 60 in revealInCtls",
+   "where": "dev.frame",
+   "line": 340,
+   "file": "js",
+   "near": "revealInCtls",
    "delay": "60",
    "shared": false,
    "count": 2,
    "lines": [
-    238,
-    243
+    340,
+    345
    ]
   },
   "dev.frame route #hash": {
    "kind": "route",
    "key": "#hash",
    "where": "dev.frame",
-   "line": 45,
+   "line": 75,
    "file": "js",
    "near": "init",
    "shared": false,
-   "count": 20,
+   "count": 27,
    "lines": [
-    45,
-    46,
-    47,
-    48,
+    75,
     76,
-    100,
-    102,
-    115,
-    128,
-    160,
-    164,
-    175,
-    192,
+    77,
+    78,
+    107,
+    107,
+    110,
+    110,
+    191,
     195,
-    208,
-    232,
-    236,
-    248,
-    259,
-    259
+    196,
+    197,
+    200,
+    201,
+    201,
+    229,
+    261,
+    265,
+    276,
+    293,
+    296,
+    309,
+    334,
+    338,
+    350,
+    356,
+    356
    ]
   },
-  "dev.frame element button.seg “shelf”": {
+  "dev.frame element button.nb-btn “Git”": {
    "kind": "element",
-   "key": "button.seg “shelf”",
-   "where": "dev.frame",
-   "file": "html",
-   "line": 6,
-   "tag": "button",
-   "elid": "",
-   "class": "seg seg-shelf",
-   "role": "",
-   "name": "shelf",
-   "has_name": true,
-   "handlers": [],
-   "status": "no handler found",
-   "shared": false
-  },
-  "dev.frame element button.seg": {
-   "kind": "element",
-   "key": "button.seg",
+   "key": "button.nb-btn “Git”",
    "where": "dev.frame",
    "file": "html",
    "line": 8,
    "tag": "button",
    "elid": "",
-   "class": "seg seg-lib",
+   "class": "nb-btn quiet fr-tool fr-git",
    "role": "",
-   "name": "",
-   "has_name": false,
+   "name": "Git",
+   "has_name": true,
    "handlers": [],
    "status": "no handler found",
    "shared": false
   },
-  "dev.frame element button.fr-git “⎇ git”": {
+  "dev.frame element button.nb-btn “Deploy”": {
    "kind": "element",
-   "key": "button.fr-git “⎇ git”",
+   "key": "button.nb-btn “Deploy”",
    "where": "dev.frame",
    "file": "html",
-   "line": 16,
+   "line": 9,
    "tag": "button",
    "elid": "",
-   "class": "fr-git",
+   "class": "nb-btn quiet fr-tool fr-deploy",
    "role": "",
-   "name": "⎇ git",
+   "name": "Deploy",
    "has_name": true,
-   "handlers": [
-    "click .fr-git"
-   ],
-   "status": "handled",
+   "handlers": [],
+   "status": "no handler found",
    "shared": false
   },
-  "dev.frame element button.fr-deploy “⇪ deploy”": {
+  "dev.frame element button.nb-btn “Session”": {
    "kind": "element",
-   "key": "button.fr-deploy “⇪ deploy”",
+   "key": "button.nb-btn “Session”",
    "where": "dev.frame",
    "file": "html",
-   "line": 17,
+   "line": 10,
    "tag": "button",
    "elid": "",
-   "class": "fr-deploy",
+   "class": "nb-btn quiet fr-tool fr-session",
    "role": "",
-   "name": "⇪ deploy",
+   "name": "Session",
    "has_name": true,
-   "handlers": [
-    "click .fr-deploy"
-   ],
-   "status": "handled",
+   "handlers": [],
+   "status": "no handler found",
    "shared": false
   },
-  "dev.frame element button.fr-session “▤ session”": {
+  "dev.frame element button.nb-btn": {
    "kind": "element",
-   "key": "button.fr-session “▤ session”",
+   "key": "button.nb-btn",
    "where": "dev.frame",
    "file": "html",
-   "line": 18,
+   "line": 11,
    "tag": "button",
    "elid": "",
-   "class": "fr-session",
+   "class": "nb-btn quiet fr-tool fr-agent",
    "role": "",
-   "name": "▤ session",
-   "has_name": true,
-   "handlers": [
-    "click .fr-session"
-   ],
-   "status": "handled",
-   "shared": false
-  },
-  "dev.frame element button.fr-conn “Signed-in user”": {
-   "kind": "element",
-   "key": "button.fr-conn “Signed-in user”",
-   "where": "dev.frame",
-   "file": "html",
-   "line": 19,
-   "tag": "button",
-   "elid": "",
-   "class": "fr-conn",
-   "role": "",
-   "name": "Signed-in user",
-   "has_name": true,
+   "name": "",
+   "has_name": false,
    "handlers": [],
    "status": "no handler found",
    "shared": false
@@ -9745,782 +9813,6 @@
    "file": "js",
    "near": "ensureArr",
    "via": "json",
-   "shared": true
-  },
-  "app.home command app.read(lib,id)": {
-   "kind": "command",
-   "key": "app.read",
-   "where": "app.home",
-   "line": 23,
-   "file": "js",
-   "near": "(top level)",
-   "lib": "app",
-   "cmd": "read",
-   "via": "json",
-   "sent_params": [
-    "lib",
-    "id"
-   ],
-   "shared": true,
-   "resolved": true,
-   "ctl": "app",
-   "ambiguous": [
-    "app",
-    "alerts"
-   ],
-   "declared_params": [
-    "lib",
-    "id",
-    "nn_sessionid"
-   ],
-   "groups": "anonymous",
-   "returntype": "FLAT"
-  },
-  "app.home command app.newlib(lib,readers,writers)": {
-   "kind": "command",
-   "key": "app.newlib",
-   "where": "app.home",
-   "line": 25,
-   "file": "js",
-   "near": "(top level)",
-   "lib": "app",
-   "cmd": "newlib",
-   "via": "json",
-   "sent_params": [
-    "lib",
-    "readers",
-    "writers"
-   ],
-   "shared": true,
-   "resolved": true,
-   "ctl": "app",
-   "declared_params": [
-    "lib",
-    "readers",
-    "writers"
-   ],
-   "groups": "",
-   "returntype": "String"
-  },
-  "app.home link ../app/index.html": {
-   "kind": "link",
-   "key": "../app/index.html",
-   "where": "app.home",
-   "line": 1,
-   "file": "html",
-   "shared": true
-  },
-  "app.home storage runtime record tasklists": {
-   "kind": "storage",
-   "key": "runtime record tasklists",
-   "where": "app.home",
-   "line": 23,
-   "file": "js",
-   "near": "(top level)",
-   "shared": true
-  },
-  "app.home element a.nb-home “All apps”": {
-   "kind": "element",
-   "key": "a.nb-home “All apps”",
-   "where": "app.home",
-   "file": "html",
-   "line": 1,
-   "tag": "a",
-   "elid": "",
-   "class": "nb-home",
-   "role": "",
-   "name": "All apps",
-   "has_name": true,
-   "handlers": [],
-   "status": "link",
-   "shared": true
-  },
-  "app.alerts command app.exec(lib,id,args)": {
-   "kind": "command",
-   "key": "app.exec",
-   "where": "app.alerts",
-   "line": 79,
-   "file": "js",
-   "near": "cmd",
-   "lib": "app",
-   "cmd": "exec",
-   "via": "json",
-   "sent_params": [
-    "lib",
-    "id",
-    "args"
-   ],
-   "shared": true,
-   "resolved": true,
-   "ctl": "app",
-   "declared_params": [
-    "lib",
-    "id",
-    "args",
-    "nn_sessionid"
-   ],
-   "groups": "anonymous",
-   "returntype": "FLAT"
-  },
-  "app.alerts command app.read(lib,id)": {
-   "kind": "command",
-   "key": "app.read",
-   "where": "app.alerts",
-   "line": 83,
-   "file": "js",
-   "near": "cmd",
-   "lib": "app",
-   "cmd": "read",
-   "via": "json",
-   "sent_params": [
-    "lib",
-    "id"
-   ],
-   "shared": true,
-   "resolved": true,
-   "ctl": "app",
-   "ambiguous": [
-    "app",
-    "alerts"
-   ],
-   "declared_params": [
-    "lib",
-    "id",
-    "nn_sessionid"
-   ],
-   "groups": "anonymous",
-   "returntype": "FLAT"
-  },
-  "app.alerts link ../app/asset/app/alerts-sw.js": {
-   "kind": "link",
-   "key": "../app/asset/app/alerts-sw.js",
-   "where": "app.alerts",
-   "line": 169,
-   "file": "js",
-   "near": "worker",
-   "shared": true
-  },
-  "app.alerts link ../app/asset/app/icons/": {
-   "kind": "link",
-   "key": "../app/asset/app/icons/",
-   "where": "app.alerts",
-   "line": 568,
-   "file": "js",
-   "near": "mount",
-   "shared": true
-  },
-  "app.alerts command app.exec()": {
-   "kind": "command",
-   "key": "app.exec",
-   "where": "app.alerts",
-   "line": 600,
-   "file": "js",
-   "near": "send",
-   "lib": "app",
-   "cmd": "exec",
-   "via": "url",
-   "sent_params": [],
-   "shared": true,
-   "resolved": true,
-   "ctl": "app",
-   "declared_params": [
-    "lib",
-    "id",
-    "args",
-    "nn_sessionid"
-   ],
-   "groups": "anonymous",
-   "returntype": "FLAT",
-   "warnings": [
-    "declared but not sent: lib, id, args"
-   ]
-  },
-  "app.alerts server_event window.NBAlerts": {
-   "kind": "server_event",
-   "key": "window.NBAlerts",
-   "where": "app.alerts",
-   "line": 1054,
-   "file": "js",
-   "near": "hookPhone",
-   "shared": true
-  },
-  "app.alerts handler statechange (w)": {
-   "kind": "handler",
-   "key": "statechange (w)",
-   "where": "app.alerts",
-   "line": 174,
-   "file": "js",
-   "near": "worker",
-   "event": "statechange",
-   "target": "(w)",
-   "shared": true
-  },
-  "app.alerts handler message (navigator.serviceWorker)": {
-   "kind": "handler",
-   "key": "message (navigator.serviceWorker)",
-   "where": "app.alerts",
-   "line": 188,
-   "file": "js",
-   "near": "systemNote",
-   "event": "message",
-   "target": "(navigator.serviceWorker)",
-   "shared": true
-  },
-  "app.alerts handler pointerdown (document)": {
-   "kind": "handler",
-   "key": "pointerdown (document)",
-   "where": "app.alerts",
-   "line": 360,
-   "file": "js",
-   "near": "test",
-   "event": "pointerdown",
-   "target": "(document)",
-   "shared": true,
-   "count": 3,
-   "lines": [
-    360,
-    943,
-    1045
-   ]
-  },
-  "app.alerts handler keydown (document)": {
-   "kind": "handler",
-   "key": "keydown (document)",
-   "where": "app.alerts",
-   "line": 361,
-   "file": "js",
-   "near": "test",
-   "event": "keydown",
-   "target": "(document)",
-   "shared": true,
-   "count": 3,
-   "lines": [
-    361,
-    942,
-    1037
-   ]
-  },
-  "app.alerts handler click (document)": {
-   "kind": "handler",
-   "key": "click (document)",
-   "where": "app.alerts",
-   "line": 362,
-   "file": "js",
-   "near": "test",
-   "event": "click",
-   "target": "(document)",
-   "shared": true
-  },
-  "app.alerts handler storage (window)": {
-   "kind": "handler",
-   "key": "storage (window)",
-   "where": "app.alerts",
-   "line": 423,
-   "file": "js",
-   "near": "start",
-   "event": "storage",
-   "target": "(window)",
-   "shared": true
-  },
-  "app.alerts handler nb-socket (document)": {
-   "kind": "handler",
-   "key": "nb-socket (document)",
-   "where": "app.alerts",
-   "line": 424,
-   "file": "js",
-   "near": "start",
-   "event": "nb-socket",
-   "target": "(document)",
-   "shared": true
-  },
-  "app.alerts handler visibilitychange (document)": {
-   "kind": "handler",
-   "key": "visibilitychange (document)",
-   "where": "app.alerts",
-   "line": 431,
-   "file": "js",
-   "near": "start",
-   "event": "visibilitychange",
-   "target": "(document)",
-   "shared": true,
-   "count": 2,
-   "lines": [
-    431,
-    1082
-   ]
-  },
-  "app.alerts handler click (btn)": {
-   "kind": "handler",
-   "key": "click (btn)",
-   "where": "app.alerts",
-   "line": 523,
-   "file": "js",
-   "near": "attach",
-   "event": "click",
-   "target": "(btn)",
-   "shared": true
-  },
-  "app.alerts handler scroll .nba-chips": {
-   "kind": "handler",
-   "key": "scroll .nba-chips",
-   "where": "app.alerts",
-   "line": 775,
-   "file": "js",
-   "near": "over",
-   "event": "scroll",
-   "target": ".nba-chips",
-   "shared": true
-  },
-  "app.alerts handler pagehide (window)": {
-   "kind": "handler",
-   "key": "pagehide (window)",
-   "where": "app.alerts",
-   "line": 847,
-   "file": "js",
-   "near": "undo",
-   "event": "pagehide",
-   "target": "(window)",
-   "shared": true
-  },
-  "app.alerts handler click [data-k=\"p:close\"]": {
-   "kind": "handler",
-   "key": "click [data-k=\"p:close\"]",
-   "where": "app.alerts",
-   "line": 964,
-   "file": "js",
-   "near": "openPanel",
-   "event": "click",
-   "target": "[data-k=\"p:close\"]",
-   "shared": true
-  },
-  "app.alerts handler keydown [data-k=\"p:close\"]": {
-   "kind": "handler",
-   "key": "keydown [data-k=\"p:close\"]",
-   "where": "app.alerts",
-   "line": 965,
-   "file": "js",
-   "near": "openPanel",
-   "event": "keydown",
-   "target": "[data-k=\"p:close\"]",
-   "shared": true
-  },
-  "app.alerts handler input [data-k=\"p:close\"]": {
-   "kind": "handler",
-   "key": "input [data-k=\"p:close\"]",
-   "where": "app.alerts",
-   "line": 966,
-   "file": "js",
-   "near": "openPanel",
-   "event": "input",
-   "target": "[data-k=\"p:close\"]",
-   "shared": true
-  },
-  "app.alerts handler change [data-k=\"p:close\"]": {
-   "kind": "handler",
-   "key": "change [data-k=\"p:close\"]",
-   "where": "app.alerts",
-   "line": 967,
-   "file": "js",
-   "near": "openPanel",
-   "event": "change",
-   "target": "[data-k=\"p:close\"]",
-   "shared": true
-  },
-  "app.alerts handler focusin [data-k=\"p:close\"]": {
-   "kind": "handler",
-   "key": "focusin [data-k=\"p:close\"]",
-   "where": "app.alerts",
-   "line": 969,
-   "file": "js",
-   "near": "openPanel",
-   "event": "focusin",
-   "target": "[data-k=\"p:close\"]",
-   "shared": true
-  },
-  "app.alerts handler focusout [data-k=\"p:close\"]": {
-   "kind": "handler",
-   "key": "focusout [data-k=\"p:close\"]",
-   "where": "app.alerts",
-   "line": 970,
-   "file": "js",
-   "near": "openPanel",
-   "event": "focusout",
-   "target": "[data-k=\"p:close\"]",
-   "shared": true
-  },
-  "app.alerts handler mousedown (SCRIM)": {
-   "kind": "handler",
-   "key": "mousedown (SCRIM)",
-   "where": "app.alerts",
-   "line": 974,
-   "file": "js",
-   "near": "openPanel",
-   "event": "mousedown",
-   "target": "(SCRIM)",
-   "shared": true
-  },
-  "app.alerts handler resize (window)": {
-   "kind": "handler",
-   "key": "resize (window)",
-   "where": "app.alerts",
-   "line": 1027,
-   "file": "js",
-   "near": "place",
-   "event": "resize",
-   "target": "(window)",
-   "shared": true
-  },
-  "app.alerts handler change (PHONE)": {
-   "kind": "handler",
-   "key": "change (PHONE)",
-   "where": "app.alerts",
-   "line": 1032,
-   "file": "js",
-   "near": "hookPhone",
-   "event": "change",
-   "target": "(PHONE)",
-   "shared": true
-  },
-  "app.alerts handler nb-ui-ready (document)": {
-   "kind": "handler",
-   "key": "nb-ui-ready (document)",
-   "where": "app.alerts",
-   "line": 1036,
-   "file": "js",
-   "near": "hookPhone",
-   "event": "nb-ui-ready",
-   "target": "(document)",
-   "shared": true
-  },
-  "app.alerts storage_event storage event nb.alerts.opened": {
-   "kind": "storage_event",
-   "key": "storage event nb.alerts.opened",
-   "where": "app.alerts",
-   "line": 423,
-   "file": "js",
-   "near": "start",
-   "shared": true
-  },
-  "app.alerts shortcut Tab": {
-   "kind": "shortcut",
-   "key": "Tab",
-   "where": "app.alerts",
-   "line": 930,
-   "file": "js",
-   "near": "onKey",
-   "keyname": "Tab",
-   "shared": true
-  },
-  "app.alerts shortcut Enter": {
-   "kind": "shortcut",
-   "key": "Enter",
-   "where": "app.alerts",
-   "line": 934,
-   "file": "js",
-   "near": "onKey",
-   "keyname": "Enter",
-   "shared": true
-  },
-  "app.alerts shortcut  ": {
-   "kind": "shortcut",
-   "key": " ",
-   "where": "app.alerts",
-   "line": 934,
-   "file": "js",
-   "near": "onKey",
-   "keyname": " ",
-   "shared": true
-  },
-  "app.alerts shortcut Delete": {
-   "kind": "shortcut",
-   "key": "Delete",
-   "where": "app.alerts",
-   "line": 935,
-   "file": "js",
-   "near": "onKey",
-   "keyname": "Delete",
-   "shared": true
-  },
-  "app.alerts shortcut Backspace": {
-   "kind": "shortcut",
-   "key": "Backspace",
-   "where": "app.alerts",
-   "line": 935,
-   "file": "js",
-   "near": "onKey",
-   "keyname": "Backspace",
-   "shared": true
-  },
-  "app.alerts shortcut ArrowDown": {
-   "kind": "shortcut",
-   "key": "ArrowDown",
-   "where": "app.alerts",
-   "line": 936,
-   "file": "js",
-   "near": "onKey",
-   "keyname": "ArrowDown",
-   "shared": true,
-   "count": 2,
-   "lines": [
-    936,
-    938
-   ]
-  },
-  "app.alerts shortcut ArrowUp": {
-   "kind": "shortcut",
-   "key": "ArrowUp",
-   "where": "app.alerts",
-   "line": 936,
-   "file": "js",
-   "near": "onKey",
-   "keyname": "ArrowUp",
-   "shared": true
-  },
-  "app.alerts shortcut Home": {
-   "kind": "shortcut",
-   "key": "Home",
-   "where": "app.alerts",
-   "line": 936,
-   "file": "js",
-   "near": "onKey",
-   "keyname": "Home",
-   "shared": true,
-   "count": 2,
-   "lines": [
-    936,
-    938
-   ]
-  },
-  "app.alerts shortcut End": {
-   "kind": "shortcut",
-   "key": "End",
-   "where": "app.alerts",
-   "line": 936,
-   "file": "js",
-   "near": "onKey",
-   "keyname": "End",
-   "shared": true,
-   "count": 2,
-   "lines": [
-    936,
-    938
-   ]
-  },
-  "app.alerts shortcut shift+Escape": {
-   "kind": "shortcut",
-   "key": "shift+Escape",
-   "where": "app.alerts",
-   "line": 1038,
-   "file": "js",
-   "near": "hookPhone",
-   "keyname": "Escape",
-   "shared": true
-  },
-  "app.alerts shortcut shift+Tab": {
-   "kind": "shortcut",
-   "key": "shift+Tab",
-   "where": "app.alerts",
-   "line": 1040,
-   "file": "js",
-   "near": "hookPhone",
-   "keyname": "Tab",
-   "shared": true
-  },
-  "app.alerts timer setTimeout FADE_MS in toast": {
-   "kind": "timer",
-   "key": "setTimeout FADE_MS in toast",
-   "where": "app.alerts",
-   "line": 223,
-   "file": "js",
-   "near": "toast",
-   "delay": "FADE_MS",
-   "shared": true
-  },
-  "app.alerts timer setTimeout 2000 in fade": {
-   "kind": "timer",
-   "key": "setTimeout 2000 in fade",
-   "where": "app.alerts",
-   "line": 228,
-   "file": "js",
-   "near": "fade",
-   "delay": "2000",
-   "shared": true
-  },
-  "app.alerts timer setTimeout FADE_MS in test": {
-   "kind": "timer",
-   "key": "setTimeout FADE_MS in test",
-   "where": "app.alerts",
-   "line": 355,
-   "file": "js",
-   "near": "test",
-   "delay": "FADE_MS",
-   "shared": true
-  },
-  "app.alerts timer setInterval POLL_MS in start": {
-   "kind": "timer",
-   "key": "setInterval POLL_MS in start",
-   "where": "app.alerts",
-   "line": 425,
-   "file": "js",
-   "near": "start",
-   "delay": "POLL_MS",
-   "shared": true
-  },
-  "app.alerts timer setInterval PRESENCE_MS in start": {
-   "kind": "timer",
-   "key": "setInterval PRESENCE_MS in start",
-   "where": "app.alerts",
-   "line": 430,
-   "file": "js",
-   "near": "start",
-   "delay": "PRESENCE_MS",
-   "shared": true
-  },
-  "app.alerts timer setTimeout 150 in list": {
-   "kind": "timer",
-   "key": "setTimeout 150 in list",
-   "where": "app.alerts",
-   "line": 468,
-   "file": "js",
-   "near": "list",
-   "delay": "150",
-   "shared": true
-  },
-  "app.alerts timer setTimeout 6000 in removeRows": {
-   "kind": "timer",
-   "key": "setTimeout 6000 in removeRows",
-   "where": "app.alerts",
-   "line": 821,
-   "file": "js",
-   "near": "removeRows",
-   "delay": "6000",
-   "shared": true
-  },
-  "app.alerts timer setInterval 30000 in openPanel": {
-   "kind": "timer",
-   "key": "setInterval 30000 in openPanel",
-   "where": "app.alerts",
-   "line": 982,
-   "file": "js",
-   "near": "openPanel",
-   "delay": "30000",
-   "shared": true
-  },
-  "app.alerts timer setTimeout 400 in closePanel": {
-   "kind": "timer",
-   "key": "setTimeout 400 in closePanel",
-   "where": "app.alerts",
-   "line": 1004,
-   "file": "js",
-   "near": "closePanel",
-   "delay": "400",
-   "shared": true
-  },
-  "app.alerts storage localStorage nb.alerts.": {
-   "kind": "storage",
-   "key": "localStorage nb.alerts.",
-   "where": "app.alerts",
-   "line": 68,
-   "file": "js",
-   "near": "store",
-   "op": "getItem",
-   "shared": true,
-   "count": 3,
-   "lines": [
-    68,
-    69,
-    69
-   ]
-  },
-  "app.https command app.secure_url(host)": {
-   "kind": "command",
-   "key": "app.secure_url",
-   "where": "app.https",
-   "line": 45,
-   "file": "js",
-   "near": "lookup",
-   "lib": "app",
-   "ctl": "https",
-   "cmd": "secure_url",
-   "via": "invokeCommand",
-   "sent_params": [
-    "host"
-   ],
-   "shared": true,
-   "resolved": true,
-   "declared_params": [
-    "host"
-   ],
-   "groups": "anonymous",
-   "returntype": "JSONObject"
-  },
-  "app.https server_event window.NBSecure": {
-   "kind": "server_event",
-   "key": "window.NBSecure",
-   "where": "app.https",
-   "line": 19,
-   "file": "js",
-   "near": "(top level)",
-   "shared": true,
-   "count": 2,
-   "lines": [
-    19,
-    121
-   ]
-  },
-  "app.https handler click (document)": {
-   "kind": "handler",
-   "key": "click (document)",
-   "where": "app.https",
-   "line": 106,
-   "file": "js",
-   "near": "go",
-   "event": "click",
-   "target": "(document)",
-   "shared": true
-  },
-  "app.https timer setTimeout 5000 in reachable": {
-   "kind": "timer",
-   "key": "setTimeout 5000 in reachable",
-   "where": "app.https",
-   "line": 93,
-   "file": "js",
-   "near": "reachable",
-   "delay": "5000",
-   "shared": true
-  },
-  "app.https timer setTimeout 1400 in go": {
-   "kind": "timer",
-   "key": "setTimeout 1400 in go",
-   "where": "app.https",
-   "line": 115,
-   "file": "js",
-   "near": "go",
-   "delay": "1400",
-   "shared": true
-  },
-  "app.https storage localStorage nbs.": {
-   "kind": "storage",
-   "key": "localStorage nbs.",
-   "where": "app.https",
-   "line": 41,
-   "file": "js",
-   "near": "store",
-   "op": "getItem",
-   "shared": true,
-   "count": 2,
-   "lines": [
-    41,
-    41
-   ]
-  },
-  "app.https route #hash": {
-   "kind": "route",
-   "key": "#hash",
-   "where": "app.https",
-   "line": 47,
-   "file": "js",
-   "near": "target",
    "shared": true
   }
  }

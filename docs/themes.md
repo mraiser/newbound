@@ -31,8 +31,8 @@ The theme's css is the `css` attachment of `app.half_light`. What it does, part 
 |---|---|---|
 | Walls, panels, words | `#171a1e`, `#1f242a`, `#d8dee6` | `#060607`, `#121213`, `#f0f0f0`; quiet words `#b4b4b6`, faint words `#a6a6aa`. Both pass 4.5:1 wherever a page's content sits, on the plain wall and right under the lamp, in both rooms: Half-Light's neutral `#c9bcae` and the kit's default `#d8dee6` (measured on real pixels) |
 | What you can press | Amber | The room's color: the kit's `--room` (each app's own color; `#d8dee6` when it has none, kit v3). On an older kit with no `--room`, Half-Light's neutral room `#c9bcae`. Orange (`#fb7e14`) only for the bell's count, "needs you" |
-| The page | Flat | One still lamp top left, in the room's color |
-| Header (`app:header`, the slim header) | A panel with a line under it | No bar, so the lamp shows. Same items, same order |
+| The page | Flat | One still lamp top left, in the room's color. An app's whole-page wrapper (`.nb-page`, kit 13) is see-through, so the lamp shows behind it |
+| Header (`app:header`, the slim header) | A panel with a line under it | No bar, so the lamp shows. Same items, same order. The app's icon before its name (kit 14, `--nb-app-glyph`; not on phones), with the lamp hanging over it |
 | Tabs | Amber line under the chosen one | The chosen one always shows its glass shape |
 | Buttons, icon buttons, switches, the bell, ⓘ, menu rows | Outlined or filled | Words at rest; glass (a lit edge, a little glow) when you point or reach them with the keyboard. The main button fills with the room's color. Delete is red words, then red glass |
 | Fields (the kit's fields, text areas and selects, search boxes, the delete confirm, `.textinput`) | Boxed | A thin line under them; glass while you type. A mistake glows red |
@@ -44,6 +44,7 @@ The theme's css is the `css` attachment of `app.half_light`. What it does, part 
 | Pills | A box | Just the dot and the word |
 | Switches | Amber track | Lit when on; the edge and the light knob always 3:1 |
 | Checkboxes | Square, amber when checked | Square, the edge always there; checked, it fills with the room's color and glows |
+| Choices (`.nb-choices`, kit 13) | A box per choice, the picked one with an amber edge | Words with a dot, no box (HL-Design's settings): a row turns to glass when you point; the picked dot is lit in the room's color |
 | Counts | A filled ring | Just the ring and the number; a red one glows like a Failed dot |
 | Corners | 8 and 10 px | 16 px (every 32 px control is fully round), 20 px for panels |
 | Touch screens | | The edges always show: a finger can't point |
@@ -52,9 +53,10 @@ The theme's css is the `css` attachment of `app.half_light`. What it does, part 
 
 **Keyboard focus** keeps the kit's 2 px ring (in the room's color) and also shows the glass, so it shows everything pointing shows.
 
+**The moving lamp** is Half-Light's script (kit 10: `app.half_light`'s js facet, which `app.ui` starts and stops with the theme). The ceiling lamp lights the wall behind the page: about 30 frames a second for the flame, nothing while a page is still. It needs a graphics card. A computer without one shows Graphite instead, so it stays quick (kit 12). `app.ui` finds that out by the graphics driver's name, or the script finds it by timing the first frames and tells `fx.weak`. It's per browser (`localStorage` `nb-theme-device`): the person's own theme stays Half-Light, in their record and on their other devices. Applications ▸ Themes says so in one line, and the theme's drawer can show it on that computer anyway, with the still lamp above.
+
 **Not in Half-Light yet**, because a theme is css only and the kit doesn't have these yet:
 
-- **The moving lamp.** The flame, the light that follows you and the lamps on Applications' tiles are a script (`half-light.js` in HL-Design). `app.ui` loads only a theme's css. Until it can load a built-in theme's script, the lamp is the still picture above.
 - **A person's own pick of a room color**: Half-Light uses whatever the kit's `--room` says (from kit v3: the app's `kit.room`, else its icon's color, else `#d8dee6`). A place to save a person's own pick is the kit's to add.
 - **The door, the sign and someone at the door**, paper for your own content, and text sizes (26 px page titles, 14 px small text): they need kit parts or markup the kit doesn't have, or they move the layout.
 
@@ -64,4 +66,4 @@ The theme's css is the `css` attachment of `app.half_light`. What it does, part 
 python3 tools/kitmove/kitmove.py run <app> --theme-css data/app/gkoz/yl1a/2b9e/0df1/gkozyl1a2b9e0df1di0.css
 ```
 
-with `KITMOVE_THEME_ATTRS="data-theme=half-light"` runs the app's tasks with Half-Light on. An app has really moved onto the kit when its tasks pass in both looks. Leave out the tasks that check which theme is picked (`theme-*`, and Applications' `you-menu`): this way puts Half-Light on the page by script, while the person's own record still says Graphite.
+with `KITMOVE_THEME_ATTRS="data-theme=half-light"` runs the app's tasks with Half-Light on. An app has really moved onto the kit when its tasks pass in both looks. Leave out the tasks that check which theme is picked (`theme-*`, and Applications' `you-menu`): this way puts Half-Light on the page by script, while the person's own record still says Graphite. kitmove's browser draws in software, like a computer without a graphics card, so it marks itself "shown anyway" (`nb-theme-device`) before every page; Applications' `theme-weak-device` takes that away to test the Graphite side.

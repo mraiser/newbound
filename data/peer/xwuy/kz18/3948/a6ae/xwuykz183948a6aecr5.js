@@ -962,6 +962,9 @@ function renderMoonRows(){
   if (!box) return;
   var rows = pm ? pm.rows(ME.DATA.id) : [];
   box.hidden = !rows.length;
+  // Flat calls the moons Activity, the word its table uses
+  var mh = box.querySelector('.hudmoons-h');
+  if (mh) mh.textContent = pm && pm.view && pm.view() == 'flat' ? 'Activity' : 'Moons';
   var key = JSON.stringify(rows.map(function(r){ return [r.kind.moon, r.state, r.entry, r.group]; })) + '|' + moonOpenRow;
   if (key == moonKey) return;
   moonKey = key;
@@ -1145,46 +1148,133 @@ ME.querySelector('.updateall').addEventListener('click', function(){
 });
 
 // --- Platform crate versions on the remote peer (crate-update feature) ---
-function initCrates(){
+// A rebuild makes the peer slow enough that calls to it fail or never answer
+// (the websocket path then never calls back). None of that ends the watch:
+// only an answered status that is not 'running' does. A panel opened (or a
+// page reloaded) while the peer is silent keeps asking until it answers, and
+// picks a running update up from there.
+function crateAlive(){ return me.check == ME.querySelector('.hud_uuid'); }
+function crateUnauthorized(r){ return !!r && /unauthori[sz]ed/i.test(String(r.msg || '')); }
+function crateStatusText(r){
+  var s = r.state + ' — step ' + (r.step||0) + '/' + (r.steps||4) + ' ' + (r.label||'');
+  if (r.state == 'done') s += ' — verdict: ' + r.verdict;
+  return s;
+}
+function crateAgo(ms){
+  var s = Math.round(ms / 1000);
+  return s < 90 ? s + ' s' : Math.round(s / 60) + ' min';
+}
+
+// One status request in flight at a time (given up on after 20 s), so a slow
+// peer is not sent a pile of them. cb runs only for an answer.
+function crateStatus(cb){
+  var now = Date.now();
+  if (me.crateAsked && now - me.crateAsked < 20000) return;
+  me.crateAsked = now;
+  json('../peer/remote/'+ME.DATA.id+'/dev/update_crates_status', null, function(r){
+    if (me.crateAsked == now) me.crateAsked = 0;
+    if (crateAlive()) cb(r || {});
+  });
+}
+
+function loadCrateVersions(){
   var uuid = ME.DATA.id;
+  me.cratesPending = true;
   json('../peer/remote/'+uuid+'/dev/crate_versions', null, function(r){
-    // 7c: .hudcrates marks each of the flattened Platform grid items now
-    if (r.status != 'ok') { ME.querySelectorAll('.hudcrates').forEach(function(hc){ hc.remove(); }); return; }
+    if (!crateAlive()) return;
+    var line = ME.querySelector('.hud_crates');
+    if (!line) return;
+    if (!r || r.status != 'ok') {
+      // 7c: .hudcrates marks each of the flattened Platform grid items now.
+      // Only a refusal removes them; a peer that can't answer right now
+      // keeps its rows and is asked again when it does (probeRemoteCrates).
+      if (crateUnauthorized(r)) { me.cratesPending = false; ME.querySelectorAll('.hudcrates').forEach(function(hc){ hc.remove(); }); }
+      else line.textContent = 'No answer yet';
+      return;
+    }
+    me.cratesPending = false;
     me.remotecrates = r;
     var s = 'flowlang ' + r.flowlang + ' / ndata ' + r.ndata + (r.mismatch ? ' (its manifests disagree)' : '');
-    ME.querySelector('.hud_crates').textContent = s;
+    line.textContent = s;
     json('../dev/crate_versions', null, function(mine){
-      if (mine.status != 'ok') return;
+      if (!crateAlive() || mine.status != 'ok') return;
       ME.querySelector('.hud_flowlang').value = mine.flowlang;
       ME.querySelector('.hud_ndata').value = mine.ndata;
       if (mine.flowlang != r.flowlang || mine.ndata != r.ndata) {
         var mp = document.createElement('span');
         mp.className = 'nb-pill hud-localcrates';
         mp.textContent = 'Yours: flowlang ' + mine.flowlang + ' / ndata ' + mine.ndata;
-        ME.querySelector('.hud_crates').appendChild(mp);
+        line.appendChild(mp);
       }
     });
   });
-  json('../peer/remote/'+uuid+'/dev/update_crates_status', null, function(r){
-    if (r.state == 'running') pollRemoteCrates();
-  });
+}
+
+// Ask for the run's status until the peer answers once (every 5 s, for up to
+// 10 minutes). A running update goes on to pollRemoteCrates; a finished one
+// that still waits for its restart shows its result and the Restart button.
+function probeRemoteCrates(){
+  if (me.crateProbe) clearInterval(me.crateProbe);
+  var tries = 0;
+  function stop(){ clearInterval(me.crateProbe); me.crateProbe = null; }
+  function look(){
+    if (!crateAlive() || tries++ > 120) { stop(); return; }
+    crateStatus(function(r){
+      if (r.status != 'ok') { if (crateUnauthorized(r)) stop(); return; }
+      stop();
+      var d = ME.querySelector('.hudcratestatus');
+      if (!d) return;
+      // update_crates_status is admin-only on the peer, so an answer is the
+      // admin verdict the failed current_user call could not give
+      ME.classList.add('isadmin');
+      if (me.cratesPending) loadCrateVersions();
+      if (r.state == 'running') {
+        d.textContent = crateStatusText(r);
+        pollRemoteCrates();
+      }
+      else if (r.hotswap_paused && (r.state == 'done' || r.state == 'failed' || r.state == 'stalled')) {
+        d.classList.remove('hideme');
+        d.textContent = crateStatusText(r);
+        if (r.state == 'done' && r.verdict == 'restart') ME.querySelector('.hudcraterestart').classList.remove('hideme');
+      }
+    });
+  }
+  me.crateProbe = setInterval(look, 5000);
+  look();
+}
+
+function initCrates(){
+  me.crateAsked = 0;
+  if (me.cratePoll) { clearInterval(me.cratePoll); me.cratePoll = null; }
+  loadCrateVersions();
+  probeRemoteCrates();
 }
 
 function pollRemoteCrates(){
-  var uuid = ME.DATA.id;
   var d = ME.querySelector('.hudcratestatus');
+  if (!d) return;
   d.classList.remove('hideme');
+  if (me.crateProbe) { clearInterval(me.crateProbe); me.crateProbe = null; }
   if (me.cratePoll) clearInterval(me.cratePoll);
+  var last = '', heard = Date.now();
   me.cratePoll = setInterval(function(){
     // same liveness idiom as me.update: a torn-down panel stops polling
-    if (me.check != ME.querySelector('.hud_uuid')) { clearInterval(me.cratePoll); return; }
-    json('../peer/remote/'+uuid+'/dev/update_crates_status', null, function(r){
-      var s = r.state + ' — step ' + (r.step||0) + '/' + (r.steps||4) + ' ' + (r.label||'');
-      if (r.state == 'done') s += ' — verdict: ' + r.verdict;
-      d.textContent = s;
+    if (!crateAlive()) { clearInterval(me.cratePoll); return; }
+    // A failed or missing answer is not the run's end: say so and keep asking.
+    if (Date.now() - heard > 15000) {
+      d.textContent = 'No answer from ' + (ME.DATA.name || 'this peer') + ' for ' + crateAgo(Date.now() - heard)
+        + '. It is probably busy building; still checking.' + (last ? ' Last heard: ' + last : '');
+    }
+    crateStatus(function(r){
+      if (r.status != 'ok' || !r.state) return;
+      heard = Date.now();
+      last = crateStatusText(r);
+      d.textContent = last;
       if (r.state != 'running') {
         clearInterval(me.cratePoll);
+        me.cratePoll = null;
         if (r.state == 'done' && r.verdict == 'restart') ME.querySelector('.hudcraterestart').classList.remove('hideme');
+        if (r.state == 'done') loadCrateVersions();
       }
     });
   }, 3000);
@@ -1201,24 +1291,39 @@ ME.querySelector('.hudcrateupdate').addEventListener('click', function(){
   });
   if (!fl || !nd) return;
   ask('Update crates on ' + ME.DATA.name + '?', 'Pin flowlang ' + fl + ' / ndata ' + nd + ' and rebuild its whole platform. This takes several minutes.', 'Update crates', function(){
+    var answered = false;
+    var d = ME.querySelector('.hudcratestatus');
+    d.classList.remove('hideme');
+    d.textContent = 'Asked. Waiting for the answer…';
     json('../peer/remote/'+uuid+'/dev/update_crates', 'flowlang='+encodeURIComponent(fl)+'&ndata='+encodeURIComponent(nd), function(r){
-      var d = ME.querySelector('.hudcratestatus');
-      d.classList.remove('hideme');
-      d.textContent = r.msg || 'Started.';
+      answered = true;
+      if (!crateAlive()) return;
+      r = r || {};
+      d.textContent = r.msg || (r.status == 'ok' ? 'Started.' : 'No answer. Checking whether it started…');
       if (r.status == 'ok') pollRemoteCrates();
+      else if (!r.msg) probeRemoteCrates();
     });
+    // the start's own answer can be lost to the slowdown it causes
+    setTimeout(function(){ if (!answered && crateAlive() && !me.cratePoll) probeRemoteCrates(); }, 15000);
   });
 });
 
 ME.querySelector('.hudcratehardreset').addEventListener('click', function(){
   var uuid = ME.DATA.id;
   ask('Hard reset ' + ME.DATA.name + '?', 'This re-clones Newbound from GitHub over that device (platform sources and core store), rebuilds everything and restarts it. Its own libraries are untouched. It takes several minutes.', 'Hard reset', function(){
+    var answered = false;
+    var d = ME.querySelector('.hudcratestatus');
+    d.classList.remove('hideme');
+    d.textContent = 'Asked. Waiting for the answer…';
     json('../peer/remote/'+uuid+'/dev/hard_reset', 'url=', function(r){
-      var d = ME.querySelector('.hudcratestatus');
-      d.classList.remove('hideme');
-      d.textContent = r.msg || 'Started.';
+      answered = true;
+      if (!crateAlive()) return;
+      r = r || {};
+      d.textContent = r.msg || (r.status == 'ok' ? 'Started.' : 'No answer. Checking whether it started…');
       if (r.status == 'ok') pollRemoteCrates();
+      else if (!r.msg) probeRemoteCrates();
     });
+    setTimeout(function(){ if (!answered && crateAlive() && !me.cratePoll) probeRemoteCrates(); }, 15000);
   });
 });
 
