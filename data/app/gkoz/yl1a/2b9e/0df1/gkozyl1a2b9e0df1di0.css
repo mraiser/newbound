@@ -471,6 +471,59 @@
   border-top: 1px solid var(--line);
   border-bottom-color: var(--line);
 }
+/* the kit's banner is the mockup's line (HL-Design .hl-banner, measured):
+   two faint lines across the content's width, the words on its edge, 14 px */
+:root[data-theme="half-light"] .nb-banner {
+  gap: 10px; /* design-ok: the mockup's banner */
+  margin: 0 var(--space-24);
+  padding: var(--space-4) 0;
+  border-top: 1px solid rgb(255 255 255 / .14); /* design-ok: the mockup's banner lines */
+  border-bottom: 1px solid rgb(255 255 255 / .14); /* design-ok: the mockup's banner lines */
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+}
+/* in the spot under the header, 8 px of air under it */
+:root[data-theme="half-light"] .nb-slot .nb-banner { margin-bottom: var(--space-8); }
+/* buttons are words at rest: the last one's words end on the content's edge */
+:root[data-theme="half-light"] .nb-banner-acts { margin-right: -14px; } /* design-ok: a button's 14 px side, so its words line up */
+:root[data-theme="half-light"] .nb-banner-x { margin-right: -7px; } /* design-ok: the ✕ icon's own edge on the content's edge */
+@media (max-width: 759px) {
+  :root[data-theme="half-light"] .nb-banner { margin: 0 var(--space-16); }
+}
+
+/* ---- 8b. Toasts: the mockup's pill in the room's color (HL-Design .toast,
+   measured): black words on the room's light, round ends, 28 px up, the
+   width of its words; its quiet button and ✕ are dark words on it ---- */
+:root[data-theme="half-light"] .nb-toast {
+  bottom: 28px; /* design-ok: the mockup's toast, 28 px up */
+  min-width: 0;
+  gap: var(--space-8);
+  padding: 0 var(--space-4) 0 18px; /* design-ok: the mockup's toast, 18 px before its words */
+  border-color: transparent;
+  border-radius: var(--radius-round);
+  background: var(--accent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 10px 30px rgb(0 0 0 / .45); /* design-ok: the mockup's toast lifts off the page */
+  color: var(--on-accent);
+}
+:root[data-theme="half-light"] .nb-toast:not(:has(.nb-btn, .nb-ib)) { padding-right: 18px; } /* design-ok: the mockup's toast, 18 px after its words */
+:root[data-theme="half-light"] .nb-toast :is(.nb-btn, .nb-ib) {
+  border-color: transparent;
+  border-radius: var(--radius-round);
+  background: transparent;
+  box-shadow: none;
+  color: var(--on-accent);
+}
+:root[data-theme="half-light"] .nb-toast :is(.nb-btn, .nb-ib):is(:hover, :focus-visible) {
+  background: rgb(0 0 0 / .12); /* design-ok: a dark glass on the room's light */
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .3); /* design-ok: its edge */
+  color: var(--on-accent);
+}
+:root[data-theme="half-light"] .nb-toast :is(.nb-btn, .nb-ib):focus-visible { outline-color: var(--on-accent); }
+:root[data-theme="half-light"] .nb-toast .nb-ib img { filter: brightness(0); opacity: .75; }
+@media (max-width: 759px) {
+  :root[data-theme="half-light"] .nb-toast { bottom: var(--space-16); border-radius: var(--radius-card); }
+}
 
 /* ---- 9. Tables: no lines; the row you point at turns to glass ----
    The shape reaches 14 px past the words, which stay on the content's edge:
