@@ -912,11 +912,18 @@ export const partsTasks = [
           errAfterRule: !!err && err.previousElementSibling && err.previousElementSibling.classList.contains('nb-help'),
           sel: f[2].querySelector('select.nb-input') && r(f[2].querySelector('select')).height, ta: r(f[3].querySelector('textarea')).height,
           dis: f[4].querySelector('.nb-input').disabled, ph: getComputedStyle(f[1].querySelector('.nb-input'), '::placeholder').color }; })()`);
-      t.expect(m.h === 32 && m.sel === 32, 'fields aren\'t 32 px: ' + JSON.stringify(m));
-      t.expect(m.gap1 === 4 && m.gap2 === 4, 'label, field and rule aren\'t 4 px apart: ' + JSON.stringify(m));
+      // Half-Light: HL-Design's fields, 36 px, 10 px from the label and to the rule, the words on the label's edge and the shape 14 px past
+      if (HL_LOOK) {
+        t.expect(m.h === 36 && m.sel === 36, 'Half-Light: fields aren\'t 36 px: ' + JSON.stringify(m));
+        t.expect(m.gap1 === 10 && m.gap2 === 10, 'Half-Light: label, field and rule aren\'t 10 px apart: ' + JSON.stringify(m));
+      } else {
+        t.expect(m.h === 32 && m.sel === 32, 'fields aren\'t 32 px: ' + JSON.stringify(m));
+        t.expect(m.gap1 === 4 && m.gap2 === 4, 'label, field and rule aren\'t 4 px apart: ' + JSON.stringify(m));
+      }
       t.expect(m.forOk && m.described, 'the label or the rule isn\'t linked to the field: ' + JSON.stringify(m));
-      t.expect(m.labelLeft === m.inLeft, 'the label and the field don\'t share a left edge: ' + JSON.stringify(m));
-      t.expect(m.err === 'rgb(193, 90, 90)', 'the error isn\'t linked or red-edged: ' + JSON.stringify(m));
+      t.expect(m.labelLeft === m.inLeft + (HL_LOOK ? 14 : 0), 'the label and the field don\'t share a left edge: ' + JSON.stringify(m));
+      // Half-Light's mistake is a red glow, not an edge
+      t.expect(HL_LOOK ? !!m.err : m.err === 'rgb(193, 90, 90)', 'the error isn\'t linked or red-edged: ' + JSON.stringify(m));
       t.expect(m.errAfterRule, 'the error isn\'t under the field\'s rule');
       t.expect(m.ta >= 32 && m.dis, 'text area or disabled field: ' + JSON.stringify(m));
       // a field you can't change (Alex, Q2): the label and the field at 45%, like buttons, checkboxes and switches; its reason stays readable
@@ -926,7 +933,7 @@ export const partsTasks = [
       // a one-line text area is a field's 32 px, its 1 px edges included (Alex, Q5: 5 + 20 + 5)
       const ta1 = await t.eval(`(() => { const f = document.body.ui.field({ label: 'One line', type: 'textarea', rows: 1 }); document.querySelector('.km-col').appendChild(f);
         const h = f.input.getBoundingClientRect().height; f.remove(); return h; })()`);
-      t.expect(ta1 === 32, 'a one-line text area is ' + ta1 + ' px, not a field\'s 32');
+      t.expect(ta1 === (HL_LOOK ? 36 : 32), 'a one-line text area is ' + ta1 + ' px, not a field\'s ' + (HL_LOOK ? 36 : 32));
       // a click on the words puts the cursor in the field, with the ring (fields keep it on click)
       await t.clickText('Short name', { exact: true });
       const r1 = await t.eval(RING);
@@ -1054,13 +1061,15 @@ export const partsTasks = [
       await fresh(t, 'part=sidelist');
       const m = await t.eval(`(() => { const r = (e) => e.getBoundingClientRect(); const nav = document.querySelector('.nb-side'); const rows = [...nav.querySelectorAll('.nb-row')];
         const words = (el) => { const g = document.createRange(); g.selectNodeContents(el); return g.getClientRects()[0].left; };
-        const t0 = rows[1].querySelector('.nb-row-t'), lab = nav.querySelector('.nb-mlabel');
+        const t0 = rows[1].querySelector('.nb-row-t'), lab = nav.querySelector('.nb-mlabel'), pickedT = rows[0].querySelector('.nb-row-t');
         return { w: Math.round(r(nav).width), h: rows.map((x) => Math.round(r(x).height)), title: Math.round(words(t0) - r(nav).left), label: Math.round(words(lab) - r(nav).left),
-          bar: getComputedStyle(rows[0]).borderLeftColor, picked: rows[0].querySelector('.nb-row-b').getAttribute('aria-current'), bg: getComputedStyle(rows[0]).backgroundColor,
+          bar: getComputedStyle(rows[0]).borderLeftColor, pickedWords: getComputedStyle(pickedT).color, picked: rows[0].querySelector('.nb-row-b').getAttribute('aria-current'), bg: getComputedStyle(rows[0]).backgroundColor,
           more: getComputedStyle(rows[1].querySelector('.nb-row-more')).display, time: getComputedStyle(rows[1].querySelector('.nb-row-tm')).display, line: getComputedStyle(nav).borderRightColor }; })()`);
       t.expect(m.w === 280 && m.h.every((x) => x === 40), 'width or rows: ' + JSON.stringify(m));
-      t.expect(m.label === 16, 'section labels don\'t start 16 px in: ' + JSON.stringify(m));
-      t.expect(m.bar === 'rgb(240, 166, 60)' && m.picked === 'true', 'the picked row has no amber bar: ' + JSON.stringify(m));
+      // kit 15 step 2: rows 8 px in, their words and the labels 22 px in (8 + 14)
+      t.expect(m.label === 22, 'section labels don\'t start 22 px in: ' + JSON.stringify(m));
+      // the picked row: Graphite --panel-2 with amber words; Half-Light no shape at rest
+      t.expect(m.picked === 'true' && (HL_LOOK ? m.bg === 'rgba(0, 0, 0, 0)' : m.bg === 'rgb(38, 44, 51)' && m.pickedWords === 'rgb(240, 166, 60)'), 'the picked row: ' + JSON.stringify(m));
       // a screen you can't point with (this headless browser says (hover: none)) always shows ⋯; one you can shows the time until you point
       const touchy = await t.eval(`matchMedia('(hover: none), (any-pointer: coarse)').matches`);
       // on a touch screen both stay, the time then ⋯ (Alex, Q4)
@@ -1070,7 +1079,7 @@ export const partsTasks = [
       // a row's words start 16 px in, under the section label (the dot comes first when there is one)
       const nodot = await t.eval(`(() => { const nav = document.querySelector('.nb-side'); const r = [...nav.querySelectorAll('.nb-row')].find((x) => !x.querySelector('.nb-dot'));
         const g = document.createRange(); g.selectNodeContents(r.querySelector('.nb-row-t')); return Math.round(g.getClientRects()[0].left - nav.getBoundingClientRect().left); })()`);
-      t.expect(nodot === 16, 'a row\'s words start ' + nodot + ' px in, not 16');
+      t.expect(nodot === 22, 'a row\'s words start ' + nodot + ' px in, not 22');
       // pointing: ⋯ replaces the time
       const hp = await t.eval(`__km.point(document.querySelectorAll('.nb-row-b')[1])`);
       await t.page.hover(hp.x, hp.y);
@@ -1219,7 +1228,8 @@ export const partsTasks = [
     run: async (t) => {
       await fresh(t, 'part=count');
       const c = await t.eval(`[...document.querySelectorAll('.nb-count')].map((e) => { const b = e.getBoundingClientRect(), s = getComputedStyle(e); return { h: Math.round(b.height), w: Math.round(b.width), f: s.fontSize + ' ' + s.fontWeight, num: s.fontVariantNumeric, color: s.color, edge: s.borderTopColor }; })`);
-      t.expect(c.length === 3 && c.every((x) => x.h === 18 && x.w >= 18 && x.f === '11px 500' && x.num === 'tabular-nums'), 'counts: ' + JSON.stringify(c));
+      // Half-Light: a small lit number, 14 px, no ring
+      t.expect(c.length === 3 && c.every((x) => x.h === 18 && (HL_LOOK ? x.f === '14px 500' : x.w >= 18 && x.f === '11px 500') && x.num === 'tabular-nums'), 'counts: ' + JSON.stringify(c));
       t.expect(c[2].color === 'rgb(224, 133, 133)' && c[2].edge !== c[0].edge, 'the red count: ' + JSON.stringify(c[2]));
       for (const [w, h, mobile] of [[1440, 900, false], [1023, 900, false], [390, 844, true]]) {
         await t.viewport(w, h, mobile);
