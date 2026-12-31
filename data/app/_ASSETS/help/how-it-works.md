@@ -149,4 +149,13 @@ Setup for every check unless it says otherwise: a Newbound instance, A, signed i
 | `APPS-43` | Open Device settings; press ⚙ again | Device settings closes | K `settings-open-close` |
 | `APPS-44` | **Uninstall…**: type a wrong ID and press Enter; type the right one; press Escape | Nothing happens with the wrong ID; the button turns on with the right one; Escape closes | K `uninstall` |
 
-Three checks still need a person: `APPS-29` and `APPS-35` (see the Test column) and `APPS-39`. `APPS-14` and `APPS-28` are covered in part.
+Three checks still need a person (the Test column says why):
+
+- `APPS-29` An alert kind turned off in one browser is off in another.
+- `APPS-35` A reinstall is refused while a rebuild runs.
+- `APPS-39` A page opened by its plain address offers the secure address.
+
+Two more are covered only in part:
+
+- `APPS-14` The restart message after an install that built new Rust.
+- `APPS-28` The steps to unblock notifications, checked in Chrome only.
