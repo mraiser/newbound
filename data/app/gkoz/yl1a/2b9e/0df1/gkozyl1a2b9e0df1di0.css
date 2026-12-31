@@ -212,7 +212,7 @@
   content: "";
   position: absolute;
   inset: -1px;
-  padding: 1px;
+  padding: 1px; /* design-ok: the rim is 1 px */
   border-radius: inherit;
   background: linear-gradient(68deg, rgb(255 255 255 / .93), rgb(255 255 255 / .3) 12%, rgb(255 255 255 / .22) 88%, rgb(255 255 255 / .84)); /* design-ok: the mockup's rim of light */
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
@@ -401,6 +401,19 @@
 }
 :root[data-theme="half-light"] .nb-slot .nb-banner-t b {
   color: var(--text);
+}
+
+/* ---- 9c. Small labels (the kit's .nb-mlabel): words, not code ----
+   A section's label is sentence case in the page's sans, with a capital
+   first letter, not small spaced capitals in mono (HL-Design rooms.css
+   .nb-mlabel; 14 px as its pages measure) */
+:root[data-theme="half-light"] .nb-mlabel {
+  font: 500 14px/16px var(--sans); /* design-ok: HL-Design's labels, measured */
+  letter-spacing: 0;
+  text-transform: none;
+}
+:root[data-theme="half-light"] .nb-mlabel::first-letter {
+  text-transform: uppercase;
 }
 
 /* ---- 10. Status dots: OK and Failed glow softly; none ever blinks ---- */
