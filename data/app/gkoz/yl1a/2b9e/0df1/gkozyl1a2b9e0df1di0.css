@@ -884,7 +884,63 @@
 }
 :root[data-theme="half-light"] .nb-check:is(:checked, :indeterminate) {
   background: var(--accent);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 50%, transparent); /* design-ok: Half-Light's checkbox, lit when checked */
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 45%, transparent); /* design-ok: Half-Light's checkbox, lit when checked */
+}
+:root[data-theme="half-light"] :is(.nb-check-l, .nb-sw, .nb-sw-err) {
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+  line-height: 20px;
+}
+/* the kit's switch as HL-Design draws it: a 34 x 20 glass track with a
+   pill knob; off at rest it's an empty ring with a grey knob, on it fills
+   with the room's color; it gives a little when you press */
+:root[data-theme="half-light"] .nb-sw {
+  border-radius: 10px; /* design-ok: HL-Design's switch button corners */
+}
+:root[data-theme="half-light"] .nb-sw:not([aria-disabled="true"]):is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  box-shadow: none;
+  color: var(--text);
+}
+:root[data-theme="half-light"] .nb-sw i {
+  width: 34px;
+  height: 20px;
+  border: 0;
+  border-radius: 10px; /* design-ok: HL-Design's track */
+  background: rgb(0 0 0 / .36); /* design-ok: the track's glass */
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .24); /* design-ok: its rim */
+  transition: background-color .22s, box-shadow .22s;
+}
+:root[data-theme="half-light"] .nb-sw i::after {
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 14px;
+  border-radius: 7px; /* design-ok: HL-Design's pill knob */
+  background: linear-gradient(rgb(255 255 255 / .92), rgb(255 255 255 / .62)); /* design-ok: the knob's light */
+  box-shadow: inset 0 1px 1px #fff, inset 0 -1px 1px rgb(0 0 0 / .12); /* design-ok: its edge */
+  transition: left .34s cubic-bezier(.3, 1.5, .5, 1), width .2s;
+}
+:root[data-theme="half-light"] .nb-sw:not([aria-checked="true"]):not(:hover, :focus-visible) i {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .42); /* design-ok: off at rest, an empty ring (3:1) */
+}
+:root[data-theme="half-light"] .nb-sw:not([aria-checked="true"]):not(:hover, :focus-visible) i::after {
+  background: #8b8b90; /* design-ok: HL-Design's grey knob */
+  box-shadow: none;
+}
+:root[data-theme="half-light"] .nb-sw[aria-checked="true"] i {
+  background: color-mix(in srgb, var(--accent) 88%, transparent);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .26), inset 0 1px 0 rgb(255 255 255 / .25); /* design-ok: HL-Design's lit track */
+}
+:root[data-theme="half-light"] .nb-sw[aria-checked="true"] i::after {
+  left: 13px;
+  background: linear-gradient(#fff, rgb(255 255 255 / .86)); /* design-ok: the knob's light */
+}
+:root[data-theme="half-light"] .nb-sw:not([aria-disabled="true"]):active i::after {
+  width: 23px;
+}
+:root[data-theme="half-light"] .nb-sw[aria-checked="true"]:not([aria-disabled="true"]):active i::after {
+  left: 8px;
 }
 
 /* ---- 11b. Help (ui.version 6): the mockup's help over the page (HL-Design
