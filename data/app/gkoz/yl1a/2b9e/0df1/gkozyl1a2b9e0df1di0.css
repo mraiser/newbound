@@ -146,8 +146,7 @@
    drawn rim as a gradient), the light under the pointer (::after) and, on
    the secondary and icon buttons, the room's edge. */
 :root[data-theme="half-light"] :is(.nb-btn, .nb-ib) {
-  position: relative;
-  isolation: isolate;
+  scale: 1; /* holds the glass's ::before and ::after (a containing block and a stacking context) without moving the button: an app may place it itself (Applications' tile ⋯) */
 }
 :root[data-theme="half-light"] .nb-btn {
   padding: 0 16px; /* design-ok: Half-Light's 16 px sides */
