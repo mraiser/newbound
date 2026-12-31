@@ -1947,15 +1947,16 @@ fieldset.nb-checks legend { padding: 0; margin: 0 0 var(--space-4); font: 400 13
 .nb-side-rows { margin: 0; padding: 0; list-style: none; }
 /* small UPPERCASE mono labels (§X.9) */
 .nb-mlabel { margin: 0; color: var(--text-dim); }
-.nb-side .nb-mlabel { padding: 14px var(--space-16) 6px; } /* design-ok: §X.14, the side list's section label (14 px above, 6 px below) */
+.nb-side .nb-mlabel { padding: 14px 22px 6px; } /* design-ok: §X.14, the side list's section label (14 px above, 6 px below), on the rows' words (8 + 14) */
 .nb-row {
   position: relative;
   display: flex;
   align-items: center;
   gap: 10px; /* design-ok: §X.14, side-list rows' 10 px gap */
   height: var(--row-height);
+  margin: 0 var(--space-8); /* the rows stand 8 px in from the list's sides (Half-Light's shape, kit 15 step 2) */
   padding: 0 14px 0 0; /* design-ok: §X.14, side-list rows' 14 px sides */
-  border-left: 2px solid transparent;
+  border-radius: var(--radius-control);
   color: var(--text);
 }
 .nb-row:hover { background: var(--panel-2); }
