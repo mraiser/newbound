@@ -27,14 +27,13 @@
   cursor: pointer;
   font: 500 16px/1 var(--sans);
 }
-.nb-hdr-bell img { width: 18px; height: 18px; opacity: .6; display: block; }
+.nb-hdr-bell img { position: relative; width: 18px; height: 18px; display: block; }
 .nb-hdr-bell:hover, .nb-hdr-bell[aria-expanded='true'] { background: var(--panel-2); color: var(--text); }
 .nb-hdr-bell:hover img, .nb-hdr-bell:focus-visible img, .nb-hdr-bell[aria-expanded='true'] img { opacity: 1; }
 .nb-hdr-bell:focus:not(:focus-visible) { outline: none; }
 .nb-hdr-bell:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .nb-hdr-badge {
   position: absolute;
-  top: 1px;
   left: 17px;
   height: 16px;
   min-width: 16px;
@@ -48,18 +47,9 @@
   white-space: nowrap;
   pointer-events: none;
 }
-/* The bell's glyph sits low in its 24 grid (the clapper hangs below): 1 px up
-   puts its ink centre on ⌂'s, ?'s and ⚙'s (measured from pixels at 1× and 2×). */
-.nb-hdr-bell img { position: relative; top: -1px; }
-/* The badge's 2 px gap is cut out of the glyph, not drawn in a colour, so it
-   matches whatever is behind: the header's --panel, hover's --panel-2, Peers'
-   glass plate. The cut is the badge's left end (r 8 + 2, centred 25,9 in the
-   button = 18,3 in the lifted 18 px glyph); a wider "9+" only grows rightwards,
-   past the glyph. */
-.nb-hdr-bell.nb-hdr-has-badge img {
-  -webkit-mask-image: radial-gradient(circle at 18px 3px, transparent 10px, #000 10.5px);
-  mask-image: radial-gradient(circle at 18px 3px, transparent 10px, #000 10.5px);
-}
+/* The glyph's height in the button, its brightness at rest, the badge's
+   top and the 2 px gap cut around it are each look's own (app.graphite,
+   app.half_light). */
 .nb-hdr-vsep[hidden], .nb-hdr-bell[hidden], .nb-hdr-badge[hidden] { display: none; }
 
 /* the bell's panel (§X.12), opened from a bell: a popover under its bar

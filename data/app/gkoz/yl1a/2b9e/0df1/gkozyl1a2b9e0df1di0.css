@@ -1216,6 +1216,22 @@
   }
 }
 
+/* ---- 11e. The bell (app.alerts): its glyph, count, panel, banner and pop-ups ----
+   As HL-Design draws them (half-light.html's bell, measured). */
+/* the glyph at full strength and centred in its button; the count sits on
+   it, with no gap cut around it */
+:root[data-theme="half-light"] .nb-hdr-bell img {
+  top: 0;
+  opacity: 1;
+}
+:root[data-theme="half-light"] .nb-hdr-badge {
+  top: 0;
+}
+:root[data-theme="half-light"] .nb-hdr-bell.nb-hdr-has-badge img {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
 /* ---- 12. Touch screens: a finger can't point, so the edges stay ---- */
 @media (any-hover: none) {
   :root[data-theme="half-light"] :is(.nb-btn, .nb-ib, .nb-hdr-ib, .nb-hdr .nb-home, .nb-sysbar-home, .nb-hdr-bell, .nb-compact .nb-find, .nb-hdr-action, .nb-pagefind, .nb-info) {

@@ -89,4 +89,18 @@
 }
 
 /* the bell (app.alerts) */
+/* the glyph, quiet at rest (lit when pointed at, app.alerts). It sits low in
+   its 24 grid (the clapper hangs below): 1 px up puts its ink centre on ⌂'s,
+   ?'s and ⚙'s (measured from pixels at 1× and 2×). */
+.nb-hdr-bell img { top: -1px; opacity: .6; }
+.nb-hdr-badge { top: 1px; }
+/* The badge's 2 px gap is cut out of the glyph, not drawn in a colour, so it
+   matches whatever is behind: the header's --panel, hover's --panel-2, Peers'
+   glass plate. The cut is the badge's left end (r 8 + 2, centred 25,9 in the
+   button = 18,3 in the lifted 18 px glyph); a wider "9+" only grows rightwards,
+   past the glyph. */
+.nb-hdr-bell.nb-hdr-has-badge img {
+  -webkit-mask-image: radial-gradient(circle at 18px 3px, transparent 10px, #000 10.5px);
+  mask-image: radial-gradient(circle at 18px 3px, transparent 10px, #000 10.5px);
+}
 .nba-toast { border-radius: 8px; box-shadow: 0 12px 36px #000b; } /* design-ok: the pop-up's own corners and shadow, as before kit 15 */
