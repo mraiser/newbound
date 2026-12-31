@@ -65,7 +65,7 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 // Applications draws them), ui.room.glyph (an app's icon without its tile),
 // one app.apps for all the rooms a page asks about. Failures you've seen:
 // data-nb-fail and ui.seen.
-me.version = 13;
+me.version = 14;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
 // Show details is one setting for all of Newbound, saved per browser in
@@ -2874,9 +2874,53 @@ function roomFor(app, cb) {
 }
 function roomSync() {
   // Graphite: nothing set, nothing asked (the page is as it always was)
-  if (themeNow() === THEME_DEFAULT || !ROOM_APP) { roomApply(null); return; }
+  if (themeNow() === THEME_DEFAULT || !ROOM_APP) { roomApply(null); appMark(false); return; }
   roomApply(roomCache(ROOM_APP));
+  appMark(true);
   roomFor(ROOM_APP, function(c) { if (themeNow() !== THEME_DEFAULT) roomApply(c); });
+}
+// The page's app, for a theme (kit 14): in any theme but Graphite, <html>
+// gets data-nb-app (the app's id, from the address) and --nb-app-glyph, the
+// app's icon as this person sees it (ui.home.iconOf), when it's one of this
+// device's own svg icons, without its tile (ui.room.glyph), as a url(). A
+// theme may show it (Half-Light: before the app's name in the header, under
+// its lamp). This browser keeps a copy per app ('nb-glyphs'), so from the
+// second page on it's there before the header draws and nothing moves.
+// Graphite: neither is set, nothing is asked.
+var GLYPH_KEY = 'nb-glyphs';
+function glyphCache(app, v) {
+  var all = {};
+  try { all = JSON.parse(localStorage.getItem(GLYPH_KEY) || '{}') || {}; } catch (x) {}
+  if (v === undefined) return typeof all[app] == 'string' && /^url\("/.test(all[app]) ? all[app] : null;
+  // a picture of your own can be big: those aren't kept, only asked again
+  if (v && v.length < 65536) all[app] = v; else delete all[app];
+  try { localStorage.setItem(GLYPH_KEY, JSON.stringify(all)); } catch (x) {}
+}
+function glyphApply(v) {
+  var s = document.documentElement.style;
+  if (v) s.setProperty('--nb-app-glyph', v); else s.removeProperty('--nb-app-glyph');
+}
+function appMark(on) {
+  var R = document.documentElement;
+  if (!on) { R.removeAttribute('data-nb-app'); glyphApply(null); return; }
+  R.setAttribute('data-nb-app', ROOM_APP);
+  glyphApply(glyphCache(ROOM_APP));
+  roomList(function(r) {
+    var list = r && r.status == 'ok' && Array.isArray(r.data) ? r.data : [];
+    var a = list.filter(function(x) { return x && x.id === ROOM_APP; })[0];
+    var own = a && a.img ? String(a.img).replace('botmanager/asset/', 'app/asset/') : '';
+    var src = homeIcon(ROOM_APP, own);
+    var done = function(v) {
+      if (themeNow() === THEME_DEFAULT) return;
+      glyphCache(ROOM_APP, v);
+      glyphApply(v);
+    };
+    // a stock icon is named from here (../app/asset/…): the path on this server
+    if (/^\.\.\//.test(src)) { try { src = new URL(src, location.href).pathname; } catch (x) { src = ''; } }
+    // only this device's own svg icons (a picture of your own isn't drawn there)
+    if (!src) return done(null);
+    roomGlyph(src, function(g) { done(g || null); });
+  });
 }
 // An app's icon without its tile's outline and plate (icons.md: the tile is
 // drawn in #3b4550 and #1f242a), for a theme that lights the tile itself:

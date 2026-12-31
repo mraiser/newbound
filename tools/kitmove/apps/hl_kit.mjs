@@ -1,10 +1,13 @@
-// The kit pieces Half-Light needed (kit 13). Included in Applications'
+// The kit pieces Half-Light needed (kit 13 and 14). Included in Applications'
 // task list. Before them there was nothing to find, so these fail on #184,
 // as a new feature should.
 //
 //   kit-choices    Applications' "Who can open this device" is the kit's choices: a native radio group, arrow keys
 //                  pick; Graphite draws boxes (the amber edge on the picked one), Half-Light words with a dot (no box)
 //   kit-page       .nb-page: --ground in Graphite, see-through in Half-Light
+//   kit-app-glyph  the page's app for a theme (kit 14): nothing in Graphite; in Half-Light <html> has data-nb-app and
+//                  --nb-app-glyph, the header shows the icon before the name, the name doesn't move once it's in;
+//                  not on phones
 
 const CORE = ['app', 'dev', 'security'];
 export const hlKitGroups = {
@@ -82,6 +85,43 @@ export const hlKitTasks = [
         const [h] = await bg();
         t.expect(h === 'rgba(0, 0, 0, 0)', 'Half-Light: .nb-page isn\'t see-through: ' + h);
       } finally {
+        await setTheme(t, 'graphite');
+      }
+    },
+  },
+  {
+    id: 'kit-app-glyph', group: 'hlkit', features: ['APPS-58'], timeout: 180,
+    title: 'The page\'s app for a theme (kit 14): nothing in Graphite; Half-Light shows the app\'s icon before its name, the name doesn\'t move, not on phones',
+    run: async (t) => {
+      const state = () => t.eval(`(() => { const R = document.documentElement, p = document.querySelector('.nb-hdr .nb-hdr-path'), b = p && getComputedStyle(p, '::before');
+        return { app: R.getAttribute('data-nb-app'), glyph: R.style.getPropertyValue('--nb-app-glyph').slice(0, 30), before: b ? [b.display, b.width, b.backgroundImage.slice(0, 30), b.content] : null,
+          title: Math.round(document.querySelector('.nb-hdr .nb-hdr-title').getBoundingClientRect().left) }; })()`);
+      try {
+        await fresh(t, '/security/index.html');
+        await t.until(() => t.eval(`!!document.querySelector('.nb-hdr .nb-hdr-title')`), 'the header', 15000);
+        const g = await state();
+        t.expect(g.app === null && g.glyph === '', 'Graphite marks the page: ' + JSON.stringify(g));
+        t.expect(g.before && /^(none|normal)$/.test(g.before[3]), 'Graphite draws something before the name: ' + JSON.stringify(g));
+        await setTheme(t, 'half-light');
+        await fresh(t, '/security/index.html');
+        await t.until(async () => (await state()).glyph !== '', 'the icon', 10000);
+        const h = await state();
+        t.expect(h.app === 'security' && /^url\("data:image\/svg\+xml/.test(h.glyph), 'Half-Light: ' + JSON.stringify(h));
+        t.expect(h.before[0] !== 'none' && h.before[3] === '""' && h.before[1] === '20px' && h.before[2].startsWith('url('), 'no icon before the name: ' + JSON.stringify(h));
+        t.expect(h.title > g.title, 'the name didn\'t make room for the icon: ' + g.title + ' → ' + h.title);
+        // the second page: the copy is there before the header draws, so the name never moves
+        await fresh(t, '/security/index.html');
+        const first = await state();
+        t.expect(first.glyph !== '' && first.title === h.title, 'the second page waited for the icon: ' + JSON.stringify(first));
+        await t.shot('half-light');
+        // phones: the name needs the room
+        await t.viewport(390, 844, true);
+        await fresh(t, '/security/index.html');
+        const p = await state();
+        t.expect(p.before[0] === 'none', 'a phone shows the icon: ' + JSON.stringify(p));
+        await t.shot('half-light-390');
+      } finally {
+        await t.viewport(1440, 900, false);
         await setTheme(t, 'graphite');
       }
     },

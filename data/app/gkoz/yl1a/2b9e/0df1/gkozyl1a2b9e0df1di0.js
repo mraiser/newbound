@@ -173,7 +173,13 @@ function roomSize() { return Math.max(.5, Math.min(1, innerWidth / 1000)); }
 function spot() {
   var h = fx.get('height');
   if (hall()) return [innerWidth < ui.PHONE ? 110 : 210, -h];
-  /* over the page's own corner: app:header's ⌂ and title, top left */
+  /* over the app's icon before its name (kit 14), as HL-Design hangs it */
+  var p = document.querySelector('.nb-hdr .nb-hdr-path');
+  if (p && document.documentElement.hasAttribute('data-nb-app')) {
+    var pb = p.getBoundingClientRect(), ib = getComputedStyle(p, '::before');
+    if (pb.width && ib.display !== 'none' && parseFloat(ib.width) > 0) return [Math.max(0, Math.min(innerWidth, pb.left + parseFloat(ib.width) / 2)), -h];
+  }
+  /* else over the page's own corner: app:header's ⌂ and title, top left */
   var e = document.querySelector('.nb-hdr .nb-home, .nb-hdr .nb-hdr-title');
   var b = e && e.getBoundingClientRect();
   return [b && b.width ? Math.max(0, Math.min(innerWidth, b.left + Math.min(b.width, 48) / 2)) : 60, -h];
