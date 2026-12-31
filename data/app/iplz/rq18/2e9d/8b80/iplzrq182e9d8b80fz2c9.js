@@ -3495,8 +3495,20 @@ function popPlace() {
   if (POP.scrim) POP.scrim.hidden = !sheet;
   if (sheet) { s.top = s.left = ''; return; }
   if (POP.kind === 'drawer') {
-    var bar = document.querySelector('.nb-hdr, .nb-sysbar, .titlebar');
-    s.top = Math.round(bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0) + 'px';
+    var bar = document.querySelector('.nb-hdr, .nb-sysbar, .titlebar'), b = bar ? bar.getBoundingClientRect().bottom : 0;
+    s.top = Math.round(Math.max(0, b)) + 'px';
+    // opened before the page is drawn (help from the address, #help): the
+    // header has no height yet, so place it again once it has (5 s at most)
+    if (bar && b <= 0 && !POP.waited) {
+      var p = POP;
+      p.waited = true;
+      (function again(n) {
+        requestAnimationFrame(function() {
+          if (POP !== p) return;
+          if (bar.getBoundingClientRect().bottom > 0 || n > 300) { popPlace(); if (p.o.beside) besideEdge(); } else again(n + 1);
+        });
+      })(0);
+    }
     return;
   }
   // under the button, its left edge on the button's; above it when there's
