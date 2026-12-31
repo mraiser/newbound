@@ -167,3 +167,6 @@
 .nba-btn.nba-primary:hover { background: var(--accent); border-color: var(--accent); }
 .nba-icon { border-radius: 6px; } /* design-ok: as before */
 .nba-icon:hover { background: var(--panel-3); }
+@media (max-width: 759px) {
+  .nba-scrim { background: rgba(0, 0, 0, .5); } /* design-ok: the bell's scrim, as before */
+}

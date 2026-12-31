@@ -1565,6 +1565,17 @@
   transition: background-color .18s, box-shadow .18s, color .18s;
 }
 
+/* on phones the room dims by 35% under the bell's sheet, as under anything
+   that opens over the page */
+@media (max-width: 759px) {
+  :root[data-theme="half-light"] .nba-scrim {
+    background: var(--scrim);
+  }
+  :root[data-theme="half-light"] .nba-scrim.nba-scrim-off {
+    background: transparent;
+  }
+}
+
 /* ---- 12. Touch screens: a finger can't point, so the edges stay ---- */
 @media (any-hover: none) {
   :root[data-theme="half-light"] :is(.nb-btn, .nb-ib, .nb-hdr-ib, .nb-hdr .nb-home, .nb-sysbar-home, .nb-hdr-bell, .nb-compact .nb-find, .nb-hdr-action, .nb-pagefind, .nb-info) {
