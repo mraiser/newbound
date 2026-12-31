@@ -15,6 +15,7 @@
 //   kit-fit-zero      a title squeezed to 0 px goes compact
 //   kit-tabs-row      pick A: the tabs get their own row when even compact cuts the title
 //   kit-tabrow        the phone tab row fits four tabs and the action
+//   kit-tabrow-scroll the tab row never scrolls up and down (no scrollbar arrows), the chosen tab's line on its edge
 //   kit-no-jump       nothing moves while the header and its banner load
 //   kit-gaps-looks    the new looks in Graphite and Half-Light at 1440, 1023, 390
 
@@ -436,6 +437,51 @@ export const gapsTasks = [
           await t.viewport(820, 900, false);
           await t.sleep(400);
           await t.shot('tabs-row-820-' + look);
+        }
+      } finally {
+        await t.viewport(1440, 900, false);
+        await fresh(t, 'part=state&kind=empty');
+        await theme(t, 'graphite');
+      }
+      t.ctx.note = seen.join(', ');
+      t.expect(!bad.length, bad.join(' | '));
+    },
+  },
+  {
+    id: 'kit-tabrow-scroll', group: 'parts', features: [], timeout: 300,
+    title: 'The tab row (pick A at 760–840 px, and phones at 390 and 375) never scrolls up and down: a tab 1 px taller than the row put scrollbar arrows at its end on Linux and Windows. The chosen tab\'s 2 px amber line sits on the row\'s bottom edge (Graphite); both looks',
+    run: async (t) => {
+      // a classic scrollbar, as Linux and Windows draw one: it takes room, so
+      // a scrollable row would show it
+      const classic = `(() => { if (document.getElementById('km-classic')) return; const s = document.createElement('style'); s.id = 'km-classic';
+        s.textContent = '.nb-hdr-tabrow::-webkit-scrollbar{width:12px;height:12px;background:#888}'; document.head.appendChild(s); })()`;
+      const M = `(() => { const row = document.querySelector('.nb-hdr-tabrow'); if (!row || row.hidden) return { own: false };
+        const cs = getComputedStyle(row), on = row.querySelector('.nb-hdr-tab[aria-current="page"]'), R = (e) => e.getBoundingClientRect();
+        const ts = on && getComputedStyle(on);
+        return { own: true, oy: cs.overflowY, sh: row.scrollHeight, ch: row.clientHeight, bar: row.offsetWidth - row.clientWidth,
+          line: ts ? ts.borderBottomWidth + ' ' + ts.borderBottomColor : null, gap: on ? Math.round(R(row).bottom - R(on).bottom) : null,
+          theme: document.documentElement.getAttribute('data-theme') || 'graphite' }; })()`;
+      const bad = [], seen = [];
+      try {
+        for (const look of ['graphite', 'half-light']) {
+          await t.viewport(1440, 900, false);
+          await fresh(t, 'part=state&kind=empty');
+          await notNow(t);
+          await theme(t, look);
+          for (const [w, phone] of [[760, false], [800, false], [820, false], [840, false], [390, true], [375, true]]) {
+            await t.viewport(w, phone ? 812 : 900, phone);
+            await fresh(t, 'part=state&kind=empty');
+            await automationsHeader(t);
+            await t.eval(classic);
+            await t.sleep(400);
+            const x = await t.eval(M);
+            seen.push(`${look} ${w}: ${x.own ? `${x.sh}/${x.ch}` : 'no row'}`);
+            if (!x.own) { if (phone || w <= 800) bad.push(`${look} ${w}: no tab row`); continue; }
+            if (x.oy !== 'hidden' && x.sh > x.ch) bad.push(`${look} ${w}: the row scrolls up and down (${x.sh} px of content in ${x.ch})`);
+            if (x.bar > 0) bad.push(`${look} ${w}: a vertical scrollbar (${x.bar} px)`);
+            if (look === 'graphite' && !(x.gap === 0 && /^2px /.test(x.line || ''))) bad.push(`${look} ${w}: the chosen tab's line isn't 2 px on the row's edge ${JSON.stringify(x)}`);
+            if (w === 800 || w === 390) await t.shot(`tabrow-scroll-${w}-${look}`);
+          }
         }
       } finally {
         await t.viewport(1440, 900, false);

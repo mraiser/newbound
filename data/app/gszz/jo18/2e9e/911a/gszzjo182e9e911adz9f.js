@@ -9,10 +9,12 @@ me.uiReady = function(ui) {
   // kit v1: an older Newbound's app.ui lacks the parts this page uses
   if (!(ui.version >= 4)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
   me.ui = ui;
+  // Applications home: every panel (⚙, ?, the bell, Details) opens over the apps
+  ui.panelsOver = true;
   ME.querySelector('.wrap').style.display = 'flex'; // a column: the header, then the scrolling page
   // the page heading's line says how you open an app: click, or tap on a phone
   var lead = ME.querySelector('.apps-lead');
-  var leadWords = function() { lead.textContent = 'Apps installed here. ' + (ui.phone.matches ? 'Tap' : 'Click') + ' one to open it.'; };
+  var leadWords = function() { lead.textContent = 'Apps installed here. ' + (ui.phone.matches ? 'Tap one to open it, or hold and drag it to move it.' : 'Click one to open it, or drag it to move it.'); };
   leadWords();
   ui.phone.addEventListener('change', leadWords);
   // Settings' own "Show help" became Show details (§X.13): its old key goes,
@@ -26,116 +28,405 @@ me.uiReady = function(ui) {
   // the page's address (§X.15): #settings opens Settings. ? and #help are
   // the kit's help panel (ui.help), with Applications' guide.
   ui.route(function(a) {
+    if (a.themes) me.openThemes(a); else me.closeThemes();
     if (a.settings) { if (!me.ssDrawer) { if (me.list) me.openSettings(); else me.settingsWanted = true; } }
     else if (me.ssDrawer && !a['settings-alerts']) me.closeSettings();
   });
-  me.drawFilters(ui);
-  // the two switches, as this device remembers them
-  json('../app/read', 'lib=runtime&id=metabot_applist_filters', function(result) {
-    if (result.data) {
-      me.filterSw.inactive.swSet(!!result.data.inactive);
-      me.filterSw.remote.swSet(!!result.data.remote);
-    }
-    me.loadApps();
-  });
+  // Themes is a step under Applications: the title (and ‹ on phones) goes
+  // back to the gallery, the page action is Themes' (New theme)
+  ME.addEventListener('nb-header-title', function() { if (me.themes && me.themes.isOpen()) ui.go({}); });
+  ME.addEventListener('nb-header-action', function() { if (me.themes && me.themes.isOpen()) me.themes.action(); });
+  ME.addEventListener('nb-header-step', function(e) { if (me.themes && me.themes.isOpen()) me.themes.headerStep(e.detail && e.detail.index); });
+  me.loadApps();
 };
 
-// "Show inactive" and "Show available" (§X.11: switches act at once): on the
-// gallery's left edge, under the heading, remembered for this device.
-me.filterSw = {};
-me.drawFilters = function(ui) {
-  var box = ME.querySelector('.apps-filters');
-  [['inactive', 'appfilter-inactive', 'Show inactive'], ['remote', 'appfilter-available', 'Show available']].forEach(function(f) {
-    var s = ui.sw({ label: f[2], on: false, onChange: function(on, fail) { updateFilters(fail); } });
-    s.id = f[1];
-    me.filterSw[f[0]] = s;
-    box.appendChild(s);
-  });
+// --- Applications ▸ Themes (DESIGN.md §X.17, v1.18) ---
+// #themes (and #themes&theme=<id>, #themes&edit=<id>) shows app.themes in
+// place of the gallery, a step under Applications; leaving it shows the
+// gallery again. The control is mounted once, on the first visit.
+me.themes = null;
+me.openThemes = function(a) {
+  var box = ME.querySelector('.apps-themes'), col = ME.querySelector('.apps-col'), main = ME.querySelector('.apps-main');
+  col.hidden = true;
+  box.hidden = false;
+  main.classList.toggle('apps-ed', !!a.edit);
+  if (me.themes) { me.themes.show(a); return; }
+  if (me.themesWaiting) { me.themesWaiting = a; return; }
+  me.themesWaiting = a;
+  installControl(box, 'app', 'themes', function(api) {
+    me.themes = api;
+    api.attach({ header: ME.querySelector('.apps-hdr').api });
+    me.themesWaiting = null;
+    if (parseAddress(location.hash).themes) api.show(parseAddress(location.hash)); else me.closeThemes();
+  }, {});
 };
-function filterOn(key) { var s = me.filterSw[key]; return !!s && s.getAttribute('aria-checked') === 'true'; }
-me.filterOn = filterOn;
+me.closeThemes = function() {
+  var box = ME.querySelector('.apps-themes');
+  if (!box || box.hidden) return;
+  if (me.themes) me.themes.hide();
+  box.hidden = true;
+  ME.querySelector('.apps-col').hidden = false;
+  ME.querySelector('.apps-main').classList.remove('apps-ed');
+};
+function parseAddress(h) {
+  var o = {};
+  String(h || '').replace(/^#/, '').split('&').forEach(function(p) {
+    if (!p) return;
+    var i = p.indexOf('='), k = i < 0 ? p : p.substring(0, i);
+    try { o[decodeURIComponent(k)] = i < 0 ? true : decodeURIComponent(p.substring(i + 1)); } catch (x) {}
+  });
+  return o;
+}
 
-// The gallery: the apps installed here, sorted by name, then the ones a
-// connected peer offers. Loading and failing are the kit's states (§X.19).
+
+// --- Applications home (DESIGN.md §X.5, Applications home) ---
+// Full width, 24 px from each edge, in three sections: Your apps (installed
+// here and on), Not active (installed here, off) and Offered by your peers
+// (on a connected peer, not here). Each folds with a click on its label and
+// shows its count; an empty one doesn't show. Tiles move within their
+// section: drag (on touch: hold, then drag), Alt+arrow keys, Esc cancels,
+// Sort A to Z puts the section back in order. A tile's ⋯, a right-click, a
+// long press, Shift+F10 or the menu key open its menu (the kit's card menu):
+// Open, Details, Move to start, Move to end, Change icon…, Room color…
+// (Half-Light only), then Turn on, Turn off or Install. The order, the folds,
+// your icons and your room colors are yours alone, on this Newbound, in your
+// runtime record (app.ui's ui.home: app.app.home, set_home). Panels (⚙, ?,
+// the bell, Details) open over the tiles, never beside them (ui.panelsOver).
+var SECS = ['mine', 'off', 'peers'];
+me.tiles = {};      // app id → its tile (.appcard-wrap)
+function secOf(o) { return o.remote ? 'peers' : o.active ? 'mine' : 'off'; }
+function secEl(sec) { return ME.querySelector('.apps-sec[data-sec="' + sec + '"]'); }
+function gridOf(sec) { return secEl(sec).querySelector('.applist'); }
+function idsIn(sec) { return [].map.call(gridOf(sec).children, function(c) { return c.getAttribute('data-id'); }); }
+function nameOf(id) { var o = me.tiles[id] && me.tiles[id].DATA; return o ? String(o.name || id) : id; }
+function azIds(sec) { return idsIn(sec).slice().sort(function(a, b) { return nameOf(a).localeCompare(nameOf(b)); }); }
+
 me.loadApps = function() {
   var ui = me.ui, spot = ME.querySelector('.apps-state');
   var wait = ui.loading(spot, 'Loading apps…');
-  send_apps(function(result) {
-    wait.done();
-    if (result.status != 'ok' && String(result.msg || '').indexOf("UNAUTHORIZED") != -1) {
-      window.location.href = '../app/login.html';
-      return;
-    }
-    if (result.status != "ok") {
-      ui.state(spot, { kind: 'error', text: 'Couldn’t load your apps.',
-        help: 'Something went wrong on this device. Try again; if it keeps happening, the details help.',
-        details: [{ title: 'Command', value: 'app.apps' }, { title: 'Answer', value: String(result.msg || 'no reply') },
-                  { title: 'Time', value: ui.when ? ui.when(Date.now()) : new Date().toString() }] });
-      return;
-    }
-    var div = ME.querySelector(".applist");
-    me.list = result.data;
-    me.list.sort((a, b) => (a.name > b.name) ? 1 : -1)
-    for (var i in me.list) {
-      var o = me.list[i];
-      var el = document.createElement('div');
-      el.className = 'appcard-wrap appcard_' + o.id;
-      div.appendChild(el);
-      installControl(el, "app", "appcard", function(api) {}, o);
-    }
-    if (me.settingsWanted) { me.settingsWanted = false; me.openSettings(); }
-    json('../peer/peers', null, function(result) {
-      for (var i in result.data) {
-        var p = result.data[i];
-        if (p.connected) addRemoteApps(p);
+  ui.panelsOver = true;
+  ui.home.get(function() {
+    send_apps(function(result) {
+      wait.done();
+      if (result.status != 'ok' && String(result.msg || '').indexOf("UNAUTHORIZED") != -1) {
+        window.location.href = '../app/login.html';
+        return;
       }
+      if (result.status != "ok") {
+        ui.state(spot, { kind: 'error', text: 'Couldn’t load your apps.',
+          help: 'Something went wrong on this device. Try again; if it keeps happening, the details help.',
+          details: [{ title: 'Command', value: 'app.apps' }, { title: 'Answer', value: String(result.msg || 'no reply') },
+                    { title: 'Time', value: ui.when ? ui.when(Date.now()) : new Date().toString() }] });
+        return;
+      }
+      me.list = result.data;
+      me.list.sort((a, b) => (a.name > b.name) ? 1 : -1);
+      me.list.forEach(addTile);
+      drawSections();
+      if (me.settingsWanted) { me.settingsWanted = false; me.openSettings(); }
+      json('../peer/peers', null, function(result) {
+        for (var i in result.data) {
+          var p = result.data[i];
+          if (p.connected) addRemoteApps(p);
+        }
+      });
     });
   });
 };
+
+// A tile in its section, at its place in the person's order (new apps go
+// after the ones they placed, by name).
+function addTile(o) {
+  var el = document.createElement('div');
+  el.className = 'appcard-wrap appcard_' + o.id + (o.remote ? ' appcard-wrap-remote' : '');
+  el.setAttribute('role', 'listitem');
+  el.setAttribute('data-id', o.id);
+  me.tiles[o.id] = el;
+  var sec = secOf(o), grid = gridOf(sec), order = ((me.ui.home.now().order || {})[sec]) || [];
+  var at = order.indexOf(o.id), before = null;
+  if (at > -1) {
+    for (var i = at + 1; i < order.length && !before; i++) if (me.tiles[order[i]] && me.tiles[order[i]].parentNode === grid) before = me.tiles[order[i]];
+    if (!before) before = [].filter.call(grid.children, function(c) { return order.indexOf(c.getAttribute('data-id')) < 0; })[0] || null;
+  }
+  else before = [].filter.call(grid.children, function(c) { var id = c.getAttribute('data-id'); return order.indexOf(id) < 0 && nameOf(id).localeCompare(String(o.name || o.id)) > 0; })[0] || null;
+  grid.insertBefore(el, before);
+  installControl(el, "app", "appcard", function(api) { drawRoom(o.id); }, o);
+}
 
 function addRemoteApps(p) {
   send_apps(function(result) {
     for (var j in result.data) {
       var papp = result.data[j];
-      var el = document.querySelector('.appcard_' + papp.id);
-      if (!el) {
+      if (!me.tiles[papp.id]) {
         papp.active = false;
         papp.remote = true;
         papp.peers = [p.id];
         me.list.push(papp);
-        me.list.sort((a, b) => (a.name > b.name) ? 1 : -1);
-        var n = me.list.indexOf(papp);
-        el = document.createElement('div');
-        el.className = 'appcard-wrap appcard-wrap-remote appcard_' + papp.id;
-        var div = ME.querySelector(".applist>div:nth-child(" + n + ")");
-        if (div) div.after(el);
-        else ME.querySelector(".applist").prepend(el);
-        installControl(el, "app", "appcard", function(api) {}, papp);
+        addTile(papp);
       } else {
-        if (!el.DATA.peers) el.DATA.peers = [];
-        el.DATA.peers.push(p.id);
+        var el = me.tiles[papp.id];
+        if (el.DATA && el.DATA.remote) { if (!el.DATA.peers) el.DATA.peers = []; el.DATA.peers.push(p.id); }
       }
     }
+    drawSections();
   }, p.id);
 }
 
-// A switch flipped: show or hide the tiles, and remember it for this device.
-// If that fails the switch flips back and says why under it.
-function updateFilters(fail) {
-  var tiles = function() {
-    ME.querySelectorAll(".appcard-wrap").forEach(function(el) {
-      if (el.api && el.api.updateFilters) el.api.updateFilters();
-    });
-  };
-  tiles();
-  var args = { inactive: filterOn('inactive'), remote: filterOn('remote') };
-  json('../app/write', 'lib=runtime&id=metabot_applist_filters&readers=[]&writers=[]&data=' + encodeURIComponent(JSON.stringify(args)), function(result) {
-    if (result.status != "ok") {
-      if (fail) fail('Couldn’t save this for the device: ' + (result.msg || 'no reply'));
-      tiles();
-    }
+// counts, folds, the empty ones out, Sort A to Z only when the order isn't
+function drawSections() {
+  var home = me.ui.home.now();
+  SECS.forEach(function(sec) {
+    var s = secEl(sec), n = gridOf(sec).children.length, folded = !!(home.folds || {})[sec];
+    s.hidden = !n;
+    s.querySelector('.apps-n').textContent = n;
+    var b = s.querySelector('.apps-fold');
+    b.setAttribute('aria-expanded', folded ? 'false' : 'true');
+    s.classList.toggle('apps-folded', folded);
+    gridOf(sec).hidden = folded;
+    var ids = idsIn(sec);
+    s.querySelector('.apps-az').hidden = folded || n < 2 || JSON.stringify(ids) === JSON.stringify(azIds(sec));
   });
 }
+SECS.forEach(function(sec) {
+  var s = secEl(sec);
+  s.querySelector('.apps-fold').addEventListener('click', function() {
+    var folds = me.ui.home.now().folds || {};
+    folds[sec] = !folds[sec];
+    // at once on the page; saved for the person
+    s.classList.toggle('apps-folded', folds[sec]);
+    gridOf(sec).hidden = folds[sec];
+    this.setAttribute('aria-expanded', folds[sec] ? 'false' : 'true');
+    me.ui.home.save('folds', folds, function(r) { if (r.status != 'ok') me.ui.toast('Couldn’t save that: ' + (r.msg || 'no reply')); drawSections(); });
+  });
+  s.querySelector('.apps-az').addEventListener('click', function() {
+    var ids = azIds(sec);
+    ids.forEach(function(id) { gridOf(sec).appendChild(me.tiles[id]); });
+    saveOrder(sec, (nameOf(ids[0]) ? 'Sorted A to Z.' : ''));
+    var f = s.querySelector('.apps-fold'); if (f) f.focus();
+  });
+});
+function saveOrder(sec, words) {
+  var order = me.ui.home.now().order || {};
+  order[sec] = idsIn(sec);
+  drawSections();
+  me.ui.home.save('order', order, function(r) {
+    if (r.status != 'ok') me.ui.toast('Couldn’t save the order: ' + (r.msg || 'no reply'));
+    else if (words) me.ui.announce(words);
+  });
+}
+// After a tile moves: its new place, read out
+function placeWords(id) {
+  var el = me.tiles[id], g = el.parentNode;
+  return nameOf(id) + ', place ' + ([].indexOf.call(g.children, el) + 1) + ' of ' + g.children.length;
+}
+function moveTile(id, where) {
+  var el = me.tiles[id], g = el.parentNode, sec = el.closest('.apps-sec').getAttribute('data-sec');
+  if (where === 'start') g.insertBefore(el, g.firstElementChild);
+  else if (where === 'end') g.appendChild(el);
+  else if (where === 'left' && el.previousElementSibling) g.insertBefore(el, el.previousElementSibling);
+  else if (where === 'right' && el.nextElementSibling) g.insertBefore(el, el.nextElementSibling.nextElementSibling);
+  else return;
+  saveOrder(sec, placeWords(id));
+}
+
+// ---------- drag to move, within a section ----------
+// Mouse: move 6 px. Touch: hold 350 ms, then drag. Esc cancels. The browser's
+// own link and picture dragging is off, so the tile moves, not a link.
+var DR = null;
+ME.addEventListener('dragstart', function(e) { if (e.target.closest && e.target.closest('.appcard-wrap')) e.preventDefault(); });
+ME.addEventListener('pointerdown', function(e) {
+  var c = e.target.closest && e.target.closest('.applist > .appcard-wrap');
+  if (!c || e.button > 0 || e.target.closest('.maximize-app-icon')) return;
+  if (e.pointerType === 'mouse') e.preventDefault();   // no text selection, no native drag
+  DR = { c: c, x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, on: false, touch: e.pointerType !== 'mouse' };
+  if (DR.touch) DR.timer = setTimeout(function() { if (DR && !DR.on) lift(); }, 350);
+});
+function lift() {
+  var c = DR.c, r = c.getBoundingClientRect(), g = c.cloneNode(true);
+  g.classList.add('apps-ghost');
+  g.removeAttribute('data-id');
+  g.removeAttribute('id');
+  g.setAttribute('aria-hidden', 'true');
+  g.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
+  document.body.appendChild(g);
+  c.classList.add('apps-slot');
+  DR.on = true; DR.g = g; DR.ox = DR.x - r.left; DR.oy = DR.y - r.top; DR.gx = r.left; DR.gy = r.top;
+  DR.grid = c.parentNode; DR.sec = c.closest('.apps-sec').getAttribute('data-sec');
+  DR.start = [].indexOf.call(DR.grid.children, c);
+  document.body.classList.add('apps-dragging');
+  if (navigator.vibrate && DR.touch) try { navigator.vibrate(8); } catch (x) {}
+  requestAnimationFrame(frame);
+}
+// the place under the pointer: the tile there, with half a gap of slack
+function place(D) {
+  var kids = [].slice.call(D.grid.children), to = -1;
+  for (var i = 0; i < kids.length; i++) {
+    var q = kids[i].getBoundingClientRect();
+    if (D.px >= q.left - 12 && D.px <= q.right + 12 && D.py >= q.top - 12 && D.py <= q.bottom + 12) { to = i; break; }
+  }
+  var from = kids.indexOf(D.c);
+  if (to < 0 || to === from) return;
+  var old = snap(D.grid);
+  D.grid.insertBefore(D.c, to > from ? kids[to].nextSibling : kids[to]);
+  glide(D.grid, old);
+}
+function snap(grid) { var m = new Map(); [].forEach.call(grid.children, function(k) { m.set(k, k.getBoundingClientRect()); }); return m; }
+// the others glide to their new places
+function glide(grid, old) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  [].forEach.call(grid.children, function(k) {
+    if (DR && k === DR.c) return;
+    var a = old.get(k), b = k.getBoundingClientRect();
+    if (a && k.animate && (Math.abs(a.left - b.left) > .5 || Math.abs(a.top - b.top) > .5))
+      k.animate([{ transform: 'translate(' + (a.left - b.left) + 'px,' + (a.top - b.top) + 'px)' }, { transform: 'none' }], { duration: 200, easing: 'ease-out' });
+  });
+}
+function frame() {
+  if (!DR || !DR.on) return;
+  DR.gx += (DR.px - DR.ox - DR.gx) * .55;
+  DR.gy += (DR.py - DR.oy - DR.gy) * .55;
+  DR.g.style.transform = 'translate3d(' + (DR.gx - parseFloat(DR.g.style.left)).toFixed(1) + 'px,' + (DR.gy - parseFloat(DR.g.style.top)).toFixed(1) + 'px,0) scale(1.05)';
+  place(DR);
+  // near the page's top or bottom edge: scroll it
+  var main = ME.querySelector('.apps-main'), b = main.getBoundingClientRect();
+  if (DR.py < b.top + 48) main.scrollTop -= 8; else if (DR.py > b.bottom - 48) main.scrollTop += 8;
+  requestAnimationFrame(frame);
+}
+document.addEventListener('pointermove', function(e) {
+  if (!DR) return;
+  DR.px = e.clientX; DR.py = e.clientY;
+  var dx = e.clientX - DR.x, dy = e.clientY - DR.y;
+  if (!DR.on) {
+    if (DR.touch) { if (Math.hypot(dx, dy) > 8) { clearTimeout(DR.timer); DR = null; } return; }
+    if (Math.hypot(dx, dy) < 6) return;
+    lift();
+  }
+  if (Math.hypot(dx, dy) > 8) DR.moved = true;
+  e.preventDefault();
+}, { passive: false });
+document.addEventListener('touchmove', function(e) { if (DR && DR.on) e.preventDefault(); }, { passive: false });
+function drop(cancel) {
+  if (!DR) return;
+  clearTimeout(DR.timer);
+  var d = DR;
+  DR = null;
+  if (!d.on) return;
+  if (cancel) { var old = snap(d.grid); d.grid.removeChild(d.c); d.grid.insertBefore(d.c, d.grid.children[d.start] || null); glide(d.grid, old); }
+  d.g.remove();
+  d.c.classList.remove('apps-slot');
+  document.body.classList.remove('apps-dragging');
+  // the click that ends a drag doesn't open the app
+  d.c.setAttribute('data-dragged', '1');
+  setTimeout(function() { d.c.removeAttribute('data-dragged'); }, 60);
+  // a hold let go without moving (touch): a long press, the tile's menu
+  // (after the tap's own click, which would close it again)
+  if (!cancel && d.touch && !d.moved) { setTimeout(function() { d.c.dispatchEvent(new CustomEvent('apps-tile-menu', { bubbles: true })); }, 120); return; }
+  if (!cancel && [].indexOf.call(d.grid.children, d.c) !== d.start) saveOrder(d.sec, placeWords(d.c.getAttribute('data-id')));
+  else if (cancel) me.ui.announce(nameOf(d.c.getAttribute('data-id')) + ' stays where it was.');
+}
+document.addEventListener('pointerup', function() { drop(false); });
+document.addEventListener('pointercancel', function() { drop(true); });
+ME.addEventListener('click', function(e) {
+  var c = e.target.closest && e.target.closest('.appcard-wrap[data-dragged]');
+  if (c) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape' && DR && DR.on) { e.preventDefault(); e.stopPropagation(); drop(true); return; }
+  // Alt+← → moves the tile the keyboard is on
+  if (!e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+  var c = document.activeElement && document.activeElement.closest && document.activeElement.closest('.applist > .appcard-wrap');
+  if (!c || !ME.contains(c)) return;
+  e.preventDefault();
+  var id = c.getAttribute('data-id'), f = document.activeElement;
+  moveTile(id, e.key === 'ArrowLeft' ? 'left' : 'right');
+  if (f && f.focus) f.focus();
+}, true);
+
+// ---------- a tile's menu ----------
+// The kit's card menu (ui.rowMenu), from ⋯ or as a shortcut: right-click,
+// a long press, Shift+F10, the menu key (app.appcard sends apps-tile-menu).
+function halfLight() {
+  var t = me.ui.theme, id = t.current();
+  return (t.base ? t.base(id) : id) === 'half-light';
+}
+ME.addEventListener('apps-tile-menu', function(e) {
+  var el = e.target.closest('.appcard-wrap'), o = el && el.DATA, btn = el && el.querySelector('.maximize-app-icon');
+  if (!o || !btn) return;
+  var items = [];
+  if (o.active) items.push({ label: 'Open', onClick: function() { location.href = '../' + o.id + '/index.html'; } });
+  items.push({ label: 'Details', onClick: function() { if (el.api && el.api.details) el.api.details(); } });
+  if (el.parentNode.children.length > 1) {
+    items.push({ label: 'Move to start', onClick: function() { moveTile(o.id, 'start'); } });
+    items.push({ label: 'Move to end', onClick: function() { moveTile(o.id, 'end'); } });
+  }
+  if (!o.remote) items.push({ label: 'Change icon…', onClick: function() { if (el.api && el.api.details) el.api.details({ changeIcon: true }); } });
+  if (!o.remote && halfLight()) items.push({ label: 'Room color…', onClick: function() { roomColor(o, btn); } });
+  if (o.remote) items.push({ label: 'Install', onClick: function() { if (el.api && el.api.details) el.api.details({ install: true }); } });
+  else if (o.active) { if (o.id !== 'app') items.push({ label: 'Turn off', onClick: function() { turnOff(o); } }); }
+  else items.push({ label: 'Turn on', onClick: function() { turnOn(o); } });
+  me.ui.rowMenu(btn, items);
+});
+function turnOff(o) {
+  me.ui.appTurnOff(o.id, function(msg) {
+    if (msg) me.ui.toast('Couldn’t turn ' + o.name + ' off: ' + msg);
+    else window.location.reload();
+  });
+}
+function turnOn(o) {
+  json('../app/settings', 'settings={}', function(result) {
+    if (result.status != 'ok') { me.ui.toast('Couldn’t turn ' + o.name + ' on: ' + (result.msg || 'no reply')); return; }
+    var apps = result.data.apps ? result.data.apps + ',' + o.id : o.id;
+    json('../app/settings', 'settings=' + encodeURIComponent(JSON.stringify({ apps: apps })), function(r) {
+      if (r.status != 'ok') me.ui.toast('Couldn’t turn ' + o.name + ' on: ' + (r.msg || 'no reply'));
+      else window.location.reload();
+    });
+  });
+}
+// Room color… (Half-Light): twelve colors and Automatic, the app's own
+var ROOM_COLORS = ['#56a3d9', '#6fb0e8', '#a78bda', '#d96ba0', '#e2725b', '#e5533d', '#f4c430', '#83bc00', '#38ef7d', '#4b8c2a', '#c9bcae', '#d8dee6']; /* design-ok: the colors a person may pick for an app's room (the icon kit's app inks) */
+function roomColor(o, btn) {
+  var ui = me.ui, mine = (ui.home.now().rooms || {})[o.id] || '';
+  var body = document.createElement('div');
+  body.className = 'apps-room';
+  body.innerHTML = '<p class="apps-room-l">' + escT(o.name) + ' lights up in it, only for you. Graphite has no rooms.</p><div class="apps-room-grid" role="radiogroup" aria-label="' + escT(o.name) + '’s room color"></div>'
+    + '<button type="button" class="nb-btn quiet apps-room-auto" role="radio" aria-checked="' + !mine + '"><span class="apps-room-sw apps-room-a"></span><span>Automatic, from its icon</span></button>';
+  var grid = body.querySelector('.apps-room-grid');
+  ROOM_COLORS.forEach(function(c) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'apps-room-sw';
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(mine === c));
+    b.setAttribute('aria-label', c);
+    b.title = c;
+    b.style.setProperty('--sw', c);
+    grid.appendChild(b);
+  });
+  ui.room.auto(o, function(c) { var a = body.querySelector('.apps-room-a'); if (a) a.style.setProperty('--sw', c || 'var(--room)'); });
+  var p = ui.pop(btn, { title: 'Room color', body: body });
+  if (!p) return;
+  var pick = function(c) {
+    ui.home.save('room', { app: o.id, color: c }, function(r) {
+      if (r.status != 'ok') { ui.toast('Couldn’t save the color: ' + (r.msg || 'no reply')); return; }
+      p.close();
+      drawRoom(o.id);
+      ui.toast(c ? o.name + '’s room is in your color now.' : o.name + '’s room has its own color again.', { action: 'Undo', onAction: function() { ui.home.save('room', { app: o.id, color: mine || null }, function() { drawRoom(o.id); }); } });
+    });
+  };
+  body.addEventListener('click', function(e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    pick(b.classList.contains('apps-room-auto') ? null : b.getAttribute('aria-label'));
+  });
+}
+// a tile's room color (Half-Light lights each tile in it): yours, else its own
+function drawRoom(id) {
+  var el = me.tiles[id];
+  if (!el || !el.DATA) return;
+  me.ui.room.of(el.DATA, function(c) { if (c) el.style.setProperty('--nb-tile-room', c); else el.style.removeProperty('--nb-tile-room'); });
+}
+function escT(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+document.addEventListener('nb-home', function() { Object.keys(me.tiles).forEach(drawRoom); });
 
 // --- Settings (§X.12): a drawer under the header ---
 // Its body, footer and restart overlay are parked in the page and move into
@@ -182,11 +473,19 @@ me.openSettings = function() {
   });
   settingsHash(true);
   settingsOpeners.forEach(function(fn) { fn(); });
+  // This app (§X.12, v1.17) ends the drawer: Applications' version and author
+  // (it can't turn itself off: it is where apps are turned back on)
+  if (me.ui.thisApp && !SS.querySelector('.nb-this')) me.ui.thisApp(SS, { id: 'app' });
 };
 me.closeSettings = function() { if (me.ssDrawer) me.ssDrawer.close(); };
 me.toggleSettings = function() { if (me.ssDrawer) me.closeSettings(); else me.openSettings(); };
 me.ssIsOpen = function() { return !!me.ssDrawer; };
 SF.querySelector('.ss-cancel').addEventListener('click', function() { me.closeSettings(); });
+// For you (§X.17, v1.18): the Themes row opens Applications ▸ Themes
+SS.querySelector('.ss-themes-open').addEventListener('click', function() {
+  me.closeSettings();
+  me.ui.go({ themes: true });
+});
 
 // "Who can open this device": the radios map to http_address.
 function bindChoice() {
@@ -834,6 +1133,152 @@ function fromHash() {
 }
 window.addEventListener('hashchange', fromHash);
 setTimeout(fromHash, 300);
+})();
+
+// --- Settings → Starting up ---
+// dev.dev.autostart: "Start with this computer" for this Newbound folder
+// (Linux: a systemd user unit, never root). One row like Alerts: words and a
+// status on the left, one button on the right; Settings' one main button is
+// Save, so these are secondary (§X.10). It applies at once, never on Save.
+// Asked once on Applications too (a banner), per browser.
+(function() {
+var ST = SS.querySelector('.ss-start');
+if (!ST) return;
+var A = null, busy = false, confirmOff = false, err = '';
+function sq(s) { return ST.querySelector(s); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function call(action, cb) {
+  invokeCommand('dev', 'dev', 'autostart', { action: action }, function(r) { cb(r && r.status == 'ok' && r.data ? r.data : null, r); });
+}
+function atBoot() { return !!(A && A.linger); }
+me.autostartLabel = function() { return A && A.supported && !A.linger && A.enabled ? 'Start when you sign in' : 'Start with this computer'; };
+// Turn on / Turn off say what they turn on in their accessible name: Secure
+// address in the same dialog has its own Turn on.
+var NAMED = { on: 'Turn on: start with this computer', confirmoff: 'Turn off: start with this computer', off: 'Turn off: start with this computer' };
+function btn(label, kind, act, dis) { return '<button type="button" class="nb-btn ' + kind + '" data-st="' + act + '"' + (NAMED[act] ? ' aria-label="' + NAMED[act] + '"' : '') + (dis ? ' disabled' : '') + '>' + esc(label) + '</button>'; }
+me.renderStart = function() {
+  if (!A) { ST.hidden = true; return; }
+  ST.hidden = false;
+  var dot = 'off', word = 'Off', line = '', lc = '', b = '', extra = '';
+  if (!A.supported) {
+    word = 'Not available here';
+    line = { notyet: 'Not on this computer yet. It comes to Linux and the Raspberry Pi first.',
+      container: 'This Newbound runs in a container. The container decides when it starts: use its restart setting.',
+      nosystemd: 'This computer has no systemd, the start-up helper Newbound knows. Start Newbound with your own tools.',
+      nousermgr: 'Newbound can’t reach your systemd user manager from here.' }[A.why] || 'Not available on this computer.';
+    if (A.why == 'container') extra = '<div class="ss-st-code">docker run --restart unless-stopped …</div>';
+  } else if (busy) {
+    dot = 'run'; word = 'Turning on…'; line = 'Setting it up.';
+    b = btn('Turning on…', 'secondary', '', true);
+  } else if (!A.enabled) {
+    line = 'Newbound runs only while someone starts it. After a restart or power cut it stays off.';
+    b = btn('Turn on', 'secondary', 'on');
+  } else {
+    dot = ''; word = 'On';
+    line = atBoot() ? 'Starts when this computer starts, and again if it stops by itself.'
+      : 'Starts when you sign in, not before. After a power cut it waits for someone to sign in. To start before that, an administrator allows it once:';
+    if (!atBoot()) { lc = 'ss-st-warn'; extra = '<div class="ss-st-code">sudo loginctl enable-linger ' + esc(A.user) + '</div><div class="ss-al-btns ss-st-again">' + btn('Check again', 'secondary', 'status') + '</div>'; }
+    if (!A.managed) {
+      dot = 'wait'; word = 'On from the next start'; lc = 'ss-st-warn';
+      line = 'This copy was started by hand. The computer takes over from its next start. Restart now to hand it over.' + (atBoot() ? '' : ' ' + line);
+      b = btn('Turn off', 'quiet', 'confirmoff') + btn('Restart now', 'secondary', 'handover');
+    } else b = btn('Turn off', 'secondary', 'confirmoff');
+    if (confirmOff) {
+      b = ''; line = ''; lc = '';
+      extra = '<div class="ss-st-confirm" role="group" aria-label="Turn off?"><span>Newbound keeps running now. Next time this computer starts, it won’t start by itself.</span>'
+        + '<div class="ss-al-btns">' + btn('Keep it on', 'quiet', 'keep') + btn('Turn off', 'danger', 'off') + '</div></div>';
+    }
+  }
+  if (err) { line = err; lc = 'ss-st-err'; }
+  var info = me.ui && me.ui.info && A.supported ? me.ui.info({ name: me.autostartLabel(),
+    text: ['Your computer’s own start-up helper starts Newbound for you, as you, never as an administrator.',
+      atBoot() ? 'It starts before anyone signs in, so it’s back after a power cut.' : 'It starts when you sign in. After a power cut it waits for someone to sign in.',
+      'Turn off removes the start-up file. Nothing is left behind.'],
+    details: [{ title: 'Start-up file', value: A.file }, { title: 'Runs as', value: A.user + ', no admin' },
+      { title: 'Before sign-in', value: A.linger ? 'yes: linger is on' : 'no: linger is off' }, { title: 'Log', value: A.log }, { title: 'Check it outside Newbound', value: A.check }] }) : '';
+  sq('.ss-st-row').innerHTML = '<div class="ss-st-left"><div class="ss-st-name">' + esc(me.autostartLabel()) + info + '</div>'
+    + '<div class="ss-st-stat"><span class="nb-dot' + (dot ? ' ' + dot : '') + '" aria-hidden="true"></span>' + esc(word) + '</div></div>'
+    + (b ? '<div class="ss-al-btns">' + b + '</div>' : '');
+  var l = sq('.ss-st-line');
+  l.textContent = line;
+  l.hidden = !line;
+  l.className = 'nb-help ss-st-line' + (lc ? ' ' + lc : '');
+  sq('.ss-st-extra').innerHTML = extra;
+};
+me.loadStart = function(cb) { call('status', function(a) { A = a; me.renderStart(); if (cb) cb(a); }); };
+// on: turn it on; cb(error or '')
+me.startOn = function(cb) {
+  busy = true; err = ''; me.renderStart();
+  call('on', function(a, r) {
+    busy = false;
+    if (a) A = a;
+    err = a ? (a.error ? 'Couldn’t turn on. ' + a.error : '') : 'Couldn’t turn on: ' + ((r && r.msg) || 'no answer');
+    me.renderStart();
+    if (cb) cb(err);
+  });
+};
+ST.addEventListener('click', function(e) {
+  var t = e.target.closest('[data-st]');
+  if (!t || t.disabled) return;
+  var act = t.getAttribute('data-st');
+  if (act == 'on') return me.startOn();
+  if (act == 'confirmoff') { confirmOff = true; me.renderStart(); var k = sq('[data-st=keep]'); if (k) k.focus(); return; }
+  if (act == 'keep') { confirmOff = false; me.renderStart(); return; }
+  if (act == 'status') { err = ''; return me.loadStart(); }
+  if (act == 'off') {
+    confirmOff = false;
+    return call('off', function(a, r) {
+      if (a) A = a;
+      err = a ? (a.error ? 'Couldn’t turn off. ' + a.error : '') : 'Couldn’t turn off: ' + ((r && r.msg) || 'no answer');
+      me.renderStart();
+      if (!err) ssToast('Newbound won’t start with this computer anymore.');
+    });
+  }
+  if (act == 'handover') {
+    t.disabled = true;
+    return call('handover', function(a, r) {
+      if (a && a.handing_over && me.saved) { me.closeSettings(); me.restartFlow(me.saved.http_address, me.saved.http_port); return; }
+      if (a) A = a;
+      err = 'Couldn’t hand over. ' + ((a && a.error) || (r && r.msg) || 'no answer');
+      me.renderStart();
+    });
+  }
+});
+onSettingsOpen(function() { confirmOff = false; err = ''; me.loadStart(); });
+
+// Asked once, on Applications: a banner under the header (§X.12), for an
+// admin on a computer where it works and isn't on yet. Not now or ✕ remember
+// it in this browser.
+var ASKED = 'nb-autostart-asked';
+function asked() { try { return localStorage.getItem(ASKED) == '1'; } catch (x) { return true; } }
+function remember() { try { localStorage.setItem(ASKED, '1'); } catch (x) {} }
+function offer(n) {
+  if (asked()) return;
+  if (!me.ui || !me.ui.topBanner) { if (n > 0) setTimeout(function() { offer(n - 1); }, 250); return; }
+  call('status', function(a) {
+    if (!a || !a.supported || a.enabled || asked()) return;
+    A = a;
+    // One ask at a time: while another banner or the alerts ask is up, this
+    // one waits for a later visit (not remembered, so it comes back).
+    var spot = me.ui.slot && me.ui.slot.el && me.ui.slot.el();
+    if ((spot && !spot.hidden) || document.querySelector('.nba-card, .nba-banner-box')) return;
+    var bn = me.ui.topBanner({ title: 'Start Newbound with this computer?',
+      text: 'Then your apps and peers come back by themselves after a restart' + (a.linger ? ' or power cut.' : '.'),
+      dismiss: true, onDismiss: remember,
+      actions: [{ label: 'Not now', kind: 'quiet', onClick: function() { remember(); bn.close(); } },
+        { label: 'Turn on', kind: 'main', onClick: function() {
+          remember(); bn.close();
+          me.startOn(function(e) {
+            if (e) ssToast(e);
+            else ssToast(A && A.linger ? 'Newbound now starts with this computer.' : 'Newbound now starts when you sign in.');
+          });
+        } }] });
+    var on = bn.el.querySelector('.nb-btn.main');
+    if (on) on.setAttribute('aria-label', NAMED.on);
+  });
+}
+// after the alerts ask has had its turn to show
+setTimeout(function() { offer(40); }, 2500);
 })();
 
 // --- Settings → Secure address ---

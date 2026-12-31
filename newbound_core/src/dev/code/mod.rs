@@ -1,5 +1,6 @@
 // This file is auto-generated and managed by the flowlang build script.
 use flowlang::rustcmd::Transform;
+pub mod rename_control;
 pub mod convert_patch_journals;
 pub mod patch_journal;
 pub mod check_js;
@@ -99,4 +100,5 @@ pub fn cmdinit(cmds: &mut Vec<(String, Transform, String)>) {
     cmds.push(("uuowqh1a1a0efa6baj1".to_string(), check_js::execute, "".to_string()));
     cmds.push(("klvnjy1a1c17d9880h47".to_string(), patch_journal::execute, "".to_string()));
     cmds.push(("wtturu1a1c1872c7av89".to_string(), convert_patch_journals::execute, "".to_string()));
+    cmds.push(("klsgxu1a2c4674b13i1".to_string(), rename_control::execute, "".to_string()));
 }

@@ -1,47 +1,45 @@
-// jump — global search. Library and control NAMES match instantly from a
-// list built in the browser; CONTENT hits (command source, facets, assets)
-// follow from dev.search.query once the query has 3+ characters. ⌘K focuses,
-// arrows move, Enter opens, Escape closes.
+// jump — Development's "jump to anything", inside Newbound search (DESIGN.md
+// §X.18, the one exception to the launcher rule). Library and control NAMES
+// match at once from a list built in the browser; CONTENT hits (command
+// source, facets, assets) follow from dev.search.query once the query has 3+
+// characters. Newbound search draws them (Ctrl K / ⌘K, arrows, Enter,
+// Escape); this control only answers it, as a provider (ui.find.provide).
 //
 // DATA: {openLib, openControl}.
 
 var me = this;
 var ME = document.getElementById(me.UUID);
 
-var MAX_NAMES = 8;
 var MAX_CONTENT = 20;
 var CONTENT_MIN = 3;      // dev.search needs 3 bytes to use its masks
 var CONTENT_DELAY = 220;  // ms of quiet typing before the backend is asked
-
-var input = ME.querySelector(".j-input");
-var pop = ME.querySelector(".j-pop");
-var results = [];     // name rows first, then content rows, in display order
-var nameCount = 0;
-var note = "";        // status line under the rows
-var selected = 0;
-var seq = 0;          // bumps on every keystroke and close; stale replies drop
-var timer = null;
 
 const jsonP = (c2, v2) => new Promise((res2) => json(c2, v2, res2));
 
 // Names jump can match without the backend — libraries and controls — built
 // once from the platform's own reads (relative paths: tunnel-correct).
 var INDEX = null;
-async function searchIndex() {
-  if (INDEX) return INDEX;
-  const libsR = await jsonP("../app/libs", null);
-  const libs = libsR.status === "ok" ? (libsR.data ?? []) : [];
-  const rows = libs.map((l2) => ({ kind: "lib", name: l2.id, lib: l2.id }));
-  await Promise.all(libs.map(async (l2) => {
-    const r2 = await jsonP("../app/read", "lib=" + encodeURIComponent(l2.id) + "&id=controls");
-    if (r2.status === "ok") {
-      for (const c2 of (r2.data.list ?? [])) {
-        rows.push({ kind: "ctl", name: c2.name, lib: l2.id, id: c2.id });
+var indexP = null;
+function searchIndex() {
+  if (INDEX) return Promise.resolve(INDEX);
+  if (indexP) return indexP;
+  indexP = (async () => {
+    const libsR = await jsonP("../app/libs", null);
+    const libs = libsR.status === "ok" ? (libsR.data ?? []) : [];
+    const rows = libs.map((l2) => ({ kind: "lib", name: l2.id, lib: l2.id }));
+    await Promise.all(libs.map(async (l2) => {
+      const r2 = await jsonP("../app/read", "lib=" + encodeURIComponent(l2.id) + "&id=controls");
+      if (r2.status === "ok") {
+        for (const c2 of (r2.data.list ?? [])) {
+          rows.push({ kind: "ctl", name: c2.name, lib: l2.id, id: c2.id });
+        }
       }
-    }
-  }));
-  INDEX = rows;
-  return rows;
+    }));
+    INDEX = rows;
+    redraw();
+    return rows;
+  })();
+  return indexP;
 }
 
 // dev.search.query through app/exec; the command id is resolved once.
@@ -69,110 +67,110 @@ function label(m) {
   return m.ctl || m.name;
 }
 
-async function search(query) {
-  const raw = query.trim();
-  const q = raw.toLowerCase();
-  const mine = ++seq;
+// Newbound search asks for its groups on every keystroke, synchronously; the
+// content answer comes later, so it is kept per query and the panel is
+// asked to draw again when it arrives.
+var content = { q: null, state: "", rows: [], more: 0, msg: "" };
+var timer = null;
+function redraw() {
+  const input = document.querySelector(".nb-find-panel input");
+  if (input) input.dispatchEvent(new Event("input"));
+}
+function askContent(raw) {
+  if (content.q === raw) return;
+  content = { q: raw, state: "searching", rows: [], more: 0, msg: "" };
   clearTimeout(timer);
-  if (!q) return close();
-  const index = await searchIndex();
-  if (mine !== seq) return;
-  results = index
-    .filter((row) => row.name.toLowerCase().includes(q))
-    .sort((a, b) =>
-      a.name.toLowerCase().indexOf(q) - b.name.toLowerCase().indexOf(q)
-      || a.name.localeCompare(b.name))
-    .slice(0, MAX_NAMES);
-  nameCount = results.length;
-  selected = 0;
-  if (q.length < CONTENT_MIN) {
-    note = nameCount ? "" : "nothing on the shelf matches";
-    return render();
-  }
-  note = "searching content…";
-  render();
-  timer = setTimeout(() => searchContent(raw, mine, index), CONTENT_DELAY);
+  timer = setTimeout(async () => {
+    const index = await searchIndex();
+    const r = await contentQuery(raw);
+    if (content.q !== raw) return;
+    if (!r || r.status !== "ok") {
+      content.state = "err";
+      content.msg = r && r.msg ? r.msg : "";
+      return redraw();
+    }
+    const matches = r.matches ?? [];
+    const rows = [];
+    for (const m of matches) {
+      const ctl = m.ctl
+        ? index.find((row) => row.kind === "ctl" && row.lib === m.lib && row.name === m.ctl)
+        : null;
+      rows.push({
+        kind: KIND[m.kind] || m.kind, content: true, lib: m.lib,
+        id: ctl ? ctl.id : null, name: label(m), line: m.line, ctlName: m.ctl || "",
+        facet: m.kind === "facet" ? m.facet : null,
+        cmd: m.kind === "command" ? m.cmd : null,
+        preview: String(m.preview ?? "").split("\n")[0].trim(),
+      });
+    }
+    content.rows = rows;
+    content.more = (r.count ?? matches.length) - matches.length;
+    content.state = "done";
+    redraw();
+  }, CONTENT_DELAY);
 }
 
-async function searchContent(q, mine, index) {
-  const r = await contentQuery(q);
-  if (mine !== seq) return;
-  if (!r || r.status !== "ok") {
-    note = "content search unavailable" + (r && r.msg ? ": " + r.msg : "");
-    return render();
-  }
-  const matches = r.matches ?? [];
-  const named = new Set(results.slice(0, nameCount)
-    .filter((row) => row.kind === "ctl").map((row) => row.lib + "|" + row.name));
-  const rows = [];
-  for (const m of matches) {
-    if (m.kind === "control" && named.has(m.lib + "|" + m.ctl)) continue;
-    const ctl = m.ctl
-      ? index.find((row) => row.kind === "ctl" && row.lib === m.lib && row.name === m.ctl)
-      : null;
-    rows.push({
-      kind: KIND[m.kind] || m.kind, content: true, lib: m.lib,
-      id: ctl ? ctl.id : null, name: label(m), line: m.line,
-      facet: m.kind === "facet" ? m.facet : null,
-      cmd: m.kind === "command" ? m.cmd : null,
-      preview: String(m.preview ?? "").split("\n")[0].trim(),
+var KIND_WORD = { lib: "Library", ctl: "Control", cmd: "Command", facet: "Facet", asset: "Asset" };
+function groups(qLower) {
+  const raw = (document.querySelector(".nb-find-panel input") || {}).value || qLower;
+  const q = String(raw).trim();
+  const ql = q.toLowerCase();
+  if (!ql) return [];
+  if (!INDEX) { searchIndex(); return []; }
+  const out = [];
+  const names = INDEX
+    .filter((row) => row.name.toLowerCase().includes(ql))
+    .sort((a, b) =>
+      a.name.toLowerCase().indexOf(ql) - b.name.toLowerCase().indexOf(ql)
+      || a.name.localeCompare(b.name));
+  if (names.length) {
+    out.push({
+      label: "Libraries and controls" + (names.length > 5 ? " · 5 of " + names.length + ", type more to narrow" : ""),
+      items: names.slice(0, 5).map((row) => ({
+        title: row.name,
+        sub: row.kind === "lib" ? "Library" : "Control in " + row.lib,
+        ui: row.kind === "lib" ? "folder" : "file",
+        pick: () => open(row),
+      })),
     });
   }
-  results = results.slice(0, nameCount).concat(rows);
-  const more = (r.count ?? matches.length) - matches.length;
-  if (more > 0) note = more + " more content match" + (more === 1 ? "" : "es") + " — refine the query";
-  else if (results.length === 0) note = "nothing matches";
-  else if (rows.length === 0) note = "no content matches";
-  else note = "";
-  render();
-}
-
-function render() {
-  pop.hidden = false;
-  input.setAttribute("aria-expanded", "true");
-  const nodes = [];
-  results.forEach((row, i) => {
-    if (row.content && i === nameCount) {
-      const sep = document.createElement("div");
-      sep.className = "j-sep";
-      sep.textContent = "in content";
-      nodes.push(sep);
-    }
-    const btn = document.createElement("button");
-    btn.className = "j-row" + (i === selected ? " sel" : "");
-    btn.setAttribute("role", "option");
-    btn.innerHTML =
-      `<span class="j-kind"></span><span class="j-name"></span><span class="j-path"></span>`;
-    const kind = btn.querySelector(".j-kind");
-    kind.textContent = row.kind;
-    kind.classList.add(`k-${row.kind}`);
-    btn.querySelector(".j-name").textContent = row.name;
-    btn.querySelector(".j-path").textContent = row.kind === "lib" ? "" : row.lib;
-    if (row.content && row.preview) {
-      const prev = document.createElement("span");
-      prev.className = "j-prev";
-      prev.textContent = (row.line ? row.line + ": " : "") + row.preview;
-      btn.appendChild(prev);
-    }
-    btn.addEventListener("mousedown", (e) => { e.preventDefault(); open(row); });
-    nodes.push(btn);
-  });
-  if (note) {
-    const n = document.createElement("div");
-    n.className = "j-none";
-    n.textContent = note;
-    nodes.push(n);
+  if (ql.length < CONTENT_MIN) return out;
+  askContent(q);
+  if (content.state === "err") {
+    out.push({ label: "In the code", items: [{
+      title: "Code search isn't available", sub: content.msg || "dev.search didn't answer",
+      pick: () => document.body.ui.find.open(q),
+    }] });
+    return out;
   }
-  pop.replaceChildren(...nodes);
-  const sel = pop.querySelector(".j-row.sel");
-  if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: "nearest" });
+  if (content.state !== "done") {
+    if (!names.length) out.push({ label: "In the code", items: [{
+      title: "Searching the code…", sub: "Libraries' commands, facets and assets",
+      pick: () => document.body.ui.find.open(q),
+    }] });
+    return out;
+  }
+  // a control already in the name group isn't listed again as a content hit
+  const named = new Set(names.slice(0, 5).filter((row) => row.kind === "ctl").map((row) => row.lib + "|" + row.name));
+  const rows = content.rows.filter((row) => !(row.kind === "ctl" && named.has(row.lib + "|" + row.ctlName)));
+  const total = rows.length + Math.max(0, content.more);
+  if (rows.length) {
+    out.push({
+      label: "In the code" + (total > 5 ? " · 5 of " + total + ", type more to narrow" : ""),
+      items: rows.slice(0, 5).map((row) => ({
+        title: row.name,
+        sub: (KIND_WORD[row.kind] || row.kind) + " in " + row.lib + (row.preview ? " · " + (row.line ? row.line + ": " : "") + row.preview : ""),
+        ui: "search",
+        pick: () => open(row),
+      })),
+    });
+  }
+  return out;
 }
 
 // A content hit opens the control that owns it, then its facet tab or its
 // command; an asset opens its library.
 function open(row) {
-  close();
-  input.value = "";
   if (row.kind === "lib" || !row.id) return ME.DATA.openLib(row.lib);
   const before = location.hash;
   ME.DATA.openControl(row.lib, row.id);
@@ -181,54 +179,36 @@ function open(row) {
   else window.addEventListener("hashchange", () => reveal(row), { once: true });
 }
 
-// The workbench takes no facet or command in its route, so the hit is shown
-// the way a person would show it: once the workbench has mounted (the frame's
-// breadcrumb carries the control's name), press the facet's tab, or the
-// commands tab and then the command's row. Gives up quietly after 8 s, or as
-// soon as the user navigates elsewhere.
+// A control's page takes no facet or command in its route, so the hit is
+// shown the way a person would show it: once the page has drawn its tabs,
+// press the facet's tab, or the commands tab and then the command's row.
+// Gives up quietly after 8 s, or as soon as the user navigates elsewhere.
 function reveal(row) {
   const at = location.hash;
   const t0 = Date.now();
   let tabbed = false;
   const tick = () => {
     if (location.hash !== at || Date.now() - t0 > 8000) return;
-    const crumb = document.querySelector(".seg-ctl");
     const facet = row.cmd ? "cmd" : row.facet;
-    const tab = document.querySelector('.wb-chip[id$="-tab-' + facet + '"]');
-    if (!tab || !crumb || crumb.hidden || crumb.textContent === "\u2026") return setTimeout(tick, 60);
+    const tab = document.querySelector('.ctls-chip[id$="-tab-' + facet + '"]');
+    if (!tab) return setTimeout(tick, 60);
     if (!tabbed) { tabbed = true; tab.click(); }
     if (!row.cmd) return;
-    const rows = document.querySelector(".wb-cmd-rows");
+    const rows = document.querySelector(".ctls-cmd-rows");
     if (rows && rows.hidden) return;   // a command is already open: leave it
-    const hit = [...document.querySelectorAll(".wb-cmd-main")]
+    const hit = [...document.querySelectorAll(".ctls-cmd-main")]
       .find((b) => b.querySelector(".cname")?.textContent === row.cmd);
     if (hit) hit.click(); else setTimeout(tick, 60);
   };
   tick();
 }
 
-function close() {
-  seq++;
-  clearTimeout(timer);
-  pop.hidden = true;
-  input.setAttribute("aria-expanded", "false");
-  results = [];
-  nameCount = 0;
-  note = "";
+// Register with Newbound search once app.ui is there.
+function provide() {
+  const ui = document.body.ui;
+  if (!ui || !ui.find || !ui.find.provide) return false;
+  ui.find.provide(function (q) { return groups(q); });
+  searchIndex();
+  return true;
 }
-
-input.addEventListener("input", () => search(input.value));
-input.addEventListener("blur", () => setTimeout(close, 150));
-input.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") { close(); input.blur(); }
-  else if (event.key === "ArrowDown") { event.preventDefault(); selected = Math.min(selected + 1, results.length - 1); render(); }
-  else if (event.key === "ArrowUp") { event.preventDefault(); selected = Math.max(selected - 1, 0); render(); }
-  else if (event.key === "Enter" && results[selected]) open(results[selected]);
-});
-
-document.addEventListener("keydown", (event) => {
-  if ((event.metaKey || event.ctrlKey) && event.key === "k") {
-    event.preventDefault();
-    input.focus();
-  }
-});
+if (!provide()) document.addEventListener("nb-ui-ready", provide, { once: true });

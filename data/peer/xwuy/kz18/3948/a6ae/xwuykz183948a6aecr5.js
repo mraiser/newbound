@@ -962,6 +962,9 @@ function renderMoonRows(){
   if (!box) return;
   var rows = pm ? pm.rows(ME.DATA.id) : [];
   box.hidden = !rows.length;
+  // Flat calls the moons Activity, the word its table uses
+  var mh = box.querySelector('.hudmoons-h');
+  if (mh) mh.textContent = pm && pm.view && pm.view() == 'flat' ? 'Activity' : 'Moons';
   var key = JSON.stringify(rows.map(function(r){ return [r.kind.moon, r.state, r.entry, r.group]; })) + '|' + moonOpenRow;
   if (key == moonKey) return;
   moonKey = key;

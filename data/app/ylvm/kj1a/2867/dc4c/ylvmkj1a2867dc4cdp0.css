@@ -39,9 +39,9 @@
   text-decoration: none;
 }
 .nb-hdr .nb-home:hover { background: var(--panel-2); color: var(--text); }
-/* ⌂ and ⚙ draw low in their em box: lift them 2 px so their middle meets the
-   title's (measured at 2×) */
-.nb-hdr .nb-home, .nb-hdr .nb-hdr-gear { padding: 0 0 var(--space-4); }
+/* ⌂ draws low in its em box: lift it 2 px so its middle meets the title's
+   (measured at 2×). ⚙ is an icon (settings.svg), centered like search's. */
+.nb-hdr .nb-home { padding: 0 0 var(--space-4); }
 
 .nb-hdr-path {
   display: flex;
@@ -124,13 +124,20 @@
 }
 .nb-hdr-tab:hover { color: var(--text); }
 .nb-hdr-tab[aria-current='page'] { color: var(--text); border-bottom-color: var(--accent); }
+/* The row's line is an inset shadow, not a border, so the chosen tab's 2 px
+   amber line covers it on the row's bottom edge, as in the header, without
+   reaching past the row: a tab 1 px taller than the row made it scroll up
+   and down, and classic scrollbars (Linux, Windows) drew arrows at its end.
+   It only ever scrolls sideways. */
 .nb-hdr-tabrow {
   height: var(--row-height);
   padding: 0 var(--space-16);
   background: var(--panel);
-  border-bottom: 1px solid var(--line);
+  box-shadow: inset 0 -1px 0 var(--line);
   overflow-x: auto;
+  overflow-y: hidden;
 }
+.nb-hdr-tabrow .nb-hdr-tab { margin-bottom: 0; }
 
 .nb-hdr-right {
   display: flex;
@@ -141,7 +148,10 @@
 }
 .nb-hdr-right [hidden] { display: none; }
 
-/* icon buttons: ? and ⚙ (the bell is app.alerts', Newbound search app.ui's) */
+/* icon buttons: ? and ⚙ (the bell is app.alerts', Newbound search app.ui's).
+   ⚙ is the kit's settings.svg, the same icon family and size as search's
+   (18 px, dimmed until hover), so it looks the same on every OS; a font
+   glyph took each OS's own drawing. */
 .nb-hdr-ib {
   width: 32px;
   height: 32px;
@@ -162,10 +172,37 @@
 /* ? while its help panel is open (§X.13), like the bell while its panel is */
 .nb-hdr-help[aria-expanded='true'] { background: var(--panel-2); color: var(--text); }
 .nb-hdr-ib:hover img, .nb-hdr-ib:focus-visible img { opacity: 1; }
-.nb-hdr-gear { font: 19px/1 var(--mono); }
 
 /* the bell, its line and badge come from app.alerts (NBAlerts.mountBell), which
    draws and styles them the same in this header and on Peers' plate. */
+
+/* header add-ons (ui.version 8): buttons other libraries add, after ?'s line
+   and before the bell. Their group carries the one line while it shows, so
+   the bell's and You's lines (after it) hide. The icon is the library's own
+   svg as a mask, so it takes this look's colors; open, it is amber, as in
+   the approved mockup. */
+.nb-hdr-addons { display: flex; align-items: center; gap: var(--space-8); flex: none; }
+.nb-hdr-addons-vsep { width: 1px; height: 20px; flex: none; background: var(--line); }
+.nb-hdr-addons:not([hidden]) ~ .nb-hdr-vsep,
+.nb-hdr-addons:not([hidden]) ~ .nb-you-vsep { display: none; }
+.nb-hdr-addon-ic {
+  width: 18px;
+  height: 18px;
+  display: block;
+  background: currentColor;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+.nb-hdr-addon[aria-expanded='true'] { background: var(--panel-2); color: var(--text); }
+/* ← Help before an add-on drawer's title when help opened it; its line after it */
+.nb-drawer-h .nb-hdr-addon-back { flex: none; padding: 0 var(--space-8); margin-left: calc(-1 * var(--space-8)); }
+.nb-drawer-h .nb-hdr-addon-back img { width: 16px; height: 16px; opacity: .7; }
+.nb-drawer-h .nb-hdr-addon-back:hover img { opacity: 1; }
+.nb-drawer-h .nb-hdr-addon-back:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Show details (§X.13): in every app; it shows the ⓘ buttons */
 .nb-hdr-sw {

@@ -8,20 +8,20 @@ The page is four controls, on the shared kit (`app:header`, `app.ui`'s parts and
 
 | Control | What it is |
 |---|---|
-| `app.app` | The page: the header, the gallery, the two filter switches and **Device settings** (in the kit's drawer, `ui.drawer`) |
-| `app.appcard` | One tile. Its state classes (`active` / `inactive`, `local` / `remote`) drive the gray look and the dashed ring |
-| `app.appinfo` | **Details** (in the kit's drawer) and its buttons |
+| `app.app` | The page: the header, the gallery in three sections (with dragging, the tile menu and **Room color…**) and **Device settings** (in the kit's drawer, `ui.drawer`) |
+| `app.appcard` | One tile. Its state classes (`active` / `inactive`, `local` / `remote`) drive the gray look and the dashed ring. It draws the picture you see (`ui.home.iconOf`) and asks the page for its menu (`apps-tile-menu`). Kit hooks for themes: `.nb-tile`, `.nb-tile-face`, `.nb-tile-name`, `data-nb-app`, `--nb-tile-icon`, `--nb-tile-room` |
+| `app.appinfo` | **Details** (in the kit's drawer), its buttons, the **Icon** row and the **Change icon** picker |
 | `app.api` | The commands list inside Details, shown with **Show details** |
 
 | The page does | With |
 |---|---|
 | List this device's apps | `app.apps` (anonymous): every `runtime/*/app.properties`, with `active` and each command's readers, parameters and description |
 | List a peer's apps | `app.apps` on each connected peer from `peer.peers`, over the peer link. Apps this device already has are skipped |
-| Remember the filter switches | `app.read` / `app.write`, record `metabot_applist_filters` in the `runtime` library |
+| Your order, folds, icons and room colors | `app.home` and `app.set_home(part, value)`, through `app.ui`'s `ui.home`: your own record `home_<username>` in the `runtime` library |
 | **Turn on** / **Turn off** | `app.settings` with a new `apps` list |
 | **uninstall** | `app.uninstall(app)`: deletes `runtime/<app>/` |
 | **Install** | `app.libs`, then per library `dev.install_lib(lib, uuid)` or `dev.materialize_apps(lib)`, then `app.apps` to confirm |
-| **Edit in Development** | Opens `/dev/index.html#/bench/<ctldb>/<ctlid>` |
+| **Edit in Development** | Opens `/dev/index.html#/ctls/<ctldb>/<ctlid>` |
 | Help (`?`) | The kit's help panel (`ui.help`), reading this guide and this page from the `app` library's `_ASSETS/help/`, where they're copies of `docs/apps/applications/` |
 | Read and save **Device settings** | `app.settings(settings)`: merges the keys into `config.properties` and reruns `init_globals` |
 | Restart | `dev.restart_instance`, then polling `app.deviceid` |
@@ -72,7 +72,7 @@ Alert settings live in the bell's panel, page 2, drawn by the `app.alerts` contr
 |---|---|
 | Installed apps | `runtime/<id>/app.properties` |
 | Active apps, device name, start page, address, port | `config.properties`: `apps`, `machineid`, `default_app`, `http_address`, `http_port` |
-| Filter switches | `runtime` library, record `metabot_applist_filters`: `{inactive, remote}` |
+| Your order, folds, icons and room colors | `runtime` library, record `home_<username>`: `{order: {mine, off, peers}, folds, icons, rooms}`. An icon is `n:<app id>`, `s:<stock icon>` or a 256 px PNG as a `data:` address; a room color is `#rrggbb`. This browser keeps a copy (`nb-home`, and the room colors in `nb-rooms`) |
 | **Show details** | Browser local storage, `nb-showdetails` (one setting for all of Newbound; the old `app-settings-showhelp` is removed on load) |
 | Engine run status and log | `runtime/dev/update_crates/status.json` and `run.log` |
 
@@ -80,7 +80,7 @@ Defaults from `config.properties_example`: `default_app=app`, `http_port=8080`, 
 
 ## Over the network
 
-- **Show available** asks each connected peer for its `app.apps`. Command names and descriptions from a peer are shown as text, never as HTML.
+- **Offered by your peers** asks each connected peer for its `app.apps`. Command names and descriptions from a peer are shown as text, never as HTML.
 - **Install** downloads libraries from one peer with `dev.install_lib`.
 - Only the advanced runs leave your own network: crates.io for the engine update, GitHub for the reinstall.
 
@@ -106,10 +106,10 @@ Setup for every check unless it says otherwise: a Newbound instance, A, signed i
 |---|---|---|---|
 | `APPS-01` | Open Applications | One tile per installed app, sorted by name | S `app_apps_lists_the_loaded_apps`; K `grid` |
 | `APPS-02` | Click an active tile | The app opens | K `open-app` |
-| `APPS-03` | Turn an app off; turn on **Show inactive** | Its tile shows in gray, in color on hover | K `deactivate-activate` |
-| `APPS-04` | On A turn on **Show available** | B's app shows with a dashed ring and badge | K `install-from-peer` |
-| `APPS-05` | Turn on **Show inactive**; open Applications in another browser | **Show inactive** is on there too | K `filters-remembered` |
-| `APPS-06` | Click ⋯ on a tile; click an inactive tile | Details open both times | K `details`, `deactivate-activate` |
+| `APPS-03` | Turn an app off | Its tile shows under **Not active**, in gray, in color on hover | K `deactivate-activate` |
+| `APPS-04` | On A, look under **Offered by your peers** | B's app shows with a dashed ring and badge | K `install-from-peer` |
+| `APPS-05` | Fold **Not active**; open Applications in another browser | It's folded there too | K `filters-remembered` |
+| `APPS-06` | Choose **Details** in a tile's menu; click an inactive tile | Details open both times | K `details`, `deactivate-activate` |
 | `APPS-07` | Open an app's details | ID, version, libraries, author, description and the commands table | K `details` |
 | `APPS-08` | Open an active app's details | **Open**, **Edit in Development**, **Turn off** | K `details`, `details-run` |
 | `APPS-09` | Open an inactive app's details | **Edit in Development**, **Turn on**, **Uninstall…** | K `deactivate-activate` |
@@ -145,8 +145,22 @@ Setup for every check unless it says otherwise: a Newbound instance, A, signed i
 | `APPS-39` | Open a page by its plain address on a device with a secure address | The secure address is offered; the browser remembers the answer | by hand: needs a real certificate and Newbound's name server. `tests/contracts.rs` checks the lookup command |
 | `APPS-40` | Open Applications in a new browser; press **Not now**; reload | The alerts banner shows, then stays away | K `alert-banner` |
 | `APPS-41` | Press Tab through the grid; Enter on an active tile | Each tile is reached in order; the app opens | K `grid` |
-| `APPS-42` | Open Applications on a new device with no `runtime` library | The library is made; switches save | K `new-device` |
+| `APPS-42` | Open Applications on a new device with no `runtime` library | The library is made; your order and folds save | K `new-device` |
 | `APPS-43` | Open Device settings; press ⚙ again | Device settings closes | K `settings-open-close` |
 | `APPS-44` | **Uninstall…**: type a wrong ID and press Enter; type the right one; press Escape | Nothing happens with the wrong ID; the button turns on with the right one; Escape closes | K `uninstall` |
+| `APPS-55` | Drag a tile to the start of Your apps (a real mouse drag); reload; press Alt+→ on it; press Escape mid-drag; **Sort A to Z** | The order holds after the reload; Alt+→ moves it one place; Escape puts it back; A to Z sorts it | K `home-arrange` |
+| `APPS-56` | Open a tile's menu with ⋯, a right-click and Shift+F10 | The same menu each time, its items in order, Turn off / Turn on / Install as fits | K `home-menu` |
+| `APPS-57` | **Change icon…**: pick a stock icon, Save; Undo; pick again; open Newbound search | The tile, Details and the search row show it; Undo puts it back; others see Newbound's | K `home-icon` |
+| `APPS-58` | In Half-Light, **Room color…**: pick one; open the app | The app's page has that `--room`; in Graphite the item isn't there | K `home-room` |
+| `APPS-59` | Open `?`, ⚙ and Details on Applications | The tiles don't move | K `home-panels-over` |
 
-Three checks still need a person: `APPS-29` and `APPS-35` (see the Test column) and `APPS-39`. `APPS-14` and `APPS-28` are covered in part.
+Three checks still need a person (the Test column says why):
+
+- `APPS-29` An alert kind turned off in one browser is off in another.
+- `APPS-35` A reinstall is refused while a rebuild runs.
+- `APPS-39` A page opened by its plain address offers the secure address.
+
+Two more are covered only in part:
+
+- `APPS-14` The restart message after an install that built new Rust.
+- `APPS-28` The steps to unblock notifications, checked in Chrome only.

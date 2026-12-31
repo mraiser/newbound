@@ -39,6 +39,9 @@ export const helpTasks = [
       await home(t);
       t.expect(await t.eval('document.body.ui.version') >= 6, 'app.ui is older than 6: ' + await t.eval('document.body.ui.version'));
       t.expect(await t.eval(`__km.one('link','Help').getAttribute('aria-expanded')`) === 'false', '? says it is open before it is');
+      // Applications home opens every panel over the apps (v1.21, ui.panelsOver);
+      // the kit's beside rule, for every other page, is tested with it off
+      await t.eval(`document.body.ui.panelsOver = false`);
       await t.click('link', 'Help');
       await t.find('dialog', PANEL);
       await t.until(async () => (await sectionTitle(t)) === 'Open an app', 'the panel opens at "Open an app": ' + await sectionTitle(t), 8000);
@@ -97,7 +100,7 @@ export const helpTasks = [
       // the Features list: its IDs show only with Show details
       await t.click('button', 'Contents');
       await t.click('button', 'Features');
-      await t.see('The grid shows every app installed on this device');
+      await t.see('shows every app installed on this device');
       const ids = () => t.eval(`[...__km.one('dialog', ${JSON.stringify(PANEL)}).querySelectorAll('code')].filter(c => /^APPS-\\d+$/.test(c.textContent)).map(c => getComputedStyle(c).display !== 'none')`);
       const off = await ids();
       t.expect(off.length > 30 && off.every((v) => !v), 'feature IDs show without Show details: ' + off.filter(Boolean).length + ' of ' + off.length);
@@ -156,23 +159,22 @@ export const helpTasks = [
     id: 'help-show-me', group: 'help', features: ['APPS-45'],
     title: 'Show me: a step that names a control on the page rings it, beside the panel; a click elsewhere puts the ring away; no Show me for what isn\'t on screen',
     run: async (t) => {
-      await home(t, '#help=see-apps-that-aren-t-running-or-that-you-could-install');
+      await home(t, '#help=your-apps-not-active-offered-by-your-peers');
       await t.find('dialog', PANEL);
-      await t.find('button', 'Show me Show inactive');
-      await t.find('button', 'Show me Show available');
-      await t.click('button', 'Show me Show inactive');
-      const ring = await t.eval(`(() => { const r = document.querySelector('.nb-help-ring'), s = __km.one('switch', /^(Show )?inactive$/i); if (!r || !s) return null; const a = r.getBoundingClientRect(), b = s.getBoundingClientRect(); return { around: a.left <= b.left && a.right >= b.right && a.top <= b.top && a.bottom >= b.bottom, covered: __km.point(s).covered || null }; })()`);
-      t.expect(ring && ring.around, 'no ring around Show inactive: ' + JSON.stringify(ring));
-      t.expect(!ring.covered, 'Show inactive is under something: ' + ring.covered);
-      await t.find('button', 'Show me Show inactive');
-      t.expect(await t.eval(`__km.one('button','Show me Show inactive').getAttribute('aria-pressed')`) === 'true', 'Show me is not pressed');
+      await t.find('button', 'Show me Your apps');
+      // sections with nothing in them aren't on the page: their steps have no Show me
+      t.expect(!(await t.has('button', 'Show me Not active')), 'Show me for Not active, which is empty');
+      await t.click('button', 'Show me Your apps');
+      const ring = await t.eval(`(() => { const r = document.querySelector('.nb-help-ring'), s = __km.one('button', 'Your apps'); if (!r || !s) return null; const a = r.getBoundingClientRect(), b = s.getBoundingClientRect(); return { around: a.left <= b.left && a.right >= b.right && a.top <= b.top && a.bottom >= b.bottom, covered: __km.point(s).covered || null }; })()`);
+      t.expect(ring && ring.around, 'no ring around Your apps: ' + JSON.stringify(ring));
+      t.expect(!ring.covered, 'Your apps is under something: ' + ring.covered);
+      t.expect(await t.eval(`__km.one('button','Show me Your apps').getAttribute('aria-pressed')`) === 'true', 'Show me is not pressed');
       await t.shot('ring');
       await t.click('heading', 'On this device');
       t.expect(!(await t.eval('!!document.querySelector(".nb-help-ring")')), 'the ring stayed after a click elsewhere');
       // Install isn't on this page: its step has no Show me
       await home(t, '#help=install-an-app-from-a-peer');
       await t.find('dialog', PANEL);
-      await t.find('button', 'Show me Show available');
       t.expect(!(await t.has('button', 'Show me Install')), 'Show me for Install, which is not on the page');
       // nor for the app's own name ("Open **Applications**" while you're in it)
       await home(t, '#help=open-an-app');
@@ -186,12 +188,12 @@ export const helpTasks = [
     run: async (t) => {
       await t.viewport(390, 844, true);
       try {
-        await home(t, '#help=see-apps-that-aren-t-running-or-that-you-could-install');
+        await home(t, '#help=your-apps-not-active-offered-by-your-peers');
         await t.find('dialog', PANEL);
         const sheet = await t.eval(`(() => { const d = __km.one('dialog', ${JSON.stringify(PANEL)}).getBoundingClientRect(); return { left: Math.round(d.left), width: Math.round(d.width), bottom: Math.round(d.bottom), vw: innerWidth, vh: innerHeight }; })()`);
         t.expect(sheet.left === 0 && sheet.width === sheet.vw && Math.abs(sheet.bottom - sheet.vh) <= 1, 'not a sheet from the bottom: ' + JSON.stringify(sheet));
         await t.shot('sheet');
-        await t.click('button', 'Show me Show inactive');
+        await t.click('button', 'Show me Your apps');
         await t.gone('dialog', PANEL);
         await t.find('button', 'Back to help');
         t.expect(await t.eval('!!document.querySelector(".nb-help-ring")'), 'no ring on the phone');
@@ -211,7 +213,9 @@ export const helpTasks = [
       await home(t);
       await theme('half-light');
       try {
-        await home(t, '#help');
+        await home(t);
+        await t.eval(`document.body.ui.panelsOver = false`);
+        await t.click('link', 'Help');
         await t.find('dialog', PANEL);
         const g = await t.eval(`(() => { const d = __km.one('dialog', ${JSON.stringify(PANEL)}), r = d.getBoundingClientRect(), c = getComputedStyle(d); return { theme: document.documentElement.getAttribute('data-theme'), gap: Math.round(innerWidth - r.right), blur: c.backdropFilter }; })()`);
         t.expect(g.theme === 'half-light' && g.gap === 12 && /blur/.test(g.blur || ''), 'not Half-Light\'s floating glass: ' + JSON.stringify(g));
@@ -253,9 +257,9 @@ export const helpTasks = [
       await put('help/pictures/ring.png', fx('ring.png'));
       await t.beforeLoad(`(() => { const f = window.fetch; window.fetch = function(u, o) {
         if (String(u).indexOf('/app/help/guide.md') < 0) return f.apply(this, arguments);
-        return f.apply(this, arguments).then((r) => r.text()).then((g) => new Response(g.replace('Newbound remembers both switches for this device.',
-          'Newbound remembers both switches for this device.\\n\\n![Show inactive, on Applications](videos/show-inactive.mp4)\\n\\n![Show me ringing Show inactive](pictures/ring.png)'), { status: 200 })); }; })();`);
-      await home(t, '#help=see-apps-that-aren-t-running-or-that-you-could-install');
+        return f.apply(this, arguments).then((r) => r.text()).then((g) => new Response(g.replace('A section with nothing in it doesn\\'t show.',
+          'A section with nothing in it doesn\\'t show.\\n\\n![Show inactive, on Applications](videos/show-inactive.mp4)\\n\\n![Show me ringing Show inactive](pictures/ring.png)'), { status: 200 })); }; })();`);
+      await home(t, '#help=your-apps-not-active-offered-by-your-peers');
       await t.find('dialog', PANEL);
       await t.until(() => t.eval(`!!document.querySelector('video[aria-label="Show inactive, on Applications"]')`), 'the video in the section', 8000);
       // served from the library: the right type, and ranges for seeking

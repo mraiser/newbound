@@ -1,89 +1,88 @@
-<section class="nb-shelf">
-<div class="sh-main">
-  <header class="sh-head">
-    <div class="sh-title">
-      <h1>The shelf</h1>
-      <div class="sh-head-actions">
-        <button type="button" class="sh-btn sh-outline sh-plugins-open" aria-expanded="false" hidden>
-          Plugins <span class="sh-plugins-count"></span></button>
-        <button type="button" class="sh-btn sh-primary sh-newlib-open" aria-expanded="false" hidden>New library</button>
+<section class="nb-libs">
+<div class="libs-main">
+  <header class="libs-head">
+    <div class="libs-title">
+      <div class="nb-ph"><h2>Libraries</h2><p class="libs-intro">Your libraries, and the controls inside them.</p></div>
+      <div class="libs-head-actions">
+        <button type="button" class="libs-btn libs-outline libs-plugins-open" aria-expanded="false" hidden>
+          Plugins <span class="libs-plugins-count"></span></button>
+        <button type="button" class="libs-btn libs-primary libs-newlib-open" aria-expanded="false" hidden>New library</button>
       </div>
     </div>
-    <p class="sh-intro">Your libraries, and the controls inside them.</p>
   </header>
 
-  <form class="sh-create sh-newlib" hidden>
-    <label class="sh-field">Library name
-      <input class="sh-newlib-name" placeholder="library name — lowercase, no spaces"
+  <form class="libs-create libs-newlib" hidden>
+    <label class="libs-field">Library name
+      <input class="libs-newlib-name" placeholder="library name — lowercase, no spaces"
              aria-label="New library name" autocomplete="off"></label>
-    <button type="submit" class="sh-btn sh-primary sh-newlib-go">Create library</button>
-    <button type="button" class="sh-btn sh-newlib-cancel">Cancel</button>
-    <span class="sh-note sh-newlib-note"></span>
+    <button type="submit" class="libs-btn libs-primary libs-newlib-go">Create library</button>
+    <button type="button" class="libs-btn libs-newlib-cancel">Cancel</button>
+    <span class="libs-note libs-newlib-note"></span>
   </form>
 
-  <form class="sh-panel sh-plugins" hidden>
-    <div class="sh-panel-head">
+  <form class="libs-panel libs-plugins" hidden>
+    <div class="libs-panel-head">
       <h2>Plugins</h2>
-      <div class="sh-panel-actions">
-        <button type="button" class="sh-btn sh-outline sh-plug-add">Add registration</button>
-        <button type="button" class="sh-btn sh-outline sh-icon-btn sh-plugins-close" aria-label="Close plugins">
-          <i class="sh-i sh-i-close" aria-hidden="true"></i></button>
+      <div class="libs-panel-actions">
+        <button type="button" class="libs-btn libs-outline libs-plug-add">Add registration</button>
+        <button type="button" class="libs-btn libs-outline libs-icon-btn libs-plugins-close" aria-label="Close plugins">
+          <i class="libs-i libs-i-close" aria-hidden="true"></i></button>
       </div>
     </div>
-    <p class="sh-panel-copy">Plugin registrations — when TARGET is on a page, PLUGIN
+    <p class="libs-panel-copy">Plugin registrations — when TARGET is on a page, PLUGIN
     mounts at SELECTOR (<code>runtime/dev/plugins.json</code> via <code>dev.plugins</code>;
     changes apply on the next reload).</p>
-    <div class="sh-plugins-list"></div>
-    <div class="sh-plugins-fields" hidden>
-      <h3 class="sh-plug-form-title">New registration</h3>
-      <label class="sh-field sh-plug-pick-field">Plugin
-        <select class="sh-plug-pick" aria-label="Plugin to add"></select>
-        <span class="sh-hint sh-plug-pick-hint"></span></label>
-      <div class="sh-form-grid sh-plug-grid">
-        <label class="sh-field">Registration name
-          <input class="sh-plug-name" placeholder="entry name" aria-label="Registration entry name"></label>
-        <label class="sh-field">CSS selector
-          <input class="sh-plug-sel" placeholder="selector — #devpluginholder" aria-label="Slot CSS selector"></label>
-        <label class="sh-field">Target library
-          <input class="sh-plug-tlib" placeholder="target lib — dev" aria-label="Target library"></label>
-        <label class="sh-field">Target control
-          <input class="sh-plug-tctl" placeholder="target ctl — dev · workbench · session…" aria-label="Target control"></label>
-        <label class="sh-field">Plugin library
-          <input class="sh-plug-plib" placeholder="plugin lib" aria-label="Plugin library"></label>
-        <label class="sh-field">Plugin control
-          <input class="sh-plug-pctl" placeholder="plugin ctl" aria-label="Plugin control"></label>
+    <div class="libs-plugins-list"></div>
+    <div class="libs-plugins-fields" hidden>
+      <h3 class="libs-plug-form-title">New registration</h3>
+      <label class="libs-field libs-plug-pick-field">Plugin
+        <select class="libs-plug-pick" aria-label="Plugin to add"></select>
+        <span class="libs-hint libs-plug-pick-hint"></span></label>
+      <div class="libs-form-grid libs-plug-grid">
+        <label class="libs-field">Registration name
+          <input class="libs-plug-name" placeholder="entry name" aria-label="Registration entry name"></label>
+        <label class="libs-field">CSS selector
+          <input class="libs-plug-sel" placeholder="selector — #devpluginholder" aria-label="Slot CSS selector"></label>
+        <label class="libs-field">Target library
+          <input class="libs-plug-tlib" placeholder="target lib — dev" aria-label="Target library"></label>
+        <label class="libs-field">Target control
+          <input class="libs-plug-tctl" placeholder="target ctl — dev · ctls · session…" aria-label="Target control"></label>
+        <label class="libs-field">Plugin library
+          <input class="libs-plug-plib" placeholder="plugin lib" aria-label="Plugin library"></label>
+        <label class="libs-field">Plugin control
+          <input class="libs-plug-pctl" placeholder="plugin ctl" aria-label="Plugin control"></label>
       </div>
-      <div class="sh-form-actions">
-        <button type="submit" class="sh-btn sh-primary sh-plug-save">Save registration</button>
-        <button type="button" class="sh-btn sh-plug-cancel">Cancel</button>
+      <div class="libs-form-actions">
+        <button type="submit" class="libs-btn libs-primary libs-plug-save">Save registration</button>
+        <button type="button" class="libs-btn libs-plug-cancel">Cancel</button>
       </div>
     </div>
-    <span class="sh-note sh-plugins-note"></span>
+    <span class="libs-note libs-plugins-note"></span>
   </form>
 
-  <div class="sh-tools">
-    <input class="sh-search" type="search" placeholder="Find a library…"
+  <div class="libs-tools">
+    <input class="libs-search" type="search" placeholder="Find a library…"
            aria-label="Find a library" autocomplete="off">
-    <select class="sh-root" aria-label="Filter by root">
-      <option value="">All roots</option>
+    <select class="libs-project" aria-label="Filter by project">
+      <option value="">All projects</option>
     </select>
-    <button type="button" class="sh-btn sh-outline sh-dirty-only" aria-pressed="false" hidden
+    <button type="button" class="libs-btn libs-outline libs-dirty-only" aria-pressed="false" hidden
       title="Show only libraries that differ from their last package on this device"></button>
   </div>
 
-  <div class="sh-grid"></div>
-  <p class="sh-empty sh-nomatch" hidden>No libraries match. Try another name or root.</p>
+  <div class="libs-grid"></div>
+  <p class="libs-empty libs-nomatch" hidden>No libraries match. Try another name or project.</p>
 
-  <div class="sh-lib" hidden>
-    <button type="button" class="sh-btn sh-outline sh-back">
-      <i class="sh-i sh-i-back" aria-hidden="true"></i> All libraries</button>
-    <section class="sh-fan">
-      <div class="sh-fan-head">
+  <div class="libs-lib" hidden>
+    <button type="button" class="libs-btn libs-outline libs-back">
+      <i class="libs-i libs-i-back" aria-hidden="true"></i> All libraries</button>
+    <section class="libs-fan">
+      <div class="libs-fan-head">
         <h2><span class="fh-name"></span> <span class="fh-count"></span></h2>
         <div class="fh-actions">
-          <button type="button" class="sh-btn sh-primary" data-open="newctl" aria-expanded="false" hidden>New control</button>
-          <button type="button" class="sh-btn sh-outline sh-icon-btn sh-close" aria-label="Close library">
-            <i class="sh-i sh-i-close" aria-hidden="true"></i></button>
+          <button type="button" class="libs-btn libs-primary" data-open="newctl" aria-expanded="false" hidden>New control</button>
+          <button type="button" class="libs-btn libs-outline libs-icon-btn libs-close" aria-label="Close library">
+            <i class="libs-i libs-i-close" aria-hidden="true"></i></button>
         </div>
       </div>
       <p class="fh-desc"></p>
@@ -101,154 +100,154 @@
           title="rmdir semantics — refuses while the library has any controls; delete them first, each on purpose">delete library</button>
       </nav>
 
-      <form class="sh-panel fh-meta" data-panel="meta" hidden>
-        <div class="sh-panel-head">
-          <h3>Meta · <span class="sh-mono fh-lib"></span></h3>
-          <button type="button" class="sh-btn sh-outline sh-icon-btn" data-close aria-label="Close metadata">
-            <i class="sh-i sh-i-close" aria-hidden="true"></i></button>
+      <form class="libs-panel fh-meta" data-panel="meta" hidden>
+        <div class="libs-panel-head">
+          <h3>Meta · <span class="libs-mono fh-lib"></span></h3>
+          <button type="button" class="libs-btn libs-outline libs-icon-btn" data-close aria-label="Close metadata">
+            <i class="libs-i libs-i-close" aria-hidden="true"></i></button>
         </div>
-        <p class="sh-panel-copy">Describe this library and add tags so people and agents can discover it.</p>
-        <div class="sh-form-grid">
-          <label class="sh-field sh-field-wide">Description
+        <p class="libs-panel-copy">Describe this library and add tags so people and agents can discover it.</p>
+        <div class="libs-form-grid">
+          <label class="libs-field libs-field-wide">Description
             <textarea class="fm-desc" rows="3" placeholder="describe this library — agents discover it through desc"></textarea></label>
-          <label class="sh-field sh-field-wide">Tags
+          <label class="libs-field libs-field-wide">Tags
             <input class="fm-tags" placeholder="images, video, training">
-            <span class="sh-hint">Comma-delimited — categorization, never security. Tags describe content; groups control access.</span></label>
+            <span class="libs-hint">Comma-delimited — categorization, never security. Tags describe content; groups control access.</span></label>
         </div>
-        <div class="sh-form-actions">
-          <button type="submit" class="sh-btn sh-primary fm-apply">Save metadata</button>
-          <button type="button" class="sh-btn" data-close>Cancel</button>
-          <span class="sh-note fm-note"></span>
+        <div class="libs-form-actions">
+          <button type="submit" class="libs-btn libs-primary fm-apply">Save metadata</button>
+          <button type="button" class="libs-btn" data-close>Cancel</button>
+          <span class="libs-note fm-note"></span>
         </div>
       </form>
 
-      <form class="sh-panel fh-groups" data-panel="groups" hidden>
-        <div class="sh-panel-head">
-          <h3>Library security · <span class="sh-mono fh-lib"></span></h3>
-          <button type="button" class="sh-btn sh-outline sh-icon-btn" data-close aria-label="Close groups">
-            <i class="sh-i sh-i-close" aria-hidden="true"></i></button>
+      <form class="libs-panel fh-groups" data-panel="groups" hidden>
+        <div class="libs-panel-head">
+          <h3>Library security · <span class="libs-mono fh-lib"></span></h3>
+          <button type="button" class="libs-btn libs-outline libs-icon-btn" data-close aria-label="Close groups">
+            <i class="libs-i libs-i-close" aria-hidden="true"></i></button>
         </div>
-        <p class="sh-panel-copy fg-cap">The library gate: comma-delimited security groups,
+        <p class="libs-panel-copy fg-cap">The library gate: comma-delimited security groups,
         written to <code>meta.json</code> as both the <code>groups</code>
         string and the enforced <code>readers</code> array
         (<code>set_groups</code>). Empty = admin-only. The convention for a
         library serving non-admin users is <code>anonymous</code> here, with
         fine-grained groups on individual controls and commands. Takes effect
         on restart.</p>
-        <label class="sh-field"><span>Security groups of the LIBRARY <b class="sh-mono fh-lib"></b> — who can reach anything in it</span>
+        <label class="libs-field"><span>Security groups of the LIBRARY <b class="libs-mono fh-lib"></b> — who can reach anything in it</span>
           <input class="fg-input" placeholder="groups (comma-delimited, e.g. anonymous) — empty = admin only">
-          <span class="sh-hint fg-known"></span></label>
-        <div class="sh-form-actions">
-          <button type="submit" class="sh-btn sh-primary fg-apply">Change library security…</button>
-          <button type="button" class="sh-btn" data-close>Cancel</button>
-          <span class="sh-note fg-note"></span>
+          <span class="libs-hint fg-known"></span></label>
+        <div class="libs-form-actions">
+          <button type="submit" class="libs-btn libs-primary fg-apply">Change library security…</button>
+          <button type="button" class="libs-btn" data-close>Cancel</button>
+          <span class="libs-note fg-note"></span>
         </div>
         <div class="fg-confirm" hidden></div>
       </form>
 
-      <div class="sh-panel fh-assets" data-panel="assets" hidden>
-        <div class="sh-panel-head">
-          <h3>Assets · <span class="sh-mono fh-lib"></span></h3>
-          <button type="button" class="sh-btn sh-outline sh-icon-btn" data-close aria-label="Close assets">
-            <i class="sh-i sh-i-close" aria-hidden="true"></i></button>
+      <div class="libs-panel fh-assets" data-panel="assets" hidden>
+        <div class="libs-panel-head">
+          <h3>Assets · <span class="libs-mono fh-lib"></span></h3>
+          <button type="button" class="libs-btn libs-outline libs-icon-btn" data-close aria-label="Close assets">
+            <i class="libs-i libs-i-close" aria-hidden="true"></i></button>
         </div>
-        <p class="sh-panel-copy">The library's <code>_ASSETS</code> files, served at
+        <p class="libs-panel-copy">The library's <code>_ASSETS</code> files, served at
         <code>/app/asset/&lt;lib&gt;/&lt;name&gt;</code>. Writes go through the
         write API (<code>write_asset</code>/<code>rename_asset</code>/
         <code>delete_asset</code>), journal-free but admin-gated.</p>
         <div class="fa-rows"></div>
         <form class="fa-new" hidden>
           <h4>Write an asset</h4>
-          <label class="sh-field">Name
+          <label class="libs-field">Name
             <input class="fa-name" placeholder="name (relative path, e.g. styles/x.css)"></label>
-          <label class="sh-field">Content
+          <label class="libs-field">Content
             <textarea class="fa-content" rows="3"
               placeholder="text content — OR leave empty and give a server-side file path below"></textarea></label>
-          <label class="sh-field">Server-side file path
+          <label class="libs-field">Server-side file path
             <input class="fa-tempfile"
               placeholder="server-side file path (for binary/large files; instance-local)"></label>
-          <div class="sh-form-actions">
-            <button type="submit" class="sh-btn sh-primary fa-write">Write asset</button>
-            <span class="sh-note fa-note"></span>
+          <div class="libs-form-actions">
+            <button type="submit" class="libs-btn libs-primary fa-write">Write asset</button>
+            <span class="libs-note fa-note"></span>
           </div>
         </form>
       </div>
 
-      <form class="sh-panel fh-settings" data-panel="settings" hidden>
-        <div class="sh-panel-head">
-          <h3>Rust settings · <span class="sh-mono fh-lib"></span></h3>
-          <button type="button" class="sh-btn sh-outline sh-icon-btn" data-close aria-label="Close Rust settings">
-            <i class="sh-i sh-i-close" aria-hidden="true"></i></button>
+      <form class="libs-panel fh-settings" data-panel="settings" hidden>
+        <div class="libs-panel-head">
+          <h3>Rust settings · <span class="libs-mono fh-lib"></span></h3>
+          <button type="button" class="libs-btn libs-outline libs-icon-btn" data-close aria-label="Close Rust settings">
+            <i class="libs-i libs-i-close" aria-hidden="true"></i></button>
         </div>
-        <p class="sh-panel-copy">Rust settings — meta.json's <code>root</code>,
+        <p class="libs-panel-copy">Rust settings — meta.json's <code>root</code>,
         <code>cargo.crate_types</code>, <code>cargo.dependencies</code>. Inert
         until this library contains Rust; editable so adding Rust later has a
         defined home. Saved via <code>dev.libsettings.save_library_config</code>.</p>
-        <div class="sh-form-grid">
-          <label class="sh-field">Root <input class="fs-root"></label>
-          <label class="sh-field">Crate types (comma) <input class="fs-types"></label>
-          <label class="sh-check sh-field-wide"><input type="checkbox" class="fs-ffi">
+        <div class="libs-form-grid">
+          <label class="libs-field">Project <input class="fs-project"></label>
+          <label class="libs-field">Crate types (comma) <input class="fs-types"></label>
+          <label class="libs-check libs-field-wide"><input type="checkbox" class="fs-ffi">
             <span>ffi — build this library's crate as a hot-loadable dylib (excluded
             from the cargo workspace, so its commands hot-swap on save)</span></label>
-          <label class="sh-field sh-field-wide"><span>Uses libraries (comma) — the other
+          <label class="libs-field libs-field-wide"><span>Uses libraries (comma) — the other
             libraries this library's Rust calls through <code>crate::api</code>. The crate's
             <code>api.rs</code> holds only these and its own; <code>*</code> = every library.</span>
             <input class="fs-uses" placeholder="*"></label>
-          <label class="sh-field sh-field-wide"><span>Dependencies (one <code>name = spec</code> per line)</span>
+          <label class="libs-field libs-field-wide"><span>Dependencies (one <code>name = spec</code> per line)</span>
             <textarea class="fs-deps" rows="4"></textarea></label>
         </div>
-        <div class="sh-form-actions">
-          <button type="submit" class="sh-btn sh-primary fs-save" hidden>Save settings</button>
-          <button type="button" class="sh-btn" data-close>Cancel</button>
-          <span class="sh-note fs-note"></span>
+        <div class="libs-form-actions">
+          <button type="submit" class="libs-btn libs-primary fs-save" hidden>Save settings</button>
+          <button type="button" class="libs-btn" data-close>Cancel</button>
+          <span class="libs-note fs-note"></span>
         </div>
       </form>
 
-      <form class="sh-panel fh-rebuild" data-panel="rebuild" hidden>
-        <div class="sh-panel-head">
-          <h3>Rebuild · <span class="sh-mono fh-lib"></span></h3>
-          <button type="button" class="sh-btn sh-outline sh-icon-btn" data-close aria-label="Close rebuild">
-            <i class="sh-i sh-i-close" aria-hidden="true"></i></button>
+      <form class="libs-panel fh-rebuild" data-panel="rebuild" hidden>
+        <div class="libs-panel-head">
+          <h3>Rebuild · <span class="libs-mono fh-lib"></span></h3>
+          <button type="button" class="libs-btn libs-outline libs-icon-btn" data-close aria-label="Close rebuild">
+            <i class="libs-i libs-i-close" aria-hidden="true"></i></button>
         </div>
-        <p class="sh-panel-copy">Regenerates and recompiles this library's commands
+        <p class="libs-panel-copy">Regenerates and recompiles this library's commands
         from the store (<code>dev.dev.rebuild_lib</code>) — the old dev UI's
         build button. Store edits (upserts, moves) can leave compiled code
         behind the records until a rebuild or restart; this is the deliberate
         catch-up act. Slow for big libraries; the instance keeps serving.</p>
-        <div class="sh-form-actions">
-          <button type="submit" class="sh-btn sh-primary fr-go">Rebuild now</button>
-          <span class="sh-note fr-note"></span>
+        <div class="libs-form-actions">
+          <button type="submit" class="libs-btn libs-primary fr-go">Rebuild now</button>
+          <span class="libs-note fr-note"></span>
         </div>
         <pre class="fr-out" hidden></pre>
       </form>
 
-      <div class="sh-panel fh-archive" data-panel="archive" hidden>
-        <div class="sh-panel-head">
-          <h3>Archive · <span class="sh-mono fh-lib"></span></h3>
-          <button type="button" class="sh-btn sh-outline sh-icon-btn" data-close aria-label="Close archive">
-            <i class="sh-i sh-i-close" aria-hidden="true"></i></button>
+      <div class="libs-panel fh-archive" data-panel="archive" hidden>
+        <div class="libs-panel-head">
+          <h3>Archive · <span class="libs-mono fh-lib"></span></h3>
+          <button type="button" class="libs-btn libs-outline libs-icon-btn" data-close aria-label="Close archive">
+            <i class="libs-i libs-i-close" aria-hidden="true"></i></button>
         </div>
-        <p class="sh-panel-copy">The library's versioned archive — <b>the peer
+        <p class="libs-panel-copy">The library's versioned archive — <b>the peer
         app-update path</b>: publishing an app builds a signed zip of each of
         its libraries under <code>runtime/dev/libraries</code>, and peers in
         the <code>update</code>/<code>admin</code> groups install updates from
         exactly these. Git is development-only and plays no part here.</p>
         <div class="fk-rows"></div>
-        <span class="sh-note fk-note"></span>
+        <span class="libs-note fk-note"></span>
       </div>
 
-      <form class="sh-create sh-newctl" data-panel="newctl" hidden>
-        <label class="sh-field">Control name
-          <input class="sh-newctl-name" placeholder="new control name — lowercase, no spaces"
+      <form class="libs-create libs-newctl" data-panel="newctl" hidden>
+        <label class="libs-field">Control name
+          <input class="libs-newctl-name" placeholder="new control name — lowercase, no spaces"
                  aria-label="New control name" autocomplete="off"></label>
-        <button type="submit" class="sh-btn sh-primary sh-newctl-go">Create control</button>
-        <button type="button" class="sh-btn" data-close>Cancel</button>
-        <span class="sh-note sh-newctl-note"></span>
+        <button type="submit" class="libs-btn libs-primary libs-newctl-go">Create control</button>
+        <button type="button" class="libs-btn" data-close>Cancel</button>
+        <span class="libs-note libs-newctl-note"></span>
       </form>
 
-      <div class="sh-cards"></div>
-      <p class="sh-empty sh-cards-empty" hidden>This library has no controls yet.</p>
-      <div class="sh-legend" aria-label="Facet colours" hidden></div>
+      <div class="libs-cards"></div>
+      <p class="libs-empty libs-cards-empty" hidden>This library has no controls yet.</p>
+      <div class="libs-legend" aria-label="Facet colors" hidden></div>
     </section>
   </div>
 </div>

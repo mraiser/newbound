@@ -75,37 +75,61 @@ me.uiReady = function(ui){
   startPeers();
 };
 
-// The right plate (§X.6): Newbound search as its icon, the Show details
-// switch (the kit's, §X.11), ⚙, ?, then the bell and You (mounted later).
-// Under both plates: the connection bar, then the spot for banners.
+// The plates (§X.6) are the shared header (app:header): it draws ⌂, the
+// title, Newbound search, Show details, ⚙, ?, the bell and You and fits them
+// as in every app. Here ⌂ and the title go on the left plate with the online
+// pill after them; the connection bar and the spot for banners the header
+// puts under itself move under the plates (.peers-under, above the scene and
+// the peer panel); ⚙ opens Peers settings (the moons) and ? the kit's help.
+function gearEl(){ return ME.querySelector('.peers-hdr .nb-hdr-gear'); }
 function kitPlates(ui){
-  var plate = ME.querySelector('.toprightcorner');
-  if (ui.find && ui.find.mount) ui.find.mount(plate, { before: plate.firstElementChild });
-  var box = ME.querySelector('.peers-swbox');
-  var sw = ui.sw({ label: 'Show details', on: ui.details.on(), onChange: function(on){ ui.details.set(on); } });
-  sw.classList.add('peers-sw');
-  box.appendChild(sw);
-  document.addEventListener('nb-details', function(e){
-    var on = e && e.detail && 'on' in e.detail ? !!e.detail.on : ui.details.on();
-    if (sw.swSet) sw.swSet(on);
-  });
-  if (ui.you && ui.you.mount) ui.you.mount(plate);
-  hookHelp(ME.querySelector('.peers-help'));
-  var at = ME.querySelector('.peers-under-at');
-  var bar = ui.connbar && ui.connbar.mount ? ui.connbar.mount(at) : null;
-  if (ui.slot && ui.slot.mount) ui.slot.mount(bar || at);
+  var ctl = ME.querySelector('.peers-hdr');
+  var under = ME.querySelector('.peers-under');
+  function pull(){
+    [].slice.call(ctl.children).forEach(function(c){
+      if (c.classList.contains('nb-connbar') || c.classList.contains('nb-slot')) under.appendChild(c);
+    });
+  }
+  new MutationObserver(pull).observe(ctl, { childList: true });
+  var done = false;
+  function plates(){
+    var hdr = ctl.querySelector('.nb-hdr');
+    if (done || !hdr) return;
+    done = true;
+    var left = document.createElement('div');
+    left.className = 'peers-plate-l';
+    hdr.insertBefore(left, hdr.firstChild);
+    // ⌂ (and ‹ in its place on phones), then the title
+    [].slice.call(hdr.children).forEach(function(c){ if (c !== left && !c.classList.contains('nb-hdr-right')) left.appendChild(c); });
+    var pill = ME.querySelector('.peers-online');
+    if (pill) hdr.querySelector('.nb-hdr-path').appendChild(pill);
+    var g = gearEl();
+    if (g) { g.setAttribute('aria-haspopup', 'dialog'); g.setAttribute('aria-expanded', moonSetOpen() ? 'true' : 'false'); }
+    hookHelp(hdr.querySelector('.nb-hdr-help'));
+    pull();
+    // the view may have started before the header was in
+    if (me.view) markTab(me.view == 'flat' ? 'flat' : '3d');
+    hdrSize();
+  }
+  plates();
+  if (!done) document.addEventListener('nb-header-ready', plates);
+  // the 3D | Flat tabs (above: onViewTab)
+  ME.addEventListener('nb-header-tab', onViewTab);
+  // ⚙ opens Peers settings, and closes it when it's open
+  ME.addEventListener('nb-header-settings', function(){ if (moonSetOpen()) closeMoonSettings(); else openMoonSettings(); });
 }
 
-// ? (§X.2): the kit's help panel (app.ui's ui.help, ui.version 6) with the
-// Peers guide from this library; opening it, by ?, the key or #help, closes a
-// peer's panel and the moon settings first, one floating piece at a time.
+// ? (§X.2): the header's ? opens the kit's help panel (app.ui's ui.help,
+// ui.version 6) with the Peers guide from this library; opening it, by ?,
+// the key or #help, closes a peer's panel and the moon settings first, one
+// floating piece at a time.
 function hookHelp(btn){
+  if (!btn) return;
   if (UI.help) {
     UI.help.mount({ btn: btn, onOpen: function(){ closeMoonSettings(false); closePanel(); } });
-    btn.addEventListener('click', function(){ UI.help.toggle(); });
     return;
   }
-  btn.addEventListener('click', function(){ openHelp(this); });
+  btn.addEventListener('click', function(e){ e.preventDefault(); openHelp(this); });
 }
 // An app.ui older than version 6 has no ui.help: a short panel and the
 // online guide, as before.
@@ -531,23 +555,6 @@ function probeWebGL(){
   } catch (x) { return false; }
 }
 
-function showPeerList(reason){
-  if (me.listMode) return;
-  me.listMode = true;
-  var wrap = ME.querySelector('.peerlistwrap');
-  wrap.hidden = false;
-  ME.querySelector('.peerlistnote').textContent = reason == 'forced'
-    ? 'List view (?view=list).'
-    : '3D view needs WebGL; showing the list instead.';
-  renderPeerList();
-  startPoll();   // the same 10 s re-read the 3D view uses
-  startMoons();
-}
-
-// One row per peer: the orbs' colour verdict (document.body.peerstatus —
-// the same dots the panel shows), the transport kind, and the last check.
-// Clicking a row opens the same headsup panel an orb's tap does; clicking
-// the open peer's row again closes it, like tapping its orb again.
 // FC5: whether a peer has a first-connection knock list (an array, or the
 // JSON text a saved record brings back).
 function peerHasKnock(p){
@@ -556,78 +563,427 @@ function peerHasKnock(p){
   return typeof k == 'string' && k.trim().length > 2;
 }
 
-function renderPeerList(){
-  if (!me.listMode) return;
-  var list = ME.querySelector('.peerlist');
-  // The poll rebuilds the list: keep keyboard focus on the same peer's row.
-  var ae = document.activeElement;
-  var focusPeer = ae && list.contains(ae) ? ae.dataset.peer : null;
-  list.innerHTML = '';
-  var now = Date.now();
-  var peers = peerList();
-  var shown = 0;
-  for (var i = 0; i < peers.length; i++) {
-    var p = peers[i];
-    if (me.info && p.id == me.info.uuid) continue;
-    var st = document.body.peerstatus(p, now);
-    // FC5: waiting = never connected yet; peerstatus names the state.
-    var waiting = st.waiting;
-    var kindText = st.label;
-    var dotColor = waiting ? 'var(--accent)' : st.color;
-    // A real button (WCAG 2.1.1): Enter/Space open the panel like a click.
-    var row = document.createElement('button');
-    row.type = 'button';
-    row.className = 'peerlistrow';
-    row.dataset.peer = p.id;
-    var dots = document.createElement('span');
-    dots.className = 'pl-dots';
-    for (var d = 0; d < 3; d++) {
-      var dot = document.createElement('span');
-      dot.className = 'pl-dot';
-      var lit = st.kind == 'down' || d < st.dots;
-      dot.style.backgroundColor = lit ? dotColor : 'transparent';
-      dot.style.border = '1px solid ' + (lit ? dotColor : st.color + '66');
-      dots.appendChild(dot);
-    }
-    row.appendChild(dots);
-    var name = document.createElement('span');
-    name.className = 'pl-name';
-    name.textContent = p.name;   // F3: peer names are untrusted — never HTML
-    name.title = p.name;
-    row.appendChild(name);
-    var kind = document.createElement('span');
-    kind.className = 'pl-kind';
-    kind.textContent = kindText;
-    if (waiting) kind.classList.add('pl-waiting');
-    else if (st.kind == 'down') kind.style.color = st.color;
-    row.appendChild(kind);
-    var last = document.createElement('span');
-    last.className = 'pl-last';
-    last.textContent = st.detail;
-    row.appendChild(last);
-    var mc = MOONS.kinds ? moonChips(p) : null;
-    if (mc) row.insertBefore(mc.el, last);   // before the last check, which stays at the right
-    row.setAttribute('aria-label', p.name + ', ' + kindText + ', ' + last.textContent + (mc && mc.text ? ', moons: ' + mc.text : ''));
-    row.addEventListener('click', listRowClick);
-    list.appendChild(row);
-    shown++;
-  }
-  if (shown == 0) {
-    if (UI && UI.state) UI.state(list, { kind: 'empty', text: 'No peers yet.', help: 'Add one with Add device, bottom left.' });
-    else list.innerHTML = '<div class="peerlistempty">No peers yet. Add one with Add device, bottom left.</div>';
-  }
-  if (focusPeer) {
-    var again = list.querySelector('[data-peer="' + CSS.escape(focusPeer) + '"]');
-    if (again) again.focus();
-  }
+// ── 3D or Flat (the header's tabs) ──────────────────────────────────────────
+// Peers shows the devices two ways: 3D (the orbs) and Flat (a table, the
+// kit's ui.table, §X.22), with the same panel and the same actions. The
+// header's 3D | Flat tabs switch; Peers settings → View shows the same
+// choice. It's kept in this browser (localStorage peer.view: auto, 3d or
+// flat), because whether 3D runs well depends on the device you look from,
+// not on the person or the device you look at. Auto: Flat without WebGL or
+// on a small ARM Linux board (a Raspberry Pi, a Radxa), else 3D; and when 3D
+// draws under 24 frames a second in its first seconds, it asks once (Use
+// Flat / Keep 3D). While Flat shows, the 3D scene isn't mounted (switching
+// disposes it), so nothing draws. ?view=list still opens Flat for that visit.
+// me.listMode is "Flat shows", the name the rest of the page already knows.
+var VIEW_KEY = 'peer.view', VIEW_ASKED = 'peer.view.asked', VIEW_TOLD = 'peer.view.told';
+var SLOW_FPS = 24, SLOW_MS = 3000;
+var VIEW_WORDS = { '3d': '3D', flat: 'Flat' };
+me.view = null;
+me.listMode = false;
+me.sceneGen = 0;
+function lsGet(k){ try { return localStorage.getItem(k); } catch (x) { return null; } }
+function lsSet(k, v){ try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (x) {} }
+function viewPref(){ var v = lsGet(VIEW_KEY); return v == '3d' || v == 'flat' ? v : 'auto'; }
+function setViewPref(v){ lsSet(VIEW_KEY, v == '3d' || v == 'flat' ? v : null); renderViewSetting(); }
+// a small ARM Linux board: 3D is slow there
+function armBoard(){ var u = navigator.userAgent || ''; return /Linux (aarch64|armv7l|armv8l|arm)/i.test(u) && !/Android/i.test(u); }
+function autoView(){ return (!probeWebGL() || armBoard()) ? 'flat' : '3d'; }
+function forcedFlat(){ return new URLSearchParams(location.search).get('view') == 'list'; }
+function wantedView(){
+  if (forcedFlat() || !probeWebGL()) return 'flat';
+  var p = viewPref();
+  return p == 'auto' ? autoView() : p;
+}
+// the header's own api (app:header's ME.api) marks the tab
+function hdrApi(){
+  var e = ME.querySelector('.peers-hdr .nb-hdr');
+  while (e && e !== ME && !e.api) e = e.parentElement;
+  return e && e.api;
+}
+function markTab(v){ var a = hdrApi(); if (a && a.setActive) a.setActive(v); }
+
+function setView(v){
+  if (v == '3d') show3d(); else showFlat();
+  markTab(v == 'flat' ? 'flat' : '3d');
+  renderViewSetting();
+  // help opens at the part for what's on screen (ui.help.here)
+  if (UI && UI.help && UI.help.here) UI.help.here(v == 'flat' ? '3D or Flat' : null);
+}
+// the header, the banner spot and the This device card sit on the plates in
+// 3D; in Flat the header is a bar again and the spot and the card are in the
+// page, above the table
+function flatPlaces(on){
+  ME.classList.toggle('peers-isflat', on);
+  var wrap = ME.querySelector('.wrap'), flat = ME.querySelector('.peers-flat');
+  var under = ME.querySelector('.peers-under'), card = ME.querySelector('.thisdev');
+  if (on) { flat.parentNode.insertBefore(under, flat); ME.querySelector('.peers-flat-card').appendChild(card); }
+  else { wrap.appendChild(under); wrap.appendChild(card); }
+  hdrSize();
+}
+// the peer panel starts under the header bar in Flat
+function hdrSize(){
+  var w = ME.querySelector('.wrap');
+  var h = ME.classList.contains('peers-isflat') && w ? Math.round(w.getBoundingClientRect().height) : 0;
+  ME.style.setProperty('--peers-top', h + 'px');
+}
+if (window.ResizeObserver) new ResizeObserver(hdrSize).observe(ME.querySelector('.wrap'));
+
+function showFlat(){
+  if (me.view == 'flat') return;
+  closePanel();
+  stopScene();
+  me.view = 'flat';
+  me.listMode = true;
+  hideNoGL();
+  ME.querySelector('.viewer').hidden = true;
+  ME.querySelector('.peers-flat').hidden = false;
+  flatPlaces(true);
+  flatInit();
+  renderPeerList();
+  startPoll();
+  startMoons();
+}
+function show3d(){
+  if (me.view == '3d') return;
+  if (!probeWebGL()) { showNoGL(); return; }
+  closePanel();
+  me.view = '3d';
+  me.listMode = false;
+  hideNoGL();
+  ME.querySelector('.peers-flat').hidden = true;
+  ME.querySelector('.viewer').hidden = false;
+  flatPlaces(false);
+  mountScene();
+}
+// the 3D tab where this browser can't draw 3D: a state, with Use Flat
+function showNoGL(){
+  closePanel();
+  stopScene();
+  me.view = 'nogl';
+  me.listMode = false;
+  ME.querySelector('.viewer').hidden = true;
+  ME.querySelector('.peers-flat').hidden = true;
+  flatPlaces(true);
+  var el = ME.querySelector('.peers-nogl');
+  el.hidden = false;
+  if (UI && UI.state) UI.state(el, { kind: 'error', text: 'This browser can’t draw 3D.', help: 'Try another browser, or stay in Flat: it has everything 3D has.',
+    action: { label: 'Use Flat', onClick: function(){ setView('flat'); } } });
+}
+function hideNoGL(){ var el = ME.querySelector('.peers-nogl'); if (el) { el.hidden = true; el.replaceChildren(); } }
+
+// The 3D constellation is hosted by app:scenehost. This control is the
+// front-end: it hosts the canvas + the other UI and ADDs a peer_model
+// instance per peer (the host's call). Each orb's own render behavior drives
+// its physics (force on itself from its siblings); each orb's click opens
+// its headsup. No declarative each-mount, no host-side sim. The host gets
+// 5 s to become ready; its own GL-less verdict (api.headless) also means the
+// orbs can't draw, and Flat shows instead. A mount that a switch to Flat
+// overtook disposes itself once it's ready.
+function mountScene(){
+  var gen = ++me.sceneGen;
+  clearTimeout(me.hostTimer);
+  me.hostTimer = setTimeout(function(){ if (gen == me.sceneGen && me.view == '3d') fallFlat(); }, 5000);
+  installControl(ME.querySelector('.viewer'), 'app', 'scenehost', function(api){
+    if (gen != me.sceneGen || me.view != '3d') { disposeHost(api); return; }
+    me.host = api;
+    api.waitReady(function(){
+      if (gen != me.sceneGen || me.view != '3d') { disposeHost(api); return; }
+      clearTimeout(me.hostTimer);
+      if (api.headless) { fallFlat(); return; }
+      api.hostData = { onFocus: onSceneFocus, onMoon: onSceneMoon };
+      api.setState('onSceneHover', onSceneHover);
+      syncPeers();
+      startFeed();
+      measureScene(gen);
+    });
+  }, { env: { grid: peersGrid() } });
+}
+function disposeHost(h){
+  if (!h) return;
+  if (h.dispose) { try { h.dispose(); } catch (x) {} }
+  else if (h.waitReady) h.waitReady(function(){ if (h.dispose) try { h.dispose(); } catch (x) {} });
+}
+function stopScene(){
+  me.sceneGen++;
+  clearTimeout(me.hostTimer);
+  if (me.feed) { clearInterval(me.feed); me.feed = null; }
+  if (camFocus) { cancelAnimationFrame(camFocus.raf); camFocus = null; }
+  me.adding = {};
+  var h = me.host;
+  me.host = null;
+  disposeHost(h);
+  ME.querySelector('.viewer').replaceChildren();
+}
+// the scene couldn't start here: Flat for this visit (the pick stays), and
+// say why, even when 3D was picked
+function fallFlat(){
+  setView('flat');
+  tellAutoFlat(true);
 }
 
-function listRowClick(){
-  var id = this.dataset.peer;
+// Auto, 3D: count the frames for 3 s (after the first half second); under
+// 24 a second, ask once in the spot under the header. The answer is kept.
+function measureScene(gen){
+  if (viewPref() != 'auto' || lsGet(VIEW_ASKED) == '1' || forcedFlat()) return;
+  var start = performance.now(), t0 = 0, frames = 0, hid = false;
+  function f(now){
+    if (gen != me.sceneGen || me.view != '3d') return;
+    if (document.hidden) hid = true;
+    if (now - start < 500) { requestAnimationFrame(f); return; }
+    if (!t0) t0 = now;
+    frames++;
+    if (now - t0 < SLOW_MS) { requestAnimationFrame(f); return; }
+    var fps = Math.round(frames * 1000 / (now - t0));
+    if (!hid && fps < SLOW_FPS) askSlow(fps);
+  }
+  requestAnimationFrame(f);
+}
+function askSlow(fps){
+  if (!UI || !UI.topBanner || me.slowBanner) return;
+  var b = me.slowBanner = UI.topBanner({ title: '3D is slow on this device', text: fps + (fps == 1 ? ' frame' : ' frames') + ' a second', dot: 'wait', actions: [
+    { label: 'Use Flat', kind: 'secondary', onClick: function(){
+      lsSet(VIEW_ASKED, '1'); b.close(); me.slowBanner = null;
+      setViewPref('flat'); setView('flat');
+      if (UI.toast) UI.toast('Peers opens in Flat from now on.', { action: 'Undo', onAction: function(){ setViewPref('auto'); lsSet(VIEW_ASKED, null); setView('3d'); } });
+    } },
+    { label: 'Keep 3D', kind: 'quiet', onClick: function(){
+      lsSet(VIEW_ASKED, '1'); b.close(); me.slowBanner = null;
+      setViewPref('3d');
+      if (UI.toast) UI.toast('Peers stays in 3D and won’t ask again.');
+    } }
+  ] });
+}
+// Auto chose Flat: say why once, in the spot under the header (✕ keeps it away)
+function tellAutoFlat(always){
+  if (!UI || !UI.topBanner || me.toldBanner || forcedFlat()) return;
+  if (!always && (viewPref() != 'auto' || lsGet(VIEW_TOLD) == '1')) return;
+  var gl = probeWebGL();
+  var b = me.toldBanner = UI.topBanner({
+    text: gl ? 'Showing Flat: 3D is slow on this device.' : 'Showing Flat: this browser can’t draw 3D.',
+    actions: gl ? [{ label: 'Try 3D', kind: 'quiet', onClick: function(){ b.close(); me.toldBanner = null; lsSet(VIEW_TOLD, '1'); setViewPref('3d'); setView('3d'); } }] : [],
+    dismiss: true,
+    onDismiss: function(){ me.toldBanner = null; lsSet(VIEW_TOLD, '1'); }
+  });
+}
+
+// the tabs: the pick is kept, with Undo
+function onViewTab(e){
+  var v = e.detail && e.detail.id;
+  if (v != '3d' && v != 'flat') return;
+  if (v == me.view || (v == '3d' && me.view == 'nogl')) return;
+  if (v == '3d' && !probeWebGL()) { showNoGL(); markTab('3d'); return; }
+  var before = viewPref();
+  if (me.slowBanner) { me.slowBanner.close(); me.slowBanner = null; lsSet(VIEW_ASKED, '1'); }
+  if (me.toldBanner) { me.toldBanner.close(); me.toldBanner = null; }
+  setViewPref(v);
+  setView(v);
+  if (UI && UI.toast) UI.toast('Peers opens in ' + VIEW_WORDS[v] + ' from now on.', { action: 'Undo', onAction: function(){ setViewPref(before); setView(wantedView()); } });
+}
+
+// Peers settings → View: the same choice as the tabs
+function renderViewSetting(){
+  var sel = ME.querySelector('.peers-view');
+  if (!sel) return;
+  var p = viewPref();
+  sel.value = p;
+  var rule = ME.querySelector('#peers-view-rule');
+  if (!rule) return;
+  if (p != 'auto') rule.textContent = 'The 3D and Flat tabs change this too. Kept in this browser.';
+  else if (!probeWebGL()) rule.textContent = 'Auto opens Flat here: this browser can’t draw 3D.';
+  else if (armBoard()) rule.textContent = 'Auto opens Flat here: 3D is slow on this device.';
+  else rule.textContent = 'Auto opens 3D here. If 3D is slow, Peers asks once.';
+}
+(function(){
+  var sel = ME.querySelector('.peers-view');
+  if (sel) sel.addEventListener('change', function(){ setViewPref(sel.value); setView(wantedView()); });
+})();
+
+// ── Flat: the table (ui.table) ──────────────────────────────────────────────
+// One row per peer: Name (the ID under it with Show details; the first
+// column names the row), Status (the five dots, with words), Connection in
+// the panel's words, Activity (each
+// moon in words; in 3D they're the moons round its orb), Latency and Last
+// check. A row opens the same panel an orb does; its ⋯ holds the quick
+// actions (Chat and Open in Atlas only when that app is here; Hard reset
+// stays in the panel). The page's own search and the group filter sit right
+// of the This device card.
+var FLAT = { table: null, find: null, q: '', group: '', det: null, users: {} };
+var CONN_WORDS = { tcp: 'Direct', udp: 'Direct · UDP', relay: 'Relay' };
+function detailsOn(){ return !!(UI && UI.details && UI.details.on && UI.details.on()); }
+function flatInit(){
+  if (FLAT.table || !UI || !UI.table) return;
+  var findEl = ME.querySelector('.peers-flat-find');
+  if (UI.pagefind) FLAT.find = UI.pagefind(findEl, { placeholder: 'Find a peer', onInput: function(v){ FLAT.q = String(v || '').trim().toLowerCase(); renderPeerList(); } });
+  var sel = ME.querySelector('.peers-flat-group');
+  sel.addEventListener('change', function(){ FLAT.group = sel.value; renderPeerList(); });
+  flatTable();
+  document.addEventListener('nb-details', function(){ if (me.listMode && FLAT.det != detailsOn()) { flatTable(); renderPeerList(); } });
+  flatUsers();
+}
+function flatTable(){
+  FLAT.det = detailsOn();
+  FLAT.key = null;
+  FLAT.table = UI.table(ME.querySelector('.peers-flat-table'), {
+    name: 'peer.flat',
+    sort: { id: 'status', dir: 'asc' },
+    columns: [
+      { id: 'name', label: 'Name', sort: true, text: function(r){ return r.name; }, sub: FLAT.det ? { text: function(r){ return r.id; }, label: 'ID', mono: true, sort: true } : null },
+      { id: 'status', label: 'Status', sort: true, width: '224px', pill: function(r){ return { dot: r.dot, text: r.state }; }, value: function(r){ return r.rank; } },
+      { id: 'conn', label: 'Connection', width: '128px', text: function(r){ return r.conn; } },
+      { id: 'activity', label: 'Activity', text: function(r){ return r.activity; } },
+      { id: 'lat', label: 'Latency', num: true, sort: true, width: '96px', text: function(r){ return r.lat == null ? '—' : r.lat + ' ms'; }, value: function(r){ return r.lat == null ? 1e9 : r.lat; } },
+      { id: 'last', label: 'Last check', width: '176px', text: function(r){ return r.last; } }
+    ],
+    rows: [],
+    open: function(r){ flatOpen(r.id); },
+    actions: flatActions,
+    empty: { text: 'No peers yet.', help: 'Add one with Add device on the This device card.' }
+  });
+  if (!me.peersLoaded) FLAT.table.state({ kind: 'loading', text: 'Looking for your peers…' });
+}
+// this device's record of each peer: its groups (the filter) and Stay connected
+function flatUsers(cb){
+  json('../security/users', null, function(r){
+    if (r.status == 'ok' && r.data) FLAT.users = r.data;
+    flatGroups();
+    if (me.listMode) renderPeerList();
+    if (cb) cb();
+  });
+}
+function userOf(id){ return FLAT.users[id] || {}; }
+function keepOn(id){ var k = userOf(id).keepalive; return k === true || k === 'true'; }
+function flatGroups(){
+  var sel = ME.querySelector('.peers-flat-group');
+  if (!sel) return;
+  var seen = {};
+  peerList().forEach(function(p){ (userOf(p.id).groups || []).forEach(function(g){ if (g != 'anonymous') seen[g] = 1; }); });
+  var gs = Object.keys(seen).sort();
+  var key = gs.join('|');
+  if (sel.dataset.k == key) return;
+  sel.dataset.k = key;
+  var v = sel.value;
+  sel.replaceChildren();
+  var all = document.createElement('option');
+  all.value = '';
+  all.textContent = 'All groups';
+  sel.appendChild(all);
+  gs.forEach(function(g){ var o = document.createElement('option'); o.value = g; o.textContent = g; sel.appendChild(o); });
+  sel.value = gs.indexOf(v) >= 0 ? v : '';
+  FLAT.group = sel.value;
+}
+function flatActivity(p){
+  if (!MOONS.kinds) return '';
+  var rows = moonRows(p), said = [];
+  rows.filter(function(r){ return r.state == 'show'; }).forEach(function(r){ said.push(moonWords(r.kind, r.entry || {}, p.name || '').short); });
+  if (moonLocked(rows).length) said.push('Not shared');
+  return said.join(' · ');
+}
+function flatRows(){
+  var now = Date.now(), out = [], det = detailsOn();
+  peerList().forEach(function(p){
+    if (me.info && p.id == me.info.uuid) return;
+    var st = document.body.peerstatus(p, now);
+    var down = st.kind == 'down';
+    var r = {
+      id: p.id,
+      name: p.name || p.displayname || p.id,
+      // a device never connected yet says it as the panel does (one state, one name)
+      state: st.waiting ? st.label : down ? 'Offline' : 'Online',
+      dot: st.waiting ? 'wait' : down ? 'off' : 'ok',
+      rank: st.waiting ? 1 : down ? 2 : 0,
+      online: !down,
+      conn: down ? '—' : (CONN_WORDS[st.kind] || '—'),
+      lat: !down && p.latency ? Math.round(Number(p.latency)) : null,
+      last: st.waiting ? st.detail : String(st.detail || '').replace(/^last check /, ''),
+      activity: flatActivity(p) || '—'
+    };
+    if (FLAT.q && r.name.toLowerCase().indexOf(FLAT.q) < 0 && !(det && p.id.toLowerCase().indexOf(FLAT.q) >= 0)) return;
+    if (FLAT.group && (userOf(p.id).groups || []).indexOf(FLAT.group) < 0) return;
+    out.push(r);
+  });
+  out.sort(function(a, b){ var x = a.name.toLowerCase(), y = b.name.toLowerCase(); return x < y ? -1 : x > y ? 1 : 0; });
+  return out;
+}
+// the poll, an UPDATE event or the moons redraw it; the table keeps focus
+function renderPeerList(){
+  if (!me.listMode || !FLAT.table) return;
+  if (!me.peersLoaded) return;
+  flatGroups();
+  var rows = flatRows();
+  var any = peerList().some(function(p){ return !(me.info && p.id == me.info.uuid); });
+  // the moons tick every 2 s: draw only when something on screen changed
+  var nomatch = !rows.length && any && (FLAT.q || FLAT.group);
+  var key = (nomatch ? 'nomatch' : JSON.stringify(rows)) + '|' + FLAT.det;
+  if (key == FLAT.key) return;
+  FLAT.key = key;
+  if (nomatch) FLAT.table.state({ kind: 'nomatch', text: 'No peer matches.' });
+  else FLAT.table.setRows(rows);
+}
+// a row opens the peer's panel; the open peer's row closes it again
+function flatOpen(id){
   var el = document.getElementById('headsupdisplay');
   var open = el && getComputedStyle(el).display != 'none' && el.offsetWidth >= 40;
   if (open && me.listFocus == id) { me.listFocus = null; onSceneFocus(null); }
   else { me.listFocus = id; onSceneFocus(id); }
+}
+function hasLib(name){
+  var l = document.body.locallibraries;
+  if (!l) return false;
+  if (Array.isArray(l)) return l.some(function(x){ return x == name || (x && (x.id == name || x.name == name)); });
+  return !!l[name];
+}
+function flatAsk(title, text, ok, yes){
+  if (!UI || !UI.confirm) { if (confirm(text)) yes(); return; }
+  UI.confirm({ title: UI.escHTML(title), text: UI.escHTML(text), ok: UI.escHTML(ok), cb: function(go){ if (go) yes(); } });
+}
+function flatSaid(r, fallback){ if (UI && UI.toast) UI.toast(r && r.status == 'ok' ? fallback : 'Didn’t work: ' + String((r && r.msg) || 'no reply')); }
+function flatActions(r){
+  var items = [];
+  if (r.online) {
+    if (hasLib('peerchat')) items.push({ label: 'Chat', onClick: function(){ location.href = '../peerchat/index.html#' + r.id; } });
+    if (hasLib('atlas')) items.push({ label: 'Open in Atlas', onClick: function(){ location.href = '../atlas/index.html#focus=' + encodeURIComponent('peer~' + r.id); } });
+    items.push({ label: 'Update crates…', onClick: function(){ updateCrates(r); } });
+    items.push({ label: 'Restart instance…', onClick: function(){ restartPeer(r); } });
+  }
+  items.push({ label: keepOn(r.id) ? 'Turn off Stay connected' : 'Turn on Stay connected', onClick: function(){ toggleKeep(r); } });
+  return items;
+}
+// the panel's Update crates, with this device's versions (the panel's own
+// starting values): it asks first, then rebuilds that device's platform
+function updateCrates(r){
+  json('../dev/crate_versions', null, function(mine){
+    if (mine.status != 'ok') { flatSaid(mine); return; }
+    flatAsk('Update crates on ' + r.name + '?', 'Pin flowlang ' + mine.flowlang + ' / ndata ' + mine.ndata + ' (yours) and rebuild its whole platform. This takes several minutes. Its panel shows how it goes.', 'Update crates', function(){
+      json('../peer/remote/' + r.id + '/dev/update_crates', 'flowlang=' + encodeURIComponent(mine.flowlang) + '&ndata=' + encodeURIComponent(mine.ndata), function(x){
+        flatSaid(x, 'Updating crates on ' + r.name + '…');
+      });
+    });
+  });
+}
+function restartPeer(r){
+  flatAsk('Restart Newbound on ' + r.name + '?', 'It’s back in about 20 seconds.', 'Restart', function(){
+    json('../peer/remote/' + r.id + '/dev/restart_instance', null, function(x){ flatSaid(x, 'Restarting ' + r.name + '…'); });
+  });
+}
+// Stay connected is this device's setting for that peer, saved the panel's
+// way: the record's other fields fresh from security/users, never guessed
+function toggleKeep(r){
+  json('../security/users', null, function(res){
+    var u = res.status == 'ok' && res.data ? res.data[r.id] : null;
+    if (!u) { flatSaid({ msg: res.status == 'ok' ? 'no local record for this peer' : res.msg }); return; }
+    var want = !(u.keepalive === true || u.keepalive === 'true');
+    var params = 'id=' + encodeURIComponent(r.id)
+      + '&displayname=' + encodeURIComponent(u.displayname || '')
+      + '&password=' + encodeURIComponent(u.password || '')
+      + '&groups=' + encodeURIComponent(JSON.stringify(u.groups || []))
+      + '&keepalive=' + want
+      + '&address=' + (u.address ? encodeURIComponent(u.address) : 'null')
+      + '&port=' + (u.port ? encodeURIComponent(u.port) : 'null');
+    json('../security/setuser', params, function(x){
+      flatSaid(x, want ? 'Newbound keeps ' + r.name + ' connected.' : 'Newbound stops keeping ' + r.name + ' connected.');
+      flatUsers();
+    });
+  });
 }
 
 // an app.ui so old it never calls uiReady: say so after 8 s, never an empty page
@@ -641,35 +997,11 @@ me.ready = function(){
 function startPeers(){
   if (me.started) return;
   me.started = true;
-  // The 3D constellation is hosted by app:scenehost. This control is the
-  // front-end: it hosts the canvas + the other UI and ADDs a peer_model
-  // instance per peer (the host's call). Each orb's own render behavior drives
-  // its physics (force on itself from its siblings); each orb's click opens
-  // its headsup. No declarative each-mount, no host-side sim.
-  // F18a: WebGL before the host — a forced ?view=list or a failed context
-  // probe goes straight to the list and never mounts the scene. Otherwise
-  // the host gets 5 s to become ready, and its own GL-less verdict
-  // (api.headless — how scenehost reports booting without WebGL) also
-  // means the orbs can't draw.
-  var forced = new URLSearchParams(location.search).get('view') == 'list';
-  if (forced || !probeWebGL()) {
-    showPeerList(forced ? 'forced' : 'nowebgl');
-  }
-  else {
-    var hostTimer = setTimeout(function(){ showPeerList('nowebgl'); }, 5000);
-    installControl(ME.querySelector('.viewer'), 'app', 'scenehost', function(api){
-      me.host = api;
-      api.waitReady(function(){
-        clearTimeout(hostTimer);
-        if (api.headless) { showPeerList('nowebgl'); return; }
-        if (me.listMode) return;   // the 5 s timeout already swapped views
-        api.hostData = { onFocus: onSceneFocus, onMoon: onSceneMoon };
-        api.setState('onSceneHover', onSceneHover);
-        syncPeers();
-        startFeed();
-      });
-    }, { env: { grid: peersGrid() } });
-  }
+  // 3D or Flat (above): the tab this browser picked, or what Auto picks. In
+  // Flat the 3D scene is never mounted.
+  var start = wantedView();
+  setView(start);
+  if (start == 'flat' && !forcedFlat()) tellAutoFlat();
 
   subscribe_event("peer", "UPDATE", function(data){
     var found = false;
@@ -689,6 +1021,7 @@ function startPeers(){
       me.peers.push(result.data[i]);
       upsertPeerDiv(result.data[i]);
     }
+    me.peersLoaded = true;
     send_info(null, null, null, function(result){
       me.info = result.data;
       ME.querySelector('.localpeername').textContent = result.data.name;
@@ -831,7 +1164,8 @@ function startPoll(){
         me.peers.push(result.data[i]);
         upsertPeerDiv(result.data[i]);
       }
-      if (me.listMode) renderPeerList();
+      // Flat: the groups and Stay connected come fresh with each poll
+      if (me.listMode) flatUsers();
     });
   }, POLL_MS);
 }
@@ -1359,18 +1693,20 @@ function openMoonSettings(){
   moonSetBack = document.activeElement;
   moonSetEl.hidden = false;
   ME.querySelector('.moonset-scrim').hidden = !(document.body.ui && document.body.ui.phone && document.body.ui.phone.matches);
-  ME.querySelector('.peers-gear').setAttribute('aria-expanded', 'true');
+  if (gearEl()) gearEl().setAttribute('aria-expanded', 'true');
   renderMoonSettings();
+  // This app (§X.12, v1.17) ends the drawer, as in every app
+  if (UI && UI.thisApp && !moonSetEl.querySelector('.nb-this')) UI.thisApp(moonSetEl, { id: 'peer' });
   moonSetEl.querySelector('.moonset-x').focus();
 }
 function closeMoonSettings(restore){
   if (!moonSetOpen()) return;
   moonSetEl.hidden = true;
   ME.querySelector('.moonset-scrim').hidden = true;
-  ME.querySelector('.peers-gear').setAttribute('aria-expanded', 'false');
+  if (gearEl()) gearEl().setAttribute('aria-expanded', 'false');
   closeMoonMenu();
   if (restore !== false) {
-    var g = ME.querySelector('.peers-gear');
+    var g = gearEl();
     (moonSetBack && moonSetBack.isConnected && moonSetBack !== document.body ? moonSetBack : g).focus();
   }
 }
@@ -1518,9 +1854,6 @@ function moonDragStart(e, li, id){
 
 (function(){
   if (!moonSetEl) return;
-  ME.querySelector('.peers-gear').addEventListener('click', function(){
-    if (moonSetOpen()) closeMoonSettings(); else openMoonSettings();
-  });
   moonSetEl.querySelector('.moonset-x').addEventListener('click', function(){ closeMoonSettings(); });
   ME.querySelector('.moonset-scrim').addEventListener('click', function(){ closeMoonSettings(); });
   moonSetEl.addEventListener('keydown', function(e){
@@ -1577,7 +1910,8 @@ document.body.peermoons = {
   content: function(peerId, s){ return moonContent(peerId, s); },
   info: moonInfo,
   icon: moonBadgeIcon,
-  me: moonMeName
+  me: moonMeName,
+  view: function(){ return me.view; }
 };
 
 ME.querySelector('.updateallpeersbutton').addEventListener('click', function(){
@@ -2468,7 +2802,7 @@ function publicAddress(refresh, cb){
   });
 }
 
-// cb(err, code, about): about = {net, hasPublic, hasKey, lookupFailed}.
+// cb(err, code, about): about = {net, hasPublic, hasKey, lookupFailed, off, error}.
 function makeConnectionCode(cb){
   if (!me.info) return cb('Not ready yet.');
   publicAddress(!me.codeLooked, function(pa){
@@ -2481,7 +2815,10 @@ function makeConnectionCode(cb){
     });
     var o = { v: 1, name: me.info.name, uuid: me.info.uuid, publickey: me.info.publickey || '',
               port: me.info.p2p_port, lan: lan, public: pub, net: pa ? pa.net : 'unknown' };
-    var about = { net: o.net, hasPublic: pub.length > 0, hasKey: !!o.publickey, lookupFailed: !pa };
+    // off: config.properties has stun_servers=off; error: peer.public_address
+    // couldn't ask yet (the P2P UDP socket isn't running).
+    var about = { net: o.net, hasPublic: pub.length > 0, hasKey: !!o.publickey, lookupFailed: !pa,
+                  off: !!pa && pa.net == 'off', error: !!pa && !!pa.error };
     var text = JSON.stringify(o);
     if (typeof CompressionStream == 'undefined') return cb(null, text, about);
     var st = new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'));
@@ -2643,7 +2980,11 @@ function renderMyCode(){
     codeText(codeEl('.codehint'), {
       normal: 'Send it any way you like: a message, an email, or show the QR. It has no password in it.',
       strict: 'Connecting still works if the other side’s network isn’t strict. If both are, connect through a device you both already use.',
-      none: 'Couldn’t look it up (offline, or the address checkers are turned off in Settings). This code only works on the same local network.'
+      none: (about.off
+        ? 'Looking up your public address is turned off on this device (the stun_servers=off line in config.properties).'
+        : about.error
+          ? 'Couldn’t look it up: this device’s P2P connection isn’t running yet. Close this and open it again in a few seconds.'
+          : 'Couldn’t look it up (offline?).') + ' This code only works on the same local network.'
     }[net]);
   });
 }
@@ -2973,23 +3314,6 @@ function showAddresses(addrs){
   document.addEventListener('nb-details', show);
   document.addEventListener('nb-ui-ready', show);
   show();
-})();
-
-// The bell (§X.6): Newbound's, at the end of the right plate after a line.
-// app.alerts (mounted by ⌂) draws it, shows it to admins only, keeps its
-// badge and opens its panel under this plate, right edges lined up.
-(function(){
-  var plate = ME.querySelector('.toprightcorner');
-  if (!plate) return;
-  function hook(){
-    if (!window.NBAlerts || !NBAlerts.mountBell) return;
-    document.removeEventListener('nb-alerts-ready', hook);
-    NBAlerts.mountBell(plate, { under: plate });
-    // You ends the plate, after the bell (§X.6)
-    if (UI && UI.you && UI.you.mount) UI.you.mount(plate);
-  }
-  if (window.NBAlerts) hook();
-  else document.addEventListener('nb-alerts-ready', hook);
 })();
 
 // Copy the device ID (the button next to it)

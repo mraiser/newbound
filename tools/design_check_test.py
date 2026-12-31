@@ -275,6 +275,63 @@ class Exceptions(unittest.TestCase):  # X.8 big emoji and own bold, X.10 button 
         self.assertEqual(rules(".x-btn { padding: 14px 0; }"), ["D05"])  # sides only
 
 
+def diff(path, *hunks):
+    """`git diff -U0` text for one file: each hunk is (new_start, removed, added)."""
+    out = ["diff --git a/%s b/%s" % (path, path), "index 1..2 100644", "--- a/" + path, "+++ b/" + path]
+    for start, rem, add in hunks:
+        out.append("@@ -%d,%d +%d,%d @@" % (start, len(rem), start, len(add)))
+        out += ["-" + x for x in rem] + ["+" + x for x in add]
+    return "\n".join(out) + "\n"
+
+
+class RenamedClasses(unittest.TestCase):  # the ratchet: a renamed class isn't new styling
+    P = "data/dev/x/x.css"
+
+    def new(self, *hunks, path=None):
+        return sorted(dc.new_lines_in_diff(diff(path or self.P, *hunks)).get(path or self.P, ()))
+
+    def test_only_the_class_renamed(self):
+        self.assertEqual(self.new((5, [".wb-left { gap: 6px; }", ".nb-workbench .wb-x { font-size: 10.5px; }"],
+                                      [".ctls-left { gap: 6px; }", ".nb-ctls .ctls-x { font-size: 10.5px; }"])), [])
+
+    def test_a_value_changed_too(self):
+        self.assertEqual(self.new((5, [".wb-left { gap: 6px; }"], [".ctls-left { gap: 8px; }"])), [5])
+
+    def test_a_declaration_added(self):
+        self.assertEqual(self.new((5, [".wb-left { gap: 8px; }"], [".ctls-left { gap: 8px; color: red; }"])), [5])
+
+    def test_element_or_id_changed(self):
+        self.assertEqual(self.new((5, [".a div { gap: 6px; }", "#one { gap: 6px; }"],
+                                      [".a span { gap: 6px; }", "#two { gap: 6px; }"])), [5, 6])
+
+    def test_new_line_is_new(self):
+        self.assertEqual(self.new((5, [], [".ctls-left { gap: 6px; }"])), [5])
+
+    def test_one_old_line_covers_one_new_line(self):
+        self.assertEqual(self.new((5, [".wb-a { gap: 6px; }"], [".ctls-a { gap: 6px; }", ".ctls-b { gap: 6px; }"])), [6])
+
+    def test_only_within_its_hunk(self):
+        self.assertEqual(self.new((5, [".wb-a { gap: 6px; }"], []), (20, [], [".ctls-a { gap: 6px; }"])), [20])
+
+    def test_declaration_lines_compared_as_they_are(self):
+        self.assertEqual(self.new((5, ["  gap: 6px;"], ["  gap: 6px;"])), [])
+        self.assertEqual(self.new((5, ["  gap: 6px;"], ["  gap: 7px;"])), [5])
+
+    def test_not_for_js_or_html(self):
+        js = "data/dev/x/x.js"
+        self.assertEqual(self.new((5, ["el.className = 'wb-a'; el.style.gap = '6px';"],
+                                      ["el.className = 'ctls-a'; el.style.gap = '6px';"]), path=js), [5])
+
+    def test_decimals_are_values_not_classes(self):
+        self.assertEqual(self.new((5, [".a { font-size: 10.5px; }"], [".a { font-size: 11.5px; }"])), [5])
+
+    def test_many_files(self):
+        text = diff("data/a/a.css", (3, [".wb-a { gap: 6px; }"], [".ctls-a { gap: 6px; }"])) + \
+            diff("data/b/b.css", (3, [".wb-a { gap: 6px; }"], [".ctls-a { gap: 7px; }"]))
+        out = dc.new_lines_in_diff(text)
+        self.assertEqual((sorted(out.get("data/a/a.css", ())), sorted(out["data/b/b.css"])), ([], [3]))
+
+
 if __name__ == "__main__":
     os.chdir(ROOT)
     unittest.main(verbosity=1)

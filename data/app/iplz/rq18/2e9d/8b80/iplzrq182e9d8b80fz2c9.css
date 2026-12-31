@@ -1063,6 +1063,8 @@ body.nb-details .nb-info { display: inline-grid; }
   border: 0;
   border-radius: var(--radius-round);
   background: transparent;
+  color: var(--text-dim);
+  font: 400 13px/1 var(--sans);
   cursor: pointer;
 }
 .nb-you-av {
@@ -1156,6 +1158,13 @@ body.nb-details .nb-info { display: inline-grid; }
   cursor: pointer;
 }
 .nb-you-row:last-child { border-bottom: 0; }
+/* More themes… (§X.17, v1.18): the list's last row, outside the theme
+   radios, in --text-dim with a › at its right end; it opens Applications ▸
+   Themes (admins only) */
+.nb-you-more { border-top: 1px solid var(--line-soft); color: var(--text-dim); text-decoration: none; }
+.nb-you-more:hover, .nb-you-more:focus-visible { color: var(--text); }
+.nb-you-more img { width: 16px; height: 16px; flex: none; opacity: .6; display: block; }
+.nb-you-more:hover img, .nb-you-more:focus-visible img { opacity: 1; }
 .nb-you-row:hover, .nb-you-row[aria-checked='true'] { background: var(--panel-2); }
 .nb-you-row:focus:not(:focus-visible) { outline: none; }
 .nb-you-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -1246,6 +1255,15 @@ body.nb-details .nb-info { display: inline-grid; }
   .nb-you-scrim { display: block; position: fixed; inset: 0; z-index: 9992; background: var(--scrim); }
   .nb-you-det { display: block; }
 }
+
+/* --- An app's tile (kit 12) ---
+   The hooks a theme finds an app's tile by. They have no look of their own:
+   the tile is the app's, drawn as §X.14 says. .nb-tile is the tile
+   (data-nb-app = the app's id; data-nb-tile = on, off or offered), its face
+   .nb-tile-face carries the app's icon, .nb-tile-name its name, .nb-tile-more
+   its ⋯ and .nb-tile-badge its badge. Applications' gallery uses them. */
+.nb-tile, .nb-tile-face { position: relative; }
+.nb-tile :is(.nb-tile-name, .nb-tile-more, .nb-tile-badge) { pointer-events: auto; }
 
 /* --- The kit's parts (kit v1; DESIGN.md §X.5, §X.10, §X.14, §X.18–§X.22) ---
    Tokens only. The components' own off-scale values are the ones §X.14 lists
@@ -1816,6 +1834,20 @@ select.nb-input { color-scheme: dark; }
 textarea.nb-input { height: auto; min-height: var(--control-height); padding: 5px 10px; resize: vertical; } /* design-ok: §X.11, a 32 px field's line in a text area; §X.14, fields' 10 px sides */
 .nb-help { margin: 0; font: 400 13px/20px var(--sans); color: var(--text-dim); }
 .nb-help.nb-err { color: var(--danger-text); }
+
+/* This app (§X.12, v1.17): the end of every app's settings drawer
+   (ui.thisApp). After an app's own settings, a line and 24 px above it. */
+.nb-this { display: flex; flex-direction: column; gap: var(--space-8); }
+* + .nb-this { margin-top: var(--space-24); padding-top: var(--space-24); border-top: 1px solid var(--line); }
+.nb-this-kv { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--space-8) var(--space-12); margin: 0 0 var(--space-8); font: 400 13px/20px var(--sans); }
+.nb-this-kv dt { margin: 0; color: var(--text-dim); }
+.nb-this-kv dd { margin: 0; min-width: 0; display: flex; align-items: center; gap: var(--space-4); color: var(--text); overflow-wrap: anywhere; }
+.nb-this-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); padding: var(--space-12) var(--space-16); border: 1px solid var(--line); border-radius: var(--radius-card); margin: 0 0 var(--space-8); }
+.nb-this-row[hidden] { display: none; }
+.nb-this-rt { min-width: 0; }
+.nb-this-t { font: 500 13px/20px var(--sans); color: var(--text); }
+.nb-this-row .nb-btn { flex: none; }
+.nb-this-acts { display: flex; flex-wrap: wrap; gap: var(--space-8); }
 .nb-field .nb-field-err { margin-top: 0; }
 
 /* checkbox with its words (§X.11): a 32 px row, the box on the first line,
@@ -2139,6 +2171,10 @@ body.nb-details .nb-help-fid { display: inline; font-size: 11px; color: var(--te
 .nb-help-none { padding: var(--space-24) 0; font: 400 14px/22px var(--sans); color: var(--text); }
 .nb-help-none p { margin: 0 0 var(--space-8); }
 .nb-help-wait { padding: var(--space-24) 0; font: 400 13px/20px var(--sans); color: var(--text-dim); }
+/* Ask … (a header add-on with askFromHelp): above the footer, always in reach */
+.nb-help-ask { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-8) var(--space-12); padding: var(--space-12) var(--space-16); border-top: 1px solid var(--line-soft); font: 400 13px/20px var(--sans); color: var(--text-dim); }
+.nb-help-ask > span:first-child { flex: 1; min-width: 160px; }
+.nb-help-ask-ic { width: 16px; height: 16px; flex: none; background: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .nb-help-foot { flex: none; display: flex; align-items: center; gap: var(--space-8); min-height: 40px; padding: 0 var(--space-16); border-top: 1px solid var(--line-soft); font: 400 13px/20px var(--sans); color: var(--text-dim); }
 .nb-help-ver { margin-left: auto; }
 @media (max-width: 759px) {
