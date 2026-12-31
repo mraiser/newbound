@@ -37,10 +37,13 @@ let _x = create_dir_all(&devroot);
 /* 1. build _APPS/[APPNAME] */
 let path = store.root.join(&applib).join("_APPS").join(&appid);
 let _x = create_dir_all(&path);
+// app.properties is written in sorted key order, so the bundle and the
+// installed copy are byte-identical on every box and from publish to publish
+// (flowlang's write_properties follows hash-map order, which is not stable).
 let propfile = path.join("app.properties");
-write_properties(propfile.into_os_string().into_string().unwrap(), data.clone());
+write_sorted_properties(&propfile, &data);
 let propfile = approot.join("app.properties");
-write_properties(propfile.into_os_string().into_string().unwrap(), data.clone());
+write_sorted_properties(&propfile, &data);
 let propfile = approot.join("botd.properties");
 if !propfile.exists() {
   write_properties(propfile.into_os_string().into_string().unwrap(), DataObject::new());
@@ -209,6 +212,21 @@ if !vec.contains(&appid.as_ref()) {
 }
 init_globals();
 out
+}
+
+// Same line format as flowlang's write_properties (key=value, line breaks in a
+// key or value become spaces), with the keys sorted.
+fn write_sorted_properties(path: &std::path::Path, data: &DataObject) {
+  let mut pairs: Vec<(String, String)> = Vec::new();
+  for (k, v) in data.objects() {
+    let k = k.replace(&['\n', '\r'][..], " ");
+    let v = Data::as_string(v).replace(&['\n', '\r'][..], " ");
+    pairs.push((k, v));
+  }
+  pairs.sort();
+  let mut s = String::new();
+  for (k, v) in pairs { s.push_str(&format!("{}={}\n", k, v)); }
+  fs::write(path, s).expect("Unable to write file");
 }
 
 fn to_hex(ba:&[u8]) -> String {
