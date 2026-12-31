@@ -214,7 +214,7 @@ export const themesPageTasks = [
       await t.fill('textbox', /Type/, 'Ember');
       await t.click('button', 'Remove', { exact: true });
       await t.until(async () => (await record(t)).theme === 'graphite', 'back on Graphite', 8000);
-      t.expect(!((await record(t)).themes || []).length, 'Ember is still in the record');
+      t.expect(!((await record(t)).themes || []).some((x) => x.id === mine.id), 'Ember is still in the record');
       t.expect(/Ember removed\./.test(await toast(t)), 'no toast after Remove: ' + await toast(t));
       t.expect((await cur(t)) === 'graphite', 'the page isn\'t back in Graphite');
     },

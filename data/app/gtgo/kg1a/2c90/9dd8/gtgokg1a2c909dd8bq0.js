@@ -282,7 +282,7 @@ function roomsList() {
 // the contrast check (§X.16): words need 4.5:1 against what's behind them
 var PAIRS = [['Words on the wall', 'text', 'ground'], ['Words on panels', 'text', 'panel'], ['Quiet words on the wall', 'textDim', 'ground'],
   ['Quiet words on panels', 'textDim', 'panel'], ['Quiet words on raised panels', 'textDim', 'panel2'],
-  ['What you can press, on panels', 'accent', 'panel'], ['Words on the main button', 'onAccent', 'accent']];
+  ['What you can press', 'accent', 'panel'], ['Words on the main button', 'onAccent', 'accent']];
 function contrast(c, room) {
   return PAIRS.map(function(p) {
     var r, lowest = '';
