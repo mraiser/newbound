@@ -70,6 +70,8 @@ function roomHex() {
   return /^#[0-9a-f]{6}$/i.test(c) ? c : ROOM_DEFAULT;
 }
 function hall() { return (location.pathname.split('/')[1] || '').toLowerCase() === 'app'; }
+/* an offered app has no lamp of its own yet: a plain cool white (the mockup's) */
+var OFFERED_ROOM = '#8897a2'; /* design-ok: HL-Design's light for an offered app */
 
 /* ---------- the shader ---------- */
 var FS = 'precision highp float;uniform vec2 R;uniform float D,NS,CR,Z1,Z2,SH;uniform vec3 G1,G2;uniform vec4 P[8];uniform vec4 Q[8];uniform float SM;uniform vec4 T[24];uniform vec3 U[24];' +
@@ -171,7 +173,13 @@ function roomSize() { return Math.max(.5, Math.min(1, innerWidth / 1000)); }
 function spot() {
   var h = fx.get('height');
   if (hall()) return [innerWidth < ui.PHONE ? 110 : 210, -h];
-  /* over the page's own corner: app:header's ⌂ and title, top left */
+  /* over the app's icon before its name (kit 14), as HL-Design hangs it */
+  var p = document.querySelector('.nb-hdr .nb-hdr-path');
+  if (p && document.documentElement.hasAttribute('data-nb-app')) {
+    var pb = p.getBoundingClientRect(), ib = getComputedStyle(p, '::before');
+    if (pb.width && ib.display !== 'none' && parseFloat(ib.width) > 0) return [Math.max(0, Math.min(innerWidth, pb.left + parseFloat(ib.width) / 2)), -h];
+  }
+  /* else over the page's own corner: app:header's ⌂ and title, top left */
   var e = document.querySelector('.nb-hdr .nb-home, .nb-hdr .nb-hdr-title');
   var b = e && e.getBoundingClientRect();
   return [b && b.width ? Math.max(0, Math.min(innerWidth, b.left + Math.min(b.width, 48) / 2)) : 60, -h];
@@ -263,8 +271,9 @@ function draw(now) {
    a sign over a door, with one flicker; the icon grows and breathes. The
    door is the stylesheet's. Touch screens can't point: there the stylesheet
    shows every tile as if pointed at, but the lamps stay off (as in the
-   mockup), so the page doesn't fill with every app's color at once. Only
-   apps that are on have a lamp. */
+   mockup), so the page doesn't fill with every app's color at once. An app
+   that's off or offered lights up too; its door stays shut (the
+   stylesheet's). An icon that keeps its box doesn't grow or breathe. */
 var touch = window.matchMedia('(hover: none)');
 var TL = {
   m: new Map(),          /* tile → {v, t, k, col, last} */
@@ -274,7 +283,7 @@ var TL = {
     TL.last = now;
     TL.m.forEach(function(o, el) {
       if (!el.isConnected) { TL.m.delete(el); return; }
-      o.t = el.getAttribute('data-nb-tile') !== 'on' ? 0 : el === TL.hot ? 1 : 0;
+      o.t = el === TL.hot ? 1 : 0;
       var d = o.t - o.v;
       if (!fx.motion()) o.v = o.t;
       else if (Math.abs(d) > .004) { o.v += d * (1 - Math.exp(-dt * 3.2 / ((o.t > o.v ? 180 : 520) / 1000))); run = true; }
@@ -336,11 +345,12 @@ function tileScan() {
       o.col = lightOf(c);
       kick();
     };
-    var c = tileRoom(el);
+    var c = el.getAttribute('data-nb-tile') === 'offered' ? OFFERED_ROOM : tileRoom(el);
     if (c) put(c);
     else if (!k.asked) {
       k.asked = true;
-      ui.room.of(el.getAttribute('data-nb-app'), function(c) { if (c && /^#[0-9a-f]{6}$/i.test(c)) put(c.toLowerCase()); });
+      /* an app with no color of its own gets the neutral room, not the hall's */
+      ui.room.of(el.getAttribute('data-nb-app'), function(c) { put(c && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : ROOM_DEFAULT); });
     }
     /* the icon without its tile's outline: the tile shows when you point.
        The picture this person sees is --nb-tile-icon (else the face's) */
@@ -357,6 +367,7 @@ function tileScan() {
     if (!path) { k.failed = true; return; }
     ui.room.glyph(path, function(g) {
       if (!fx.live() || k.src !== src) return;
+      boxed(el, f, k, !g);
       if (!g) { k.failed = true; return; }
       f.style.backgroundImage = g;
       k.out = g;
@@ -365,13 +376,21 @@ function tileScan() {
   /* a tile's icon arrives when its picture has loaded */
   if (more && TL.tries++ < 40) fx.later(tileScan, 250);
 }
+/* an icon that keeps its box (one the glyph cleaner can't take out, such as
+   Newbound's default) keeps its size: grown, it would be a big boxed picture */
+function boxed(el, f, k, on) {
+  if (k.size === undefined) k.size = f.style.backgroundSize;
+  k.boxed = on;
+  if (on) f.style.backgroundSize = '42%'; // design-ok: the icon's size at rest, 84 px in a 200 px tile
+  else f.style.backgroundSize = k.size;
+}
 function tileOf(t) { var e = t && t.closest && t.closest('.nb-tile[data-nb-app]'); return e && TL.m.has(e) ? e : null; }
 function tileHot(el) {
   if (el === TL.hot) return;
   var was = TL.hot;
   TL.hot = el;
   if (was) { TL.anims.forEach(function(a) { if (a.el === was) { a.cancel(); TL.anims.delete(a); } }); }
-  if (el && el.getAttribute('data-nb-tile') === 'on' && fx.motion()) {
+  if (el && fx.motion()) {
     /* the sign catches with one flicker; the icon breathes while you point */
     var nm = el.querySelector('.nb-tile-name'), f = el.querySelector('.nb-tile-face');
     if (nm && nm.animate) {
@@ -380,7 +399,7 @@ function tileHot(el) {
       a.el = el; TL.anims.add(a);
       a.onfinish = function() { TL.anims.delete(a); };
     }
-    if (f && f.animate) {
+    if (f && f.animate && !(TL.kept.get(el) || {}).boxed) {
       var p = f.animate([{ backgroundSize: '69%' }, { backgroundSize: '75.2%' }, { backgroundSize: '69%' }],
         { duration: 1100, delay: 300, iterations: Infinity, easing: 'cubic-bezier(.45,0,.55,1)' });
       p.el = el; TL.anims.add(p);
@@ -420,6 +439,7 @@ function tileStop() {
     if (k.room !== undefined) { if (k.room) el.style.setProperty('--room', k.room); else el.style.removeProperty('--room'); }
     var f = el.querySelector('.nb-tile-face');
     if (f && k.out && f.style.backgroundImage === k.out) f.style.backgroundImage = k.orig || '';
+    if (f && k.size !== undefined) f.style.backgroundSize = k.size;
   });
   TL.kept.clear(); TL.m.clear(); TL.hot = null;
 }
@@ -504,6 +524,8 @@ return {
   effects: EFFECTS,
   start: function() {
     lampEffect.note = slowHere() ? 'This computer draws it still.' : '';
+    /* the stylesheet's still lamp is warm in the hall too */
+    if (hall()) R.setAttribute('data-nb-hall', '');
     setMode(wanted());
     tileStart();
     flashStart();
@@ -519,6 +541,7 @@ return {
     tileStop();
     flashStop();
     R.removeAttribute('data-nb-lamp');
+    R.removeAttribute('data-nb-hall');
     R.style.removeProperty('--text-dim');
     L.cv = null; L.g = null; L.raf = 0;
   },
