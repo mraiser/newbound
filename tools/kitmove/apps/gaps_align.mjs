@@ -45,7 +45,7 @@ const TWO = `(() => { ${H}
   const th = [...document.querySelectorAll('.nb-table-t th')][0], bs = [...th.querySelectorAll('button, .nb-table-subsep')];
   const base = bs.map((e) => W(e).bottom);
   return { block: d(mid(R(w)) - rowMid), groups: d(mid(W(td[1])) - rowMid), more: more ? d(mid(R(more)) - rowMid) : 0,
-    lines: d(W(t1).left - W(t2).left), edge: d(W(t1).left - R(th).left), head: d(Math.max(...base) - Math.min(...base)) }; })()`;
+    lines: d(W(t1).left - W(t2).left), edge: d(W(t1).left - R(th).left - parseFloat(getComputedStyle(th).paddingLeft)), head: d(Math.max(...base) - Math.min(...base)) }; })()`;
 const ICON = `(() => { ${H}
   return [...document.querySelectorAll('.nb-table-t tbody tr')].map((tr) => { const im = tr.querySelector('.nb-cell-ic'), t = tr.querySelector('.nb-cell-t'), row = R(tr);
     const td2 = tr.querySelectorAll('td')[1];
