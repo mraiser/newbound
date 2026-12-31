@@ -151,7 +151,7 @@
     "note": "*none*"
    },
    "code": [
-    "peer.peer element button.copyinfobutton “My code”",
+    "peer.peer element button.nb-btn “My code”",
     "peer.peer handler click .copyinfobutton",
     "peer.peer link ../app/asset/app/icons/ui/dark/copy.svg"
    ],
@@ -170,7 +170,7 @@
    },
    "code": [
     "peer.peer command peer.discovery()",
-    "peer.peer element button.addpeerbutton “Add device”",
+    "peer.peer element button.nb-btn “Add device”",
     "peer.peer element button.peers-tab “Code”",
     "peer.peer element button.peers-tab “Manual”",
     "peer.peer element button.peers-tab “On this network”",
@@ -581,7 +581,7 @@
     "peer.headsup link ../peer/remote/",
     "peer.peer command app.libs()",
     "peer.peer command dev.crate_versions()",
-    "peer.peer element button.updateallpeersbutton “Update all”",
+    "peer.peer element button.nb-btn “Update all”",
     "peer.peer handler click #updateallpeersnow",
     "peer.peer handler click .close-update-peers",
     "peer.peer handler click .updateallpeersbutton",
@@ -838,7 +838,7 @@
     "note": ""
    },
    "code": [
-    "peer.peer element button.thisdev-copy “Copy device ID”",
+    "peer.peer element button.nb-ib “Copy device ID”",
     "peer.peer handler click .thisdev-copy",
     "peer.peer link ../app/asset/app/icons/ui/dark/copy.svg"
    ],
@@ -962,9 +962,9 @@
     "peer.peer command peer.public_address(refresh)",
     "peer.peer command security.deleteuser(id)",
     "peer.peer command security.setuser()",
-    "peer.peer element button.copyinfobutton “My code”",
     "peer.peer element button.nb-btn “Connect”",
     "peer.peer element button.nb-btn “Copy code”",
+    "peer.peer element button.nb-btn “My code”",
     "peer.peer element button.nb-btn “Remove”",
     "peer.peer element button.peers-tab “Code”",
     "peer.peer element button.peers-tab “Manual”",
@@ -1620,17 +1620,17 @@
   "peer.peer element a.peers-ib “Help”": [
    "PEERS-L15"
   ],
-  "peer.peer element button.thisdev-copy “Copy device ID”": [
+  "peer.peer element button.nb-ib “Copy device ID”": [
    "PEERS-L04"
   ],
-  "peer.peer element button.copyinfobutton “My code”": [
+  "peer.peer element button.nb-btn “My code”": [
    "PEERS-08",
    "PEERS-L09"
   ],
-  "peer.peer element button.addpeerbutton “Add device”": [
+  "peer.peer element button.nb-btn “Add device”": [
    "PEERS-09"
   ],
-  "peer.peer element button.updateallpeersbutton “Update all”": [
+  "peer.peer element button.nb-btn “Update all”": [
    "PEERS-28"
   ],
   "peer.peer element button.upper-right “Close”": [
