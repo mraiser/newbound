@@ -374,6 +374,10 @@
 :root[data-theme="half-light"] .nb-cdel-row .nb-input {
   margin-left: -14px; /* design-ok: the shape reaches 14 px past the words */
 }
+:root[data-theme="half-light"] :is(.nb-pop, .nb-drawer) .nb-cdel-row .nb-input {
+  margin-left: -10px; /* design-ok: in a glass panel, 10 px past the words, as its fields */
+  padding-left: 10px; /* design-ok: the words 10 px in */
+}
 
 /* ---- 6b. Choices (the kit
 
