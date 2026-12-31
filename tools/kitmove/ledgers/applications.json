@@ -1429,6 +1429,25 @@
    },
    "code": [],
    "parity": []
+  },
+  {
+   "id": "APPS-60",
+   "text": "A computer without a graphics card (a software graphics driver, or Half-Light's first frames drawn slowly) shows **Graphite** for a person whose theme is Half-Light, by itself and for that browser only; their own theme stays Half-Light. **Applications ▸ Themes** says \"This computer shows Graphite so it stays quick.\" with **Why?**, and the theme's drawer has **Show it here anyway** (the still lamp) and **Show Graphite here** (kit 12).",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/themes_page.mjs › theme-weak-device"
+    ],
+    "note": ""
+   },
+   "code": [
+    "app.themes handler click .tm-why",
+    "app.themes handler nb-theme-device (document)"
+   ],
+   "parity": []
   }
  ],
  "parity_rows": [
@@ -2660,6 +2679,12 @@
   ],
   "app.app timer setTimeout 120 in drop": [
    "APPS-56"
+  ],
+  "app.themes handler click .tm-why": [
+   "APPS-60"
+  ],
+  "app.themes handler nb-theme-device (document)": [
+   "APPS-60"
   ]
  },
  "contracts": [

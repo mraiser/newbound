@@ -16,6 +16,10 @@
 .tm-sec .nb-info { margin: 0 0 0 2px; } /* design-ok: §X.13, the ⓘ 6 px after its label with the row's 4 px gap */
 .tm-cnt { margin-left: auto; font: 400 13px/20px var(--sans); color: var(--text-dim); }
 .tm-note { margin: var(--space-8) 0 0; font: 400 13px/20px var(--sans); color: var(--text-dim); }
+/* this computer shows Graphite for a theme that needs a graphics card (kit 12):
+   the line, then a quiet button after it */
+.tm-here { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-8) var(--space-12); margin: var(--space-12) 0 0; }
+.tm-here .tm-note { flex: 0 1 auto; margin: 0; }
 
 /* the cards: a real page in the theme, drawn small, then its name */
 .tm-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-24); }

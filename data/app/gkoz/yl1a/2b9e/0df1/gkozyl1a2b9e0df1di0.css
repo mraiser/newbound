@@ -12,10 +12,10 @@
    there), keyboard focus shows all that pointing shows plus the 2 px ring,
    and a touch screen shows the edges all the time.
 
-   Not here, because a theme is CSS only (the plumbing loads one stylesheet):
-   the moving lamp and each app's own room color (half-light.js), and the
-   layout features (three parts, help beside the page, the seen list). The
-   room's color is the kit's --room: each app's own color, the kit's
+   The lamp that moves and lights the wall is the theme's script (its js,
+   kit 10); what's here is its still picture, which a computer without a
+   graphics card keeps. Not here: the layout features (three parts, help
+   beside the page). The room's color is the kit's --room: each app's own color, the kit's
    default #d8dee6 when it has none (kit v3). On an older kit with no
    --room, every room is Half-Light's neutral room, #c9bcae. */
 
@@ -69,6 +69,12 @@
    Anything solid (a panel, a dialog) covers it. */
 :root[data-theme="half-light"] body {
   background-image: radial-gradient(520px 460px at 60px -24px, color-mix(in srgb, var(--accent) 30%, transparent), transparent); /* design-ok: Half-Light's ceiling lamp, in the room's color (HALF-LIGHT.md, The light) */
+}
+
+/* The script's lamp: "lit" while its canvas draws the wall (it covers the
+   still picture), "off" when the person switched the lamp off */
+:root[data-theme="half-light"][data-nb-lamp="off"] body {
+  background-image: none;
 }
 
 /* ---- 3. The header: no bar, so the lamp shows. Same items, same order ---- */

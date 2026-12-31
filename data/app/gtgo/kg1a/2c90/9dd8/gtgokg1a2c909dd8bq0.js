@@ -97,7 +97,13 @@ function themeOf(id) {
   if (BUILT[id]) return { id: id, name: BUILT[id].name, base: id, builtIn: true, v: {}, room: id === 'half-light', from: '' };
   return mineList().filter(function(t) { return t.id === id; })[0] || null;
 }
-function savedId() { var t = UI.theme.trying && UI.theme.trying(); return t ? (localStorageGet('nb-theme') || 'graphite') : UI.theme.current(); }
+// the person's own theme: kit 12's picked() (also while this computer shows
+// Graphite for it, or another theme is tried in this tab)
+function savedId() {
+  if (UI.theme.picked) return UI.theme.picked();
+  var t = UI.theme.trying && UI.theme.trying();
+  return t ? (localStorageGet('nb-theme') || 'graphite') : UI.theme.current();
+}
 function localStorageGet(k) { try { return localStorage.getItem(k); } catch (x) { return null; } }
 function byWords(t) { return t.builtIn ? 'Built in' + (t.id === 'graphite' ? ' · Default' : '') : 'Made by you, from ' + (t.from || BUILT[t.base].name); }
 // the base's css, once
@@ -305,6 +311,11 @@ me.attach = function(o) {
   document.addEventListener('nb-theme-try', function(e) { if (!(e.detail && e.detail.id)) tryBanner(null); });
   document.addEventListener('nb-themes-mine', function() { if (S.on && S.view === 'gallery') drawGallery(); });
   document.addEventListener('nb-theme', function() { if (S.on && S.view === 'gallery') drawCards(); });
+  document.addEventListener('nb-theme-device', function() {
+    if (!S.on || S.view !== 'gallery') return;
+    drawCards(); drawDevice();
+    if (S.drawer) { var x = themeOf(S.drawer.id); if (x) drawDrawer(x, S.drawer.tm); }
+  });
   document.addEventListener('nb-details', function() { PAGES = {}; });
   var rw = 0, rt = 0;
   window.addEventListener('resize', function() {
@@ -358,7 +369,7 @@ function drawGallery() {
   ROOT.className = 'tm tm-gal';
   ROOT.innerHTML = '<div class="tm-col">'
     + '<div class="nb-ph"><h2>Themes</h2><p>How Newbound looks for you, wherever you sign in to this Newbound. Each person picks their own.</p></div>'
-    + '<h3 class="nb-mlabel tm-l">On this device</h3><div class="tm-cards" role="list"></div>'
+    + '<h3 class="nb-mlabel tm-l">On this device</h3><div class="tm-cards" role="list"></div><div class="tm-here tm-dev" hidden></div>'
     + '<div class="tm-sec"><h3 class="nb-mlabel">Move your look</h3>' + UI.info({ name: 'Move your look',
         text: 'Your look stays on this Newbound. To use it on another Newbound, export it here and import it there. The file holds your theme and the themes you made. Your app icons aren’t in it.',
         details: [{ title: 'File', value: '.nbtheme: JSON, colors and sizes only' }, { title: 'Saved as', value: 'runtime › theme_' + S.who.user }] }) + '</div>'
@@ -374,7 +385,31 @@ function drawGallery() {
   q('.tm-import').addEventListener('click', function() { q('.tm-file').click(); });
   q('.tm-file').addEventListener('change', function(e) { var f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) importLook(f); });
   drawCards();
+  drawDevice();
   drawCoverage();
+}
+// This computer has no graphics card for the person's theme (Half-Light's
+// moving lamp; kit 12, ui.theme.device()): one plain line, and Why? opens
+// the theme's drawer, which says why and can show it here anyway.
+function drawDevice() {
+  var box = q('.tm-dev');
+  if (!box) return;
+  var d = UI.theme.device ? UI.theme.device() : null, t = d && themeOf(savedId());
+  box.hidden = !(d && d.needs && d.weak && t);
+  if (box.hidden) { box.innerHTML = ''; return; }
+  box.innerHTML = '<p class="tm-note">' + (d.force ? 'This computer shows ' + esc(t.name) + ' anyway. It may be slow here.' : 'This computer shows Graphite so it stays quick.') + '</p>'
+    + '<button type="button" class="nb-btn quiet tm-why">Why?</button>';
+  q('.tm-why', box).addEventListener('click', function() { go({ themes: true, theme: t.id }); });
+}
+// In a drawer: a theme that needs a graphics card, on a computer without one
+function hereRow(t, using) {
+  var d = UI.theme.device ? UI.theme.device() : null;
+  if (!d || !d.weak || t.base !== 'half-light') return '';
+  var why = d.why || 'it has no graphics card for the moving light';
+  if (!using) return '<div class="tm-here"><p class="tm-note">This computer would show Graphite instead, so it stays quick: ' + esc(why) + '.</p></div>';
+  return d.force
+    ? '<div class="tm-here"><p class="tm-note">Shown on this computer anyway, though ' + esc(why) + '. Its lamp stands still here.</p><button type="button" class="nb-btn secondary tm-unforce">Show Graphite here</button></div>'
+    : '<div class="tm-here"><p class="tm-note">This computer shows Graphite instead, so it stays quick: ' + esc(why) + '. Your other devices still show ' + esc(t.name) + '.</p><button type="button" class="nb-btn secondary tm-force">Show it here anyway</button></div>';
 }
 function drawCards() {
   var box = q('.tm-cards');
@@ -466,7 +501,7 @@ function drawDrawer(t, body) {
     + (using ? '<span class="nb-pill"><span class="nb-dot" aria-hidden="true"></span>In use by you</span>' : '<button type="button" class="nb-btn main tm-use">Use it</button>')
     + (using ? '' : tr === t.id ? '<button type="button" class="nb-btn secondary tm-stoptry">Stop trying</button>' : '<button type="button" class="nb-btn secondary tm-try">Try in this tab</button>')
     + '<button type="button" class="nb-btn quiet tm-edit">' + (t.builtIn ? 'Edit a copy' : 'Edit') + '</button>'
-    + '</div><p class="tm-note">Changes only your theme. Others on this device keep theirs.</p>'
+    + '</div><p class="tm-note">Changes only your theme. Others on this device keep theirs.</p>' + hereRow(t, using)
     + '<h3 class="nb-mlabel tm-sp">Other apps in ' + esc(t.name) + '</h3><div class="tm-shots"></div>'
     + '<p class="tm-note">Drawn here from the kit’s own parts, as each page looks in this theme.</p>'
     + (t.builtIn ? '' : '<div class="tm-acts tm-rm"><button type="button" class="nb-btn danger tm-remove"><img src="' + ICONS + 'delete.svg" alt="">Remove ' + esc(t.name) + '</button></div>');
@@ -474,6 +509,8 @@ function drawDrawer(t, body) {
   on('.tm-use', function() { useTheme(t); });
   on('.tm-try', function() { tryTheme(t); });
   on('.tm-stoptry', function() { UI.theme.tryOff(); });
+  on('.tm-force', function() { UI.theme.force(true); });
+  on('.tm-unforce', function() { UI.theme.force(false); });
   on('.tm-edit', function() { if (S.drawer) S.drawer.close(); go({ themes: true, edit: t.id, copy: t.builtIn ? true : null }); });
   var rm = q('.tm-remove', body);
   if (rm) rm.addEventListener('click', function() {
@@ -578,7 +615,7 @@ function importLook(file) {
       if (!res || res.status != 'ok') return importErr('Couldn’t import it: ' + ((res && res.msg) || 'no reply') + ' Nothing changed.');
       var want = String(o.theme || 'graphite'), known = want === 'graphite' || want === 'half-light' || ids.indexOf(want) > -1;
       var finish = function() {
-        var t = themeOf(UI.theme.current());
+        var t = themeOf(savedId());
         UI.toast('Imported your look: ' + (t ? t.name : 'Graphite') + '.', { action: 'Undo', onAction: function() {
           UI.theme.save(before.themes, function() { UI.theme.set(before.theme); });
         } });
