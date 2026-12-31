@@ -79,29 +79,29 @@
               <div class='nb-label ss-label' id='ss-bind-label'>Who can open this device <span class='ss-dot' aria-hidden='true'></span></div>
               <button type='button' class='nb-info' aria-label='About Who can open this device' data-info='{"text":"Which network addresses Newbound’s web interface answers on. Signing in still applies to everyone.","details":[{"title":"Setting key","value":"http_address"}]}'></button>
             </div>
-            <div class='ss-choices' role='radiogroup' aria-labelledby='ss-bind-label'>
-              <label class='ss-choice'>
+            <div class='nb-choices' role='radiogroup' aria-labelledby='ss-bind-label'>
+              <label class='nb-choice'>
                 <input type='radio' name='ss-bind' value='127.0.0.1'>
-                <span class='ss-choice-box'>
-                  <span class='ss-radio'></span>
-                  <span><span class='ss-choice-title'>Only this computer</span><span class='ss-choice-desc'>Other devices can't reach the web interface.</span></span>
-                  <span class='ss-choice-code'>127.0.0.1</span>
+                <span class='nb-choice-box'>
+                  <span class='nb-choice-dot'></span>
+                  <span><span class='nb-choice-t'>Only this computer</span><span class='nb-choice-d'>Other devices can't reach the web interface.</span></span>
+                  <span class='nb-choice-code'>127.0.0.1</span>
                 </span>
               </label>
-              <label class='ss-choice'>
+              <label class='nb-choice'>
                 <input type='radio' name='ss-bind' value='0.0.0.0'>
-                <span class='ss-choice-box'>
-                  <span class='ss-radio'></span>
-                  <span><span class='ss-choice-title'>Any device on the network</span><span class='ss-choice-desc'>Phones and other computers can open it too. Login still applies.</span></span>
-                  <span class='ss-choice-code'>0.0.0.0</span>
+                <span class='nb-choice-box'>
+                  <span class='nb-choice-dot'></span>
+                  <span><span class='nb-choice-t'>Any device on the network</span><span class='nb-choice-d'>Phones and other computers can open it too. Login still applies.</span></span>
+                  <span class='nb-choice-code'>0.0.0.0</span>
                 </span>
               </label>
-              <label class='ss-choice'>
+              <label class='nb-choice'>
                 <input type='radio' name='ss-bind' value='custom'>
-                <span class='ss-choice-box'>
-                  <span class='ss-radio'></span>
-                  <span><span class='ss-choice-title'>One specific address</span><span class='ss-choice-desc'>For computers with more than one network connection.</span></span>
-                  <span class='ss-choice-code'>custom</span>
+                <span class='nb-choice-box'>
+                  <span class='nb-choice-dot'></span>
+                  <span><span class='nb-choice-t'>One specific address</span><span class='nb-choice-d'>For computers with more than one network connection.</span></span>
+                  <span class='nb-choice-code'>custom</span>
                 </span>
               </label>
             </div>
