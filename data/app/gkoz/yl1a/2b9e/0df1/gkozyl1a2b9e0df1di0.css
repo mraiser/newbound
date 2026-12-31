@@ -902,11 +902,11 @@
   opacity: .62;
 }
 /* went wrong: the shut door, not dim, under a small red lamp */
-:root[data-theme="half-light"] :is(.nb-state-error, .nb-state-peer):not(.nb-state-in-list)::before,
+:root[data-theme="half-light"] .nb-state:has(> .nb-state-ln.nb-state-err):not(.nb-state-in-list)::before,
 :root[data-theme="half-light"] .nb-syscol.nb-sys-error::before {
   opacity: 1;
 }
-:root[data-theme="half-light"] :is(.nb-state-error, .nb-state-peer):not(.nb-state-in-list)::after,
+:root[data-theme="half-light"] .nb-state:has(> .nb-state-ln.nb-state-err):not(.nb-state-in-list)::after,
 :root[data-theme="half-light"] .nb-syscol.nb-sys-error::after {
   content: "";
   order: -1;
@@ -918,7 +918,7 @@
   background: #ff6a5c; /* design-ok: HL-Design's red lamp */
   box-shadow: 0 0 18px 5px rgb(255 90 76 / .6); /* design-ok: its light */
 }
-:root[data-theme="half-light"] :is(.nb-state-error, .nb-state-peer):not(.nb-state-in-list) .nb-state-ln.nb-state-err {
+:root[data-theme="half-light"] .nb-state:not(.nb-state-in-list) > .nb-state-ln.nb-state-err {
   color: var(--text);
 }
 /* the system pages (app.system: not found, turned off, went wrong) are
@@ -940,17 +940,17 @@
 :root[data-theme="half-light"] .nb-sys-acts .nb-btn.quiet:first-child {
   margin-left: 0;
 }
-:root[data-theme="half-light"] .nb-sys-err .nb-state::before,
-:root[data-theme="half-light"] .nb-sys-err .nb-state::after {
+:root[data-theme="half-light"] .nb-syscol .nb-state::before,
+:root[data-theme="half-light"] .nb-syscol .nb-state::after {
   content: none;
 }
 /* loading: the door stands ajar, light behind it */
-:root[data-theme="half-light"] :is(.nb-state-loading, .nb-state-slow):not(.nb-state-in-list)::before {
+:root[data-theme="half-light"] .nb-state:has(> .nb-state-ln > .nb-dot.wait):not(.nb-state-in-list)::before {
   background: linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--accent) 40%, #fff) 92%, transparent), color-mix(in srgb, color-mix(in srgb, var(--accent) 80%, #fff) 88%, transparent)); /* design-ok: the light behind the door */
   box-shadow: 0 0 0 1.2px color-mix(in srgb, color-mix(in srgb, var(--accent) 40%, #fff) 70%, transparent), 0 0 34px 2px color-mix(in srgb, var(--accent) 45%, transparent); /* design-ok: its glow */
   opacity: 1;
 }
-:root[data-theme="half-light"] :is(.nb-state-loading, .nb-state-slow):not(.nb-state-in-list)::after {
+:root[data-theme="half-light"] .nb-state:has(> .nb-state-ln > .nb-dot.wait):not(.nb-state-in-list)::after {
   content: "";
   position: absolute;
   top: 62px; /* design-ok: on the door: 48 + 14 */
