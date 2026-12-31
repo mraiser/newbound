@@ -121,3 +121,20 @@
 .nba-tm { font: 400 11px/16px var(--mono); }
 .nba-row:hover, .nba-pop .nba-row:focus-visible { background: var(--panel-2); }
 .nba-undo { border-top: 1px solid var(--line-soft); }
+/* Alert settings: 13 px words, a mono address; the switch 28 × 16 on
+   --panel-3 with a line, its knob 10 px; the sound field and the box are
+   solid with a line round them; a kind fills when pointed */
+.nba-sn, .nba-kw, .nba-box, .nba-note, .nba-pop .nba-in, .nba-tabs button { font-size: 13px; }
+.nba-where { font: 400 11px/16px var(--mono); }
+.nba-kind { border-radius: var(--radius-control); }
+.nba-kind:hover, .nba-sw:hover { background: var(--panel-2); }
+.nba-sw[disabled] { background: none; }
+.nba-sw i { width: 28px; height: 16px; background: var(--panel-3); border: 1px solid var(--line); }
+.nba-sw i::after { left: 2px; top: 2px; width: 10px; height: 10px; background: var(--text-dim); }
+.nba-sw[aria-checked='true'] i { background: var(--accent-dim); border-color: var(--accent-dim); }
+.nba-sw[aria-checked='true'] i::after { left: 14px; background: var(--text); }
+.nba-pop .nba-in { border-color: var(--line); border-radius: var(--radius-control); background: var(--ground); }
+.nba-box { border-color: var(--line); border-radius: var(--radius-control); background: var(--panel-2); }
+.nba-box.nba-good { border-color: var(--good); }
+.nba-tabs button { border-color: var(--line); }
+.nba-tabs button[aria-selected='true'] { background: var(--panel-3); }
