@@ -453,6 +453,183 @@
 }
 :root[data-theme="half-light"] .nb-help-ring { box-shadow: 0 0 22px -4px color-mix(in srgb, var(--accent) 70%, transparent); } /* design-ok: Half-Light's ring is a glow */
 
+/* ---- 11c. An app's tile (the kit's .nb-tile, kit 12): Applications ----
+   Copied from HL-Design's mockup (core/play.css, base.css .hl-door; v1.1).
+   At rest, the app's icon and its name, in the dark; ⋯ shows only when you
+   point. Pointing (or the keyboard) lights the app's lamp (the script), turns
+   the tile into a pane of glass lit in the app's own color, lights the name
+   like a neon sign that grows, makes the icon pop and breathe, and the door
+   at the bottom stands ajar in its lit, arched doorway, with light on the
+   floor in front of it; pressing opens it. The app's own color is --room on
+   the tile (the script sets it from Applications' --nb-tile-room, else
+   ui.room); without it, the page's. Only an app that is on has a door. */
+:root[data-theme="half-light"] .nb-tile-face {
+  border-radius: 44px; /* design-ok: Half-Light's tile corners (HALF-LIGHT.md, Numbers: 44 px) */
+  background-color: transparent;
+  background-size: 42%; /* design-ok: Half-Light's icon, 84 px in a 200 px tile (HALF-LIGHT.md, Numbers) */
+  background-position: 50% 50%;
+  transition: background-size .4s cubic-bezier(.3, 1.7, .5, 1), background-position .42s cubic-bezier(.3, 1.35, .5, 1), background-color .18s, box-shadow .18s;
+}
+/* the pane of glass: a dark film, an edge and a glow from inside in the
+   app's color, and what's behind it a little brighter */
+:root[data-theme="half-light"] .nb-tile:is(:hover, :has(:focus-visible)) .nb-tile-face {
+  background-color: rgb(0 0 0 / .16); /* design-ok: the mockup's pane, 16% dark */
+  background-size: 69%; /* design-ok: the icon pops to 165% (HALF-LIGHT.md, Numbers) */
+  background-position: 50% 52%; /* design-ok: clear of the sign above and the door below */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--room, #c9bcae) 32%, transparent), inset 0 0 22px -6px color-mix(in srgb, var(--room, #c9bcae) 68%, transparent); /* design-ok: the mockup's pane, its edge and its glow */
+  -webkit-backdrop-filter: brightness(1.12) saturate(1.2);
+  backdrop-filter: brightness(1.12) saturate(1.2);
+}
+:root[data-theme="half-light"] .nb-tile[data-nb-tile="on"]:active .nb-tile-face {
+  background-color: color-mix(in srgb, var(--room, #c9bcae) 16%, transparent);
+}
+/* the name: a sign at the top of the tile; pointed at, it lights up like neon,
+   grows and lifts (the mockup's "Lights up") */
+:root[data-theme="half-light"] .nb-tile-name {
+  top: 13px; /* design-ok: the sign hangs 13 px from the tile's top (HL-Design, Sign: from the top) */
+  bottom: auto;
+  left: 0;
+  right: 0;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  height: 26px; /* design-ok: a 16 px name on a sign */
+  margin: 0 auto;
+  padding: 0 13px; /* design-ok: the sign's sides */
+  border-radius: 999px; /* design-ok: a sign is fully round */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px; /* design-ok: Half-Light's app names, 16 px (HL-Design, round 3) */
+  line-height: 25px; /* design-ok: centered on the sign */
+  transform-origin: 50% 0;
+  transition: scale .42s cubic-bezier(.3, 1.45, .5, 1), translate .42s cubic-bezier(.3, 1.45, .5, 1), color .3s, box-shadow .3s, text-shadow .3s;
+}
+:root[data-theme="half-light"] .nb-tile[data-nb-tile="on"]:is(:hover, :has(:focus-visible)) .nb-tile-name {
+  color: color-mix(in srgb, var(--room, #c9bcae) 14%, #fff); /* design-ok: the lit sign's words, white with a touch of the room (HL-Design, Lights up) */
+  box-shadow: inset 0 0 0 1.3px color-mix(in srgb, color-mix(in srgb, var(--room, #c9bcae) 45%, #fff) 95%, transparent), inset 0 0 12px color-mix(in srgb, var(--room, #c9bcae) 70%, transparent), 0 0 18px color-mix(in srgb, var(--room, #c9bcae) 75%, transparent); /* design-ok: the neon sign's tube, its glow inside and out */
+  text-shadow: 0 0 9px color-mix(in srgb, var(--room, #c9bcae) 90%, transparent); /* design-ok: the sign's light */
+  scale: 1.3;
+  translate: 0 -4px; /* design-ok: it lifts as it grows (the mockup's 4.4 px) */
+}
+/* ⋯ and the badge move to the tile's bottom corners, out of the sign's way;
+   ⋯ shows when you point, reach the tile with the keyboard or open it */
+:root[data-theme="half-light"] :is(.nb-tile-more, .nb-tile-badge) {
+  top: auto;
+  bottom: var(--space-12);
+}
+:root[data-theme="half-light"] .nb-tile-more {
+  background: transparent;
+  opacity: 0;
+  transition: opacity .14s;
+}
+:root[data-theme="half-light"] .nb-tile:is(:hover, :has(:focus-visible)) .nb-tile-more,
+:root[data-theme="half-light"] .nb-tile-more:is(:focus-visible, [aria-expanded="true"]) {
+  opacity: 1;
+}
+/* the door (base.css .hl-door, play.css): the lit doorway, arched, with a
+   bright edge and a glow (::before); the leaf on its hinge with a glowing
+   knob (::after), and the light on the floor in front of it (the tile's
+   ::after). 34 px high, 62% as wide; it grows in from the floor */
+:root[data-theme="half-light"] .nb-tile[data-nb-tile="on"] .nb-tile-face::before,
+:root[data-theme="half-light"] .nb-tile[data-nb-tile="on"] .nb-tile-face::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  width: 21.08px; /* design-ok: Half-Light's door, 34 px high and 62% as wide (HALF-LIGHT.md, Numbers) */
+  height: 34px; /* design-ok: Half-Light's door */
+  margin-left: -10.54px; /* design-ok: centered */
+  border-radius: 10.54px 10.54px 0 0; /* design-ok: an arched doorway */
+  pointer-events: none;
+  opacity: 0;
+}
+:root[data-theme="half-light"] .nb-tile[data-nb-tile="on"] .nb-tile-face::before {
+  background: linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--room, #c9bcae) 38%, #fff) 95%, transparent), color-mix(in srgb, color-mix(in srgb, var(--room, #c9bcae) 78%, #fff) 90%, transparent)); /* design-ok: the light in the doorway, pale at the top */
+  box-shadow: 0 0 0 1.2px color-mix(in srgb, color-mix(in srgb, var(--room, #c9bcae) 40%, #fff) 75%, transparent), 0 0 26px color-mix(in srgb, var(--room, #c9bcae) 75%, transparent); /* design-ok: the doorway's bright edge and glow */
+  scale: .86 .3;
+  transform-origin: 50% 100%;
+  transition: opacity .5s ease, scale .5s cubic-bezier(.25, 1.25, .4, 1);
+}
+/* the leaf turns on its hinge (left), seen from the middle of the doorway
+   (the mockup's 116 px perspective), and grows in with the doorway */
+:root[data-theme="half-light"] .nb-tile[data-nb-tile="on"] .nb-tile-face::after {
+  background: radial-gradient(circle at 16.6px 19.9px, #fff 0 1.4px, rgb(255 255 255 / .3) 1.9px, transparent 3.6px), linear-gradient(100deg, color-mix(in srgb, var(--room, #c9bcae) 34%, #101012), color-mix(in srgb, var(--room, #c9bcae) 16%, #0b0b0d)); /* design-ok: the leaf, and its knob with a glow */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, color-mix(in srgb, var(--room, #c9bcae) 45%, #fff) 38%, transparent); /* design-ok: the leaf's edge */
+  transform-origin: 0 50%;
+  transform: translate(10.54px, 17px) scale(.86, .3) translate(-10.54px, -17px) translateX(10.54px) perspective(115.6px) translateX(-10.54px) rotateY(0deg); /* design-ok: shut and small until you point (grown from the floor's middle, seen from the doorway's middle) */
+  transition: opacity .5s ease, transform .65s cubic-bezier(.3, 1.2, .4, 1);
+}
+:root[data-theme="half-light"] .nb-tile[data-nb-tile="on"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -14px; /* design-ok: in front of the door, on the floor under the tile */
+  width: 54.8px; /* design-ok: 2.6 times the door's width */
+  height: 16px; /* design-ok: the light on the floor */
+  margin-left: -27.4px; /* design-ok: centered */
+  background: radial-gradient(50% 100% at 50% 0, color-mix(in srgb, var(--room, #c9bcae) 80%, transparent), transparent); /* design-ok: the doorway's light on the floor */
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .5s ease;
+}
+:root[data-theme="half-light"] .nb-tile[data-nb-tile="on"]:is(:hover, :has(:focus-visible)) .nb-tile-face::before {
+  opacity: 1;
+  scale: 1;
+}
+:root[data-theme="half-light"] .nb-tile[data-nb-tile="on"]:is(:hover, :has(:focus-visible))::after {
+  opacity: 1;
+}
+:root[data-theme="half-light"] .nb-tile[data-nb-tile="on"]:is(:hover, :has(:focus-visible)) .nb-tile-face::after {
+  opacity: 1;
+  transform: translate(10.54px, 17px) scale(1, 1) translate(-10.54px, -17px) translateX(10.54px) perspective(115.6px) translateX(-10.54px) rotateY(-31.2deg); /* design-ok: ajar, 40% of 78° (HALF-LIGHT.md, Numbers) */
+}
+:root[data-theme="half-light"] .nb-tile[data-nb-tile="on"]:active .nb-tile-face::after {
+  transform: translate(10.54px, 17px) scale(1, 1) translate(-10.54px, -17px) translateX(10.54px) perspective(115.6px) translateX(-10.54px) rotateY(-78deg); /* design-ok: open */
+  transition-duration: .5s, .2s;
+}
+/* without the moving lamp (the still picture, or the lamp off) the app's
+   lamp is a soft glow behind its tile */
+:root[data-theme="half-light"]:not([data-nb-lamp="lit"]) .nb-tile[data-nb-tile="on"]::before {
+  content: "";
+  position: absolute;
+  inset: 50%; /* a point in the tile's middle: a box reaching past the tile would widen the page (and slide it sideways on a phone); its shadow glows past it instead */
+  z-index: -1;
+  border-radius: 50%;
+  box-shadow: 0 0 130px 60px color-mix(in srgb, var(--room, #c9bcae) 55%, transparent); /* design-ok: an app's lamp, still */
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .52s;
+}
+:root[data-theme="half-light"]:not([data-nb-lamp="lit"]) .nb-tile[data-nb-tile="on"]:is(:hover, :has(:focus-visible))::before {
+  opacity: 1;
+  transition-duration: .18s;
+}
+/* a touch screen can't point, so it shows what pointing shows: the pane, the
+   lit sign, ⋯ and the door ajar (Alex, Dec 31: everything as if pointed at).
+   The app's lamps stay off, as in the mockup: only the tile you open lights
+   up, so the page doesn't fill with every app's color at once */
+@media (any-hover: none) {
+  :root[data-theme="half-light"] .nb-tile .nb-tile-face {
+    background-size: 69%; /* design-ok: as when pointed at */
+    background-position: 50% 52%; /* design-ok: clear of the sign and the door */
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--room, #c9bcae) 32%, transparent), inset 0 0 22px -6px color-mix(in srgb, var(--room, #c9bcae) 68%, transparent); /* design-ok: the pane's edge and glow */
+  }
+  :root[data-theme="half-light"] .nb-tile-more { opacity: 1; }
+  :root[data-theme="half-light"] .nb-tile[data-nb-tile="on"] .nb-tile-name {
+    color: color-mix(in srgb, var(--room, #c9bcae) 14%, #fff); /* design-ok: the lit sign's words */
+    box-shadow: inset 0 0 0 1.3px color-mix(in srgb, color-mix(in srgb, var(--room, #c9bcae) 45%, #fff) 95%, transparent), inset 0 0 12px color-mix(in srgb, var(--room, #c9bcae) 70%, transparent); /* design-ok: the lit sign, no glow past the tile */
+  }
+  :root[data-theme="half-light"] .nb-tile[data-nb-tile="on"] .nb-tile-face::before,
+  :root[data-theme="half-light"] .nb-tile[data-nb-tile="on"]::after {
+    opacity: 1;
+    scale: 1;
+  }
+  :root[data-theme="half-light"] .nb-tile[data-nb-tile="on"] .nb-tile-face::after {
+    opacity: 1;
+    transform: translate(10.54px, 17px) scale(1, 1) translate(-10.54px, -17px) translateX(10.54px) perspective(115.6px) translateX(-10.54px) rotateY(-31.2deg); /* design-ok: ajar */
+  }
+}
+
 /* ---- 12. Touch screens: a finger can't point, so the edges stay ---- */
 @media (any-hover: none) {
   :root[data-theme="half-light"] :is(.nb-btn, .nb-ib, .nb-hdr-ib, .nb-hdr .nb-home, .nb-sysbar-home, .nb-hdr-bell, .nb-compact .nb-find, .nb-hdr-action, .nb-pagefind, .nb-info) {
