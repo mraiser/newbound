@@ -849,7 +849,7 @@
 /* ? while the help is open: lit in the room's color, no plate */
 :root[data-theme="half-light"] .nb-hdr-help[aria-expanded="true"]:not(:hover, :focus-visible) {
   background: transparent;
-  color: color-mix(in srgb, var(--accent) 70%, #fff);
+  color: color-mix(in srgb, var(--accent) 70%, #fff); /* design-ok: HL-Design's ? while help is open, the room's color made lighter */
 }
 :root[data-theme="half-light"] .nb-hdr-help[aria-expanded="true"]:not(:hover, :focus-visible)::before {
   opacity: 0;
@@ -926,6 +926,10 @@
   border-radius: 10px; /* design-ok: HL-Design's switch */
   font-size: 14px;
   line-height: 21px;
+}
+/* compact, with no words, the switch stays a 40 x 32 target (§X.16) */
+:root[data-theme="half-light"] .nb-compact .nb-hdr-sw {
+  padding: 0 3px; /* design-ok: the 34 px track in a 40 px target */
 }
 :root[data-theme="half-light"] :is(.nb-hdr .nb-hdr-sw, .nb-you-menu .nb-you-sw2):is(:hover, :focus-visible) {
   background: color-mix(in srgb, var(--accent) 13%, transparent);
