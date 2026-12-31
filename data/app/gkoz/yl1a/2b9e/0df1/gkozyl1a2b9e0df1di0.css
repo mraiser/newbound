@@ -734,15 +734,18 @@
   font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
   line-height: 20px;
 }
-:root[data-theme="half-light"] .nb-table-t :is(th, td):not(.nb-table-ck, .nb-table-act) {
-  padding: 0 14px; /* design-ok: HL-Design's 14 px each side of a cell's words */
+:root[data-theme="half-light"] .nb-table-t :is(th, td):first-child:not(.nb-table-ck) {
+  padding-left: 14px; /* design-ok: the first words stay on the content's edge, the table 14 px past it */
+}
+:root[data-theme="half-light"] .nb-table-t :is(th, td):last-child:not(.nb-table-act) {
+  padding-right: 14px; /* design-ok: the last words end 14 px before the row's round end */
 }
 :root[data-theme="half-light"] .nb-table-t :is(th, td).nb-table-ck {
   padding-left: 14px; /* design-ok: the checkbox's column starts where the words would */
   width: 46px;
 }
-:root[data-theme="half-light"] .nb-table-t td.nb-table-act {
-  padding-right: 6px; /* design-ok: a button at a lit row's end keeps 6 px of air (HALF-LIGHT.md, Details) */
+:root[data-theme="half-light"] .nb-table-t td.nb-table-act .nb-ib {
+  margin-right: 6px; /* design-ok: a button at a lit row's end keeps 6 px of air (HALF-LIGHT.md, Details) */
 }
 :root[data-theme="half-light"] .nb-table-t th:not(.nb-table-ck, .nb-table-act) {
   height: 26px; /* design-ok: HL-Design's table heading, 6 px over the first row */
