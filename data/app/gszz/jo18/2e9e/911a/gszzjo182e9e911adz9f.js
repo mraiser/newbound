@@ -301,6 +301,7 @@ document.addEventListener('pointermove', function(e) {
     if (Math.hypot(dx, dy) < 6) return;
     lift();
   }
+  if (Math.hypot(dx, dy) > 8) DR.moved = true;
   e.preventDefault();
 }, { passive: false });
 document.addEventListener('touchmove', function(e) { if (DR && DR.on) e.preventDefault(); }, { passive: false });
@@ -317,6 +318,8 @@ function drop(cancel) {
   // the click that ends a drag doesn't open the app
   d.c.setAttribute('data-dragged', '1');
   setTimeout(function() { d.c.removeAttribute('data-dragged'); }, 60);
+  // a hold let go without moving (touch): a long press, the tile's menu
+  if (!cancel && d.touch && !d.moved) { d.c.dispatchEvent(new CustomEvent('apps-tile-menu', { bubbles: true })); return; }
   if (!cancel && [].indexOf.call(d.grid.children, d.c) !== d.start) saveOrder(d.sec, placeWords(d.c.getAttribute('data-id')));
   else if (cancel) me.ui.announce(nameOf(d.c.getAttribute('data-id')) + ' stays where it was.');
 }

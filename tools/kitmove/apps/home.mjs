@@ -10,6 +10,7 @@
 //   home-icon          Change icon: a stock icon, Save, the tile, Details and Newbound search show it; Undo; your own picture
 //                      becomes a 256 px PNG; another person still sees Newbound's
 //   home-room          Half-Light: Room color… sets the app's --room on its own pages; Automatic gives it back
+//   home-touch         touch: a long press opens the menu; hold, then drag, moves the tile
 //   home-panels-over   ?, ⚙ and Details open over the apps: no tile moves
 //   home-looks-*       pictures: the sections, the menu and Change icon in both looks at 1440, 1023 and 390 px
 
@@ -18,6 +19,7 @@ export const homeGroups = {
   home: { A: { apps: CORE } },
   homeicon: { A: { apps: CORE } },
   homeroom: { A: { apps: CORE } },
+  hometouch: { A: { apps: CORE } },
 };
 
 const setTheme = (t, id) => t.eval(`new Promise((ok) => document.body.ui.theme.set(${JSON.stringify(id)}, ok))`);
@@ -98,6 +100,41 @@ export const homeTasks = [
       await t.click('button', 'Sort A to Z');
       t.expect(JSON.stringify(await order(t)) === '["app","dev","security"]', 'Sort A to Z left ' + JSON.stringify(await order(t)));
       await t.gone('button', 'Sort A to Z');
+    },
+  },
+  {
+    id: 'home-touch', group: 'hometouch', features: ['APPS-55', 'APPS-56'], timeout: 180,
+    title: 'On a touch screen: a long press opens the tile\'s menu; hold, then drag, moves it',
+    run: async (t) => {
+      try {
+        await t.viewport(390, 844, true);
+        await open(t);
+        const touch = async (type, p) => t.page.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p.x, y: p.y }] : [] });
+        const a = await center(t, '[data-nb-app="dev"]');
+        await touch('touchStart', a);
+        await t.sleep(700);
+        await touch('touchEnd');
+        await t.sleep(600);
+        const items = await menuItems(t);
+        t.expect(items.includes('Details') && items.includes('Change icon…'), 'a long press opened ' + JSON.stringify(items));
+        t.expect((await t.eval('location.pathname')) === '/app/index.html', 'a long press opened the app');
+        await t.shot('long-press-menu');
+        await t.press('Escape');
+        await t.sleep(300);
+        const before = await order(t);
+        const from = await center(t, '[data-nb-app="security"]'), to = await center(t, '[data-nb-app="app"]');
+        await touch('touchStart', from);
+        await t.sleep(600);
+        for (let i = 1; i <= 12; i++) { await touch('touchMove', { x: from.x + (to.x - from.x) * i / 12, y: from.y + (to.y - from.y) * i / 12 }); await t.sleep(30); }
+        await t.sleep(300);
+        await touch('touchEnd');
+        await t.sleep(800);
+        const after = await order(t);
+        t.expect(after[0] === 'security' && JSON.stringify(after) !== JSON.stringify(before), 'hold, then drag left ' + JSON.stringify(before) + ' → ' + JSON.stringify(after));
+        t.expect(!(await menuItems(t)).length, 'a drag also opened the menu');
+      } finally {
+        await t.viewport(1440, 900, false);
+      }
     },
   },
   {

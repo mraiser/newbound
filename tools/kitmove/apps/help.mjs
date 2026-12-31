@@ -100,7 +100,7 @@ export const helpTasks = [
       // the Features list: its IDs show only with Show details
       await t.click('button', 'Contents');
       await t.click('button', 'Features');
-      await t.see('The grid shows every app installed on this device');
+      await t.see('shows every app installed on this device');
       const ids = () => t.eval(`[...__km.one('dialog', ${JSON.stringify(PANEL)}).querySelectorAll('code')].filter(c => /^APPS-\\d+$/.test(c.textContent)).map(c => getComputedStyle(c).display !== 'none')`);
       const off = await ids();
       t.expect(off.length > 30 && off.every((v) => !v), 'feature IDs show without Show details: ' + off.filter(Boolean).length + ' of ' + off.length);

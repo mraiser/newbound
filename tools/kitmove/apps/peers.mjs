@@ -47,7 +47,8 @@ export const tasks = [
     title: 'Available shows B\'s app on A; Install gets it from B and leaves it turned off',
     run: async (t) => {
       await home(t);
-      t.expect(!(await t.has('button', /^KM Test/)), 'KM Test shows before Available is on');
+      // before v1.21 an offered app showed only with Show available on; since, it's always under Offered by your peers
+      if (await t.has('switch', /^(Show )?available$/i)) t.expect(!(await t.has('button', /^KM Test/)), 'KM Test shows before Available is on');
       await showSwitch(t, /^(Show )?available$/i);
       await t.find('button', /^KM Test, available/, { timeout: 15000 });
       await t.shot('available');

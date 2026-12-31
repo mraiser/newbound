@@ -81,6 +81,9 @@ ME.querySelector('.maximize-app-icon').addEventListener('click', function(e) {
 ME.addEventListener('contextmenu', function(e) {
   if (ME.closest('.apps-ghost')) return;
   e.preventDefault();
+  // a touch hold is Applications' to judge: a drag, or let go still, the menu
+  if (document.body.classList.contains('apps-dragging') || ME.classList.contains('apps-slot')) return;
+  if (e.pointerType === 'touch' || (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents)) return;
   menu();
 });
 ME.addEventListener('keydown', function(e) {
