@@ -319,7 +319,8 @@ function drop(cancel) {
   d.c.setAttribute('data-dragged', '1');
   setTimeout(function() { d.c.removeAttribute('data-dragged'); }, 60);
   // a hold let go without moving (touch): a long press, the tile's menu
-  if (!cancel && d.touch && !d.moved) { d.c.dispatchEvent(new CustomEvent('apps-tile-menu', { bubbles: true })); return; }
+  // (after the tap's own click, which would close it again)
+  if (!cancel && d.touch && !d.moved) { setTimeout(function() { d.c.dispatchEvent(new CustomEvent('apps-tile-menu', { bubbles: true })); }, 120); return; }
   if (!cancel && [].indexOf.call(d.grid.children, d.c) !== d.start) saveOrder(d.sec, placeWords(d.c.getAttribute('data-id')));
   else if (cancel) me.ui.announce(nameOf(d.c.getAttribute('data-id')) + ' stays where it was.');
 }

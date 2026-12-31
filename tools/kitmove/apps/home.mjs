@@ -118,7 +118,7 @@ export const homeTasks = [
         const items = await menuItems(t);
         t.expect(items.includes('Details') && items.includes('Change icon…'), 'a long press opened ' + JSON.stringify(items));
         t.expect((await t.eval('location.pathname')) === '/app/index.html', 'a long press opened the app');
-        await t.shot('long-press-menu');
+        // (the picture comes last: taking one resets the emulated touch screen)
         await t.press('Escape');
         await t.sleep(300);
         const before = await order(t);
@@ -132,6 +132,11 @@ export const homeTasks = [
         const after = await order(t);
         t.expect(after[0] === 'security' && JSON.stringify(after) !== JSON.stringify(before), 'hold, then drag left ' + JSON.stringify(before) + ' → ' + JSON.stringify(after));
         t.expect(!(await menuItems(t)).length, 'a drag also opened the menu');
+        await touch('touchStart', await center(t, '[data-nb-app="dev"]'));
+        await t.sleep(700);
+        await touch('touchEnd');
+        await t.sleep(600);
+        await t.shot('long-press-menu');
       } finally {
         await t.viewport(1440, 900, false);
       }
