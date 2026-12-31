@@ -55,7 +55,9 @@
 /* the bell's panel (§X.12), opened from a bell: a popover under its bar
    (the header, Peers' plate), right edges lined up, 380 px wide, min(560px, 100% − 64px) high on both
    pages; on phones a sheet from the bottom, 80 % high, over a scrim. Tokens
-   only. Every edge is 16 px in from the panel's sides. */
+   only. Words start 20 px in from the panel's sides (HL-Design's panel);
+   what ends a row ends 12 px in. Its paint is each look's: Graphite's solid
+   panel with a line round it (app.graphite), Half-Light's glass. */
 .nba-pop, .nba-pop * { box-sizing: border-box; }
 .nba-pop {
   position: fixed;
@@ -65,8 +67,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--panel);
-  border: 1px solid var(--line);
+  border-style: solid;
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-popover);
   color: var(--text);
@@ -76,22 +77,23 @@
 }
 .nba-pop:focus { outline: none; } /* design-ok: the panel takes focus only from script when it opens; its rows and buttons show the ring */
 .nba-pop img { display: block; }
+/* the title row: 56 px, the title 20 px in, ✕ 12 px in */
 .nba-pop-h {
   flex: none;
-  height: 48px;
+  height: 56px; /* design-ok: HL-Design's panel title row */
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  padding: 0 var(--space-8) 0 var(--space-16);
-  border-bottom: 1px solid var(--line-soft);
+  padding: 0 var(--space-12) 0 20px; /* design-ok: HL-Design's panel, words 20 px in */
 }
-.nba-pop-h2 { padding: 0 var(--space-8); }
+.nba-pop-h2 { padding: 0 var(--space-12); }
 .nba-pop-t {
   flex: 1;
   min-width: 0;
   margin: 0;
-  font: 500 16px/24px var(--sans);
-  letter-spacing: normal;
+  font-weight: 500;
+  line-height: 24px;
+  font-family: var(--sans);
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
@@ -113,7 +115,7 @@
   cursor: pointer;
 }
 .nba-ib img { width: 18px; height: 18px; opacity: .6; }
-.nba-ib:hover { background: var(--panel-2); color: var(--text); }
+.nba-ib:hover { color: var(--text); }
 .nba-ib:hover img, .nba-ib:focus-visible img { opacity: 1; }
 .nba-ib.nba-sm { width: 28px; height: 28px; }
 /* ⚙ (Alert settings) is the kit's settings.svg, like ✕ and ←: no glyph rule */
@@ -124,17 +126,17 @@
   display: inline-flex;
   align-items: center;
   margin: 0;
-  padding: 0 var(--space-8);
+  padding: 0 14px; /* design-ok: a button's 14 px sides, §X.10 */
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-round);
   background: transparent;
-  color: var(--text-dim);
-  font: 500 13px/1 var(--sans);
+  font-weight: 500;
+  line-height: 1;
+  font-family: var(--sans);
   white-space: nowrap;
   cursor: pointer;
 }
-.nba-q:hover { background: var(--panel-2); color: var(--text); }
-.nba-q[disabled] { opacity: .45; cursor: not-allowed; background: transparent; color: var(--text-dim); }
+.nba-q[disabled] { opacity: .45; cursor: not-allowed; }
 .nba-pop .nba-mark { margin-left: auto; }
 .nba-pop :focus:not(:focus-visible) { outline: none; }
 .nba-pop :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -146,10 +148,10 @@
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  padding: 0 var(--space-8) 0 var(--space-12);
-  border-bottom: 1px solid var(--line-soft);
+  padding: 0 var(--space-12) 0 var(--space-16);
 }
-/* full height and 4 px in, so a chip's focus ring isn't cut off */
+/* full height and 4 px in, so a chip's focus ring isn't cut off: the
+   chips start 20 px in, as the title */
 .nba-chips {
   flex: 1;
   min-width: 0;
@@ -175,48 +177,50 @@
   margin: 0;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-round);
   background: transparent;
   color: var(--text-dim);
-  font: 500 13px/1 var(--sans);
+  font-weight: 500;
+  line-height: 1;
+  font-family: var(--sans);
   cursor: pointer;
 }
-.nba-chip:first-child { padding: 0 var(--space-8); }
+.nba-chip:first-child { padding: 0 var(--space-4); }
 .nba-chip img { width: 20px; height: 20px; }
-.nba-chip:hover { background: var(--panel-2); color: var(--text); }
-.nba-chip.on { background: var(--panel-3); border-color: var(--line); color: var(--text); }
+.nba-chip:hover { color: var(--text); }
+.nba-chip.on { color: var(--text); }
 
-/* the list: Today / Earlier, rows of 56 px */
+/* the list: Today / Earlier, rows of 60 px, 8 px in from the panel's sides,
+   their words 20 px in (HL-Design's panel rows); a row is a shape of its own
+   when pointed at, with the controls' corners */
 .nba-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: var(--space-8); scrollbar-width: none; }
 .nba-scroll::-webkit-scrollbar { display: none; }
 .nba-g {
   height: var(--group-height);
   display: flex;
   align-items: flex-end;
-  padding: 0 var(--space-16) var(--space-8);
-  font: 400 11px/16px var(--mono);
-  letter-spacing: .14em;
-  text-transform: uppercase;
+  padding: 0 20px var(--space-8); /* design-ok: HL-Design's panel, words 20 px in */
   color: var(--text-dim);
 }
 .nba-row {
-  height: 56px;
+  height: 60px; /* design-ok: HL-Design's panel rows */
   display: flex;
   align-items: center;
   gap: var(--space-12);
-  padding: 0 var(--space-16);
+  margin: 0 var(--space-8);
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-control);
   color: var(--text);
   cursor: pointer;
 }
-.nba-row:hover { background: var(--panel-2); }
-.nba-pop .nba-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--panel-2); }
+.nba-pop .nba-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .nba-row > img { width: 32px; height: 32px; flex: none; }
 .nba-txt { flex: 1; min-width: 0; }
 .nba-l1, .nba-l2 { height: 20px; display: flex; align-items: center; gap: var(--space-8); }
 .nba-l1 { align-items: baseline; }
-.nba-t { flex: 1; min-width: 0; font: 500 13px/20px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nba-b { flex: 1; min-width: 0; font: 400 13px/20px var(--sans); color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nba-tm { flex: none; font: 400 11px/16px var(--mono); color: var(--text-dim); white-space: nowrap; }
+.nba-t { flex: 1; min-width: 0; font-weight: 500; line-height: 20px; font-family: var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nba-b { flex: 1; min-width: 0; font-weight: 400; line-height: 20px; font-family: var(--sans); color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nba-tm { flex: none; color: var(--text-dim); white-space: nowrap; }
 .nba-dot { width: 8px; height: 8px; flex: none; border-radius: var(--radius-round); background: var(--moon-alerts); }
 .nba-row.read .nba-t { font-weight: 400; }
 .nba-row.read .nba-dot { background: transparent; }
@@ -236,9 +240,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  padding: 0 var(--space-8) 0 var(--space-16);
-  border-top: 1px solid var(--line-soft);
-  font: 400 13px/20px var(--sans);
+  padding: 0 var(--space-12) 0 20px; /* design-ok: HL-Design's panel, words 20 px in */
+  line-height: 20px;
 }
 .nba-undo span { flex: 1; min-width: 0; }
 .nba-pop .nba-undo-b { color: var(--accent); }
@@ -360,7 +363,7 @@
 .nba-empty { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: var(--space-32) var(--space-24); text-align: center; }
 .nba-empty img { width: 24px; height: 24px; opacity: .35; margin: 0 auto var(--space-12); }
 .nba-eh { font: 500 14px/20px var(--sans); }
-.nba-help { margin-top: var(--space-4); font: 400 13px/20px var(--sans); color: var(--text-dim); }
+.nba-help { margin-top: var(--space-4); font-weight: 400; line-height: 20px; font-family: var(--sans); color: var(--text-dim); }
 
 .nba-scrim { display: none; }
 @media (max-width: 759px) {

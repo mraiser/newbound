@@ -104,3 +104,20 @@
   mask-image: radial-gradient(circle at 18px 3px, transparent 10px, #000 10.5px);
 }
 .nba-toast { border-radius: 8px; box-shadow: 0 12px 36px #000b; } /* design-ok: the pop-up's own corners and shadow, as before kit 15 */
+/* the panel: solid, a line round it and under its title and filter rows;
+   13 px words, a 16 px title; quiet buttons and chips fill when pointed */
+.nba-pop { border-width: 1px; background: var(--panel); border-color: var(--line); }
+.nba-pop-h, .nba-bar { border-bottom: 1px solid var(--line-soft); }
+.nba-pop-t { font-size: 16px; }
+.nba-q, .nba-chip { font-size: 13px; }
+.nba-q { color: var(--text-dim); }
+.nba-q:hover, .nba-ib:hover, .nba-chip:hover { background: var(--panel-2); color: var(--text); }
+.nba-q[disabled] { background: transparent; color: var(--text-dim); }
+.nba-chip.on { background: var(--panel-3); border-color: var(--line); }
+/* the list: group names in small capitals, 13 px rows with a mono time;
+   a row fills when pointed at, a line over Undo */
+.nba-g { font: 400 11px/16px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+.nba-t, .nba-b, .nba-undo, .nba-help { font-size: 13px; }
+.nba-tm { font: 400 11px/16px var(--mono); }
+.nba-row:hover, .nba-pop .nba-row:focus-visible { background: var(--panel-2); }
+.nba-undo { border-top: 1px solid var(--line-soft); }
