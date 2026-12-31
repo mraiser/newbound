@@ -3467,10 +3467,15 @@ var POP_ICONS = '../app/asset/app/icons/ui/dark/';
 function besideEdge() {
   var d = document.documentElement;
   if (!POP || !POP.o.beside || POP.kind !== 'drawer') { d.style.removeProperty('--beside-edge'); return; }
+  // the drawer's own width (a look may draw it narrower than --drawer-width)
+  // and its float from the window's edge
   var m = parseFloat(getComputedStyle(POP.el).marginRight) || 0;
-  d.style.setProperty('--beside-edge', 'calc(var(--drawer-width) + ' + m + 'px)');
+  d.style.setProperty('--beside-edge', Math.round(POP.el.offsetWidth + m) + 'px');
 }
 window.addEventListener('resize', function() { if (POP && POP.o.beside) besideEdge(); });
+// a drawer opened before the header was drawn (help from the address, #help)
+// goes under it once it is
+document.addEventListener('nb-header-ready', function() { if (POP && POP.kind === 'drawer') { popPlace(); if (POP.o.beside) besideEdge(); } });
 document.addEventListener('nb-theme', function() { if (POP && POP.o.beside) besideEdge(); });
 function popClose(back) {
   if (!POP) return;

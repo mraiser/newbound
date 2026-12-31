@@ -2014,16 +2014,15 @@ fieldset.nb-checks legend { padding: 0; margin: 0 0 var(--space-4); font: 400 13
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  height: 48px;
-  padding: 0 var(--space-8) 0 var(--space-16);
-  border-bottom: 1px solid var(--line-soft);
+  height: 56px; /* design-ok: Half-Light's panel head (HL-Design .nb-pop-h), the kit's in both looks */
+  padding: 0 var(--space-12) 0 20px; /* design-ok: the title on the panel's 20 px side, the ✕ 12 px in (HL-Design) */
 }
 .nb-pop-h h2, .nb-drawer-h h2 { flex: 1; min-width: 0; margin: 0; font: 500 16px/24px var(--sans); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nb-pop-b, .nb-drawer-b { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-16); }
+.nb-pop-b, .nb-drawer-b { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-4) 20px 20px; } /* design-ok: the words on the panel's 20 px side, 4 px under the head (HL-Design) */
 .nb-pop-b > p, .nb-drawer-b > p { margin: 0; }
 .nb-pop-b > p + p, .nb-drawer-b > p + p { margin-top: var(--space-8); }
 .nb-pop-b .nb-field:last-child, .nb-drawer-b .nb-field:last-child { margin-bottom: 0; }
-.nb-foot { flex: none; display: flex; justify-content: flex-end; gap: var(--space-8); padding: var(--space-12) var(--space-16); border-top: 1px solid var(--line-soft); }
+.nb-foot { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: var(--space-8); padding: 14px 20px; border-top: 1px solid var(--line-soft); } /* design-ok: the footer's 14 px and the panel's 20 px side (HL-Design) */
 /* one Cancel while deleting (§X.12, v1.16): while a delete confirm
    (ui.confirmDelete) is open in a drawer or popover, its footer (Cancel,
    Save) hides, so the confirm's Delete and Cancel are the only buttons; it
