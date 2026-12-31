@@ -473,3 +473,10 @@
   .nba-btns .nba-btn { flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .nba-card, .nba-enter, .nba-spin { animation: none; } }
+
+/* parts only the looks draw (app.graphite, app.half_light): named here, empty,
+   so they stay the kit's own classes */
+.nb-hdr-bell.nb-hdr-has-badge img {}
+.nba-box.nba-good {}
+.nba-btn.nba-primary {}
+.nba-test {}
