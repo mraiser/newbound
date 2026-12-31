@@ -45,7 +45,8 @@ async function thisApp(t) {
 // Applications' Details drawer for an app: its version, author, ⓘ and Edit target
 async function detailsOf(t, name) {
   await open(t, '/app/index.html');
-  await t.click('button', 'Details for ' + name);
+  if (await t.has('button', 'Details for ' + name)) await t.click('button', 'Details for ' + name);
+  else { await t.click('button', 'More for ' + name); await t.click('menuitem', 'Details'); }
   await t.find('dialog', name);
   const d = await t.eval(`(() => ({ version: document.querySelector('.appinfo-version').textContent.trim(),
     author: document.querySelector('.appinfo-author-name').textContent.trim() }))()`);
@@ -99,7 +100,7 @@ export const gearTasks = [
     title: 'Security has no settings of its own: ⚙ opens "Security settings" with only This app, whose version, author and ⓘ are what Applications\' Details drawer shows; Alert settings opens at the bell; Edit in Development goes where Details\' does; Turn off asks first; ✕, Escape and ⚙ close it',
     run: async (t) => {
       const det = await detailsOf(t, 'Security');
-      const detInfo = await (async () => { await open(t, '/app/index.html'); await t.click('button', 'Details for Security'); await t.find('dialog', 'Security');
+      const detInfo = await (async () => { await open(t, '/app/index.html'); if (await t.has('button', 'Details for Security')) await t.click('button', 'Details for Security'); else { await t.click('button', 'More for Security'); await t.click('menuitem', 'Details'); } await t.find('dialog', 'Security');
         const f = await infoFacts(t, 'Security'); await t.click('button', 'Close'); return f; })();
       const apps = (await t.http('A', '/app/apps')).data;
       const rec = apps.find((a) => a.id === 'security');

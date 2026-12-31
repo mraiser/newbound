@@ -206,6 +206,18 @@ pub mod app {
             d.put_string("themes", &themes);
             d.put_string("nn_sessionid", &nn_sessionid);
             ::flowlang::rustcmd::RustCmd::call("mnnwpn1a2c8ffb3f9z1", d).get_object("a")
+        pub fn home(nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("tmzlxq1a2c9adbc47h1", d).get_object("a")
+        }
+
+        pub fn set_home(part: String, value: String, nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("part", &part);
+            d.put_string("value", &value);
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("hhjjou1a2c9adbc6bu1", d).get_object("a")
         }
 
     }

@@ -1,68 +1,105 @@
 var me = this;
 var ME = document.getElementById(me.UUID);
 
+// One tile on Applications home (DESIGN.md §X.5). Its picture is the one
+// this person sees (app.ui's ui.home.iconOf: their own pick, else the app's).
+// Kit hooks for a theme: .nb-tile (the tile), .nb-tile-face (its face),
+// .nb-tile-name (its name), data-nb-app (the app's id), --nb-tile-icon (its
+// picture) and --nb-tile-room (its room color, set by Applications).
+// A click opens the app (an inactive or offered one: its Details); ⋯, a
+// right-click, a long press, Shift+F10 or the menu key ask Applications for
+// its menu (the event apps-tile-menu, which bubbles). api.details(o) opens
+// Details: {changeIcon} goes straight to Change icon, {install} starts Install.
 me.ready = function() {
   var data = ME.DATA;
-  var img = data.img.replace("botmanager/asset/", "app/asset/");
-  loadImg(img);
+  ME.classList.add('nb-tile');
+  ME.setAttribute('data-nb-app', data.id);
+  var card = ME.querySelector(".appcard");
+  card.classList.add('nb-tile-face');
+  ME.querySelector('.card-title').classList.add('nb-tile-name');
+  drawImg();
+  document.addEventListener('nb-home', drawImg);
   // The tile's keyboard target (WCAG 2.1.1): the title is a link when the
   // tile opens the app, else a button that opens its details, like a click
   // anywhere on the tile does. The name says the state the colour shows.
   var open = document.createElement(data.active ? 'a' : 'button');
   open.className = 'appcard-open';
   open.textContent = data.name;
+  open.draggable = false;
   if (data.active) open.href = "../" + data.id + "/index.html";
   else {
     open.type = 'button';
     open.setAttribute('aria-label', data.name + (data.remote ? ', available on a connected peer' : ', inactive'));
   }
   ME.querySelector(".card-title").appendChild(open);
-  ME.querySelector('.maximize-app-icon').setAttribute('aria-label', 'Details for ' + data.name);
-  var card = ME.querySelector(".appcard");
+  var more = ME.querySelector('.maximize-app-icon');
+  more.setAttribute('aria-label', 'More for ' + data.name);
+  more.title = 'More';
+  more.setAttribute('aria-haspopup', 'menu');
   card.classList.add(data.active ? "active" : "inactive");
   card.classList.add(data.remote ? "remote" : "local");
   card.classList.add("appcard-id-" + data.id);
-  me.updateFilters();
 };
 
-function loadImg(img) {
-  var el = document.createElement('img');
-  el.style.display = 'none';
+// The picture this person sees: theirs (Change icon) or the app's own
+function ownImg() { return String(ME.DATA.img || '').replace("botmanager/asset/", "app/asset/"); }
+function drawImg() {
+  var ui = document.body.ui, own = ownImg();
+  var img = ui && ui.home && !ME.DATA.remote ? ui.home.iconOf(ME.DATA.id, own) : own;
+  var card = ME.querySelector(".appcard");
+  card.classList.toggle('appcard-own', /^data:/.test(img));
+  if (card.getAttribute('data-src') === img) return;
+  card.setAttribute('data-src', img);
+  var el = new Image();
   el.addEventListener('load', function() {
-    ME.querySelector(".appcard").style.backgroundImage = "url(" + img + ")";
+    if (card.getAttribute('data-src') !== img) return;
+    card.style.backgroundImage = 'url("' + img + '")';
+    ME.style.setProperty('--nb-tile-icon', 'url("' + img + '")');
   });
   el.src = img;
-  ME.appendChild(el);
 }
+me.picture = function() { var ui = document.body.ui; return ui && ui.home && !ME.DATA.remote ? ui.home.iconOf(ME.DATA.id, ownImg()) : ownImg(); };
 
-// Shown, or out of the gallery (the grid closes the gap): an active app
-// always; an inactive one with "Show inactive"; one a peer offers with
-// "Show available". A hidden tile is out of the tab order too.
-me.updateFilters = function() {
-  var on = function(id) { var b = dget(id); return !!b && b.getAttribute('aria-checked') === 'true'; };
-  var b = !!ME.DATA.active || (ME.DATA.remote ? on('appfilter-available') : on('appfilter-inactive'));
-  ME.hidden = !b;
-  ME.inert = !b;
-};
+function menu() { ME.dispatchEvent(new CustomEvent('apps-tile-menu', { bubbles: true })); }
 
 ME.querySelector('.appcard').addEventListener('click', function(e) {
   // The title link navigates on its own (and keeps ctrl/middle-click).
   if (e.target.closest && e.target.closest('a.appcard-open')) return;
+  if (e.target.closest && e.target.closest('.maximize-app-icon')) return;
   if (!e.defaultPrevented) {
-    if (!ME.DATA.active) ME.querySelector('.maximize-app-icon').click();
+    if (!ME.DATA.active) me.details();
     else window.location.href = "../" + ME.DATA.id + "/index.html";
   }
 });
-
-// ⋯ (and a click on a tile that doesn't open an app) opens Details: a drawer
-// on the right (§X.12), a sheet on phones. Focus goes back to ⋯ when it closes.
+// ⋯ opens the tile's menu (the kit's card menu); right-click, a long press
+// (a touch screen's context menu), Shift+F10 and the menu key are shortcuts
 ME.querySelector('.maximize-app-icon').addEventListener('click', function(e) {
   e.preventDefault();
+  e.stopPropagation();
+  menu();
+});
+ME.addEventListener('contextmenu', function(e) {
+  if (ME.closest('.apps-ghost')) return;
+  e.preventDefault();
+  menu();
+});
+ME.addEventListener('keydown', function(e) {
+  if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) { e.preventDefault(); menu(); }
+});
+
+// Details: a drawer on the right (§X.12), a sheet on phones, over the tiles.
+// Focus goes back to ⋯ when it closes.
+me.details = function(o) {
+  o = o || {};
   var ui = document.body.ui;
   var body = document.createElement('div');
   body.className = 'appinfo';
-  var d = ui.drawer({ title: ME.DATA.name, body: body, from: this });
+  var d = ui.drawer({ title: ME.DATA.name, body: body, from: ME.querySelector('.maximize-app-icon') });
   if (!d) return;
   d.el.classList.add('apps-details');
-  installControl(body, 'app', 'appinfo', function(api) {}, ME.DATA);
-});
+  body.drawer = d;
+  installControl(body, 'app', 'appinfo', function(api) {
+    if (o.changeIcon && api.changeIcon) setTimeout(function() { api.changeIcon(); }, 0);
+    if (o.install) { var b = body.querySelector('.app-install-button'); if (b) b.click(); }
+  }, ME.DATA);
+};

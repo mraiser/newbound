@@ -9,7 +9,7 @@
  "features": [
   {
    "id": "APPS-01",
-   "text": "The grid shows every app installed on this device, sorted by name, each with its icon and name.",
+   "text": "The grid fills the window, 24 px from each edge, and shows every app installed on this device, each with its icon and name, in the person's order (new apps by name).",
    "sources": [
     "docs",
     "parity"
@@ -18,7 +18,8 @@
     "status": "tested",
     "refs": [
      "tests/smoke.rs::app_apps_lists_the_loaded_apps",
-     "browser: apps/applications.mjs › grid"
+     "browser: apps/applications.mjs › grid",
+     "browser: apps/home.mjs › home-sections"
     ],
     "note": "S `app_apps_lists_the_loaded_apps` (command only)"
    },
@@ -46,6 +47,7 @@
     "note": "*none*"
    },
    "code": [
+    "app.app link ../ + (dynamic)",
     "app.appcard handler click .appcard",
     "app.appcard link ../ + (dynamic)"
    ],
@@ -55,7 +57,7 @@
   },
   {
    "id": "APPS-03",
-   "text": "**Show inactive** adds the installed apps that are turned off, shown in gray. The color comes back when you hold the mouse over one.",
+   "text": "**Not active** shows the installed apps that are turned off, in gray. The color comes back when you hold the mouse over one.",
    "sources": [
     "docs",
     "parity"
@@ -63,12 +65,13 @@
    "test": {
     "status": "tested",
     "refs": [
-     "browser: apps/applications.mjs › deactivate-activate"
+     "browser: apps/applications.mjs › deactivate-activate",
+     "browser: apps/home.mjs › home-sections"
     ],
     "note": "*none*"
    },
    "code": [
-    "app.app kit_api ui.sw"
+    "app.app element button#apps-sec-off “Not active”"
    ],
    "parity": [
     "Show inactive, Show available"
@@ -76,7 +79,7 @@
   },
   {
    "id": "APPS-04",
-   "text": "**Show available** adds the apps that a connected peer has and this device doesn't, with a dashed ring and a download badge.",
+   "text": "**Offered by your peers** shows the apps that a connected peer has and this device doesn't, with a dashed ring and a download badge.",
    "sources": [
     "docs",
     "parity"
@@ -92,7 +95,7 @@
    },
    "code": [
     "app.app command peer.peers()",
-    "app.app kit_api ui.sw"
+    "app.app element button#apps-sec-peers “Offered by your peers”"
    ],
    "parity": [
     "Show inactive, Show available"
@@ -100,7 +103,7 @@
   },
   {
    "id": "APPS-05",
-   "text": "The **Show inactive** and **Show available** switches are remembered for this device, in every browser.",
+   "text": "A click on a section's name folds it or opens it, remembered for the person, in every browser; an empty section doesn't show.",
    "sources": [
     "docs",
     "parity"
@@ -108,15 +111,17 @@
    "test": {
     "status": "tested",
     "refs": [
-     "browser: apps/applications.mjs › filters-remembered"
+     "browser: apps/applications.mjs › filters-remembered",
+     "browser: apps/home.mjs › home-sections"
     ],
     "note": "*none*"
    },
    "code": [
-    "app.app command app.read(lib,id)",
-    "app.app command app.write(lib,id,readers,writers,data)",
-    "app.app kit_api ui.sw",
-    "app.app storage runtime record metabot_applist_filters"
+    "app.app element button#apps-sec-mine “Your apps”",
+    "app.app element button#apps-sec-off “Not active”",
+    "app.app element button#apps-sec-peers “Offered by your peers”",
+    "app.app handler click .apps-fold",
+    "app.app message Couldn’t save that: "
    ],
    "parity": [
     "Show inactive, Show available"
@@ -124,7 +129,7 @@
   },
   {
    "id": "APPS-06",
-   "text": "Clicking ⋯ on a tile opens its details. Clicking an inactive or available tile opens its details too.",
+   "text": "**Details** in a tile's menu opens its details. Clicking an inactive or offered tile opens its details too.",
    "sources": [
     "docs",
     "parity"
@@ -261,6 +266,8 @@
     "note": "*none*"
    },
    "code": [
+    "app.app command app.settings(settings)",
+    "app.app kit_api ui.appTurnOff",
     "app.appinfo command app.settings(settings)",
     "app.appinfo element button.app-activate-button “Turn on”",
     "app.appinfo element button.app-deactivate-button “Turn off”",
@@ -384,6 +391,7 @@
     "app.app element button.nb-btn “Cancel”",
     "app.app handler click .ss-cancel",
     "app.app handler keydown (d.el)",
+    "app.app handler keydown (document)",
     "app.app handler nb-header-settings (ME)",
     "app.app kit_api ui.drawer",
     "app.app kit_api ui.route",
@@ -643,8 +651,7 @@
     "note": "*none*"
    },
    "code": [
-    "app.app command dev.restart_instance()",
-    "app.app handler click (b)"
+    "app.app command dev.restart_instance()"
    ],
    "parity": [
     "Changes counted; Save / Save and restart / Save only; restart kept for later; restarting"
@@ -798,7 +805,6 @@
     "app.app element button.nb-btn “Update and rebuild”",
     "app.app element input#flowlangver “flowlang”",
     "app.app element input#ndataver “ndata”",
-    "app.app handler click (b)",
     "app.app handler click .ss-loglink",
     "app.app handler click .ss-upd",
     "app.app handler click .ss-upd-cancel",
@@ -1279,6 +1285,144 @@
     "status": "tested",
     "refs": [
      "browser: apps/themes_page.mjs › themes-record"
+    ],
+    "note": ""
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "APPS-55",
+   "text": "Drag a tile to move it within its section (on touch: hold, then drag); Alt+arrow keys; Escape cancels a drag; **Sort A to Z**; the order is the person's, on this Newbound.",
+   "sources": [
+    "docs",
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/home.mjs › home-arrange"
+    ],
+    "note": ""
+   },
+   "code": [
+    "app.app element button.nb-btn “Sort A to Z”",
+    "app.app handler click .apps-az",
+    "app.app handler click button",
+    "app.app handler dragstart (ME)",
+    "app.app handler pointercancel (document)",
+    "app.app handler pointerdown (ME)",
+    "app.app handler pointermove (document)",
+    "app.app handler pointerup (document)",
+    "app.app handler touchmove (document)",
+    "app.app kit_api ui.announce",
+    "app.app message Couldn’t save the order: ",
+    "app.app shortcut ArrowLeft",
+    "app.app shortcut alt+ArrowLeft",
+    "app.app shortcut alt+ArrowRight",
+    "app.app shortcut alt+Escape",
+    "app.app timer requestAnimationFrame  in frame",
+    "app.app timer requestAnimationFrame  in lift",
+    "app.app timer setTimeout 350 in moveTile"
+   ],
+   "parity": []
+  },
+  {
+   "id": "APPS-56",
+   "text": "⋯, a right-click, a long press, Shift+F10 or the menu key open a tile's menu (the kit's card menu): **Open**, **Details**, **Move to start**, **Move to end**, **Change icon…**, **Room color…** (Half-Light), then **Turn off**, **Turn on** or **Install**.",
+   "sources": [
+    "docs",
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/home.mjs › home-menu",
+     "browser: apps/home.mjs › home-sections"
+    ],
+    "note": ""
+   },
+   "code": [
+    "app.app command app.settings(settings)",
+    "app.app handler apps-tile-menu (ME)",
+    "app.app kit_api ui.appTurnOff",
+    "app.app kit_api ui.rowMenu",
+    "app.app link ../ + (dynamic)",
+    "app.app message Couldn’t turn ",
+    "app.appcard handler contextmenu (ME)",
+    "app.appcard handler keydown (ME)",
+    "app.appcard shortcut shift+ContextMenu",
+    "app.appcard shortcut shift+F10"
+   ],
+   "parity": []
+  },
+  {
+   "id": "APPS-57",
+   "text": "**Change icon**: the Icon row in Details and a picker in the drawer: another app's icon, a stock icon or a picture of your own (saved as a 256 px PNG); a toast with Undo; **Back to the original**; it shows in Applications, Newbound search and Alerts; only for the person.",
+   "sources": [
+    "docs",
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/home.mjs › home-icon"
+    ],
+    "note": ""
+   },
+   "code": [
+    "app.appcard handler nb-home (document)",
+    "app.appcard timer setTimeout 0 in details",
+    "app.appinfo element button.nb-btn “Change icon”",
+    "app.appinfo handler change .ai-file",
+    "app.appinfo handler click (back)",
+    "app.appinfo handler click (view)",
+    "app.appinfo handler click .ai-cancel",
+    "app.appinfo handler click .ai-change",
+    "app.appinfo handler click .ai-reset",
+    "app.appinfo handler click .ai-save",
+    "app.appinfo handler error (.onerror)",
+    "app.appinfo handler keydown .nb-drawer-h",
+    "app.appinfo handler load (.onload)",
+    "app.appinfo handler nb-home (document)",
+    "app.appinfo kit_api ui.toast",
+    "app.appinfo link ../app/asset/app/icons/stock/"
+   ],
+   "parity": []
+  },
+  {
+   "id": "APPS-58",
+   "text": "**Room color…** (Half-Light): twelve colors or **Automatic**; the app's pages and its tile light up in it, only for the person.",
+   "sources": [
+    "docs",
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/home.mjs › home-room"
+    ],
+    "note": ""
+   },
+   "code": [
+    "app.app handler click (body)",
+    "app.app handler nb-home (document)",
+    "app.app kit_api ui.pop",
+    "app.app message Couldn’t save the color: "
+   ],
+   "parity": []
+  },
+  {
+   "id": "APPS-59",
+   "text": "On Applications home, ⚙, `?`, the bell and Details open over the apps and never move them.",
+   "sources": [
+    "docs",
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/home.mjs › home-panels-over"
     ],
     "note": ""
    },
@@ -2344,6 +2488,174 @@
   ],
   "app.themes message Imported your look: ": [
    "APPS-51"
+  ],
+  "app.app command app.settings(settings)": [
+   "APPS-11",
+   "APPS-56"
+  ],
+  "app.app link ../app/asset/app/icons/ui/dark/chevron-down.svg": "kit: the kit's chevron on a section's fold button",
+  "app.app link ../ + (dynamic)": [
+   "APPS-02",
+   "APPS-56"
+  ],
+  "app.app handler click .apps-fold": [
+   "APPS-05"
+  ],
+  "app.app handler click .apps-az": [
+   "APPS-55"
+  ],
+  "app.app handler dragstart (ME)": [
+   "APPS-55"
+  ],
+  "app.app handler pointerdown (ME)": [
+   "APPS-55"
+  ],
+  "app.app handler pointermove (document)": [
+   "APPS-55"
+  ],
+  "app.app handler touchmove (document)": [
+   "APPS-55"
+  ],
+  "app.app handler pointerup (document)": [
+   "APPS-55"
+  ],
+  "app.app handler pointercancel (document)": [
+   "APPS-55"
+  ],
+  "app.app handler apps-tile-menu (ME)": [
+   "APPS-56"
+  ],
+  "app.app handler click (body)": [
+   "APPS-58"
+  ],
+  "app.app handler nb-home (document)": [
+   "APPS-58"
+  ],
+  "app.app handler click button": [
+   "APPS-55"
+  ],
+  "app.app shortcut alt+Escape": [
+   "APPS-55"
+  ],
+  "app.app shortcut alt+ArrowLeft": [
+   "APPS-55"
+  ],
+  "app.app shortcut alt+ArrowRight": [
+   "APPS-55"
+  ],
+  "app.app shortcut ArrowLeft": [
+   "APPS-55"
+  ],
+  "app.app timer setTimeout 350 in moveTile": [
+   "APPS-55"
+  ],
+  "app.app timer requestAnimationFrame  in lift": [
+   "APPS-55"
+  ],
+  "app.app timer requestAnimationFrame  in frame": [
+   "APPS-55"
+  ],
+  "app.app timer setTimeout 60 in drop": "internal: the click that ends a drag doesn't open the app",
+  "app.app kit_api ui.announce": [
+   "APPS-55"
+  ],
+  "app.app kit_api ui.rowMenu": [
+   "APPS-56"
+  ],
+  "app.app kit_api ui.appTurnOff": [
+   "APPS-56",
+   "APPS-11"
+  ],
+  "app.app kit_api ui.pop": [
+   "APPS-58"
+  ],
+  "app.app message Couldn’t save that: ": [
+   "APPS-05"
+  ],
+  "app.app message Couldn’t save the order: ": [
+   "APPS-55"
+  ],
+  "app.app message Couldn’t turn ": [
+   "APPS-56"
+  ],
+  "app.app message Couldn’t save the color: ": [
+   "APPS-58"
+  ],
+  "app.app element button#apps-sec-mine “Your apps”": [
+   "APPS-05"
+  ],
+  "app.app element button.nb-btn “Sort A to Z”": [
+   "APPS-55"
+  ],
+  "app.app element button#apps-sec-off “Not active”": [
+   "APPS-03",
+   "APPS-05"
+  ],
+  "app.app element button#apps-sec-peers “Offered by your peers”": [
+   "APPS-04",
+   "APPS-05"
+  ],
+  "app.appcard handler nb-home (document)": [
+   "APPS-57"
+  ],
+  "app.appcard handler contextmenu (ME)": [
+   "APPS-56"
+  ],
+  "app.appcard handler keydown (ME)": [
+   "APPS-56"
+  ],
+  "app.appcard shortcut shift+ContextMenu": [
+   "APPS-56"
+  ],
+  "app.appcard shortcut shift+F10": [
+   "APPS-56"
+  ],
+  "app.appcard timer setTimeout 0 in details": [
+   "APPS-57"
+  ],
+  "app.appinfo link ../app/asset/app/icons/stock/": [
+   "APPS-57"
+  ],
+  "app.appinfo link ../app/asset/app/icons/ui/dark/arrow-left.svg": "kit: the kit's ‹ in the picker's header",
+  "app.appinfo link ../app/asset/app/icons/ui/dark/upload.svg": "kit: the kit's upload icon on Choose a file…",
+  "app.appinfo handler click (view)": [
+   "APPS-57"
+  ],
+  "app.appinfo handler change .ai-file": [
+   "APPS-57"
+  ],
+  "app.appinfo handler click .ai-save": [
+   "APPS-57"
+  ],
+  "app.appinfo handler click .ai-cancel": [
+   "APPS-57"
+  ],
+  "app.appinfo handler click .ai-reset": [
+   "APPS-57"
+  ],
+  "app.appinfo handler click (back)": [
+   "APPS-57"
+  ],
+  "app.appinfo handler keydown .nb-drawer-h": [
+   "APPS-57"
+  ],
+  "app.appinfo handler click .ai-change": [
+   "APPS-57"
+  ],
+  "app.appinfo handler nb-home (document)": [
+   "APPS-57"
+  ],
+  "app.appinfo handler load (.onload)": [
+   "APPS-57"
+  ],
+  "app.appinfo handler error (.onerror)": [
+   "APPS-57"
+  ],
+  "app.appinfo kit_api ui.toast": [
+   "APPS-57"
+  ],
+  "app.appinfo element button.nb-btn “Change icon”": [
+   "APPS-57"
   ]
  },
  "contracts": [

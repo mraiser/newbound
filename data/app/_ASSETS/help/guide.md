@@ -24,18 +24,50 @@ To come back, press ⌂ in the app's header.
 
 The tiles work from the keyboard too: Tab moves from tile to tile, and Enter opens the app.
 
-### See apps that aren't running, or that you could install
+### Your apps, Not active, Offered by your peers
 
-The two switches above the tiles add more tiles to the gallery:
+Applications fills the window and shows your apps in three sections:
 
-- **Show inactive** shows apps that are installed here but turned off. They're gray until you hold the mouse over them.
-- **Show available** shows apps that a connected peer has and this device doesn't. They have a dashed ring and a download badge.
+- **Your apps**: installed here and turned on.
+- **Not active**: installed here but turned off. They're gray until you hold the mouse over them.
+- **Offered by your peers**: apps that a connected peer has and this device doesn't. They have a dashed ring and a download badge.
 
-Newbound remembers both switches for this device.
+Each section's name shows how many apps it has. Click the name to fold the section, and again to open it. Newbound remembers it for you. A section with nothing in it doesn't show.
+
+### Arrange your apps
+
+Drag a tile to another place in its section. On a touch screen, hold the tile, then drag. From the keyboard, press Alt and the left or right arrow key on a tile. Escape puts a tile you're dragging back where it was. **Move to start** and **Move to end** in a tile's menu do the same in one step.
+
+Once you've moved one, **Sort A to Z** shows after the section's name. It puts that section back in order by name.
+
+The order is yours: it's saved for you on this Newbound, wherever you sign in to it. Others keep their own.
+
+### A tile's menu
+
+Click ⋯ on a tile. Right-clicking the tile, holding it on a touch screen, or pressing Shift+F10 or the menu key opens the same menu:
+
+- **Open** (an app that's on)
+- **Details**
+- **Move to start**, **Move to end**
+- **Change icon…**
+- **Room color…**, only in Half-Light and themes made from it
+- **Turn off**, **Turn on** or **Install**, whichever fits
+
+### Change an app's icon
+
+1. Choose **Change icon…** in the tile's menu, or open its details and press **Change icon** in the **Icon** row.
+2. Pick another app's icon, one of the stock icons, or **Choose a file…** for a picture of your own (PNG, JPG, WebP or SVG, up to 1 MB). **Now** and **New** show the change.
+3. Press **Save**. A toast says so, with **Undo**.
+
+**Back to the original** puts the app's own icon back. Your icon is only for you, on this Newbound. Others see Newbound's icon, and the app itself never changes. It shows wherever the app's icon does: Applications, Newbound search and Alerts. A picture of your own is saved as a 256 px PNG, so nothing in it can run.
+
+### Pick an app's room color (Half-Light)
+
+In Half-Light each app lights up in its own color. Choose **Room color…** in a tile's menu and pick one of twelve colors, or **Automatic, from its icon** for the app's own. It's only for you, on this Newbound. Graphite has no rooms, so the menu item isn't there.
 
 ### See an app's details
 
-Click ⋯ on any tile. For an inactive or available app, clicking the tile itself does the same. **Details** opens on the right, beside the page (on a phone, from the bottom). It shows the app's description, version and author. With **Show details** on, the ⓘ next to the app's name holds its ID and libraries, and a list of the commands it offers shows, with who may use each one.
+Choose **Details** in a tile's menu. For an inactive or offered app, clicking the tile itself opens them too. **Details** opens on the right, over the apps (on a phone, from the bottom). It shows the app's description, version and author. With **Show details** on, the ⓘ next to the app's name holds its ID and libraries, and a list of the commands it offers shows, with who may use each one.
 
 The buttons depend on the app's state:
 
@@ -49,17 +81,17 @@ The buttons depend on the app's state:
 
 ### Install an app from a peer
 
-1. Turn on **Show available**.
-2. Click the app's tile, then **Install**.
+1. Find the app under **Offered by your peers**.
+2. Click its tile, then **Install**, or choose **Install** in its menu.
 3. Wait for the progress bar. It names each library as it goes.
 
 If the app needs a restart, Applications says "*App* is installed. Restart Newbound to load its new code, then turn it on." Otherwise the page reloads.
 
-A newly installed app is turned off. Turn on **Show inactive** to see it, then open its details and press **Turn on**.
+A newly installed app is turned off, so it shows under **Not active**. Open its details and press **Turn on**.
 
 ### Turn an app on or off
 
-Open its details and press **Turn on** or **Turn off**. It applies at once, and the page reloads.
+Open its details and press **Turn on** or **Turn off**, or choose it in the tile's menu. It applies at once, and the page reloads.
 
 ### Uninstall an app
 
@@ -69,7 +101,7 @@ The app's libraries stay on this device.
 
 ### Change this device's settings
 
-Press ⚙ in the header. **Device settings** opens on the right, beside the page (on a phone, from the bottom). Press ⚙ again, or ✕, **Cancel** or Escape, to close it without saving. The address `#settings` opens it too.
+Press ⚙ in the header. **Device settings** opens on the right, over the apps (on a phone, from the bottom). On Applications every panel opens over the apps (⚙, `?`, the bell and Details), so the tiles never move. Press ⚙ again, or ✕, **Cancel** or Escape, to close it without saving. The address `#settings` opens it too.
 
 - **Show details** in the header shows an ⓘ next to each setting, with a short explanation and the setting's key. Your browser remembers it, for every app.
 - **Device name** is how this device appears to your other devices, for example in Peers. It can't be empty.
@@ -113,17 +145,22 @@ The versions aren't saved by **Save**. Only **Update and rebuild** changes them.
 
 The grid
 
-- `APPS-01` The grid shows every app installed on this device, sorted by name, each with its icon and name.
+- `APPS-01` The grid fills the window and shows every app installed on this device, each with its icon and name, in your order (new apps by name).
 - `APPS-02` Clicking an active app's tile opens the app.
-- `APPS-03` **Show inactive** adds the installed apps that are turned off, shown in gray. The color comes back when you hold the mouse over one.
-- `APPS-04` **Show available** adds the apps that a connected peer has and this device doesn't, with a dashed ring and a download badge.
-- `APPS-05` The **Show inactive** and **Show available** switches are remembered for this device, in every browser.
-- `APPS-06` Clicking ⋯ on a tile opens its details. Clicking an inactive or available tile opens its details too.
+- `APPS-03` **Not active** shows the installed apps that are turned off, in gray. The color comes back when you hold the mouse over one.
+- `APPS-04` **Offered by your peers** shows the apps that a connected peer has and this device doesn't, with a dashed ring and a download badge.
+- `APPS-05` A click on a section's name folds it or opens it, and it stays that way for you, wherever you sign in to this Newbound. An empty section doesn't show.
+- `APPS-06` **Details** in a tile's menu opens its details. Clicking an inactive or offered tile opens its details too.
+- `APPS-55` Drag a tile to move it within its section (on touch: hold, then drag); Alt+arrow keys move it from the keyboard; Escape cancels a drag. **Sort A to Z** puts a section back in order. The order is saved for you.
+- `APPS-56` ⋯, a right-click, a long press, Shift+F10 or the menu key open a tile's menu: **Open**, **Details**, **Move to start**, **Move to end**, **Change icon…**, **Room color…** (Half-Light), then **Turn off**, **Turn on** or **Install**.
+- `APPS-57` **Change icon**: another app's icon, a stock icon or your own picture, saved for you alone with **Undo**; **Back to the original**. It shows in Applications, Newbound search and Alerts.
+- `APPS-58` **Room color…** (Half-Light): twelve colors or **Automatic**, for you alone; the app's pages light up in it.
+- `APPS-59` On Applications, ⚙, `?`, the bell and Details open over the apps and never move them.
 - `APPS-36` Without a session, Applications sends you to the sign-in page.
 - `APPS-37` ⌂ in an app's header goes back to Applications.
-- `APPS-45` `?` opens this guide on the right, beside the page, and closes it. The address `#help` opens it too.
+- `APPS-45` `?` opens this guide on the right, over the apps, and closes it. The address `#help` opens it too.
 - `APPS-41` Tab reaches each tile on the grid in order. Enter opens an active app.
-- `APPS-42` On first load, Applications makes sure the `runtime` library exists, so the switches have somewhere to be saved.
+- `APPS-42` On first load, Applications makes sure the `runtime` library exists, so your order, folds, icons and room colors have somewhere to be saved.
 
 App details
 
@@ -176,6 +213,7 @@ Advanced
 - Applications only talks to your own peers, with two exceptions in **Advanced**: the engine update downloads code from crates.io, and **Reinstall…** downloads Newbound from GitHub.
 - To list available apps, Applications asks each connected peer which apps it has. Installing one copies its libraries from that peer.
 - Device name, start page, address, port and the list of active apps are saved in `config.properties` in the Newbound folder.
+- Your order, folded sections, icons and room colors are saved for you in the `runtime` library on this device (`home_<your username>`).
 - **Show details**, the alert sound and the volume are saved in this browser.
 
 ## What it doesn't do yet
@@ -184,14 +222,15 @@ Advanced
 - **Uninstall…** doesn't remove the app's libraries.
 - An active app can't be uninstalled directly: turn it off first.
 - An install uses the first connected peer that offered the app.
-- A newly installed app is turned off, so with **Show inactive** off it disappears from the gallery after the install.
+- A newly installed app is turned off, so after the install it shows under **Not active**.
+- You can move an app only within its section, not from one section to another.
 - **Reinstall…** also updates the Rust tools on the whole computer (`rustup update`).
 
 ## If something goes wrong
 
 | What you see | What to do |
 |---|---|
-| An app is missing from the gallery, for example right after you installed it | Turn on **Show inactive**. If it's on another device, turn on **Show available**. |
+| An app is missing from the gallery, for example right after you installed it | Look under **Not active**, and open the section if it's folded. If it's on another device, look under **Offered by your peers**. |
 | "no connected peer offers library …" | The peer that has the app is offline. Connect it in Peers, then try again. |
 | "its libraries are on this device, but none of them carries the app" | The peer's copy of the library doesn't include the app. Ask the peer's owner to publish it from Development. |
 | **Save** can't be pressed | A field has a red message under it, or nothing has changed. |

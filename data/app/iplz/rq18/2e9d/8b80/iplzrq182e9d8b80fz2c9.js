@@ -2195,7 +2195,9 @@ function findDraw() {
     g.items.forEach(function(it) {
       FIND.items.push(it);
       var sel = n === FIND.sel;
-      var icon = it.img ? '<span class="nb-find-ic"><img src="' + escHTML(it.img) + '" alt=""></span>'
+      // an app's picture as this person sees it (Change icon, Applications home)
+      var src = it.img ? homeIcon(it.app || (it.go && it.kind !== 'peer' ? String(it.go).split('#')[0] : ''), it.img) : '';
+      var icon = src ? '<span class="nb-find-ic"><img src="' + escHTML(src) + '" alt=""></span>'
         : '<span class="nb-find-ic nb-find-ui">' + kitIcon(it.ui || 'search') + '</span>';
       var title = it.plain || !q ? escHTML(it.title) : findMark(it.title, q.toLowerCase());
       h += '<div class="nb-find-it' + (sel ? ' nb-find-sel' : '') + '" role="option" id="nb-find-' + n + '" data-i="' + n + '" aria-selected="' + sel + '">' + icon
@@ -2627,8 +2629,10 @@ function roomInk(svg) {
   });
   return best;
 }
-function roomOfRecord(a, cb) {
+function roomOfRecord(a, cb, auto) {
   if (!a) return cb(null);
+  // the person's own pick (Room color…, Applications home), unless asked for the app's own
+  if (!auto && a.id && typeof HOME != 'undefined' && ROOM_HEX.test(String(HOME.rooms[a.id] || ''))) return cb(String(HOME.rooms[a.id]).toLowerCase());
   var k = a.kit && typeof a.kit == 'object' ? a.kit : null;
   if (k && ROOM_HEX.test(String(k.room || ''))) return cb(String(k.room).toLowerCase());
   // only this device's own icons: a path on this server, an svg
@@ -2662,6 +2666,8 @@ function roomSync() {
 }
 me.room = {
   current: function() { return getComputedStyle(document.documentElement).getPropertyValue('--room').trim().toLowerCase(); },
+  // the app's own room color (its kit.room or its icon's ink), whatever the person picked
+  auto: function(a, cb) { roomOfRecord(a, cb || function() {}, true); },
   of: function(app, cb) {
     cb = cb || function() {};
     if (app && typeof app == 'object') return roomOfRecord(app, cb);
@@ -2669,6 +2675,117 @@ me.room = {
   }
 };
 document.addEventListener('nb-theme', roomSync);
+
+// --- Your Applications home (DESIGN.md §X.5, Applications home) ---
+// What a person arranged on Applications home, kept for them alone in their
+// runtime record home_<username> (next to their theme): the order of each
+// section, which sections are folded, the icon they see for an app and its
+// room color. The app's own record never changes. ui.home:
+//   get(cb)                  → cb({order, folds, icons, rooms}) (app.app.home)
+//   save(part, value, cb)    app.app.set_home: 'order' {mine, off, peers},
+//                            'folds' {mine, off, peers}, 'icon' {app, icon},
+//                            'room' {app, color}
+//   now()                    → the copy this page has
+//   iconOf(app, own)         → the picture this person sees for an app: their
+//                            pick (another app's icon, a stock icon of the
+//                            kit, their own PNG), else `own`
+//   stock()                  → the kit's stock icons [{id, name, src}]
+// Everywhere an app's picture shows (Applications, Newbound search, Alerts)
+// draws iconOf. A room color they picked wins over the app's own (ui.room).
+// The document gets 'nb-home' {home} when it changes, here or in another tab.
+// This browser keeps a copy ('nb-home') so it shows at once.
+var HOME_KEY = 'nb-home', HOME_APPS = null, HOME_APPS_WAIT = null;
+var HOME_STOCK = [['analytics', 'Analytics'], ['app-builder', 'App Builder'], ['automation', 'Automation'], ['backup', 'Backup'], ['browser', 'Browser'],
+  ['calendar', 'Calendar'], ['camera', 'Camera'], ['cloud', 'Cloud'], ['database', 'Database'], ['files', 'Files'], ['gallery', 'Gallery'], ['games', 'Games'],
+  ['library', 'Library'], ['mail', 'Mail'], ['maps', 'Maps'], ['messages', 'Messages'], ['music', 'Music'], ['notes', 'Notes'], ['packages', 'Packages'],
+  ['raspberry-pi', 'Raspberry Pi'], ['robot', 'Robot'], ['sensors', 'Sensors'], ['smart-home', 'Smart Home'], ['swirl', 'Swirl'], ['terminal', 'Terminal'],
+  ['video', 'Video'], ['wallet', 'Wallet'], ['workflow', 'Workflow']];
+function homeClean(h) {
+  var o = {};
+  ['order', 'folds', 'icons', 'rooms'].forEach(function(k) { o[k] = h && h[k] && typeof h[k] == 'object' && !Array.isArray(h[k]) ? h[k] : {}; });
+  return o;
+}
+var HOME = homeClean(null);
+try { HOME = homeClean(JSON.parse(localStorage.getItem(HOME_KEY) || 'null')); } catch (x) {}
+function homeStore() {
+  try { localStorage.setItem(HOME_KEY, JSON.stringify(HOME)); }
+  catch (x) {
+    // too big for this browser (pictures of your own): keep all but those
+    var lite = homeClean(HOME), icons = {};
+    Object.keys(HOME.icons).forEach(function(a) { if (String(HOME.icons[a]).indexOf('data:') !== 0) icons[a] = HOME.icons[a]; });
+    lite.icons = icons;
+    try { localStorage.setItem(HOME_KEY, JSON.stringify(lite)); } catch (y) {}
+  }
+}
+function homeSet(h, quiet) {
+  var was = HOME.rooms;
+  HOME = homeClean(h);
+  homeStore();
+  // room colors: this browser's copy per app ('nb-rooms') is what the page's
+  // theme line sets before the body draws, so a pick goes in it at once, and
+  // one taken back goes out (the app's own is found again)
+  Object.keys(was).forEach(function(a) { if (!HOME.rooms[a]) roomCache(a, null); });
+  Object.keys(HOME.rooms).forEach(function(a) { if (ROOM_HEX.test(HOME.rooms[a])) roomCache(a, HOME.rooms[a].toLowerCase()); });
+  if (!quiet) {
+    roomSync();
+    document.dispatchEvent(new CustomEvent('nb-home', { detail: { home: me.home.now() } }));
+  }
+}
+// the apps' own pictures, for an icon picked from another app
+function homeApps(cb) {
+  if (HOME_APPS) return cb(HOME_APPS);
+  if (HOME_APPS_WAIT) { HOME_APPS_WAIT.push(cb); return; }
+  HOME_APPS_WAIT = [cb];
+  json('../app/apps', '', function(r) {
+    HOME_APPS = {};
+    (r && r.status == 'ok' && Array.isArray(r.data) ? r.data : []).forEach(function(a) { if (a && a.id) HOME_APPS[a.id] = a; });
+    var q = HOME_APPS_WAIT; HOME_APPS_WAIT = null;
+    q.forEach(function(f) { f(HOME_APPS); });
+  });
+}
+function homeIcon(app, own) {
+  var v = app && HOME.icons[app];
+  if (!v) return own;
+  v = String(v);
+  if (/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(v)) return v;
+  if (/^s:[a-z0-9-]+$/.test(v)) return '../app/asset/app/icons/stock/' + v.slice(2) + '.svg';
+  if (/^n:[A-Za-z0-9_.-]+$/.test(v)) {
+    var a = HOME_APPS && HOME_APPS[v.slice(2)];
+    if (a && a.img) return String(a.img).replace('botmanager/asset/', 'app/asset/');
+    // not known yet: ask once, then say the home changed so pictures redraw
+    if (!HOME_APPS) homeApps(function() { document.dispatchEvent(new CustomEvent('nb-home', { detail: { home: me.home.now() } })); });
+  }
+  return own;
+}
+me.home = {
+  now: function() { return JSON.parse(JSON.stringify(HOME)); },
+  get: function(cb) {
+    cb = cb || function() {};
+    json('../app/home', '', function(r) {
+      if (r && r.status == 'ok' && r.data && r.data.person) homeSet(r.data);
+      cb(me.home.now());
+    });
+  },
+  save: function(part, value, cb) {
+    cb = cb || function() {};
+    json('../app/set_home', 'part=' + encodeURIComponent(part) + '&value=' + encodeURIComponent(JSON.stringify(value == null ? null : value)), function(r) {
+      if (r && r.status == 'ok' && r.data) homeSet(r.data);
+      cb(r || { status: 'err', msg: 'No answer from this device.' });
+    });
+  },
+  iconOf: homeIcon,
+  stock: function() { return HOME_STOCK.map(function(s) { return { id: s[0], name: s[1], src: '../app/asset/app/icons/stock/' + s[0] + '.svg' }; }); },
+  apps: homeApps
+};
+// a page that has the copy and someone signed in: the record, once
+if (Object.keys(HOME.icons).some(function(a) { return /^n:/.test(String(HOME.icons[a])); })) homeApps(function() {});
+json('../app/home', '', function(r) { if (r && r.status == 'ok' && r.data && r.data.person) homeSet(r.data, JSON.stringify(homeClean(r.data)) === JSON.stringify(HOME)); });
+window.addEventListener('storage', function(e) {
+  if (e.key !== HOME_KEY && e.key !== null) return;
+  try { HOME = homeClean(JSON.parse(localStorage.getItem(HOME_KEY) || 'null')); } catch (x) {}
+  roomSync();
+  document.dispatchEvent(new CustomEvent('nb-home', { detail: { home: me.home.now() } }));
+});
 roomSync();
 
 // --- The page frame's regions (kit v1; three parts, later) ---
@@ -3043,8 +3160,13 @@ function popPlace() {
   s.top = Math.round(Math.max(8, top)) + 'px';
   s.left = Math.round(Math.max(8, left)) + 'px';
 }
+// ui.panelsOver (Applications home, §X.5): a page that sets it gets every
+// panel over it, never beside it, so nothing on it reflows (help, header
+// add-ons)
+me.panelsOver = false;
 function popOpen(kind, btn, o) {
   o = o || {};
+  if (o.beside && me.panelsOver) { o = Object.assign({}, o); o.beside = false; }
   var again = POP && POP.kind === kind && btn && POP.btn === btn;
   popClose(false);
   if (again) return null;
