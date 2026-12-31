@@ -369,7 +369,7 @@
     border-bottom: 0;
     border-radius: var(--radius-card) var(--radius-card) 0 0;
   }
-  .nba-scrim { display: block; position: fixed; inset: 0; z-index: 9990; background: rgba(0, 0, 0, .5); } /* design-ok: until --scrim (DESIGN.md v1.8) is in app.tokens */
+  .nba-scrim { display: block; position: fixed; inset: 0; z-index: 9990; } /* how much it dims is each look's */
   .nba-scrim.nba-scrim-off { background: transparent; }
   /* phones: ✕ always there, the time stays, no ✓ (open the alert to read it) */
   .nba-rd { display: none; }
