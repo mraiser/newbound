@@ -966,6 +966,77 @@
   background: linear-gradient(#fff, rgb(255 255 255 / .86)); /* design-ok: HL-Design's knob, on */
 }
 
+/* ---- 11f. The You menu, as HL-Design draws its menus (step 2: hl2-header) ----
+   The mockup's glass sheet (.cmenu, as the row's ⋯ menu): nearly clear,
+   the wall behind it blurred and a little more colorful, a rim of light
+   brightest at two corners, no shadow. Its rows are round and turn to a
+   plain glass plate when you point; the picked theme's dot is lit in the
+   room's color. Its label is words in sentence case; its words 14 px. */
+:root[data-theme="half-light"] .nb-you-menu {
+  border-color: transparent;
+  border-radius: 23px; /* design-ok: the mockup's menu corners, measured */
+  background: rgb(27 26 26 / .1); /* design-ok: the mockup's menu glass */
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  backdrop-filter: blur(14px) saturate(1.6);
+  box-shadow: none;
+  font-size: 14px;
+}
+:root[data-theme="half-light"] .nb-you-menu::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px; /* design-ok: the rim is 1 px */
+  border-radius: inherit;
+  background: linear-gradient(68deg, rgb(255 255 255 / .93), rgb(255 255 255 / .3) 12%, rgb(255 255 255 / .22) 88%, rgb(255 255 255 / .84)); /* design-ok: the mockup's rim of light */
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+:root[data-theme="half-light"] .nb-you-lbl .lbl {
+  font: 400 14px/20px var(--sans); /* design-ok: Half-Light's labels are words in sentence case (the mockup's .nb-mlabel) */
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text-dim);
+}
+:root[data-theme="half-light"] .nb-you-list {
+  margin-inline: -12px; /* design-ok: the rows' words stay on the label's edge, their round shape reaching 12 px past it */
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+:root[data-theme="half-light"] :is(.nb-you-row, .nb-you-more) {
+  border: 0;
+  border-radius: var(--radius-round);
+  font-size: 14px;
+}
+:root[data-theme="half-light"] :is(.nb-you-row, .nb-you-signout):is(:hover, :focus-visible),
+:root[data-theme="half-light"] .nb-you-row[aria-checked="true"]:is(:hover, :focus-visible) {
+  background: rgb(255 255 255 / .12); /* design-ok: the mockup's plate under a menu row */
+  box-shadow: none;
+}
+:root[data-theme="half-light"] .nb-you-row[aria-checked="true"]:not(:hover, :focus-visible) {
+  background: transparent;
+}
+:root[data-theme="half-light"] .nb-you-rd {
+  transition: border-color .2s, box-shadow .25s;
+}
+:root[data-theme="half-light"] .nb-you-row[aria-checked="true"] .nb-you-rd {
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 50%, transparent); /* design-ok: Half-Light's lit dot, as the choices' */
+}
+:root[data-theme="half-light"] :is(.nb-you-note, .nb-you-signout) {
+  font-size: 14px;
+}
+:root[data-theme="half-light"] .nb-you-signout {
+  border-radius: var(--radius-round);
+}
+@media (max-width: 759px) {
+  :root[data-theme="half-light"] .nb-you-menu {
+    border-radius: 23px 23px 0 0; /* design-ok: a sheet from the bottom, the mockup's corners */
+    background: rgb(14 14 15 / .8); /* design-ok: Half-Light's glass panel: no wall to see on a phone's sheet */
+  }
+}
+
 /* ---- 12. Touch screens: a finger can't point, so the edges stay ---- */
 @media (any-hover: none) {
   :root[data-theme="half-light"] :is(.nb-btn, .nb-ib, .nb-hdr-ib, .nb-hdr .nb-home, .nb-sysbar-home, .nb-hdr-bell, .nb-compact .nb-find, .nb-hdr-action, .nb-pagefind, .nb-info) {
