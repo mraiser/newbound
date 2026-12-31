@@ -87,3 +87,6 @@
 @media (max-width: 759px) {
   .nb-drawer { border-width: 1px 1px 0; border-radius: var(--radius-card) var(--radius-card) 0 0; }
 }
+
+/* the bell (app.alerts) */
+.nba-toast { border-radius: 8px; box-shadow: 0 12px 36px #000b; } /* design-ok: the pop-up's own corners and shadow, as before kit 15 */
