@@ -14,10 +14,13 @@
    on the wall behind the page: true distance falloff in linear light, with a
    pinch of noise so nothing bands. It draws only when something changes, and
    about 30 times a second for the flame. A computer that draws it slowly
-   (no graphics card: about 10 frames a second in the mockup) gets the still
-   picture instead, the stylesheet's lamp, which costs nothing: found by the
-   graphics driver's name or by measuring the first frames, and kept for this
-   browser. "Reduce motion" stops the flame and every fade. */
+   (no graphics card: about 10 frames a second in the mockup) shows Graphite
+   instead, so it stays quick (kit 12: app.ui checks the graphics driver's
+   name; this script measures the first frames and tells fx.weak). The
+   person's theme stays Half-Light, on their other devices too. Shown here
+   anyway (the person's pick on Applications ▸ Themes, or tried in a tab),
+   such a computer gets the still picture, the stylesheet's lamp, which costs
+   nothing. "Reduce motion" stops the flame and every fade. */
 
 var R = document.documentElement;
 var GAIN = .085;              /* what "Brightness 100%" means (the mockup's) */
@@ -31,7 +34,7 @@ var EFFECTS = [
   { id: 'lamp', name: 'Ceiling lamp', type: 'choice', value: 'auto',
     options: [{ value: 'auto', name: 'Moving where this computer can' }, { value: 'moving', name: 'Moving' },
               { value: 'still', name: 'Still' }, { value: 'off', name: 'Off' }],
-    help: 'The lamp over every page. A computer that draws it slowly shows it still.' },
+    help: 'The lamp over every page. A computer without a graphics card shows Graphite instead; shown there anyway, the lamp stands still.' },
   { id: 'brightness', name: 'Brightness', type: 'range', value: 50, min: 20, max: 70, step: 5, unit: '%' },
   { id: 'flame', name: 'Flame', type: 'choice', value: 'candle',
     options: [{ value: 'candle', name: 'Candle' }, { value: 'steady', name: 'Steady' }],
@@ -130,8 +133,10 @@ function setMode(m) {
     cv.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:-1;pointer-events:none;opacity:0;transition:opacity .6s ease-out';
     var g = glInit(cv);
     if (!g || (softwareGL(g) && fx.get('lamp') === 'auto')) {
-      /* no WebGL, or (on Auto) no graphics card worth the name: the still
-         picture. Moving, picked by hand, still draws it */
+      /* no WebGL, or (on Auto) no graphics card worth the name: Graphite on
+         this computer (app.ui stops this script), or, shown here anyway, the
+         still picture. Moving, picked by hand, still draws it */
+      if (fx.weak) fx.weak('it has no graphics card for the moving light');
       lampEffect.note = 'This computer shows it still: it has no graphics card for the moving light.';
       m = 'still';
     } else {
@@ -232,6 +237,9 @@ function draw(now) {
       L.checked = true;
       var s = L.times.slice().sort(function(x, y) { return x - y; }), med = s[s.length >> 1];
       if (med > 55 && fx.get('lamp') === 'auto') {
+        /* Graphite on this computer from now on (app.ui stops this script);
+           shown here anyway: the still picture */
+        if (fx.weak) fx.weak('its moving light came at ' + Math.round(1000 / med) + ' frames a second');
         try { localStorage.setItem(SLOW_KEY, 'slow: ' + Math.round(1000 / med) + ' frames a second'); } catch (e) {}
         lampEffect.note = 'This computer draws it still: the moving light came at ' + Math.round(1000 / med) + ' frames a second.';
         setMode('still');

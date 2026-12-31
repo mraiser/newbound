@@ -57,7 +57,11 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 // 11: Applications home (§X.5, §X.25): ui.home, the person's own order,
 // folds, icons and room colors (app.app.home, set_home), with iconOf for
 // every place an app's picture shows; ui.room.auto; ui.panelsOver.
-me.version = 11;
+// 12: a theme that needs a graphics card (Half-Light's lamp): a computer
+// without one shows Graphite instead, per browser, and the person's theme
+// stays theirs: ui.theme.picked(), device(), force(on), the script's
+// fx.weak(why), 'nb-theme-device'.
+me.version = 12;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
 // Show details is one setting for all of Newbound, saved per browser in
@@ -116,7 +120,7 @@ window.addEventListener('storage', function(e) {
 var THEME_KEY = 'nb-theme', THEME_CSS_KEY = 'nb-theme-css', THEME_DEFAULT = 'graphite';
 var THEMES = [
   { id: 'graphite', name: 'Graphite', builtIn: true, lib: 'app', ctl: 'graphite' },
-  { id: 'half-light', name: 'Half-Light', builtIn: true, lib: 'app', ctl: 'half_light' }
+  { id: 'half-light', name: 'Half-Light', builtIn: true, lib: 'app', ctl: 'half_light', gpu: true }
 ];
 // The themes the person made on Applications ▸ Themes (§X.17, v1.18), from
 // their own record (app.app.theme's "themes"; saved with app.app.set_look):
@@ -205,7 +209,70 @@ function themeCSS(id, cb) {
     });
   });
 }
-function themeUse(id, css) { TRY = null; themeApply(id, css); themeCache(id, css); }
+// A theme that needs a graphics card (kit 12; THEMES' gpu): Half-Light, for
+// its moving lamp. A computer without one shows Graphite instead, so it stays
+// quick: found by the graphics driver's name (checked here, once per
+// browser) or by the theme's script when its first frames come slowly
+// (fx.weak). Per browser, in localStorage 'nb-theme-device' ({gl: the
+// driver, weak, why, force}); force is the person's "show it here anyway"
+// (Applications ▸ Themes). The person's theme stays theirs: their record and
+// their other devices never change. This browser's copy ('nb-theme',
+// 'nb-theme-css') is what this device shows, so the head lines draw Graphite
+// before the body; 'nb-theme-pick' keeps the person's own for picked().
+var DEV_KEY = 'nb-theme-device', PICK_KEY = 'nb-theme-pick', PICK = null;
+var SOFT_GL = /swiftshader|llvmpipe|softpipe|software|basic render|offscreen/i;
+try { PICK = localStorage.getItem(PICK_KEY) || null; } catch (x) {}
+function devRead() {
+  try { var d = JSON.parse(localStorage.getItem(DEV_KEY) || '{}'); return d && typeof d == 'object' ? d : {}; } catch (x) { return {}; }
+}
+function devSave(d) { try { localStorage.setItem(DEV_KEY, JSON.stringify(d)); } catch (x) {} }
+function needsGpu(id) { var b = me.theme.base(id), t = b && themeOf(b); return !!(t && t.gpu); }
+// the graphics driver's name, asked once per browser: a software one means
+// there is no graphics card
+function devCheck() {
+  var d = devRead();
+  if (d.gl != null || d.weak) return d;
+  var r = '', g = null;
+  try {
+    g = document.createElement('canvas').getContext('webgl');
+    if (g) {
+      var x = g.getExtension('WEBGL_debug_renderer_info');
+      r = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER) || '');
+      var lose = g.getExtension('WEBGL_lose_context');
+      if (lose) lose.loseContext();
+    }
+  } catch (x) {}
+  d.gl = r || 'none';
+  if (!g || SOFT_GL.test(r)) { d.weak = true; d.why = 'it has no graphics card for the moving light'; }
+  devSave(d);
+  return d;
+}
+// the theme this device shows for the person's theme
+function shownFor(id) {
+  if (!needsGpu(id)) return id;
+  var d = devCheck();
+  return d.weak && !d.force ? THEME_DEFAULT : id;
+}
+function themeUse(id, css) {
+  TRY = null;
+  PICK = id;
+  try { localStorage.setItem(PICK_KEY, id); } catch (x) {}
+  var s = shownFor(id);
+  if (s !== id) { id = s; css = ''; }
+  themeApply(id, css);
+  themeCache(id, css);
+}
+// what this device shows changed (force, or found weak): the person's theme
+// again, through shownFor; a theme being tried stays on until it ends
+function devReapply() {
+  var p = me.theme.picked();
+  themeCSS(p, function(css) {
+    if (css === null) { p = THEME_DEFAULT; css = ''; }
+    if (!TRY) themeUse(p, css);
+    else { var s = shownFor(p); themeCache(s, s === p ? css : ''); }
+    document.dispatchEvent(new CustomEvent('nb-theme-device', { detail: me.theme.device() }));
+  });
+}
 // Try in this tab (§X.17, v1.18): a theme on this page only, nothing saved
 // or kept for the next page; tryOff() puts the person's own theme back.
 var TRY = null;
@@ -213,11 +280,30 @@ function themeSaved() { var c = themeCached(); return c.id; }
 me.theme = {
   // the theme on the page: the one being tried, else the person's
   current: themeNow,
+  // the person's own theme (kit 12): the one current() shows, except while
+  // one is tried in this tab or when this device shows Graphite for it
+  picked: function() { return PICK || themeSaved(); },
+  // this device and the person's theme (kit 12): needs (their theme needs a
+  // graphics card), weak (this computer has none, or drew it slowly), why
+  // (in words), force (shown here anyway), shown (what this device shows)
+  device: function() {
+    var p = me.theme.picked(), d = devRead();
+    return { needs: needsGpu(p), weak: !!d.weak, why: String(d.why || ''), force: !!d.force, shown: shownFor(p) };
+  },
+  // true: show a theme that needs a graphics card here anyway; false: let
+  // this computer decide again (it checks its graphics card once more)
+  force: function(on) {
+    var d = devRead();
+    if (on) d.force = true;
+    else d = {};
+    devSave(d);
+    devReapply();
+  },
   // the built-ins, and the theme in use when it is one of yours (the You
   // menu's rows); mine() lists all of yours
   list: function() {
     var out = THEMES.map(function(t) { return { id: t.id, name: t.name, builtIn: true }; });
-    var cur = TRY ? themeSaved() : themeNow(), m = mineOf(cur);
+    var cur = me.theme.picked(), m = mineOf(cur);
     if (!themeOf(cur)) out.push({ id: cur, name: m ? m.name : cur, builtIn: false, mine: !!m });
     return out;
   },
@@ -302,21 +388,23 @@ me.theme = {
 // A page whose head has no theme lines yet still gets the copy, then the
 // person's record (anonymous callers and devices get none: keep the copy).
 (function() {
-  var c = themeCached();
-  themeApply(c.id, c.id === THEME_DEFAULT ? '' : c.css);
+  var c = themeCached(), s = shownFor(c.id);
+  themeApply(s, s === THEME_DEFAULT ? '' : c.css);
   json('../app/theme', '', function(r) {
     if (!r || r.status != 'ok' || !r.data || !r.data.person) return;
     if (Array.isArray(r.data.themes)) { mineSet(r.data.themes); document.dispatchEvent(new CustomEvent('nb-themes-mine', { detail: { themes: me.theme.mine() } })); }
     var id = r.data.theme;
     themeCSS(id, function(css) {
       if (css === null) { id = THEME_DEFAULT; css = ''; }
-      var now = themeCached();
-      if (id !== themeNow() || id !== now.id || css !== now.css) themeUse(id, css);
+      var now = themeCached(), s = shownFor(id), sc = s === id ? css : '';
+      if (id !== PICK || s !== themeNow() || s !== now.id || sc !== now.css) themeUse(id, css);
     });
   });
 })();
 window.addEventListener('storage', function(e) {
   if (e.key === MINE_KEY || e.key === null) { try { MINE = mineClean(JSON.parse(localStorage.getItem(MINE_KEY) || '[]')); } catch (x) {} }
+  if (e.key === PICK_KEY || e.key === null) { try { PICK = localStorage.getItem(PICK_KEY) || null; } catch (x) {} }
+  if (e.key === DEV_KEY || e.key === null) document.dispatchEvent(new CustomEvent('nb-theme-device', { detail: me.theme.device() }));
   if ((e.key === THEME_KEY || e.key === THEME_CSS_KEY || e.key === null) && !TRY) {
     var c = themeCached();
     themeApply(c.id, c.id === THEME_DEFAULT ? '' : c.css);
@@ -419,7 +507,21 @@ function fxStart(id, js) {
     },
     get: function(e) { return fxGet(f, e); },
     motion: function() { return !less.matches; },
-    live: function() { return f.on; }
+    live: function() { return f.on; },
+    // the script finds this computer too slow for it (kit 12): Graphite here
+    // from now on, unless the person shows it here anyway or tries it in this
+    // tab. True when Graphite takes over (the script is stopped right after).
+    weak: function(why) {
+      var t = themeOf(base);
+      if (!f.on || TRY || !t || !t.gpu) return false;
+      var d = devRead();
+      if (d.force) return false;
+      d.weak = true;
+      d.why = String(why || 'it drew the moving light slowly').slice(0, 120);
+      devSave(d);
+      setTimeout(devReapply, 0);
+      return true;
+    }
   };
   try { f.api = (new Function('ui', 'fx', '"use strict";\n' + js))(me, fx) || {}; }
   catch (x) { console.warn('Theme ' + id + ': its script did not load: ' + x); return; }
@@ -640,12 +742,12 @@ function youSwatchMine(id) {
   return [hex(m.v.ground, b[0]), hex(m.v['panel-2'], b[1]), hex(m.room ? '' : m.v.accent, b[2])];
 }
 function youRows() {
-  var cur = TRY ? themeSaved() : me.theme.current();
+  var cur = me.theme.picked(), here = TRY ? cur : themeNow();
   if (!YOU.rows) YOU.rows = me.theme.list();
   if (!YOU.rows.some(function(t) { return t.id === cur; })) YOU.rows.push({ id: cur, name: cur, builtIn: false });
   return YOU.rows.map(function(t) {
     var on = t.id === cur, sw = YOU_SWATCH[t.id] || youSwatchMine(t.id);
-    var meta = t.id === THEME_DEFAULT ? 'Default' : !t.builtIn ? 'from Themes' : '';
+    var meta = t.id === THEME_DEFAULT ? 'Default' : on && here !== cur ? 'Graphite here' : !t.builtIn ? 'from Themes' : '';
     return '<button type="button" class="nb-you-row" role="radio" aria-checked="' + on + '" tabindex="' + (on ? 0 : -1) + '" data-theme-id="' + escHTML(t.id) + '">'
       + '<span class="nb-you-rd" aria-hidden="true"></span>'
       + '<span class="nb-you-sw' + (sw ? '' : ' nb-you-sw-none') + '" aria-hidden="true"' + (sw ? ' style="--sw-g:' + sw[0] + ';--sw-p:' + sw[1] + ';--sw-a:' + sw[2] + '"' : '') + '><i></i><b></b></span>'
@@ -735,7 +837,7 @@ function youPick(id) {
   // the theme the person already had
   var wasTry = !!TRY;
   if (wasTry && id) { TRY = null; document.dispatchEvent(new CustomEvent('nb-theme-try', { detail: { id: null } })); }
-  if (!id || (!wasTry && id === me.theme.current())) { youDrawRows(); return; }
+  if (!id || (!wasTry && id === me.theme.picked())) { youDrawRows(); return; }
   me.theme.set(id, function(r) {
     if (r && r.status != 'ok') me.announce(r.msg || 'Could not save the theme.', true);
   });
@@ -801,6 +903,7 @@ document.addEventListener('keydown', function(e) {
 });
 document.addEventListener('nb-header-alerts', function(e) { if (e.detail && e.detail.open) youClose(false); });
 document.addEventListener('nb-theme', function() { youDrawRows(); });
+document.addEventListener('nb-theme-device', function() { youDrawRows(); });
 document.addEventListener('nb-details', function(e) {
   var sw = YOU.menu && YOU.menu.querySelector('.nb-you-sw2');
   if (sw) sw.setAttribute('aria-checked', e.detail && e.detail.on ? 'true' : 'false');
