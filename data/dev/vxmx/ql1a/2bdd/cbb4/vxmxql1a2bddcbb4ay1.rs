@@ -39,6 +39,43 @@ fn walk(dir: &Path, rel: &str, depth: usize, h: &mut u64, n: &mut i64) -> bool {
     }
     true
 }
+fn git(dir: &Path, args: &[&str]) -> Option<(i32, String)> {
+    let o = std::process::Command::new("git").arg("--no-optional-locks").arg("-C").arg(dir).args(args)
+        .stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null()).output().ok()?;
+    Some((o.status.code().unwrap_or(-1), String::from_utf8_lossy(&o.stdout).to_string()))
+}
+// The commit that last published the library: the newest one that changed
+// meta.json's version to the value it has now (else the newest one that
+// touched meta.json). None outside a git checkout or without git.
+fn git_base(dir: &Path) -> Option<String> {
+    let meta = fs::read_to_string(dir.join("meta.json")).ok()?;
+    let mut found: Option<String> = None;
+    if let Some(i) = meta.find("\"version\":") {
+        let rest = &meta[i..];
+        let end = rest.find(|c| c == ',' || c == '}').unwrap_or(rest.len());
+        let needle = format!("-S{}", &rest[..end]);
+        if let Some((0, out)) = git(dir, &["log", "-1", "--format=%H", &needle, "--", "meta.json"]) {
+            let c = out.trim().to_string();
+            if !c.is_empty() { found = Some(c); }
+        }
+    }
+    if found.is_none() {
+        let (code, out) = git(dir, &["log", "-1", "--format=%H", "--", "meta.json"])?;
+        let c = out.trim().to_string();
+        if code == 0 && !c.is_empty() { found = Some(c); }
+    }
+    found
+}
+// Is the library folder exactly what that commit holds? Tracked files by
+// diff against the commit; new files by an untracked listing.
+fn git_clean(dir: &Path, commit: &str) -> Option<bool> {
+    let (code, _) = git(dir, &["diff", "--quiet", commit, "--", "."])?;
+    if code == 1 { return Some(false); }
+    if code != 0 { return None; }
+    let (code, out) = git(dir, &["ls-files", "--others", "--exclude-standard", "--", "."])?;
+    if code != 0 { return None; }
+    Some(out.trim().is_empty())
+}
 
 let t0 = Instant::now();
 let store = DataStore::new();
@@ -88,10 +125,22 @@ for lib in names {
     }
     let mut files = 0i64;
     let mut how = "stat";
-    let state: String = match fs::read_to_string(devroot.join(format!("{}.hash", lib))) {
-        Err(_) => "unpublished".to_string(),
-        Ok(pkg) => {
-            let pkg = pkg.trim().to_string();
+    // The baseline: this device's package hash, or - for a library that got
+    // here by git and was never packaged here - the commit that set the
+    // version its meta.json carries (what was last published).
+    let canon = fs::canonicalize(&datapath).unwrap_or_else(|_| datapath.clone());
+    let mut gitbase: Option<String> = None;
+    let pkg0: Option<String> = match fs::read_to_string(devroot.join(format!("{}.hash", lib))) {
+        Ok(p) => Some(p.trim().to_string()),
+        Err(_) => { gitbase = git_base(&canon); gitbase.as_ref().map(|c| format!("git:{}", c)) }
+    };
+    if let Some(c) = &gitbase {
+        o.put_string("baseline", "git");
+        o.put_string("base_commit", c);
+    }
+    let state: String = match pkg0 {
+        None => "unpublished".to_string(),
+        Some(pkg) => {
             let mut h = 0xcbf29ce484222325u64;
             if !walk(&datapath, "", 0, &mut h, &mut files) {
                 "unknown".to_string()
@@ -108,13 +157,20 @@ for lib in names {
                 else {
                     // a suspect: the stats moved (or were never stamped, or the
                     // library was packaged again). Only now are the files read.
-                    how = "hash";
-                    hashed += 1;
-                    let d = datapath.to_string_lossy().to_string();
-                    match std::panic::catch_unwind(move || hash(d)) {
-                        Err(_) => "unknown".to_string(),
-                        Ok(hh) => {
-                            let clean = hh.trim() == pkg;
+                    let verdict: Option<bool> = match &gitbase {
+                        Some(c) => { how = "git"; git_clean(&canon, c) }
+                        None => {
+                            how = "hash";
+                            hashed += 1;
+                            let d = datapath.to_string_lossy().to_string();
+                            let p = pkg.clone();
+                            std::panic::catch_unwind(move || hash(d)).ok().map(|hh| hh.trim() == p)
+                        }
+                    };
+                    match verdict {
+                        None => "unknown".to_string(),
+                        Some(clean) => {
+                            let _ = fs::create_dir_all(&devroot);
                             let body = if clean { format!("{}\n{}\n\n", pkg, fp) } else { format!("{}\n\n{}\n", pkg, fp) };
                             let tmp = devroot.join(format!(".{}.{}.tmp.stat", lib, std::process::id()));
                             if fs::write(&tmp, body).is_ok() { let _ = fs::rename(&tmp, &statfile); }
