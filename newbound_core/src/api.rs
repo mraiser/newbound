@@ -206,6 +206,8 @@ pub mod app {
             d.put_string("themes", &themes);
             d.put_string("nn_sessionid", &nn_sessionid);
             ::flowlang::rustcmd::RustCmd::call("mnnwpn1a2c8ffb3f9z1", d).get_object("a")
+        }
+
         pub fn home(nn_sessionid: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("nn_sessionid", &nn_sessionid);
@@ -520,6 +522,13 @@ pub mod app {
 
     }
     pub mod system {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod themes {
         use ::ndata::dataobject::DataObject;
         use ::ndata::dataarray::DataArray;
         use ::ndata::databytes::DataBytes;

@@ -54,7 +54,10 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 // 10: a built-in theme's script (its control's js facet), started and
 // stopped with its theme, also for a theme made from it, and its effects:
 // ui.theme.effects(), ui.theme.effect(id, value), 'nb-theme-fx'.
-me.version = 10;
+// 11: Applications home (§X.5, §X.25): ui.home, the person's own order,
+// folds, icons and room colors (app.app.home, set_home), with iconOf for
+// every place an app's picture shows; ui.room.auto; ui.panelsOver.
+me.version = 11;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
 // Show details is one setting for all of Newbound, saved per browser in
