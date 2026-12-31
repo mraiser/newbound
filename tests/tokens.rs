@@ -408,11 +408,11 @@ fn theme_scripts_use_only_the_kit_and_talk_to_no_server() {
 #[test]
 fn theme_script_rules_catch_what_breaks_them() {
     let kit = kit_classes();
-    let ok = "var t = document.querySelectorAll('.nb-tile[data-nb-app]');\n// fetch( in a comment is fine\nt.closest(\".nb-hdr\");";
+    let ok = "var t = document.querySelectorAll('.nb-hdr .nb-home[data-x]');\n// fetch( in a comment is fine\nt.closest(\".nb-hdr\");";
     assert!(script_problems(ok, &kit).is_empty(), "{:?}", script_problems(ok, &kit));
     for wrong in [
         "document.querySelector('.appcard-wrap')",   // an app's own class
-        "el.closest('.ap-tile .nb-tile')",           // the same, in a longer selector
+        "el.closest('.ap-tile .nb-hdr')",            // the same, in a longer selector
         "fetch('/app/apps')",                        // talks to a server
         "json('../app/apps', '', f)",                // the same, through the kit
         "eval(s)",                                   // runs code it builds
