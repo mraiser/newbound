@@ -65,7 +65,7 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 // Applications draws them), ui.room.glyph (an app's icon without its tile),
 // one app.apps for all the rooms a page asks about. Failures you've seen:
 // data-nb-fail and ui.seen.
-me.version = 12;
+me.version = 13;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
 // Show details is one setting for all of Newbound, saved per browser in

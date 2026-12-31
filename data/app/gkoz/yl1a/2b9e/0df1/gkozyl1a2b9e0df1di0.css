@@ -189,6 +189,46 @@
   box-shadow: inset 0 0 0 1px var(--danger-text), inset 0 0 16px -4px color-mix(in srgb, var(--danger) 80%, transparent), 0 0 18px -4px color-mix(in srgb, var(--danger) 50%, transparent); /* design-ok: Half-Light's field error, a red glow (part B) */
 }
 
+/* ---- 6b. Choices (the kit's .nb-choices, kit 13): words with a dot ----
+   No box at rest: the dot, the words and the address, the words lined up
+   with the label above (14 px in, as HL-Design's settings). A row turns to
+   glass when you point; the picked one's dot is lit in the room's color. */
+:root[data-theme="half-light"] .nb-choices {
+  gap: 0;
+  margin-inline: -14px; /* design-ok: HL-Design's .ap-list, the rows' words on the label's edge */
+}
+:root[data-theme="half-light"] .nb-choices .nb-choice-box {
+  min-height: 44px; /* design-ok: HL-Design's 44 px choice rows */
+  padding: 12px 14px; /* design-ok: HL-Design's .ap-choice, a 20 px line in a 44 px row, 14 px sides */
+  border-color: transparent;
+  border-radius: 22px; /* design-ok: HL-Design's round choice rows */
+  background: transparent;
+  transition: background-color .18s, box-shadow .18s;
+}
+:root[data-theme="half-light"] .nb-choices .nb-choice input:checked + .nb-choice-box {
+  border-color: transparent;
+}
+:root[data-theme="half-light"] .nb-choices .nb-choice:hover .nb-choice-box,
+:root[data-theme="half-light"] .nb-choices .nb-choice input:focus-visible + .nb-choice-box {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent), inset 0 0 18px -6px color-mix(in srgb, var(--accent) 55%, transparent); /* design-ok: Half-Light's glass row */
+}
+:root[data-theme="half-light"] .nb-choices .nb-choice-dot {
+  transition: border-color .2s, box-shadow .25s;
+}
+:root[data-theme="half-light"] .nb-choices .nb-choice input:checked + .nb-choice-box .nb-choice-dot {
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 50%, transparent); /* design-ok: Half-Light's lit dot, like the checkbox */
+}
+:root[data-theme="half-light"] .nb-choices .nb-choice input:checked + .nb-choice-box .nb-choice-t {
+  color: var(--text);
+}
+
+/* ---- 6c. An app's whole page (the kit's .nb-page, kit 13): see-through,
+   so the lamp on the wall behind it shows, as on every HL-Design page ---- */
+:root[data-theme="half-light"] .nb-page {
+  background: transparent;
+}
+
 /* ---- 7. What floats is glass: menus, popovers, drawers, toasts, the search panel ---- */
 :root[data-theme="half-light"] :is(.nb-tmenu, .nb-you-menu, .nb-info-pop, .nb-find-panel, .nba-pop, .nb-toast, .nba-toast, .nb-pop, .nb-drawer) {
   background: rgb(14 14 15 / .8); /* design-ok: Half-Light's glass panel */

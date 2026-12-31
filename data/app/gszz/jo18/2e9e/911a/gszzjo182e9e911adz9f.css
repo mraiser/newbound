@@ -256,27 +256,7 @@ body.apps-dragging, body.apps-dragging * { cursor: grabbing !important; user-sel
 .system-settings .ss-warn::before { content: "⚠ "; }
 .system-settings .ss-warn.ss-show { display: block; }
 
-/* Who can open this device: three choices, one picked */
-.system-settings .ss-choices { display: grid; gap: var(--space-4); }
-.system-settings .ss-choice { position: relative; display: block; cursor: pointer; }
-.system-settings .ss-choice input { position: absolute; opacity: 0; pointer-events: none; }
-.system-settings .ss-choice-box {
-  display: grid; grid-template-columns: 16px 1fr auto; gap: var(--space-8); align-items: start;
-  padding: var(--space-8) var(--space-12); border: 1px solid var(--line); border-radius: var(--radius-control);
-  background: var(--ground);
-}
-.system-settings .ss-radio {
-  width: 16px; height: 16px; border-radius: var(--radius-round); border: 1px solid var(--text-dim); margin-top: 2px; /* design-ok: the 16 px circle centered on the 20 px first line */
-  display: flex; align-items: center; justify-content: center;
-}
-/* picked: the amber edge and dot; the box keeps --ground so its words stay 4.5:1 (on --accent-tint --text-dim was 4.2:1) */
-.system-settings .ss-choice input:checked + .ss-choice-box { border-color: var(--accent); }
-.system-settings .ss-choice input:checked + .ss-choice-box .ss-radio { border-color: var(--accent); }
-.system-settings .ss-choice input:checked + .ss-choice-box .ss-radio::after { content: ""; width: 8px; height: 8px; border-radius: var(--radius-round); background: var(--accent); }
-.system-settings .ss-choice input:focus-visible + .ss-choice-box { outline: 2px solid var(--accent); outline-offset: 2px; }
-.system-settings .ss-choice-title { display: block; font: 400 13px/20px var(--sans); color: var(--text); }
-.system-settings .ss-choice-desc { display: block; font: 400 13px/20px var(--sans); color: var(--text-dim); }
-.system-settings .ss-choice-code { font: 400 13px/20px var(--mono); color: var(--text-dim); }
+/* Who can open this device: three choices, one picked (the kit's .nb-choices, kit 13) */
 .system-settings .ss-custom-ip { margin-top: var(--space-8); display: none; }
 .system-settings .ss-custom-ip.ss-show { display: grid; gap: var(--space-4); }
 
