@@ -2054,7 +2054,7 @@ fieldset.nb-checks legend { padding: 0; margin: 0 0 var(--space-4); font: 400 13
    says where the help comes from. */
 /* the frame draws no box (display: contents), so its regions make the room */
 html.nb-beside :is(.nb-frame > [data-region], .nb-slot, .nb-connbar) { margin-right: var(--drawer-width); }
-.nb-helppanel .nb-help-top { flex: none; padding: var(--space-12) var(--space-16) 0; border-bottom: 1px solid var(--line-soft); }
+.nb-helppanel .nb-help-top { flex: none; padding: var(--space-8) 20px 0; border-bottom: 1px solid var(--line-soft); } /* design-ok: the panel's 20 px side (HL-Design) */
 .nb-help-find {
   display: flex;
   align-items: center;
@@ -2084,12 +2084,12 @@ html.nb-beside :is(.nb-frame > [data-region], .nb-slot, .nb-connbar) { margin-ri
 .nb-help-tab:hover { color: var(--text); }
 .nb-help-tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
 .nb-help-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.nb-helppanel .nb-drawer-b { padding: 0 var(--space-16) var(--space-24); }
+.nb-helppanel .nb-drawer-b { padding: 0 20px var(--space-24); } /* design-ok: the panel's 20 px side (HL-Design) */
 .nb-help-where { display: flex; align-items: center; gap: var(--space-8); height: 40px; margin: 0 0 0 -10px; } /* design-ok: the quiet button's own 10 px side lines its words up with the section's edge */
 .nb-help-where .nb-btn img { width: 12px; height: 12px; opacity: .7; }
 .nb-help-where > :last-child:not(:first-child) { margin-left: auto; }
 .nb-help-hereis { font: 400 11px/16px var(--mono); color: var(--text-dim); }
-.nb-help-toc { display: flex; flex-direction: column; margin: 0 calc(var(--space-16) * -1) var(--space-8); padding: var(--space-4) 0; border-bottom: 1px solid var(--line-soft); }
+.nb-help-toc { display: flex; flex-direction: column; margin: 0 -20px var(--space-8); padding: var(--space-4) 0; border-bottom: 1px solid var(--line-soft); } /* design-ok: the panel's 20 px side (HL-Design) */
 .nb-help-tocrow {
   display: flex;
   align-items: center;
@@ -2176,10 +2176,10 @@ body.nb-details .nb-help-fid { display: inline; font-size: 11px; color: var(--te
 .nb-help-none p { margin: 0 0 var(--space-8); }
 .nb-help-wait { padding: var(--space-24) 0; font: 400 13px/20px var(--sans); color: var(--text-dim); }
 /* Ask … (a header add-on with askFromHelp): above the footer, always in reach */
-.nb-help-ask { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-8) var(--space-12); padding: var(--space-12) var(--space-16); border-top: 1px solid var(--line-soft); font: 400 13px/20px var(--sans); color: var(--text-dim); }
+.nb-help-ask { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-8) var(--space-12); padding: var(--space-12) 20px; border-top: 1px solid var(--line-soft); font: 400 13px/20px var(--sans); color: var(--text-dim); } /* design-ok: the panel's 20 px side (HL-Design) */
 .nb-help-ask > span:first-child { flex: 1; min-width: 160px; }
 .nb-help-ask-ic { width: 16px; height: 16px; flex: none; background: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
-.nb-help-foot { flex: none; display: flex; align-items: center; gap: var(--space-8); min-height: 40px; padding: 0 var(--space-16); border-top: 1px solid var(--line-soft); font: 400 13px/20px var(--sans); color: var(--text-dim); }
+.nb-help-foot { flex: none; display: flex; align-items: center; gap: var(--space-8); min-height: 40px; padding: 0 20px; border-top: 1px solid var(--line-soft); font: 400 13px/20px var(--sans); color: var(--text-dim); } /* design-ok: the panel's 20 px side (HL-Design) */
 .nb-help-ver { margin-left: auto; }
 @media (max-width: 759px) {
   html.nb-beside :is(.nb-frame > [data-region], .nb-slot, .nb-connbar) { margin-right: 0; }

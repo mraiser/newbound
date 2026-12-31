@@ -601,19 +601,44 @@
   box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 50%, transparent); /* design-ok: Half-Light's checkbox, lit when checked */
 }
 
-/* ---- 11b. Help (ui.version 6): the panel is a drawer, so it is glass
-   already; its search is a field, its tabs are tabs, its rows are rows ---- */
+/* ---- 11b. Help (ui.version 6): the mockup's help over the page (HL-Design
+   #part-r, measured): the right part's width (20% of the window, 360 to
+   720 px), right under the header and 12 px in, a darker glass with a
+   faint edge and a soft shadow, the words 32 px in. Its search is a field:
+   a thin line at rest, from the words' edge. Its tabs are tabs, its rows
+   are rows that light up, 14 px past their words ---- */
 :root[data-theme="half-light"].nb-beside :is(.nb-frame > [data-region], .nb-slot, .nb-connbar) {
-  margin-right: calc(var(--drawer-width) + 24px); /* design-ok: Half-Light's drawer floats 12 px in on each side */
+  margin-right: calc(var(--beside-edge, var(--drawer-width)) + 12px); /* design-ok: Half-Light's drawer floats 12 px in on each side */
 }
 @media (max-width: 759px) {
   :root[data-theme="half-light"].nb-beside :is(.nb-frame > [data-region], .nb-slot, .nb-connbar) { margin-right: 0; }
 }
-:root[data-theme="half-light"] .nb-help-top { border-bottom-color: transparent; }
-:root[data-theme="half-light"] .nb-help-find {
-  border-color: transparent;
-  background: linear-gradient(color-mix(in srgb, var(--text) 45%, transparent), color-mix(in srgb, var(--text) 45%, transparent)) 10px 100% / calc(100% - 20px) 1px no-repeat; /* design-ok: Half-Light's field at rest, a thin line under it (3:1), from the words' edge */
+:root[data-theme="half-light"] .nb-helppanel {
+  width: clamp(360px, 20vw, 720px); /* design-ok: the right part (HALF-LIGHT.md, Three parts) */
+  margin: 0 12px 12px; /* design-ok: right under the header, 12 px in (HL-Design) */
+  background: rgb(10 10 11 / .94); /* design-ok: the mockup's help panel */
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / .07), 0 28px 80px rgb(0 0 0 / .62); /* design-ok: the mockup's help panel, a faint edge and its shadow */
 }
+:root[data-theme="half-light"] .nb-helppanel::before { content: none; }
+:root[data-theme="half-light"] .nb-helppanel .nb-drawer-h {
+  height: 52px; /* design-ok: the mockup's help head, 8 px over its 44 px */
+  padding: 8px 24px 0 32px; /* design-ok: the mockup's help head */
+}
+:root[data-theme="half-light"] .nb-helppanel .nb-help-top {
+  padding: var(--space-8) var(--space-32) 0;
+  border-bottom-color: transparent;
+}
+:root[data-theme="half-light"] .nb-help-find {
+  height: 36px; /* design-ok: the mockup's help search */
+  margin: 0 -14px; /* design-ok: the field lights up 14 px past its words */
+  padding: 0 14px; /* design-ok: the words on the panel's 32 px edge */
+  border-color: transparent;
+  background: linear-gradient(rgb(255 255 255 / .4), rgb(255 255 255 / .4)) 50% 100% / calc(100% - 28px) 1px no-repeat; /* design-ok: Half-Light's field at rest, a thin line under its words (3:1) */
+}
+:root[data-theme="half-light"] .nb-help-find img { display: none; }
+:root[data-theme="half-light"] .nb-help-find input { font-size: 14px; } /* design-ok: Half-Light's small text is 14 px */
 :root[data-theme="half-light"] .nb-help-find:focus-within {
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent), inset 0 0 18px -6px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 22px -8px color-mix(in srgb, var(--accent) 60%, transparent); /* design-ok: Half-Light's glass */
@@ -627,6 +652,7 @@
   border-radius: var(--radius-control);
   transition: background-color .18s, box-shadow .18s, color .18s;
 }
+:root[data-theme="half-light"] .nb-help-tab:first-child { margin-left: -12px; } /* design-ok: the first tab's words on the panel's edge, its shape 12 px past them */
 :root[data-theme="half-light"] .nb-help-tab[aria-selected="true"] {
   background: var(--accent-tint);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); /* design-ok: Half-Light's lit edge on the chosen tab */
@@ -637,10 +663,43 @@
   color: var(--text);
   outline: none;
 }
-:root[data-theme="half-light"] .nb-help-tocrow { border-left: 0; border-radius: var(--radius-control); margin: 0 var(--space-8); padding: 0 var(--space-8); }
-:root[data-theme="half-light"] .nb-help-tocrow.sub { padding-left: var(--space-24); }
+:root[data-theme="half-light"] .nb-helppanel .nb-drawer-b { padding: var(--space-4) var(--space-32) var(--space-32); }
+/* "For this page" is a label in words, as the mockup's "On this page" */
+:root[data-theme="half-light"] .nb-help-hereis { font: 400 14px/20px var(--sans); } /* design-ok: Half-Light's small text is 14 px */
+:root[data-theme="half-light"] .nb-help-toc { margin: 0 0 var(--space-8); padding: var(--space-4) 0; border-color: transparent; }
+:root[data-theme="half-light"] .nb-help-tocrow {
+  min-height: 40px; /* design-ok: the mockup's help rows */
+  margin: 0 -14px; /* design-ok: a row lights up 14 px past its words */
+  padding: var(--space-4) 14px; /* design-ok: the mockup's help rows */
+  border-left: 0;
+  border-radius: 20px; /* design-ok: the mockup's help rows, fully round at 40 px */
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+  line-height: 21px; /* design-ok: the mockup's help words */
+}
+:root[data-theme="half-light"] .nb-help-tocrow.sub { padding-left: 34px; } /* design-ok: a sub-section 20 px further in */
 :root[data-theme="half-light"] .nb-help-tocrow[aria-current="true"] { background: var(--accent-tint); }
-:root[data-theme="half-light"] :is(.nb-help-toc, .nb-help-foot) { border-color: transparent; }
+/* the guide: 14 px words a step quieter than the bold ones, the mockup's air */
+:root[data-theme="half-light"] .nb-help-sec {
+  color: color-mix(in srgb, var(--text) 86%, var(--text-dim));
+  line-height: 21px; /* design-ok: the mockup's help words */
+}
+:root[data-theme="half-light"] .nb-help-sec h3 {
+  margin: 10px 0 11px; /* design-ok: the mockup's open section title, in its 40 px row */
+  font-size: 14px; /* design-ok: the mockup's section title */
+  line-height: 21px; /* design-ok: the mockup's help words */
+}
+:root[data-theme="half-light"] .nb-help-sec :is(p, ul, ol) { margin-bottom: 10px; } /* design-ok: the mockup's help paragraphs */
+:root[data-theme="half-light"] .nb-help-sec :is(ul, ol) { padding-left: 20px; } /* design-ok: the mockup's help lists */
+:root[data-theme="half-light"] .nb-help-sec li { margin-bottom: 6px; } /* design-ok: the mockup's help lists */
+:root[data-theme="half-light"] .nb-help-sec li::marker { color: var(--text-dim); }
+:root[data-theme="half-light"] :is(.nb-help-relrow, .nb-help-hit) {
+  margin: 0 -14px; /* design-ok: a row lights up 14 px past its words */
+  padding: 6px 14px; /* design-ok: the mockup's help rows */
+  border-radius: 20px; /* design-ok: the mockup's help rows */
+}
+:root[data-theme="half-light"] :is(.nb-help-toc, .nb-help-foot, .nb-help-ask) { border-color: transparent; }
+:root[data-theme="half-light"] :is(.nb-help-foot, .nb-help-ask) { padding-left: var(--space-24); padding-right: var(--space-24); font-size: 14px; } /* design-ok: Half-Light's small text is 14 px */
+:root[data-theme="half-light"] .nb-help-foot { white-space: nowrap; }
 :root[data-theme="half-light"] :is(.nb-help-pic, .nb-help-video video) { border-color: var(--line); }
 :root[data-theme="half-light"] :is(.nb-help-tip, .nb-help-bar) {
   background: rgb(14 14 15 / .8); /* design-ok: Half-Light's glass panel */
@@ -649,6 +708,16 @@
   box-shadow: none;
 }
 :root[data-theme="half-light"] .nb-help-ring { box-shadow: 0 0 22px -4px color-mix(in srgb, var(--accent) 70%, transparent); } /* design-ok: Half-Light's ring is a glow */
+/* phones: a sheet from the bottom, 8 px in, like every panel */
+@media (max-width: 759px) {
+  :root[data-theme="half-light"] .nb-helppanel {
+    width: auto;
+    margin: 8px; /* design-ok: the mockup's panels on a phone, 8 px in */
+  }
+  :root[data-theme="half-light"] .nb-helppanel .nb-drawer-h { padding: 0 var(--space-12) 0 20px; height: 56px; } /* design-ok: the panel head on a phone */
+  :root[data-theme="half-light"] .nb-helppanel :is(.nb-help-top, .nb-drawer-b) { padding-left: 20px; padding-right: 20px; } /* design-ok: the panel's 20 px side on a phone */
+  :root[data-theme="half-light"] :is(.nb-help-foot, .nb-help-ask) { padding-left: 20px; padding-right: 20px; } /* design-ok: the panel's 20 px side on a phone */
+}
 
 /* ---- 11c. An app's tile (the kit's .nb-tile, kit 12): Applications ----
    Copied from HL-Design's mockup (core/play.css, base.css .hl-door; v1.1).
