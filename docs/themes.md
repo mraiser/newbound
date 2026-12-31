@@ -63,7 +63,6 @@ The theme's css is the `css` attachment of `app.half_light`. What it does, part 
 
 - **A person's own pick of a room color**: Half-Light uses whatever the kit's `--room` says (from kit v3: the app's `kit.room`, else its icon's color, else `#d8dee6`). A place to save a person's own pick is the kit's to add.
 - **The sign and someone at the door**, paper for your own content, and 26 px page titles: they need kit parts or markup the kit doesn't have, or they move the layout. (The door in a state and 14 px small text in the kit's lists and forms came in step 2.)
-- **The light under the pointer follows the pointer** in HL-Design; on the kit it stays in the middle of the button (it would need the theme's script).
 - **The door's breathing light while loading**: a theme has no `@keyframes`.
 
 ## Trying a theme on an app
