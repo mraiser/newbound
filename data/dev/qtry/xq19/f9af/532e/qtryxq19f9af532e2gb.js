@@ -174,6 +174,9 @@ async function init(host, { openLib, openControl, toast }) {
   const isDirty = (id) => (dirtyOf.get(id) || {}).state === "changed";
   function dirtyText(d) {
     const sv = d.store_version, pv = d.package_version;
+    if (d.baseline === "git") {
+      return `changed since v${sv ?? "?"} was published (compared with git; never packaged on this device): publish to ship it`;
+    }
     if (sv !== undefined && pv !== undefined && sv !== pv) {
       return `v${sv} here, but this device's package is v${pv}: a newer version arrived without being packaged here (git)`;
     }
