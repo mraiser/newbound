@@ -683,6 +683,14 @@ return {
     fx.later(function() { kick(); }, 400);
     fx.on(window.matchMedia('(prefers-reduced-motion: reduce)'), 'change', function() { aim(0); kick(); });
     fx.on(document, 'visibilitychange', function() { if (!document.hidden) { L.lastDraw = 0; kick(); } });
+    /* the light under the pointer follows it across a button (HL-Design's glass) */
+    fx.on(document, 'pointermove', function(e) {
+      var b = e.pointerType !== 'touch' && e.target && e.target.closest && e.target.closest('.nb-btn, .nb-ib');
+      if (!b) return;
+      var r = b.getBoundingClientRect();
+      b.style.setProperty('--nb-px', Math.round(e.clientX - r.left) + 'px');
+      b.style.setProperty('--nb-py', Math.round(e.clientY - r.top) + 'px');
+    }, { passive: true });
   },
   stop: function() {
     tileStop();
