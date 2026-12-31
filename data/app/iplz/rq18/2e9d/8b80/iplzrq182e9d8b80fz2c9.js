@@ -211,7 +211,10 @@ function themeApply(id, css) {
 // each page, and without a copy yet the app's uiReady waits for it.
 var FLAT_KEY = 'nb-flat-css', FLAT = { css: null, asked: false, done: false, wait: [] };
 try { FLAT.css = localStorage.getItem(FLAT_KEY); } catch (x) {}
-function flatFor(id) { return (me.theme.base(id) || THEME_DEFAULT) !== 'half-light'; }
+// a theme tried in this tab that isn't saved yet (the Themes editor's) has
+// no base in ui.theme.base: tryOn keeps it here
+var FLAT_BASE = {};
+function flatFor(id) { return (me.theme.base(id) || FLAT_BASE[id] || THEME_DEFAULT) !== 'half-light'; }
 function flatShow(on) {
   var st = document.getElementById('nb-flat-css');
   if (!on) { if (st) st.parentNode.removeChild(st); return; }
@@ -398,6 +401,7 @@ me.theme = {
   tryOn: function(t, cb) {
     cb = cb || function() {};
     var id = t && typeof t == 'object' ? t.id : t;
+    if (t && typeof t == 'object' && (t.base === 'graphite' || t.base === 'half-light')) FLAT_BASE[id] = t.base;
     themeCSS(t, function(css) {
       if (css === null) return cb({ status: 'err', msg: 'There is no theme ' + id + ' on this device.' });
       TRY = id;
