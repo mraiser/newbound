@@ -69,7 +69,8 @@
 .nb-page { background: var(--ground); }
 .nb-side { background: var(--panel); }
 .nb-mlabel { font: 400 11px/16px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
-.nb-row.on { background: var(--panel-2); border-left-color: var(--accent); }
+.nb-row.on { background: var(--panel-2); }
+.nb-row.on .nb-row-t { color: var(--accent); }
 .nb-drawer { border-width: 0 0 0 1px; }
 .nb-count { background: var(--panel-3); }
 .nb-count.red { background: var(--danger-tint); }

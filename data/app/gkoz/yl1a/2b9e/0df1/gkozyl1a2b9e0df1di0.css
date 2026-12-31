@@ -619,10 +619,7 @@
   color: color-mix(in srgb, var(--text) 95%, transparent);
 }
 :root[data-theme="half-light"] .nb-row {
-  margin: 0 var(--space-8);
   padding-right: 14px; /* design-ok: HL-Design's 14 px row sides */
-  border-left: 0;
-  border-left-color: transparent;
   border-radius: var(--radius-round);
   transition: background-color .25s, box-shadow .25s;
 }
@@ -632,7 +629,6 @@
 }
 :root[data-theme="half-light"] .nb-row.on {
   background: transparent;
-  border-left-color: transparent;
 }
 :root[data-theme="half-light"] .nb-row.on .nb-row-t {
   color: color-mix(in srgb, var(--accent) 40%, #fff); /* design-ok: HL-Design's picked row, its words in the room's light */
