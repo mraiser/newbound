@@ -59,6 +59,10 @@ function lum(c) { return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
 /* the room's color at luminance 1: a yellow room and a blue one are equally bright */
 function lightOf(hex) { var c = hexl(hex), l = Math.max(.0001, lum(c)); return c.map(function(x) { return x / l; }); }
 function mix(a, b, t) { return a.map(function(x, i) { return x + (b[i] - x) * t; }); }
+/* Applications is the hall: its lamp is warm and neutral, so the apps' own
+   lamps stand out (the mockup's hall, not Applications' blue) */
+var HALL_ROOM = '#d2af88'; /* design-ok: HL-Design's hall light */
+function lampHex() { return hall() ? HALL_ROOM : roomHex(); }
 function roomHex() {
   var c = (ui.room && ui.room.current ? ui.room.current() : '') || '';
   return /^#[0-9a-f]{6}$/i.test(c) ? c : ROOM_DEFAULT;
@@ -152,7 +156,7 @@ function setMode(m) {
   else R.setAttribute('data-nb-lamp', m === 'off' ? 'off' : 'lit');
   quietWords();
   if (m === 'moving') {
-    L.I.c = 0; aim(0); L.room.c = L.room.t = L.room.f = lightOf(roomHex());
+    L.I.c = 0; aim(0); L.room.c = L.room.t = L.room.f = lightOf(lampHex());
     L.times = []; L.checked = false;
     draw(performance.now());              /* the first frame at once: compiles and warms the shader */
     fx.frame(function() { if (L.cv) L.cv.style.opacity = '1'; });
@@ -180,7 +184,7 @@ function aim(ms) {
 }
 function recolor(ms) {
   var o = L.room;
-  o.f = o.c; o.t = lightOf(roomHex()); o.t0 = performance.now(); o.d = fx.motion() ? ms : 0;
+  o.f = o.c; o.t = lightOf(lampHex()); o.t0 = performance.now(); o.d = fx.motion() ? ms : 0;
   kick();
 }
 
@@ -255,8 +259,10 @@ function draw(now) {
    comes on when you point at its tile or reach it with the keyboard, and
    lights the wall around it in the app's own color; the name lights up like
    a sign over a door, with one flicker; the icon grows and breathes. The
-   door is the stylesheet's. Touch screens can't point, so there every
-   tile's lamp is on. Only apps that are on have a lamp. */
+   door is the stylesheet's. Touch screens can't point: there the stylesheet
+   shows every tile as if pointed at, but the lamps stay off (as in the
+   mockup), so the page doesn't fill with every app's color at once. Only
+   apps that are on have a lamp. */
 var touch = window.matchMedia('(hover: none)');
 var TL = {
   m: new Map(),          /* tile → {v, t, k, col, last} */
@@ -266,7 +272,7 @@ var TL = {
     TL.last = now;
     TL.m.forEach(function(o, el) {
       if (!el.isConnected) { TL.m.delete(el); return; }
-      o.t = el.getAttribute('data-nb-tile') !== 'on' ? 0 : (el === TL.hot || touch.matches) ? 1 : 0;
+      o.t = el.getAttribute('data-nb-tile') !== 'on' ? 0 : el === TL.hot ? 1 : 0;
       var d = o.t - o.v;
       if (!fx.motion()) o.v = o.t;
       else if (Math.abs(d) > .004) { o.v += d * (1 - Math.exp(-dt * 3.2 / ((o.t > o.v ? 180 : 520) / 1000))); run = true; }
@@ -373,8 +379,8 @@ function tileHot(el) {
       a.onfinish = function() { TL.anims.delete(a); };
     }
     if (f && f.animate) {
-      var p = f.animate([{ backgroundSize: '69%' }, { backgroundSize: '75%' }, { backgroundSize: '69%' }],
-        { duration: 1100, delay: 420, iterations: Infinity, easing: 'cubic-bezier(.45,0,.55,1)' });
+      var p = f.animate([{ backgroundSize: '69%' }, { backgroundSize: '75.2%' }, { backgroundSize: '69%' }],
+        { duration: 1100, delay: 300, iterations: Infinity, easing: 'cubic-bezier(.45,0,.55,1)' });
       p.el = el; TL.anims.add(p);
     }
   }
