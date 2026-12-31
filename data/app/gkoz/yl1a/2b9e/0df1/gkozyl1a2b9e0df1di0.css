@@ -292,6 +292,7 @@
   :root[data-theme="half-light"] .nb-tmenu {
     width: auto;
     margin: 8px; /* design-ok: the mockup's panels on a phone, 8 px in */
+    border-bottom: 1px solid transparent; /* every side, so the rim of light goes all round */
     border-radius: 23px; /* design-ok: a sheet floating 8 px in, the mockup's corners */
   }
   :root[data-theme="half-light"] .nb-tmenu-i {
@@ -402,7 +403,7 @@
 @media (max-width: 759px) {
   :root[data-theme="half-light"] .nb-info-pop {
     margin: 8px; /* design-ok: the mockup's panels on a phone, 8 px in */
-    border-width: 1px;
+    border: 1px solid transparent; /* every side, so the rim of light goes all round */
     border-radius: var(--radius-card);
   }
 }
