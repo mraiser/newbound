@@ -48,7 +48,9 @@ var EFFECTS = [
   { id: 'hall', name: 'Light in Applications', type: 'range', value: 30, min: 0, max: 100, step: 5, unit: '%',
     help: 'Applications is the hall: its own light stays low, so the apps\u2019 lamps show.' },
   { id: 'smoothing', name: 'Smoothing', type: 'range', value: 25, min: 0, max: 80, step: 1,
-    help: 'A pinch of noise so the light never shows bands.' }
+    help: 'A pinch of noise so the light never shows bands.' },
+  { id: 'flash', name: 'A new failure flashes', type: 'switch', value: true,
+    help: 'Until you\u2019ve seen it. Off: it keeps its red edge, still.' }
 ];
 var lampEffect = EFFECTS[0];
 
@@ -422,6 +424,66 @@ function tileStop() {
   TL.kept.clear(); TL.m.clear(); TL.hot = null;
 }
 
+/* ---------- failures: a new one flashes until you've seen it ----------
+   The kit marks a failure data-nb-fail, and data-nb-seen once it's in the
+   person's seen list (ui.seen, kit 12). A new one flashes once every 1.6
+   seconds, all of them in step, and holds still while you point at it; the
+   stylesheet keeps a solid red edge on one you've seen, until it works again
+   (data-nb-past). Never faster: more than three flashes a second can harm
+   people. "Reduce motion": no flash, the solid edge only. */
+var FL = { m: new Map(), mo: null, timer: 0 };
+function flashKeys() {
+  var cs = getComputedStyle(R), t = cs.getPropertyValue('--danger-text').trim() || '#ff9a90', d = cs.getPropertyValue('--danger').trim() || '#c4574d';
+  var edge = function(a, b, c) {
+    return 'inset 0 0 0 1px color-mix(in srgb, ' + t + ' ' + a + '%, transparent), inset 0 0 18px -4px color-mix(in srgb, ' + d + ' ' + b + '%, transparent), 0 0 14px -4px color-mix(in srgb, ' + d + ' ' + c + '%, transparent)';
+  };
+  return [{ boxShadow: edge(30, 20, 0) }, { offset: .15, boxShadow: edge(95, 90, 75) }, { offset: .6, boxShadow: edge(30, 20, 0) }, { boxShadow: edge(30, 20, 0) }];
+}
+function flashScan() {
+  FL.timer = 0;
+  var want = new Set(fx.get('flash') && fx.motion() ? document.querySelectorAll('[data-nb-fail]:not([data-nb-seen]):not([data-nb-past])') : []);
+  FL.m.forEach(function(a, el) { if (!want.has(el) || !el.isConnected) { a.cancel(); FL.m.delete(el); } });
+  var k = null;
+  want.forEach(function(el) {
+    if (FL.m.has(el) || !el.animate) return;
+    /* a table row shows it on its cells */
+    var on = el.tagName === 'TR' ? el.cells[0] : el;
+    if (!on) return;
+    var a = on.animate(k || (k = flashKeys()), { duration: 1600, iterations: Infinity, easing: 'ease-in-out' });
+    a.startTime = 0;                          /* all in step */
+    FL.m.set(el, a);
+    if (el.matches(':hover')) a.pause();
+  });
+}
+function flashSoon() { if (!FL.timer) FL.timer = fx.later(flashScan, 40); }
+function flashStart() {
+  FL.mo = new MutationObserver(function(l) {
+    for (var i = 0; i < l.length; i++) {
+      if (l[i].type === 'attributes') return flashSoon();
+      for (var j = 0; j < l[i].addedNodes.length; j++) {
+        var n = l[i].addedNodes[j];
+        if (n.nodeType === 1 && (n.hasAttribute('data-nb-fail') || n.querySelector('[data-nb-fail]'))) return flashSoon();
+      }
+      if (l[i].removedNodes.length && FL.m.size) return flashSoon();
+    }
+  });
+  FL.mo.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-nb-fail', 'data-nb-seen', 'data-nb-past'] });
+  /* pointing holds the flash still, at its brightest; leaving lets it go on in step */
+  fx.on(document, 'pointerover', function(e) {
+    FL.m.forEach(function(a, el) {
+      var inside = el.contains(e.target);
+      if (inside && a.playState === 'running') { a.pause(); a.currentTime = 240; }
+      else if (!inside && a.playState === 'paused') { a.play(); a.startTime = 0; }
+    });
+  });
+  flashScan();
+}
+function flashStop() {
+  if (FL.mo) FL.mo.disconnect();
+  FL.m.forEach(function(a) { a.cancel(); });
+  FL.m.clear();
+}
+
 /* ---------- quiet words stay readable under a brighter lamp ----------
    Brighter than the start (50%), the wall right under the lamp gets light
    enough that quiet words (--text-dim, 4.5:1 at 50%) would drop under 4.5:1
@@ -444,6 +506,7 @@ return {
     lampEffect.note = slowHere() ? 'This computer draws it still.' : '';
     setMode(wanted());
     tileStart();
+    flashStart();
     fx.on(window, 'resize', function() { kick(); });
     fx.on(document, 'nb-room', function() { recolor(400); });
     fx.on(document, 'nb-ui-ready', function() { kick(); });
@@ -454,11 +517,13 @@ return {
   },
   stop: function() {
     tileStop();
+    flashStop();
     R.removeAttribute('data-nb-lamp');
     R.style.removeProperty('--text-dim');
     L.cv = null; L.g = null; L.raf = 0;
   },
   change: function(id) {
+    if (id === 'flash') { flashScan(); return; }
     if (id === 'lamp') {
       /* a choice made by hand forgets what Auto found */
       if (fx.get('lamp') !== 'auto') try { localStorage.removeItem(SLOW_KEY); } catch (e) {}

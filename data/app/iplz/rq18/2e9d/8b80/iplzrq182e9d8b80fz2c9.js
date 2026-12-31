@@ -63,7 +63,8 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 // fx.weak(why), 'nb-theme-device'. An app's tile as a kit part for a theme
 // (.nb-tile, data-nb-app, data-nb-tile, .nb-tile-face/-name/-more/-badge;
 // Applications draws them), ui.room.glyph (an app's icon without its tile),
-// one app.apps for all the rooms a page asks about.
+// one app.apps for all the rooms a page asks about. Failures you've seen:
+// data-nb-fail and ui.seen.
 me.version = 12;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
@@ -566,6 +567,101 @@ window.addEventListener('storage', function(e) {
     fxTell(f.id, null, null);
   }
 });
+
+// --- Failures you've seen (kit 12) ---
+// A failure on a page is an element with data-nb-fail="<key>": the app's own
+// name for that one failure (a run's id, a lost connection's time), so the
+// next failure of the same thing is new again; data-nb-past on it once the
+// thing works again. The person's seen list (app.app.seen, app.app.set_seen:
+// their own runtime record) is shared by every page and every browser they
+// sign in on: app.ui marks each failure in it data-nb-seen. Opening a failure
+// (a click or Enter inside it) is seeing it; an app marks it too where seeing
+// happens elsewhere (the bell: reading or removing the alert). How a failure
+// looks is the theme's: Graphite shows it as it always did, Half-Light
+// flashes a new one and keeps a solid red edge on a seen one until it works.
+// Without a person (signed out, a device) the list lives as long as the page.
+// ui.seen: has(key) (once ready(fn) has called fn), mark(keys, cb) (a key
+// or a list), unseen(root) → the
+// keys of the new failures under root (for a "Mark all as seen"). The
+// document gets 'nb-seen' {keys} when keys are added.
+var SEEN = { keys: {}, person: false, loaded: false, waiting: null, timer: 0 };
+// the list is read once, the first time a page has a failure or marks one
+// (a page without failures asks nothing)
+function seenLoad(cb) {
+  if (SEEN.loaded) return cb();
+  if (SEEN.waiting) return SEEN.waiting.push(cb);
+  SEEN.waiting = [cb];
+  json('../app/seen', '', function(r) {
+    SEEN.loaded = true;
+    if (r && r.status == 'ok' && r.data) {
+      SEEN.person = !!r.data.person;
+      seenAdd(Array.isArray(r.data.keys) ? r.data.keys : []);
+    }
+    var w = SEEN.waiting;
+    SEEN.waiting = null;
+    w.forEach(function(f) { f(); });
+  });
+}
+function seenPaint() {
+  SEEN.timer = 0;
+  document.querySelectorAll('[data-nb-fail]').forEach(function(e) {
+    var on = !!SEEN.keys[e.getAttribute('data-nb-fail')];
+    if (on !== e.hasAttribute('data-nb-seen')) e.toggleAttribute('data-nb-seen', on);
+  });
+}
+function seenSoon() { if (!SEEN.timer) SEEN.timer = setTimeout(function() { seenLoad(seenPaint); }, 30); }
+function seenAdd(keys) {
+  var fresh = [];
+  keys.forEach(function(k) {
+    k = String(k || '');
+    if (k && k.length <= 200 && !/[\u0000-\u001f\u007f]/.test(k) && !SEEN.keys[k] && fresh.indexOf(k) < 0) fresh.push(k);
+  });
+  fresh.forEach(function(k) { SEEN.keys[k] = true; });
+  return fresh;
+}
+me.seen = {
+  has: function(k) { return !!SEEN.keys[String(k)]; },
+  ready: function(fn) { seenLoad(fn); },
+  mark: function(keys, cb) {
+    cb = cb || function() {};
+    if (!SEEN.loaded) return seenLoad(function() { me.seen.mark(keys, cb); });
+    var fresh = seenAdd(Array.isArray(keys) ? keys : [keys]);
+    if (!fresh.length) return cb({ status: 'ok', data: { added: 0 } });
+    seenPaint();
+    document.dispatchEvent(new CustomEvent('nb-seen', { detail: { keys: fresh } }));
+    if (!SEEN.person) return cb({ status: 'ok', data: { added: fresh.length, person: false } });
+    // at most 100 a call, as the command takes them
+    var left = fresh.slice(), last = null;
+    (function next() {
+      if (!left.length) return cb(last);
+      json('../app/set_seen', 'keys=' + encodeURIComponent(left.splice(0, 100).join('\n')), function(r) { last = r; next(); });
+    })();
+  },
+  unseen: function(root) {
+    var out = [];
+    (root || document).querySelectorAll('[data-nb-fail]:not([data-nb-past])').forEach(function(e) {
+      var k = e.getAttribute('data-nb-fail');
+      if (k && !SEEN.keys[k] && out.indexOf(k) < 0) out.push(k);
+    });
+    return out;
+  }
+};
+if (document.querySelector('[data-nb-fail]')) seenSoon();
+// opening a failure is seeing it
+document.addEventListener('click', function(e) {
+  var f = e.target && e.target.closest && e.target.closest('[data-nb-fail]');
+  if (f) me.seen.mark(f.getAttribute('data-nb-fail'));
+}, true);
+// failures drawn later get their mark as they come
+new MutationObserver(function(l) {
+  for (var i = 0; i < l.length; i++) {
+    if (l[i].type === 'attributes' && l[i].attributeName === 'data-nb-fail') return seenSoon();
+    for (var j = 0; j < l[i].addedNodes.length; j++) {
+      var n = l[i].addedNodes[j];
+      if (n.nodeType === 1 && (n.hasAttribute('data-nb-fail') || n.querySelector('[data-nb-fail]'))) return seenSoon();
+    }
+  }
+}).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-nb-fail'] });
 
 // --- Addresses after # (DESIGN.md §X.15) ---
 // Every app on the kit opens from an address: #tab=runs, #settings, #q=backup,

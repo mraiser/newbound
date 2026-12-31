@@ -222,6 +222,19 @@ pub mod app {
             ::flowlang::rustcmd::RustCmd::call("hhjjou1a2c9adbc6bu1", d).get_object("a")
         }
 
+        pub fn seen(nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("ixizkl1a2ca10299en1", d).get_object("a")
+        }
+
+        pub fn set_seen(keys: String, nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("keys", &keys);
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("qjtkhh1a2ca108178g1", d).get_object("a")
+        }
+
     }
     pub mod appcard {
         use ::ndata::dataobject::DataObject;
