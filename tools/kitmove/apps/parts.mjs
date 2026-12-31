@@ -62,8 +62,16 @@ const EDGES = `(() => {
     btn: b && (b.classList.contains('quiet') ? words(b) : Math.round(r(b).left * 10) / 10),
     dot: dot && ln ? Math.abs((r(dot).top + r(dot).height / 2) - (r(ln).top + r(ln).height / 2)) : 0,
     dotLeft: dot ? Math.round(r(dot).left * 10) / 10 : null,
-    role: st && st.getAttribute('role'), text: st && st.textContent };
+    role: st && st.getAttribute('role'), text: st && st.textContent,
+    // Half-Light centers a state under its door (HL-Design's Empty, loading, went wrong)
+    mid: st && Math.round((r(st).left + r(st).width / 2) * 10) / 10,
+    mids: st ? [st.querySelector('.nb-state-ln > span:not(.nb-dot)') || st.querySelector('h2'), st.querySelector('.nb-state-help'), b].filter(Boolean)
+      .map((x) => { const g = document.createRange(); g.selectNodeContents(x); const q = g.getBoundingClientRect(); return Math.round((q.left + q.width / 2) * 10) / 10; }) : [] };
 })()`;
+// A Half-Light run (KITMOVE_LOOK=half-light) draws page states centered, the
+// door above the line: their words are on the state's center, not the edge.
+const HL_LOOK = process.env.KITMOVE_LOOK === 'half-light';
+const centered = (e) => e.mids.every((m) => Math.abs(m - e.mid) <= 1.5);
 // The header's right side: each control's center against the bar's, and the edge.
 const HEADER = `(() => {
   const r = (e) => e.getBoundingClientRect();
@@ -141,10 +149,13 @@ export const partsTasks = [
         const e = await t.eval(EDGES);
         t.expect(e.text && e.text.includes(want[k][0]), `${k}: the words are “${e.text}”`);
         t.expect(e.role === want[k][1], `${k}: role ${e.role}, not ${want[k][1]}`);
-        // the line starts on the content's edge (its ring dot, when it has one)
-        t.expect(near(e.dotLeft != null ? e.dotLeft : e.line, e.edge) && (e.help == null || near(e.help, e.edge)), `${k}: not on the content's edge: ${JSON.stringify(e)}`);
-        t.expect(e.btn == null || near(e.btn, e.edge), `${k}: the button is off the edge: ${JSON.stringify(e)}`);
-        t.expect(e.dot <= 0.5, `${k}: the dot isn't centered on the words (${e.dot} px)`);
+        if (HL_LOOK) t.expect(centered(e), `${k}: Half-Light's state isn't centered: ${JSON.stringify(e)}`);
+        else {
+          // the line starts on the content's edge (its ring dot, when it has one)
+          t.expect(near(e.dotLeft != null ? e.dotLeft : e.line, e.edge) && (e.help == null || near(e.help, e.edge)), `${k}: not on the content's edge: ${JSON.stringify(e)}`);
+          t.expect(e.btn == null || near(e.btn, e.edge), `${k}: the button is off the edge: ${JSON.stringify(e)}`);
+          t.expect(e.dot <= 0.5, `${k}: the dot isn't centered on the words (${e.dot} px)`);
+        }
         await t.shot('state-' + k);
       }
       // Try again (slow and error) and Clear search (no matches) are there
@@ -169,7 +180,8 @@ export const partsTasks = [
       for (const k of ['error', 'empty', 'noaccess']) {
         await show(t, 'part=state&kind=' + k);
         const e = await t.eval(EDGES);
-        t.expect(near(e.dotLeft != null ? e.dotLeft : e.line, 16) && near(e.edge, 16), `${k} on a phone: not on the 16 px edge: ${JSON.stringify(e)}`);
+        if (HL_LOOK) t.expect(near(e.edge, 16) && centered(e), `${k} on a phone: Half-Light's state isn't centered: ${JSON.stringify(e)}`);
+        else t.expect(near(e.dotLeft != null ? e.dotLeft : e.line, 16) && near(e.edge, 16), `${k} on a phone: not on the 16 px edge: ${JSON.stringify(e)}`);
         await t.shot('state-' + k + '-390');
       }
       await t.viewport(1440, 900, false);
@@ -202,8 +214,11 @@ export const partsTasks = [
           sorted: document.querySelector('th[aria-sort]').textContent + ' ' + document.querySelector('th[aria-sort]').getAttribute('aria-sort'),
           took: getComputedStyle(document.querySelectorAll('.nb-table-t tbody td')[3]).textAlign }; })()`);
       // a collapsed border shares its 1 px line: the header measures 32 to 33 px
-      t.expect(m.th >= 32 && m.th <= 33 && m.tr === 40, `header ${m.th} px, rows ${m.tr} px`);
-      t.expect(near(m.first, m.edge) && m.right === 24, `not on the content's edges: ${JSON.stringify(m)}`);
+      // Half-Light's heading is HL-Design's 26 px (20 px words, 6 px under them)
+      if (HL_LOOK) t.expect(m.th === 26 && m.tr === 40, `Half-Light: header ${m.th} px, rows ${m.tr} px`);
+      else t.expect(m.th >= 32 && m.th <= 33 && m.tr === 40, `header ${m.th} px, rows ${m.tr} px`);
+      // Half-Light's table reaches 14 px past the content on each side (a lit row's shape), its words stay on the edge
+      t.expect(near(m.first, m.edge) && m.right === (HL_LOOK ? 10 : 24), `not on the content's edges: ${JSON.stringify(m)}`);
       t.expect(m.sorted === 'Started↓ descending' && m.took === 'right', `sort or numbers: ${JSON.stringify(m)}`);
       await t.shot('table');
       // sort: ↑ then ↓, kept after a reload
