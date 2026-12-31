@@ -971,6 +971,31 @@
 :root[data-theme="half-light"] .nb-sw[aria-checked="true"]:not([aria-disabled="true"]):active i::after {
   left: 8px;
 }
+/* a settings row (HL-Design's .hl-line): no line under it; 44 px, reaching
+   14 px past its words, fully round, glass when you point; the switch at its
+   end keeps 6 px of air to the row's edge (HALF-LIGHT.md, Details) */
+:root[data-theme="half-light"] .nb-setrow {
+  height: auto;
+  min-height: 44px; /* design-ok: HL-Design's 44 px settings row */
+  margin: 0 -14px; /* design-ok: the shape reaches 14 px past the words */
+  padding: 0 6px 0 14px; /* design-ok: HL-Design's .hl-line, the words 14 px in */
+  border-bottom-color: transparent;
+  border-radius: 22px; /* design-ok: HL-Design's round row */
+  transition: background-color .25s, box-shadow .25s;
+}
+:root[data-theme="half-light"] .nb-setrow:is(:hover, :focus-within) {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), inset 0 0 20px -5px color-mix(in srgb, var(--accent) 62%, transparent); /* design-ok: Half-Light's glass row */
+}
+:root[data-theme="half-light"] .nb-setrow .nb-sw {
+  margin-right: 2px; /* design-ok: HL-Design's switch at a row's end: its track 14 px in, like the words */
+}
+:root[data-theme="half-light"] .nb-setrow-t {
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+}
+:root[data-theme="half-light"] .nb-choices .nb-choice-t {
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+}
 
 /* ---- 11b. Help (ui.version 6): the mockup's help over the page (HL-Design
    #part-r, measured): the right part's width (20% of the window, 360 to
