@@ -1349,6 +1349,7 @@
     "app.app kit_api ui.rowMenu",
     "app.app link ../ + (dynamic)",
     "app.app message Couldn’t turn ",
+    "app.app timer setTimeout 120 in drop",
     "app.appcard handler contextmenu (ME)",
     "app.appcard handler keydown (ME)",
     "app.appcard shortcut shift+ContextMenu",
@@ -2656,6 +2657,9 @@
   ],
   "app.appinfo element button.nb-btn “Change icon”": [
    "APPS-57"
+  ],
+  "app.app timer setTimeout 120 in drop": [
+   "APPS-56"
   ]
  },
  "contracts": [
