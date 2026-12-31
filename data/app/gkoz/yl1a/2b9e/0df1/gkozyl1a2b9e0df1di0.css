@@ -298,18 +298,99 @@
     height: 40px; /* design-ok: the kit's rows on phones */
   }
 }
-/* a drawer floats 12 px in from the window's edges, with a panel's corners
-   (on phones it's still a sheet from the bottom) */
+/* ---- 7a. Popovers and drawers: the mockup's glass sheet (HL-Design .gp,
+   measured): nearly clear, the wall behind it blurred and a little more
+   colorful, a rim of light brightest at two corners, no shadow. The title
+   18 px, the words 14 px (HALF-LIGHT.md, Numbers) ---- */
+:root[data-theme="half-light"] .nb-pop,
 :root[data-theme="half-light"] .nb-drawer {
-  margin: 12px; /* design-ok: Half-Light's drawer floats 12 px in (HALF-LIGHT.md, X.12) */
+  border-color: transparent;
+  background: rgb(27 26 26 / .1); /* design-ok: the mockup's panel glass, 10% */
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  backdrop-filter: blur(14px) saturate(1.6);
+  box-shadow: none;
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+  line-height: 21px; /* design-ok: the mockup's panel words */
+}
+:root[data-theme="half-light"] :is(.nb-pop, .nb-drawer)::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px; /* design-ok: the rim is 1 px */
+  border-radius: inherit;
+  background: linear-gradient(68deg, rgb(255 255 255 / .93), rgb(255 255 255 / .3) 12%, rgb(255 255 255 / .22) 88%, rgb(255 255 255 / .84)); /* design-ok: the mockup's rim of light */
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+:root[data-theme="half-light"] :is(.nb-pop-h, .nb-drawer-h) h2 {
+  font-size: 18px; /* design-ok: the mockup's panel title */
+  letter-spacing: -.01em;
+}
+/* a drawer floats in the right part's place: 4 px under the header, 12 px
+   from the window's side and bottom, as wide as the kit's drawer less its
+   two 12 px floats (HALF-LIGHT.md, X.12; HL-Design .gp.nb-drawer, 396 px) */
+:root[data-theme="half-light"] .nb-drawer {
+  width: calc(var(--drawer-width) - 24px);
+  margin: 4px 12px 12px; /* design-ok: Half-Light's drawer floats 12 px in, 4 px under the header (HL-Design) */
   border-width: 1px;
   border-radius: var(--radius-card);
 }
+/* phones: still a sheet from the bottom, floating 8 px in, every corner
+   round, as the mockup's panels on a phone */
 @media (max-width: 759px) {
+  :root[data-theme="half-light"] .nb-pop,
   :root[data-theme="half-light"] .nb-drawer {
-    margin: 0;
-    border-width: 1px 1px 0;
-    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    width: auto;
+    margin: 8px; /* design-ok: the mockup's panels on a phone, 8 px in */
+    border-width: 1px;
+    border-radius: var(--radius-card);
+  }
+}
+/* ---- 7b. The ⓘ's panel: the same glass sheet (HL-Design .hl-info,
+   measured): 14 × 16 px in, its name in small mono words, not capitals; the
+   technical part 10 px under the words, with no line. On a phone it floats
+   8 px in, like the other panels ---- */
+:root[data-theme="half-light"] .nb-info-pop {
+  border-color: transparent;
+  background: rgb(27 26 26 / .1); /* design-ok: the mockup's panel glass, 10% */
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  backdrop-filter: blur(14px) saturate(1.6);
+  box-shadow: none;
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+}
+:root[data-theme="half-light"] .nb-info-pop::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px; /* design-ok: the rim is 1 px */
+  border-radius: inherit;
+  background: linear-gradient(68deg, rgb(255 255 255 / .93), rgb(255 255 255 / .3) 12%, rgb(255 255 255 / .22) 88%, rgb(255 255 255 / .84)); /* design-ok: the mockup's rim of light */
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+:root[data-theme="half-light"] .nb-info-b {
+  padding: 14px var(--space-16); /* design-ok: the mockup's ⓘ panel, 14 px above and below */
+}
+:root[data-theme="half-light"] .nb-info-name {
+  letter-spacing: normal;
+  text-transform: none;
+}
+:root[data-theme="half-light"] .nb-info-tech {
+  padding: 0 var(--space-12) 14px var(--space-16); /* design-ok: the mockup's ⓘ panel, 14 px under its last line */
+  border-top-color: transparent;
+}
+:root[data-theme="half-light"] .nb-info-tech dt:first-child {
+  margin-top: 0;
+}
+@media (max-width: 759px) {
+  :root[data-theme="half-light"] .nb-info-pop {
+    margin: 8px; /* design-ok: the mockup's panels on a phone, 8 px in */
+    border-width: 1px;
+    border-radius: var(--radius-card);
   }
 }
 :root[data-theme="half-light"] .nba-toast {
