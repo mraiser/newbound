@@ -741,14 +741,16 @@
 :root[data-theme="half-light"] .nb-table-t td.nb-table-act .nb-ib {
   margin-right: 6px; /* design-ok: a button at a lit row's end keeps 6 px of air (HALF-LIGHT.md, Details) */
 }
+:root[data-theme="half-light"] .nb-table-t th {
+  height: 26px; /* design-ok: HL-Design's table heading, its words 6 px over the first row */
+}
 :root[data-theme="half-light"] .nb-table-t th:not(.nb-table-ck, .nb-table-act) {
-  height: 26px; /* design-ok: HL-Design's table heading, 6 px over the first row */
-  padding-bottom: 6px; /* design-ok: HL-Design's 6 px under a heading */
+  padding-bottom: 1px; /* design-ok: with its 1 px (unseen) line: the sort button keeps a 24 px target (WCAG 2.2), its words 2 px lower than HL-Design's */
   font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
   line-height: 20px;
 }
 :root[data-theme="half-light"] .nb-table-t th button {
-  height: 20px;
+  height: 24px; /* design-ok: a 24 px target */
 }
 :root[data-theme="half-light"] .nb-table-t :is(th, td),
 :root[data-theme="half-light"] :is(.nb-table-li, .nb-table-sortrow) {
