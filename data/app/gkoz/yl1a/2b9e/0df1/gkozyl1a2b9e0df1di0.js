@@ -145,6 +145,7 @@ function setMode(m) {
   L.mode = m;
   if (m === 'still') R.removeAttribute('data-nb-lamp');
   else R.setAttribute('data-nb-lamp', m === 'off' ? 'off' : 'lit');
+  quietWords();
   if (m === 'moving') {
     L.I.c = 0; aim(0); L.room.c = L.room.t = L.room.f = lightOf(roomHex());
     L.times = []; L.checked = false;
@@ -240,8 +241,20 @@ function draw(now) {
   L.lastDraw = now;
 }
 
+/* ---------- quiet words stay readable under a brighter lamp ----------
+   Brighter than the start (50%), the wall right under the lamp gets light
+   enough that quiet words (--text-dim, 4.5:1 at 50%) would drop under 4.5:1
+   there: they step up with the lamp (the mockup's rule, measured on real
+   pixels: 4.5:1 or more at 70%). */
+function quietWords() {
+  var b = fx.get('brightness'), lit = L.mode === 'moving' && b > 50;
+  if (!lit) { R.style.removeProperty('--text-dim'); return; }
+  var g = Math.min(214, Math.round(180 + (b - 50) * 0.8));
+  R.style.setProperty('--text-dim', 'rgb(' + g + ' ' + g + ' ' + (g + 2) + ')'); // design-ok: Half-Light's quiet words, a gray stepped up with the lamp
+}
+
 /* ---------- the room changes ---------- */
-function sync() { var m = wanted(); if (m !== L.mode) setMode(m); else { aim(300); kick(); } }
+function sync() { var m = wanted(); if (m !== L.mode) setMode(m); else { quietWords(); aim(300); kick(); } }
 
 return {
   effects: EFFECTS,
@@ -258,6 +271,7 @@ return {
   },
   stop: function() {
     R.removeAttribute('data-nb-lamp');
+    R.style.removeProperty('--text-dim');
     L.cv = null; L.g = null; L.raf = 0;
   },
   change: function(id) {
