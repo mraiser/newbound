@@ -58,11 +58,9 @@ fn run(repo: String, old_head: String, new_head: String) -> DataObject {
     let store = DataStore::new();
     let root = store.root.parent().unwrap().to_path_buf();
     let same = |a: &Path, b: &Path| match (a.canonicalize(), b.canonicalize()) { (Ok(x), Ok(y)) => x == y, _ => false };
-    if same(Path::new(&repo_path), &root) {
-        o.put_string("msg", "this is the instance's own checkout - not installed from here (use dev.dev.hard_reset / a rebuild)");
-        o.put_array("libs", libs_out); o.put_array("skipped", skipped); o.put_array("steps", steps);
-        return o;
-    }
+    // The instance's own checkout is no longer skipped: the apps its libraries
+    // ship are refreshed like any other's. Only the rebuild is left out.
+    let own = same(Path::new(&repo_path), &root);
 
     let d = crate::dev::git::read::read(repo.clone(), "diff".to_string(),
         sargs(&["--name-status", "--no-renames", &old_head, &new_head, "--", "data"]));
@@ -105,7 +103,8 @@ fn run(repo: String, old_head: String, new_head: String) -> DataObject {
             s.put_string("why", why);
             skipped.push_object(s);
         };
-        if core.contains(&lib.as_str()) { skip("core library - not rebuilt or reinstalled from a git update"); continue; }
+        // core libraries and the instance's own checkout: apps are refreshed, the rebuild is not run from here
+        let no_build = own || core.contains(&lib.as_str());
         let repo_lib = Path::new(&repo_path).join("data").join(lib);
         if !repo_lib.is_dir() { skip("library no longer in the repo - nothing removed here"); continue; }
         if !same(&store.root.join(lib), &repo_lib) { skip("not installed from this repo on this instance"); continue; }
@@ -149,7 +148,11 @@ fn run(repo: String, old_head: String, new_head: String) -> DataObject {
             }
         }
 
-        if ld.store {
+        if ld.store && no_build {
+            lo.put_boolean("rebuild_needed", true);
+            steps.push_string(&format!("{}: store changed - not rebuilt from a git update ({}); rebuild Newbound and restart to load it", lib,
+                if own { "the instance's own checkout" } else { "core library" }));
+        } else if ld.store {
             let l2 = lib.clone();
             let r = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| crate::dev::dev::activate_lib::activate_lib(l2))) {
                 Ok(r) => r,
