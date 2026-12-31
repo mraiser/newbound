@@ -232,7 +232,7 @@ function fade(t){
 }
 function drop(id){ TOASTS = TOASTS.filter(function(t){ if (t.id == id) clearTimeout(t.timer); return t.id != id; }); render(); }
 function appIcon(row){
-  return row.img ? '<span class="nba-app"><img src="'+esc(row.img)+'" alt=""></span>' : '<span class="nba-app nba-app-g">'+ic('bell')+'</span>';
+  return row.img ? '<span class="nba-app"><img src="'+esc(face(row.img))+'" alt=""></span>' : '<span class="nba-app nba-app-g">'+ic('bell')+'</span>';
 }
 function render(){
   var shown = TOASTS.slice(-MAX_SHOWN), more = TOASTS.length - shown.length, h = '';
@@ -601,6 +601,27 @@ var FILTER = 'all', UNDO = null, NAMES = {}, READS = {}, DROPPED = {}, KEYED = f
 function img(src){ return '<img src="'+esc(src)+'" alt="">'; }
 // an app's picture as this person sees it (Change icon, Applications home: app.ui's ui.home)
 function appImg(app, src){ var u = document.body.ui; return u && u.home && app ? u.home.iconOf(app, src) : src; }
+// In a look made from Half-Light an app's icon is drawn without its tile, as
+// HL-Design draws it (and as app.ui's header does, kit 14): the glyph from
+// app.ui's ui.room.glyph, once this page has it. Graphite (the flat sheet is
+// on the page) asks nothing and keeps the icon as it is.
+var GLYPHS = {}, GLYPH_REDRAW = null;
+function face(src){
+  var u = document.body.ui;
+  if (!src || !u || !u.room || !u.room.glyph || document.getElementById('nb-flat-css')) return src;
+  if (GLYPHS[src] === undefined) {
+    GLYPHS[src] = null;
+    u.room.glyph(src, function(v){
+      var m = v && /^url\("(.*)"\)$/.exec(v);
+      GLYPHS[src] = m ? m[1] : '';
+      if (m && !GLYPH_REDRAW) GLYPH_REDRAW = setTimeout(function(){ GLYPH_REDRAW = null; redrawIcons(); }, 0);
+    });
+  }
+  return GLYPHS[src] || src;
+}
+function redrawIcons(){ try { if (PANEL && PANEL.el && PANEL.el.isConnected) draw(); } catch (x) {} if (TOASTS.length) render(); }
+// a look changed in this tab (Themes, a weak device's Graphite): the icons follow
+document.addEventListener('nb-theme', function(){ setTimeout(redrawIcons, 0); });
 document.addEventListener('nb-home', function(){ try { draw(); } catch (x) {} });
 function gone(seq){ return !!(DROPPED[seq] || (UNDO && UNDO.seqs.indexOf(seq) != -1)); }
 function kept(){ return ROWS.filter(function(r){ return !gone(r.seq); }); }
@@ -657,7 +678,7 @@ function filterRow(){
   };
   return '<div class="nba-bar"><div class="nba-chips" role="group" aria-label="Show alerts from">'
     + chip('all', 'All', 'All apps')
-    + list.map(function(a){ return chip(a, img(appImg(a, NAMES[a].img || IMG.app)), NAMES[a].name); }).join('')
+    + list.map(function(a){ return chip(a, img(face(appImg(a, NAMES[a].img || IMG.app))), NAMES[a].name); }).join('')
     + '</div><button type="button" class="nba-q nba-clear" data-nba-a="clear" data-k="p:clear"'+(shown().length ? '' : ' disabled')+'>'+(FILTER == 'all' ? 'Clear all' : 'Clear these')+'</button></div>';
 }
 function listBody(){
@@ -675,7 +696,7 @@ function listBody(){
   return '<div class="nba-scroll">' + groups.filter(function(g){ return g[2].length; }).map(function(g){
     return '<div class="nba-g" id="nba-g-'+g[0]+'">'+g[1]+'</div><div role="list" aria-labelledby="nba-g-'+g[0]+'">' + g[2].map(function(r){
       return '<div class="nba-row'+(r.read ? ' read' : '')+'" role="listitem" tabindex="'+(r.seq == cur ? 0 : -1)+'" data-nba-seq="'+r.seq+'" data-k="row:'+r.seq+'" aria-label="'+esc(label(r))+'"'+failAttr(r)+'>'
-        + img(appImg(r.app, r.img || IMG.app))
+        + img(face(appImg(r.app, r.img || IMG.app)))
         + '<div class="nba-txt"><div class="nba-l1"><span class="nba-t">'+esc(r.title)+'</span><span class="nba-tm" data-at="'+(r.at || 0)+'">'+esc(ago(r.at))+'</span></div>'
         + '<div class="nba-l2"><span class="nba-b">'+esc(r.body)+'</span><span class="nba-dot"></span></div></div>'
         + '<div class="nba-racts">'
@@ -736,7 +757,7 @@ function settingsBody(){
   var snd = sound(), vol = volume(), mute = snd == 'none' ? ' disabled' : '';
   var opt = function(v, t){ return '<option value="'+v+'"'+(snd == v ? ' selected' : '')+'>'+t+'</option>'; };
   var kinds = KINDS.length ? '<div role="group" aria-labelledby="nba-g-kinds">' + KINDS.map(function(k){
-      return '<label class="nba-kind'+(k.on ? '' : ' nba-off')+'" title="'+esc(k.app_name)+'">'+img(appImg(k.app, k.img || IMG.app))+'<span class="nba-kw">'+esc(k.what)+'</span>'
+      return '<label class="nba-kind'+(k.on ? '' : ' nba-off')+'" title="'+esc(k.app_name)+'">'+img(face(appImg(k.app, k.img || IMG.app)))+'<span class="nba-kw">'+esc(k.what)+'</span>'
         + sw(k.on, 'data-nba-a="kind" data-kind="'+esc(k.kind)+'" data-k="k:'+esc(k.kind)+'"', k.app_name+': '+k.what) + '</label>';
     }).join('') + '</div>'
     : '<div class="nba-help nba-shelp">No installed app sends alerts yet.</div>';
