@@ -383,9 +383,22 @@
   padding: 0 var(--space-12) 14px var(--space-16); /* design-ok: the mockup's ⓘ panel, 14 px under its last line */
   border-top-color: transparent;
 }
-:root[data-theme="half-light"] .nb-info-tech dt:first-child {
-  margin-top: 0;
+/* ---- 7c. This app (ui.thisApp), at the end of every app's settings: no
+   line above it and no box round its rows, as the mockup's settings (HL-Design
+   .ap-state): a row is words, with its button at the end, 6 px in from
+   where its shape would be; the words on the panel's edge ---- */
+:root[data-theme="half-light"] * + .nb-this { border-top-color: transparent; }
+:root[data-theme="half-light"] .nb-this-kv { font-size: 14px; } /* design-ok: Half-Light's small text is 14 px */
+:root[data-theme="half-light"] .nb-this-t { font-size: 14px; } /* design-ok: Half-Light's small text is 14 px */
+:root[data-theme="half-light"] .nb-this-row {
+  margin: 0 -14px var(--space-16); /* design-ok: the row's shape reaches 14 px past its words (HL-Design) */
+  padding: 6px 6px 6px 14px; /* design-ok: a button at the end of a row has 6 px of air round it (HALF-LIGHT.md, Details) */
+  border-color: transparent;
+  border-radius: 22px; /* design-ok: the mockup's settings row, round at its 44 px */
 }
+/* buttons are words at rest: the first one's words on the panel's edge */
+:root[data-theme="half-light"] .nb-this-acts { margin-left: -14px; } /* design-ok: a button's 14 px side, so its words line up */
+
 @media (max-width: 759px) {
   :root[data-theme="half-light"] .nb-info-pop {
     margin: 8px; /* design-ok: the mockup's panels on a phone, 8 px in */
