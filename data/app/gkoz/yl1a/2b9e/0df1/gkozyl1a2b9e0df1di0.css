@@ -90,6 +90,23 @@
   border-bottom-color: transparent;
 }
 :root[data-theme="half-light"] .nb-hdr-tabrow { box-shadow: none; }
+/* the app's icon before its name, as HL-Design's header draws it (kit 14:
+   --nb-app-glyph, the icon this person sees, without its tile); the lamp
+   hangs over it (the script). Its 20 px are kept while the icon is on its
+   way, so the name never moves. Not on phones: there the name needs the room */
+:root[data-theme="half-light"][data-nb-app] .nb-hdr-path::before {
+  content: "";
+  flex: none;
+  align-self: center;
+  width: 20px;
+  height: 20px;
+  background: var(--nb-app-glyph) center / 40px no-repeat; /* design-ok: the glyph fills the middle half of its 64 px tile (icons.md), so 40 px draws it 20 px, as HL-Design's header */
+}
+@media (max-width: 759px) {
+  :root[data-theme="half-light"][data-nb-app] .nb-hdr-path::before {
+    display: none;
+  }
+}
 /* tabs: words at rest; the chosen one always shows its glass shape */
 :root[data-theme="half-light"] .nb-hdr-tab {
   align-self: center;
