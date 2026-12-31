@@ -228,7 +228,7 @@
 :root[data-theme="half-light"] :is(.nb-btn.secondary, .nb-ib):not([disabled]):is(:hover, :focus-visible, [aria-expanded="true"]) {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), inset 0 0 20px -5px color-mix(in srgb, var(--accent) 62%, transparent); /* design-ok: Half-Light's lit edge */
 }
-:root[data-theme="half-light"] .nb-ib[aria-expanded="true"] {
+:root[data-theme="half-light"] .nb-ib:not([disabled])[aria-expanded="true"] {
   background: rgb(255 255 255 / .14); /* design-ok: Half-Light's open menu button */
 }
 /* the main button fills with the room's color, a little gloss on it */
@@ -261,15 +261,11 @@
 /* ---- 6. Fields: a thin line under them at rest; glass while you type ----
    The kit's fields (.nb-input: text, select, text area, the delete confirm),
    the search boxes and the old .textinput. */
-:root[data-theme="half-light"] :is(.nb-pagefind, .nb-hdr .nb-find, .nb-sysbar .nb-find, .nb-input, .textinput) {
+:root[data-theme="half-light"] :is(.nb-pagefind, .nb-hdr .nb-find, .nb-sysbar .nb-find) {
   border-color: transparent;
   background: linear-gradient(color-mix(in srgb, var(--text) 45%, transparent), color-mix(in srgb, var(--text) 45%, transparent)) 10px 100% / calc(100% - 20px) 1px no-repeat; /* design-ok: Half-Light's field at rest, a thin line under it (3:1), from the words' edge */
 }
-:root[data-theme="half-light"] .textinput {
-  background-position: 12px 100%;
-  background-size: calc(100% - 24px) 1px;
-}
-:root[data-theme="half-light"] :is(.nb-pagefind:focus-within, .nb-hdr .nb-find:is(:hover, :focus-visible), .nb-sysbar .nb-find:is(:hover, :focus-visible), .nb-input:focus, .textinput:focus) {
+:root[data-theme="half-light"] :is(.nb-pagefind:focus-within, .nb-hdr .nb-find:is(:hover, :focus-visible), .nb-sysbar .nb-find:is(:hover, :focus-visible)) {
   border-color: transparent;
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent), inset 0 0 18px -6px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 22px -8px color-mix(in srgb, var(--accent) 60%, transparent); /* design-ok: Half-Light's glass */
@@ -281,13 +277,79 @@
 :root[data-theme="half-light"] .nb-compact .nb-find:is(:hover, :focus-visible) {
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
-/* a field with a mistake glows red, with its message under it */
-:root[data-theme="half-light"] :is(.nb-input, .textinput)[aria-invalid="true"] {
+/* The kit's fields as HL-Design draws them: 14 px words, the label 10 px
+   above, the rule 10 px under; the field is 36 px and fully round, its words
+   on the page's edge and its line and glass reaching 14 px past them. */
+:root[data-theme="half-light"] .nb-field {
+  margin-bottom: 18px; /* design-ok: Half-Light's air under a field */
+}
+:root[data-theme="half-light"] :is(.nb-label, .nb-help, .nb-field-err) {
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+  line-height: 20px;
+}
+:root[data-theme="half-light"] .nb-label {
+  margin-bottom: 6px; /* design-ok: Half-Light's 10 px from label to field, with the grid's 4 */
+}
+:root[data-theme="half-light"] .nb-field :is(.nb-help, .nb-field-err) {
+  margin-top: 6px; /* design-ok: Half-Light's 10 px from field to rule, with the grid's 4 */
+}
+:root[data-theme="half-light"] .nb-input {
+  height: 36px; /* design-ok: Half-Light's field is 36 px */
+  padding: 0 14px; /* design-ok: the words 14 px in, on the page's edge */
+  border: 0;
+  border-radius: var(--radius-round);
+  background: linear-gradient(rgb(255 255 255 / .4), rgb(255 255 255 / .4)) 50% 100% / calc(100% - 28px) 1px no-repeat; /* design-ok: Half-Light's field at rest, a thin line under the words */
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+}
+:root[data-theme="half-light"] .nb-field > .nb-input {
+  width: calc(100% + 28px);
+  margin: 0 -14px; /* design-ok: the shape reaches 14 px past the words (HALF-LIGHT.md, Details) */
+}
+:root[data-theme="half-light"] textarea.nb-input {
+  height: auto;
+  padding-block: 8px; /* design-ok: a one-line text area is the field's 36 px */
+  border-radius: 14px; /* design-ok: Half-Light's text area corners */
+}
+:root[data-theme="half-light"] select.nb-input {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 34px; /* design-ok: room for the chevron */
+  background:
+    linear-gradient(to top right, transparent 33%, #d8d8da 33% 67%, transparent 67%) calc(100% - 20px) 50% / 4px 4px no-repeat,
+    linear-gradient(to bottom right, transparent 33%, #d8d8da 33% 67%, transparent 67%) calc(100% - 16px) 50% / 4px 4px no-repeat,
+    linear-gradient(rgb(255 255 255 / .4), rgb(255 255 255 / .4)) 50% 100% / calc(100% - 28px) 1px no-repeat; /* design-ok: Half-Light's chevron and line, drawn without a picture */
+}
+/* the old .textinput, until the last app has moved: the line and the glass, its own size */
+:root[data-theme="half-light"] .textinput {
   border-color: transparent;
-  box-shadow: inset 0 0 0 1px var(--danger-text), inset 0 0 16px -4px color-mix(in srgb, var(--danger) 80%, transparent), 0 0 18px -4px color-mix(in srgb, var(--danger) 50%, transparent); /* design-ok: Half-Light's field error, a red glow (part B) */
+  background: linear-gradient(color-mix(in srgb, var(--text) 45%, transparent), color-mix(in srgb, var(--text) 45%, transparent)) 12px 100% / calc(100% - 24px) 1px no-repeat; /* design-ok: Half-Light's field at rest, a thin line under it */
+}
+:root[data-theme="half-light"] :is(.nb-input:not(:disabled):is(:hover, :focus), .textinput:focus) {
+  background-color: rgb(0 0 0 / .3); /* design-ok: Half-Light's field glass */
+  background-size: 0 0;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), inset 0 0 20px -5px color-mix(in srgb, var(--accent) 62%, transparent); /* design-ok: its lit edge */
+}
+:root[data-theme="half-light"] select.nb-input:not(:disabled):is(:hover, :focus) {
+  background-size: 4px 4px, 4px 4px, 0 0;
+}
+:root[data-theme="half-light"] .nb-input:focus {
+  outline-offset: 0;
+}
+/* a field with a mistake glows red, with its message under it */
+:root[data-theme="half-light"] :is(.nb-input, .textinput)[aria-invalid="true"]:is(*, :hover, :focus) {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px #ff7f72, inset 0 0 16px -4px rgb(255 100 86 / .8), 0 0 18px -4px rgb(255 100 86 / .5); /* design-ok: Half-Light's field error, the mockup's red glow */
+}
+:root[data-theme="half-light"] :is(.nb-input, .textinput)[aria-invalid="true"]:not(select) {
+  background-size: 0 0;
+}
+:root[data-theme="half-light"] select.nb-input[aria-invalid="true"] {
+  background-size: 4px 4px, 4px 4px, 0 0;
 }
 
-/* ---- 6b. Choices (the kit's .nb-choices, kit 13): words with a dot ----
+/* ---- 6b. Choices (the kit
+'s .nb-choices, kit 13): words with a dot ----
    No box at rest: the dot, the words and the address, the words lined up
    with the label above (14 px in, as HL-Design's settings). A row turns to
    glass when you point; the picked one's dot is lit in the room's color. */
