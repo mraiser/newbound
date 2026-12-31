@@ -41,7 +41,7 @@ The theme's css is the `css` attachment of `app.half_light`. What it does, part 
 | Menus, popovers, drawers, toasts, the search panel, the bell's panel | `--panel` with a shadow | Glass: 80% solid with a 14 px blur, no shadow. A drawer floats 12 px in from the window's edges, with a panel's corners (a sheet on phones). Where they open over the page, the room dims 35% (`--scrim`) |
 | Side lists | `--panel`, a line on the right; rows 8 px in from the sides (step 2), the picked one `--panel-2` with amber words | No panel, no line. Rows are fully round, 8 px in from the sides, their words 14 px in, on the group labels' edge; the picked one has no shape at rest, its words in the room's light; the one you point at turns to glass |
 | Banners | A filled bar | One quiet line across the page |
-| Tables | Lines between rows | No lines; 14 px words, 28 px between columns, a 26 px heading. The table reaches 14 px past the content on both sides, so the row you point at lights up 14 px past its words, round, with the room's edge. A failed row (kit 12) has a red edge round it |
+| Tables | Lines between rows | No lines; 14 px words in the kit's columns, a 26 px heading. The table reaches 14 px past the content on both sides, so the row you point at lights up 14 px past its words, round, with the room's edge. A failed row (kit 12) has a red edge round it |
 | Status dots | Flat | OK and Failed glow softly. None blinks |
 | Pills | The dot and the word (step 2; was a box) | The dot and the word, 7 px apart; a Failed one's word a little red |
 | Switches | Amber track | HL-Design's 34 × 20 glass track with a pill knob: off at rest an empty ring with a grey knob (3:1), on it fills with the room's color; the knob stretches when pressed |
