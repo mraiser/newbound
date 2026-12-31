@@ -290,9 +290,15 @@
   font-size: 14px; /* design-ok: the mockup's menu words */
   line-height: 21px; /* design-ok: the mockup's menu words */
 }
+/* the mockup's menu is at least 216 px; its danger row turns lighter red
+   when you point at it */
+:root[data-theme="half-light"] .nb-tmenu { width: 216px; } /* design-ok: the mockup's menu, measured */
+:root[data-theme="half-light"] .nb-tmenu-danger:is(:hover, :focus-visible) { color: #ffb4ac; } /* design-ok: the mockup's danger row, pointed at */
 @media (max-width: 759px) {
   :root[data-theme="half-light"] .nb-tmenu {
-    border-radius: 23px 23px 0 0; /* design-ok: a sheet from the bottom, the mockup's corners */
+    width: auto;
+    margin: 8px; /* design-ok: the mockup's panels on a phone, 8 px in */
+    border-radius: 23px; /* design-ok: a sheet floating 8 px in, the mockup's corners */
   }
   :root[data-theme="half-light"] .nb-tmenu-i {
     height: 40px; /* design-ok: the kit's rows on phones */
