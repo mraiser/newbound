@@ -1224,7 +1224,7 @@
 
 /* ---- 11e. The bell (app.alerts): its glyph, count, panel, banner and pop-ups ----
    As HL-Design draws them (half-light.html's bell, measured). */
-/* the glyph at full strength and centred in its button; the count sits on
+/* the glyph at full strength and centered in its button; the count sits on
    it, with no gap cut around it */
 :root[data-theme="half-light"] .nb-hdr-bell img {
   top: 0;
