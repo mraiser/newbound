@@ -1294,9 +1294,7 @@ body.nb-details .nb-info { display: inline-grid; }
   height: var(--pill-height);
   display: inline-flex;
   align-items: center;
-  gap: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-round);
+  gap: 7px; /* design-ok: a status is its dot and its word, 7 px apart (Half-Light's pill; Graphite's flat version, step 2) */
   color: var(--text);
   font: 400 13px/16px var(--sans);
   white-space: nowrap;
