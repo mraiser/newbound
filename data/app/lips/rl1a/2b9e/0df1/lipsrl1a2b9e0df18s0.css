@@ -138,3 +138,32 @@
 .nba-box.nba-good { border-color: var(--good); }
 .nba-tabs button { border-color: var(--line); }
 .nba-tabs button[aria-selected='true'] { background: var(--panel-3); }
+/* the ask: a --panel-2 strip with a line under it; Turn on in its box */
+.nba-banner { padding: var(--space-8) var(--space-16); background: var(--panel-2); border-bottom: 1px solid var(--line); font-size: 13px; }
+.nba-bb { border-color: transparent; background: transparent; font-size: 13px; }
+.nba-bq:hover { background: var(--panel-2); }
+.nba-bs { background: var(--panel-2); border-color: var(--line); }
+.nba-bs:hover { background: var(--panel-3); }
+/* the pop-ups and the ask card: solid, a line round them and a 3 px stripe on
+   the left (the accent; green when good, red when it failed); 8 px corners
+   and a shadow; buttons in boxes, 600 weight titles */
+.nba-card { border-width: 1px 1px 1px 3px; border-color: var(--line) var(--line) var(--line) var(--accent); border-radius: 8px; background: var(--panel); box-shadow: 0 16px 44px #000c; } /* design-ok: the card's own shadow, as before */
+.nba-card.nba-ok { border-left-color: var(--good); }
+.nba-card.nba-bad { border-left-color: var(--danger); }
+.nba-toast { border-width: 1px 1px 1px 3px; border-color: var(--line) var(--line) var(--line) var(--accent); background: var(--panel); }
+.nba-toast[data-nba-go]:hover { background: #222830; } /* design-ok: the pop-up's hover, as before */
+.nba-err { border-left-color: var(--danger); }
+.nba-test { border-left-color: var(--good); }
+.nba-badge { background: var(--panel-3); border-color: var(--line); }
+.nba-app { border-radius: 8px; background: var(--panel-2); border-color: var(--line); } /* design-ok: the app's tile, as before */
+.nba-foot { border-top: 1px solid var(--line-soft); }
+.nba-h { font-weight: 600; font-size: 15px; } /* design-ok: the card's heading, as before */
+.nba-title { font-weight: 600; } /* design-ok: the pop-up's title, as before */
+.nba-p, .nba-body { font-size: 13px; }
+.nba-btn { border-radius: 6px; border-color: var(--line); background: var(--panel-2); font-weight: 600; font-size: 14px; } /* design-ok: the pop-ups' own buttons, as before */
+.nba-btn.nba-sm { font-size: 13px; }
+.nba-btn:hover { background: var(--panel-3); border-color: var(--text-faint); }
+.nba-btn.nba-primary { background: var(--accent-dim); border-color: var(--accent-dim); color: var(--ground); }
+.nba-btn.nba-primary:hover { background: var(--accent); border-color: var(--accent); }
+.nba-icon { border-radius: 6px; } /* design-ok: as before */
+.nba-icon:hover { background: var(--panel-3); }
