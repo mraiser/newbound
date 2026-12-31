@@ -551,10 +551,10 @@
 :root[data-theme="half-light"]:not([data-nb-lamp="lit"]) .nb-tile[data-nb-tile="on"]::before {
   content: "";
   position: absolute;
-  inset: -24%;
+  inset: 50%; /* a point in the tile's middle: a box reaching past the tile would widen the page (and slide it sideways on a phone); its shadow glows past it instead */
   z-index: -1;
   border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--room, #c9bcae) 30%, transparent), transparent); /* design-ok: an app's lamp, still */
+  box-shadow: 0 0 130px 60px color-mix(in srgb, var(--room, #c9bcae) 55%, transparent); /* design-ok: an app's lamp, still */
   opacity: 0;
   pointer-events: none;
   transition: opacity .52s;
