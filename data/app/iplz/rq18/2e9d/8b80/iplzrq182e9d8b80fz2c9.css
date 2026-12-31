@@ -1158,6 +1158,13 @@ body.nb-details .nb-info { display: inline-grid; }
   cursor: pointer;
 }
 .nb-you-row:last-child { border-bottom: 0; }
+/* More themes… (§X.17, v1.18): the list's last row, outside the theme
+   radios, in --text-dim with a › at its right end; it opens Applications ▸
+   Themes (admins only) */
+.nb-you-more { border-top: 1px solid var(--line-soft); color: var(--text-dim); text-decoration: none; }
+.nb-you-more:hover, .nb-you-more:focus-visible { color: var(--text); }
+.nb-you-more img { width: 16px; height: 16px; flex: none; opacity: .6; display: block; }
+.nb-you-more:hover img, .nb-you-more:focus-visible img { opacity: 1; }
 .nb-you-row:hover, .nb-you-row[aria-checked='true'] { background: var(--panel-2); }
 .nb-you-row:focus:not(:focus-visible) { outline: none; }
 .nb-you-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

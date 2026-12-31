@@ -26,9 +26,15 @@ me.uiReady = function(ui) {
   // the page's address (§X.15): #settings opens Settings. ? and #help are
   // the kit's help panel (ui.help), with Applications' guide.
   ui.route(function(a) {
+    if (a.themes) me.openThemes(a); else me.closeThemes();
     if (a.settings) { if (!me.ssDrawer) { if (me.list) me.openSettings(); else me.settingsWanted = true; } }
     else if (me.ssDrawer && !a['settings-alerts']) me.closeSettings();
   });
+  // Themes is a step under Applications: the title (and ‹ on phones) goes
+  // back to the gallery, the page action is Themes' (New theme)
+  ME.addEventListener('nb-header-title', function() { if (me.themes && me.themes.isOpen()) ui.go({}); });
+  ME.addEventListener('nb-header-action', function() { if (me.themes && me.themes.isOpen()) me.themes.action(); });
+  ME.addEventListener('nb-header-step', function(e) { if (me.themes && me.themes.isOpen()) me.themes.headerStep(e.detail && e.detail.index); });
   me.drawFilters(ui);
   // the two switches, as this device remembers them
   json('../app/read', 'lib=runtime&id=metabot_applist_filters', function(result) {
@@ -39,6 +45,44 @@ me.uiReady = function(ui) {
     me.loadApps();
   });
 };
+
+// --- Applications ▸ Themes (DESIGN.md §X.17, v1.18) ---
+// #themes (and #themes&theme=<id>, #themes&edit=<id>) shows app.themes in
+// place of the gallery, a step under Applications; leaving it shows the
+// gallery again. The control is mounted once, on the first visit.
+me.themes = null;
+me.openThemes = function(a) {
+  var box = ME.querySelector('.apps-themes'), col = ME.querySelector('.apps-col'), main = ME.querySelector('.apps-main');
+  col.hidden = true;
+  box.hidden = false;
+  main.classList.toggle('apps-ed', !!a.edit);
+  if (me.themes) { me.themes.show(a); return; }
+  if (me.themesWaiting) { me.themesWaiting = a; return; }
+  me.themesWaiting = a;
+  installControl(box, 'app', 'themes', function(api) {
+    me.themes = api;
+    api.attach({ header: ME.querySelector('.apps-hdr').api });
+    me.themesWaiting = null;
+    if (parseAddress(location.hash).themes) api.show(parseAddress(location.hash)); else me.closeThemes();
+  }, {});
+};
+me.closeThemes = function() {
+  var box = ME.querySelector('.apps-themes');
+  if (!box || box.hidden) return;
+  if (me.themes) me.themes.hide();
+  box.hidden = true;
+  ME.querySelector('.apps-col').hidden = false;
+  ME.querySelector('.apps-main').classList.remove('apps-ed');
+};
+function parseAddress(h) {
+  var o = {};
+  String(h || '').replace(/^#/, '').split('&').forEach(function(p) {
+    if (!p) return;
+    var i = p.indexOf('='), k = i < 0 ? p : p.substring(0, i);
+    try { o[decodeURIComponent(k)] = i < 0 ? true : decodeURIComponent(p.substring(i + 1)); } catch (x) {}
+  });
+  return o;
+}
 
 // "Show inactive" and "Show available" (§X.11: switches act at once): on the
 // gallery's left edge, under the heading, remembered for this device.
@@ -190,6 +234,11 @@ me.closeSettings = function() { if (me.ssDrawer) me.ssDrawer.close(); };
 me.toggleSettings = function() { if (me.ssDrawer) me.closeSettings(); else me.openSettings(); };
 me.ssIsOpen = function() { return !!me.ssDrawer; };
 SF.querySelector('.ss-cancel').addEventListener('click', function() { me.closeSettings(); });
+// For you (§X.17, v1.18): the Themes row opens Applications ▸ Themes
+SS.querySelector('.ss-themes-open').addEventListener('click', function() {
+  me.closeSettings();
+  me.ui.go({ themes: true });
+});
 
 // "Who can open this device": the radios map to http_address.
 function bindChoice() {
