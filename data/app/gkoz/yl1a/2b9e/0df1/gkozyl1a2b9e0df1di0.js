@@ -1,7 +1,7 @@
 /* Half-Light's script (DESIGN.md §X.17; HL-Design/guide/HALF-LIGHT.md v1.1,
    "The light"). What a stylesheet can't do: the ceiling lamp that lights the
    wall and breathes like a candle. app.ui runs it while Half-Light is on and
-   takes everything back when the theme changes (ui.theme, kit 9): every
+   takes everything back when the theme changes (ui.theme, kit 10): every
    listener, element, frame and timer goes through fx.
 
    Like the theme's css it hangs on the kit only: the page's room color

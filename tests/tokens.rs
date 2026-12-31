@@ -351,7 +351,7 @@ fn half_light_sets_its_own_look() {
     }
 }
 
-/// A built-in theme may bring a script (its control's js facet, kit 9: app.ui
+/// A built-in theme may bring a script (its control's js facet, kit 10: app.ui
 /// runs it while the theme is on). It is still a look, never behavior. Its
 /// script:
 /// - finds things on the page only by the kit's classes (the ones app.ui,
