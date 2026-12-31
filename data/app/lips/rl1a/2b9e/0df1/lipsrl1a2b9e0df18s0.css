@@ -42,7 +42,6 @@
 .nb-btn.secondary { border-color: var(--line); background: var(--panel-2); }
 .nb-btn.danger { border-color: var(--danger); }
 .nb-btn.secondary[disabled] { background: var(--panel-2); }
-.nb-pill { padding: 0 var(--space-8); background: var(--panel-2); }
 .nb-check { background: var(--ground); }
 .nb-table-t { border-collapse: collapse; }
 .nb-cell-s { color: var(--text-dim); }

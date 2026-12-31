@@ -996,10 +996,6 @@
 /* ---- 11. Pills, counts, the switch and the checkbox ---- */
 /* a pill is just the dot and the word, 7 px apart; a Failed one's word is a little red */
 :root[data-theme="half-light"] .nb-pill {
-  gap: 7px; /* design-ok: HL-Design's dot and word */
-  padding: 0;
-  border-color: transparent;
-  background: transparent;
   font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
   line-height: 20px;
 }
