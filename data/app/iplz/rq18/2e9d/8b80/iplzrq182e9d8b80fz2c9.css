@@ -1675,6 +1675,7 @@ body.nb-details .nb-info { display: inline-grid; }
   color: var(--text);
   cursor: pointer;
 }
+.nb-find-it.nb-find-sel {} /* each look marks the picked one */
 .nb-find-ic { width: 28px; height: 28px; flex: none; display: grid; place-items: center; }
 .nb-find-ic img { width: 28px; height: 28px; display: block; }
 .nb-find-ic.nb-find-ui img { width: 16px; height: 16px; opacity: .85; }
@@ -1883,11 +1884,10 @@ fieldset.nb-checks legend { padding: 0; margin: 0 0 var(--space-4); font: 400 13
 .nb-choices .nb-choice-d { display: block; font: 400 13px/20px var(--sans); color: var(--text-dim); }
 .nb-choices .nb-choice-code { font: 400 13px/20px var(--mono); color: var(--text-dim); }
 
-/* an app's whole page (kit 13): the wrapper that fills the window under the
-   header, on the wall. Graphite paints it --ground, as the apps do today; a
-   theme with light on the wall (Half-Light) makes it see-through, so the
-   lamp behind the page shows. An app puts the class on its own wrapper
-   (docs/kit.md); its own background, if it keeps one, loses to a theme's. */
+/* an app's whole page (kit 13), under the header, on the wall: each look
+   paints it (Graphite --ground; Half-Light see-through, for the lamp). An
+   app puts it on its own wrapper (docs/kit.md). */
+.nb-page {}
 
 /* switch (§X.11): a 28 × 16 track with a 10 px knob, in a 32 px button */
 .nb-sw {
@@ -2099,6 +2099,7 @@ html.nb-beside :is(.nb-frame > [data-region], .nb-slot, .nb-connbar) { margin-ri
   text-align: left;
   cursor: pointer;
 }
+.nb-help-tocrow.sub {} /* each look indents it */
 .nb-help-tocrow:hover { color: var(--text); }
 .nb-help-tocrow[aria-current="true"] { color: var(--text); border-left-color: var(--accent); }
 .nb-help-tocrow:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
