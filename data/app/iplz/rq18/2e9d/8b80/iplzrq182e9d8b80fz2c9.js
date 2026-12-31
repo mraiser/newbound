@@ -2688,7 +2688,7 @@ me.system = function(el, o) {
   var main = document.createElement('main');
   main.className = 'nb-sys';
   var col = document.createElement('div');
-  col.className = 'nb-syscol nb-ph';
+  col.className = 'nb-syscol nb-ph' + (page === 'error' ? ' nb-sys-error' : ''); // a theme draws the error page its own way
   main.appendChild(col);
   el.replaceChildren(bar, main);
   function say(title, head, help, acts, extra) {

@@ -881,7 +881,7 @@
   margin-left: 0;
 }
 /* the door: shut, its leaf in the room's color with a white knob */
-:root[data-theme="half-light"] .nb-state:not(.nb-state-in-list)::before {
+:root[data-theme="half-light"] :is(.nb-state:not(.nb-state-in-list), .nb-syscol)::before {
   content: "";
   flex: none;
   width: 46px; /* design-ok: HL-Design's door, 74 px high, .62 wide */
@@ -895,10 +895,12 @@
   opacity: .62;
 }
 /* went wrong: the shut door, not dim, under a small red lamp */
-:root[data-theme="half-light"] :is(.nb-state-error, .nb-state-peer):not(.nb-state-in-list)::before {
+:root[data-theme="half-light"] :is(.nb-state-error, .nb-state-peer):not(.nb-state-in-list)::before,
+:root[data-theme="half-light"] .nb-syscol.nb-sys-error::before {
   opacity: 1;
 }
-:root[data-theme="half-light"] :is(.nb-state-error, .nb-state-peer):not(.nb-state-in-list)::after {
+:root[data-theme="half-light"] :is(.nb-state-error, .nb-state-peer):not(.nb-state-in-list)::after,
+:root[data-theme="half-light"] .nb-syscol.nb-sys-error::after {
   content: "";
   order: -1;
   flex: none;
@@ -911,6 +913,29 @@
 }
 :root[data-theme="half-light"] :is(.nb-state-error, .nb-state-peer):not(.nb-state-in-list) .nb-state-ln.nb-state-err {
   color: var(--text);
+}
+/* the system pages (app.system: not found, turned off, went wrong) are
+   states too: the same door, centered over their words */
+:root[data-theme="half-light"] .nb-syscol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding-top: 48px; /* design-ok: HL-Design's state */
+  text-align: center;
+}
+:root[data-theme="half-light"] .nb-syscol p {
+  max-width: 380px;
+}
+:root[data-theme="half-light"] .nb-sys-acts {
+  justify-content: center;
+}
+:root[data-theme="half-light"] .nb-sys-acts .nb-btn.quiet:first-child {
+  margin-left: 0;
+}
+:root[data-theme="half-light"] .nb-sys-err .nb-state::before,
+:root[data-theme="half-light"] .nb-sys-err .nb-state::after {
+  content: none;
 }
 /* loading: the door stands ajar, light behind it */
 :root[data-theme="half-light"] :is(.nb-state-loading, .nb-state-slow):not(.nb-state-in-list)::before {

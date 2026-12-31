@@ -1742,7 +1742,7 @@ body.nb-details .nb-find-code { display: block; }
 .nb-sys-acts { display: flex; align-items: center; gap: var(--space-8); margin-top: 20px; } /* design-ok: §X.5, 20 px after the page heading's line */
 .nb-sys-acts .nb-btn.quiet:first-child { margin-left: -15px; } /* design-ok: a quiet button's words line up with the column's edge */
 .nb-sys-ref { margin: var(--space-24) 0 0; font: 400 13px/20px var(--sans); color: var(--text-dim); }
-.nb-sys-ref code { font: 400 13px/20px var(--mono); color: var(--text); }
+.nb-sys-error .nb-sys-ref code { font: 400 13px/20px var(--mono); color: var(--text); }
 .nb-noaccess { min-height: 100vh; background: var(--ground); }
 /* No access sits where the app's page would, on its 24 px edge (§X.19) */
 .nb-noaccess-page { padding: var(--space-24); color: var(--text); text-align: left; }
