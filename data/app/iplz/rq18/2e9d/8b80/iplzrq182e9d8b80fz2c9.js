@@ -497,7 +497,8 @@ window.addEventListener('storage', function(e) {
 //   { start(), stop(), change(id, value),
 //     effects: [{ id, name, type: 'switch' | 'choice' | 'range', value (the
 //       default), options: [{ value, name }] (choice), min, max, step, unit
-//       (range), help }] }
+//       (range), help, group (the heading ⚙ ▸ Look shows it under), detail
+//       (true: shown there only with Show details) }] }
 // fx gives it what app.ui takes back when it stops: on(target, type, fn,
 // opts) a listener, add(el) an element, frame(fn) an animation frame,
 // later(fn, ms) a timeout; and get(id) an effect's value, motion() false
