@@ -312,7 +312,7 @@ export const homeTasks = [
       await t.click('menuitem', 'Turn off', { settle: 2500 });
       await t.find('button', 'Turn on Security', { timeout: 15000 });
       const row = await t.eval(`(() => { const e = document.querySelector('#apps-list-off > .appcard-wrap[data-id=security]'); const b = e.getBoundingClientRect(); return { h: Math.round(b.height), row: e.classList.contains('nb-tile-row'), more: getComputedStyle(e.querySelector('.maximize-app-icon')).display }; })()`);
-      t.expect(row.h === 64 && row.row && row.more === 'none', 'Security isn\'t a 64 px row without ⋯: ' + JSON.stringify(row));
+      t.expect(row.h === 64 && row.row && row.more !== 'none', 'Security isn\'t a 64 px row that keeps its ⋯: ' + JSON.stringify(row));
       await t.shot('row');
       await t.click('button', 'Turn on Security', { settle: 2500 });
       await t.until(async () => !(await t.has('button', 'Not active')), 'Turn on on the row brings Security back', 15000);
