@@ -58,6 +58,9 @@
   --radius-control: 16px;
   --radius-card: 20px;
   --radius-tile: 44px;
+  /* its quiet button: 14 px sides and no border, so its words are 14 px in
+     (0 where its edge shows at rest: touch screens, More contrast) */
+  --nb-quiet-side: 14px;
   /* depth comes from light, not shadows */
   --shadow-popover: none;
   --shadow-drawer: none;
@@ -2631,6 +2634,9 @@
 
 /* ---- 12. Touch screens: a finger can't point, so the edges stay ---- */
 @media (any-hover: none) {
+  :root[data-theme="half-light"] {
+    --nb-quiet-side: 0; /* a quiet button shows its edge: it isn't pulled past the words' line */
+  }
   :root[data-theme="half-light"] :is(.nb-btn, .nb-ib, .nb-hdr-ib, .nb-hdr .nb-home, .nb-sysbar-home, .nb-hdr-bell, .nb-compact .nb-find, .nb-hdr-action, .nb-pagefind, .nb-info) {
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16); /* design-ok: Half-Light's edges on touch screens */
   }
@@ -2640,6 +2646,7 @@
   :root[data-theme="half-light"] {
     --line: rgb(255 255 255 / .5);
     --text-dim: #d6d6d8;
+    --nb-quiet-side: 0; /* a quiet button shows its edge: it isn't pulled past the words' line */
   }
   :root[data-theme="half-light"] :is(.nb-btn, .nb-ib, .nb-hdr-ib, .nb-hdr-action, .nb-pagefind, .nb-hdr .nb-find, .nb-input) {
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5); /* design-ok: Half-Light's Show edges, on with More contrast */
