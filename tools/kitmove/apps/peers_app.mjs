@@ -306,9 +306,9 @@ const ALL = [
       // open: a plate behind ?, or in Half-Light ? lit in the room's color with no plate (HL-Design), unlike the header's other icons at rest
       const help = await t.eval(`(()=>{const b=__km.one('${role}','Help'),c=getComputedStyle(b),o=[...document.querySelectorAll('.nb-hdr-right .nb-hdr-ib')].find((x)=>x!==b&&x.getAttribute('aria-expanded')!=='true'&&!x.matches(':hover'))||b;return {open:b.getAttribute('aria-expanded')==='true',bg:c.backgroundColor,color:c.color,other:getComputedStyle(o).color,hl:document.documentElement.getAttribute('data-theme')==='half-light'}})()`);
       t.expect(help.open && (help.bg !== 'rgba(0, 0, 0, 0)' || (help.hl && help.color !== help.other)), '? doesn\'t show it is open: ' + JSON.stringify(help));
-      // the right plate keeps 12 px from the panel, so ? can close it again;
-      // in Half-Light's lit 3D page help opens over the map instead (below)
+      // the right plate keeps 12 px from the panel, so ? can close it again
       const clear = `(()=>{const p=(document.querySelector('.peers-hdr .nb-hdr-right')||document.querySelector('.toprightcorner')).getBoundingClientRect(),d=__km.one('dialog','Peers help').getBoundingClientRect();return {gap:Math.round(d.left-p.right),theme:document.documentElement.getAttribute('data-theme')||'graphite'}})()`;
+      // in Half-Light's lit 3D page help opens over the map instead (below)
       const overMap = `(()=>{const lit=!!document.querySelector('.peers-lit:not(.peers-isflat)');if(!lit)return null;const p=document.querySelector('.peers-hdr .nb-hdr-right').getBoundingClientRect(),h=document.querySelector('.peers-hdr .nb-hdr').getBoundingClientRect(),d=__km.one('dialog','Peers help').getBoundingClientRect();return {edge:Math.round(innerWidth-p.right),under:Math.round(d.top-h.bottom),beside:document.documentElement.classList.contains('nb-beside')}})()`;
       const placed = async (label) => {
         const g = await t.eval(clear), over = await t.eval(overMap);
