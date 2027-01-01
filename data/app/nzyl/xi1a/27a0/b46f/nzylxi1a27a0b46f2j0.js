@@ -785,6 +785,7 @@ function settingsBody(){
           [{ title: 'Setting key, sound', value: 'nb.alerts.sound' }, { title: 'Setting key, volume', value: 'nb.alerts.volume' }], 's:info-sound')
     + '</span><div class="nba-sound'+(mute ? ' nba-mute' : '')+'">'
     +   '<select class="nba-in" data-nba-in="sound" data-k="s:snd" aria-label="Alert sound">'+opt('chime', 'Chime')+opt('soft', 'Soft')+opt('none', 'No sound')+'</select>'
+    +   '<svg class="nba-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>' // design-ok: HL-Design's select ⌄ (1.8 px at 12 px), a field's arrow, not an icon
     +   '<input type="range" min="0" max="100" step="5" value="'+vol+'" data-nba-in="volume" data-k="s:vol" aria-label="Alert volume" aria-valuetext="'+vol+'%" style="--nba-p:'+(vol / 100)+'"'+mute+'>'
     +   '<output aria-hidden="true">'+vol+'%</output>'
     +   '<button type="button" class="nba-ib nba-sm nba-play" data-nba-a="play" data-k="s:play" aria-label="Play the sound" title="Play it"'+mute+'>'+img(IMG.play)+'</button></div></div>'
