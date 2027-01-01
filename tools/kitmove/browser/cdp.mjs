@@ -4,7 +4,7 @@
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, existsSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, delimiter } from 'node:path';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -14,6 +14,11 @@ export function findChrome() {
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'].filter(Boolean);
   for (const p of list) if (existsSync(p)) return p;
+  // then PATH, for systems without /usr/bin browsers (NixOS, Homebrew)
+  const exe = process.platform === 'win32' ? '.exe' : '';
+  for (const d of (process.env.PATH || '').split(delimiter).filter(Boolean))
+    for (const n of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'])
+      if (existsSync(join(d, n + exe))) return join(d, n + exe);
   throw new Error('No Chrome found. Set KITMOVE_CHROME to its path.');
 }
 

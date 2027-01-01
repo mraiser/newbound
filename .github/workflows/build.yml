@@ -49,6 +49,17 @@ jobs:
           echo "$out"
           echo "$out" | grep -q '"a":true'
           test -s ci-zip-check.zip
+      # Without the zip program (NixOS, a minimal Linux) it must say false
+      # and write nothing, so Publish and peer installs can say why.
+      - name: app.util.zip says false when zip is missing
+        if: runner.os != 'Windows'
+        run: |
+          nozip=$(mktemp -d)
+          ln -s "$(command -v bash)" "$nozip/bash"
+          out=$(PATH="$nozip" ./target/release/newbound exec app util zip '{"srcdir":"html","destfile":"ci-nozip-check.zip"}')
+          echo "$out"
+          echo "$out" | grep -q '"a":false'
+          test ! -e ci-nozip-check.zip
       - name: The server answers
         run: |
           printf 'headless=true\nhttp_port=8080\nhttp_address=127.0.0.1\n' > config.properties

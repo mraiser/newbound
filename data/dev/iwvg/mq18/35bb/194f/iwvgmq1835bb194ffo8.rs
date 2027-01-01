@@ -34,6 +34,26 @@ let devroot = pkgroot.join("runtime").join("dev").join("libraries");
 let _x = create_dir_all(&approot);
 let _x = create_dir_all(&devroot);
 
+// Publishing packages each changed library with app.util.zip, which on
+// Linux and macOS needs the `zip` program. Try it on a scratch folder
+// before anything is written, so a computer without it gets a clear error
+// instead of a half-done publish (raised versions, the previous package
+// deleted and no new one).
+{
+  let probe = devroot.join(format!(".zipcheck-{}", std::process::id()));
+  let probezip = devroot.join(format!(".zipcheck-{}.zip", std::process::id()));
+  let _x = remove_dir_all(&probe);
+  let _x = remove_file(&probezip);
+  let _x = create_dir_all(&probe);
+  let _x = fs::write(probe.join("check.txt"), "zip check");
+  let ok = zip(probe.to_string_lossy().into_owned(), probezip.to_string_lossy().into_owned());
+  let _x = remove_dir_all(&probe);
+  let _x = remove_file(&probezip);
+  if !ok {
+    panic!("Cannot publish: the zip command failed - is 'zip' installed and on the PATH?");
+  }
+}
+
 /* 1. build _APPS/[APPNAME] */
 let path = store.root.join(&applib).join("_APPS").join(&appid);
 let _x = create_dir_all(&path);
@@ -98,6 +118,8 @@ for lib in libs {
     out.push_string(&lib);
     let propfile = datapath.join("meta.json");
     let mut meta = DataObject::from_string(&read_all_string(propfile.to_owned().into_os_string().into_string().unwrap()));
+    let oldmeta = fs::read(datapath.join("meta.json")).ok();
+    let oldversion = fs::read(datapath.join("version.txt")).ok();
     let libversion;
     if meta.has("version") { libversion = meta.get_int("version"); }
     else { libversion = 0; }
@@ -112,13 +134,21 @@ for lib in libs {
     fs::write(propfile, &meta.to_string()).expect("Unable to write file");
     let propfile = datapath.join("version.txt");
     fs::write(propfile, &libversion.to_string()).expect("Unable to write file");
-    let zipfile = devroot.join(&(lib.to_owned()+"_"+&(libversion-1).to_string()+".zip"));
-    let _x = remove_file(zipfile);
+    let oldzip = devroot.join(&(lib.to_owned()+"_"+&(libversion-1).to_string()+".zip"));
     let zipfile = devroot.join(&(lib.to_owned()+"_"+&libversion.to_string()+".zip"));
-    let success = zip(dir.to_owned(), zipfile.into_os_string().into_string().unwrap());
+    let _x = remove_file(&zipfile);
+    let success = zip(dir.to_owned(), zipfile.to_string_lossy().into_owned());
     if !success {
-        panic!("Zip command failed! Please check if 'zip' is installed and in your PATH.");
+        // Put the library back as it was: its version isn't raised and the
+        // previous package stays, so peers can still install it.
+        let _x = remove_file(&zipfile);
+        for (name, old) in [("meta.json", &oldmeta), ("version.txt", &oldversion)] {
+            let f = datapath.join(name);
+            let _x = match old { Some(b) => fs::write(&f, b), None => remove_file(&f) };
+        }
+        panic!("Cannot publish {}: the zip command failed - is 'zip' installed and on the PATH?", lib);
     }
+    let _x = remove_file(oldzip);
     let h = hash(dir.to_owned());
     fs::write(hashfile, &h).expect("Unable to write file");
     

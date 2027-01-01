@@ -22,7 +22,7 @@ Everything happens on this device. There is no build server, and no AI is needed
 - You need to be signed in as an admin. Anyone else is sent to the sign-in page.
 - Saving a Rust command compiles it on this computer, so Rust (`cargo`) has to be installed. A Newbound built from source already has it.
 - The git panel and **⇩ import from git** need `git` on this computer.
-- **publish** needs the `zip` program on this computer.
+- **publish** needs the `zip` program on Linux and macOS; Windows has what it needs built in.
 - The 3D flow editor and the 3D scene editor need a browser with WebGL. Without it, flows open in a read-only viewer and scenes show as text.
 
 ## How to use it
@@ -265,7 +265,7 @@ Git
 - There are no buttons to update or remove a library imported from git, to unpublish an app, or to move a control to another library. Each exists only as a command (`dev.github.update`, `dev.github.remove`, `dev.code.unpublish_app`, `dev.code.move_control`).
 - A description can't be cleared from **meta**, only replaced.
 - Rust code in the code pane is colored as JavaScript.
-- **publish** needs the `zip` program. On a computer without it (normally Windows), publishing fails.
+- **publish** needs the `zip` program on Linux and macOS. Without it, publishing stops with a clear error and changes nothing.
 - A library's security change applies only after a restart.
 - **run ▸** runs the saved flow, not the one in the editor. Use **debug ⏯** to try unsaved changes.
 - The session decides from a command's name whether to ask first. A command whose name starts with `get_` or `list_` runs at once, even if it changes data.

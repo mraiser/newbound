@@ -673,6 +673,19 @@ def republish(insts, on, lib, name=None, desc=None):
     return r
 
 
+def git_env():
+    """The environment kitmove runs git in: a fixed identity and no HOME, so
+    the developer's own git config stays out of it, but the caller's PATH,
+    because git isn't in /usr/bin everywhere (NixOS, Homebrew, Windows)."""
+    import os
+    env = {"GIT_AUTHOR_NAME": "kitmove", "GIT_AUTHOR_EMAIL": "kitmove@localhost",
+           "GIT_COMMITTER_NAME": "kitmove", "GIT_COMMITTER_EMAIL": "kitmove@localhost",
+           "PATH": os.environ.get("PATH", os.defpath)}
+    if "SYSTEMROOT" in os.environ:  # Windows programs need it to start
+        env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
+    return env
+
+
 def commit(inst, lib):
     """A library made with dev.code.add_library is a git checkout; commit what
     publishing wrote, as its developer would. (A peer's update is refused
@@ -680,8 +693,7 @@ def commit(inst, lib):
     import subprocess
     repo = inst.dir / "repositories" / lib
     if (repo / ".git").exists():
-        env = {"GIT_AUTHOR_NAME": "kitmove", "GIT_AUTHOR_EMAIL": "kitmove@localhost",
-               "GIT_COMMITTER_NAME": "kitmove", "GIT_COMMITTER_EMAIL": "kitmove@localhost", "PATH": "/usr/bin:/bin"}
+        env = git_env()
         subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True, env=env, capture_output=True)
         subprocess.run(["git", "-C", str(repo), "commit", "-qm", "published", "--allow-empty"], check=True, env=env, capture_output=True)
 
