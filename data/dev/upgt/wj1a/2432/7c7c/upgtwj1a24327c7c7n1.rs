@@ -114,6 +114,11 @@ pub fn fetch(uuid: String, lib: String, generate: bool) -> DataObject {
     let meta = if o.try_get_string("status").unwrap_or_default() == "ok" { o.try_get_object("data").unwrap_or_else(|_| DataObject::new()) } else { DataObject::new() };
     if meta.try_get_string("status").unwrap_or_default() == "err" || !meta.has("version") || !meta.has("hash") {
         let why = if o.try_get_string("status").unwrap_or_default() != "ok" { o.try_get_string("msg").unwrap_or_default() } else { meta.try_get_string("msg").unwrap_or_default() };
+        // The peer has the library but failed to build its package (no `zip`
+        // program there, say): asking it to Publish would not help.
+        if why.contains("could not be packaged") {
+            panic!("the peer offering library {} could not prepare it for download. Peer said: {}", lib, why);
+        }
         panic!("the peer offering library {} has not published it, so there is nothing to download. On that device, open the app in Development and Publish it, then try again.{}", lib, if why.is_empty() { String::new() } else { format!(" (peer said: {})", why) });
     }
     let v = meta.get_string("version").parse::<i64>().unwrap();

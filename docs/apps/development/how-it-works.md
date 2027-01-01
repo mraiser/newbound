@@ -166,7 +166,7 @@ Development has no keys in `config.properties`. What changes its behavior:
 
 ## Limits and edge cases
 
-- `publishapp` shells out to `zip` (`cd '<dir>' && zip -qr …`) and panics when it fails. Computers without `zip`, normally Windows, can't publish.
+- `publishapp` packages libraries with `app.util.zip`: the `zip` program on Linux and macOS, Windows' own `tar.exe` on Windows. Before it writes anything it makes a test archive; if that fails it stops with "Cannot publish: the zip command failed - is 'zip' installed and on the PATH?" and changes nothing. If one library's archive fails later, that library's version and previous package are put back.
 - `publishapp` also panics when `runtime/metaidentity` is missing (a known FIXME). `dev.code.init` seeds it, so this only happens if the record is deleted.
 - The publish panel says that adding the app to `apps=` is the owner's call, but `publishapp` adds it itself. For a control not named after its library, it adds an app ID that isn't routable.
 - The code pane highlights Rust as JavaScript: the editor has no Rust mode.
