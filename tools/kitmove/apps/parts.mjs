@@ -268,8 +268,11 @@ export const partsTasks = [
     run: async (t) => {
       await open(t, 'part=toast&kind=saved');
       await t.see('Daily backup saved.');
+      // Half-Light: the mockup's pill, 28 px up and as wide as its words (HL-Design .toast); it rises 8 px as it comes
+      const hl = await t.eval(`document.documentElement.getAttribute('data-theme') === 'half-light'`);
+      if (hl) await t.sleep(400);
       const g = await t.eval(`(() => { const q = document.querySelector('.nb-toast').getBoundingClientRect(); return { bottom: innerHeight - q.bottom, mid: (q.left + q.right) / 2 - innerWidth / 2, w: q.width, n: document.querySelectorAll('.nb-toast').length }; })()`);
-      t.expect(g.bottom === 24 && Math.abs(g.mid) <= 0.5 && g.w >= 320 && g.w <= 560 && g.n === 1, 'where it sits: ' + JSON.stringify(g));
+      t.expect(g.bottom === (hl ? 28 : 24) && Math.abs(g.mid) <= 0.5 && g.w >= (hl ? 0 : 320) && g.w <= 560 && g.n === 1, 'where it sits: ' + JSON.stringify(g));
       await t.shot('toast');
       await t.sleep(4300);
       t.expect(!(await t.eval(`!!document.querySelector('.nb-toast')`)), 'still there after 4 s');
@@ -284,8 +287,11 @@ export const partsTasks = [
       t.expect(await t.eval(`document.querySelectorAll('.nb-toast').length`) === 1, 'more than one toast');
       await t.viewport(390, 844, true);
       await show(t, 'part=toast&kind=long');
+      if (hl) await t.sleep(400);
       const p = await t.eval(`(() => { const q = document.querySelector('.nb-toast').getBoundingClientRect(); return { l: q.left, r: innerWidth - q.right, b: innerHeight - q.bottom }; })()`);
-      t.expect(p.l === 16 && p.r === 16 && p.b === 16, 'phone edges: ' + JSON.stringify(p));
+      // Half-Light: the same pill in the middle, 28 px up, at most the window less 12 px a side
+      if (hl) t.expect(Math.abs(p.l - p.r) <= 0.5 && p.l >= 12 && p.b === 28, 'phone pill: ' + JSON.stringify(p));
+      else t.expect(p.l === 16 && p.r === 16 && p.b === 16, 'phone edges: ' + JSON.stringify(p));
       await t.shot('toast-390');
       await t.viewport(1440, 900, false);
     },
@@ -1331,7 +1337,8 @@ export const partsTasks = [
       t.expect(hl.sw && hl.sw.glow && hl.sw.knob === 'rgb(240, 240, 240)', 'Half-Light switch (lit when on, its light knob): ' + JSON.stringify(hl.sw));
       t.expect(hl.side && hl.side.bg === clear && hl.side.line === clear && hl.side.bar === clear && gr.side && hl.side.words === gr.side.words, 'Half-Light side list (no panel, no line, no amber bar, the words where Graphite has them): ' + JSON.stringify([hl.side, gr.side && gr.side.words]));
       t.expect(hl.pop && hl.pop.w === 344 && hl.pop.blur === 'blur(14px) saturate(1.6)', 'Half-Light popover (glass): ' + JSON.stringify(hl.pop));
-      t.expect(hl.drawer && hl.drawer.top === 12 && hl.drawer.right === 12 && hl.drawer.bottom === 12 && hl.drawer.blur === 'blur(14px)', 'Half-Light drawer (glass, 12 px in): ' + JSON.stringify(hl.drawer));
+      // the mockup's drawer: 4 px under the header, 12 px from the side and bottom (HL-Design .gp.nb-drawer)
+      t.expect(hl.drawer && hl.drawer.top === 4 && hl.drawer.right === 12 && hl.drawer.bottom === 12 && hl.drawer.blur === 'blur(14px) saturate(1.6)', 'Half-Light drawer (glass, 4 px under the header, 12 px in): ' + JSON.stringify(hl.drawer));
       t.expect(hl.count && hl.count.bg === clear && hl.count.red, 'Half-Light counts (a ring; the red one glows): ' + JSON.stringify(hl.count));
     },
   },
