@@ -694,41 +694,7 @@ function renderKey(){
   ME.querySelector('.hudkey-verify').classList.toggle('hideme', !key || ((src == 'verified' || src == 'offline') && !bad));
   ME.querySelector('.hudkey-forget').classList.toggle('hideme', !key);
   ME.querySelector('.hudcopy-key').classList.toggle('hideme', !key);
-  keyEdge();
 }
-
-// Forget key, first in its row (Mark verified hidden), keeps its words on the
-// content's edge, as the kit's quiet buttons do: it moves left by its own
-// side, the padding and border the current look gives it (Graphite's 14 + 1,
-// Half-Light's own), read from the page, not one look's numbers. Where the
-// look draws a button's edge at rest (Half-Light on a touch screen, or with
-// More contrast), that edge lines up with the content instead: no move.
-function keyEdge(){
-  var f = ME.querySelector('.hudkey-forget');
-  if (!f) return;
-  var first = !f.classList.contains('hideme') && ME.querySelector('.hudkey-verify').classList.contains('hideme');
-  if (!first) { f.style.marginLeft = ''; return; }
-  if (f.matches(':hover, :focus-visible, :active')) return;  // its glass shows: measure it at rest
-  var c = getComputedStyle(f);
-  var clear = function(col){ return !col || col == 'transparent' || /,\s*0\)$|\/\s*0\)$/.test(col); };
-  var bw = parseFloat(c.borderLeftWidth) || 0;
-  var shows = c.boxShadow != 'none' || !clear(c.backgroundColor) || (bw > 0 && !clear(c.borderLeftColor));
-  f.style.marginLeft = shows ? '' : -((parseFloat(c.paddingLeft) || 0) + bw) + 'px';
-}
-// the look can change under an open panel: measure again. The host element
-// is reused across mounts, so the last mount's listeners go first.
-(function(){
-  if (ME.keyEdgeOff) ME.keyEdgeOff();
-  var again = function(){ requestAnimationFrame(keyEdge); setTimeout(keyEdge, 400); };
-  var evs = ['nb-theme', 'nb-theme-try', 'nb-theme-device'];
-  var mqs = window.matchMedia ? ['(any-hover: none)', '(prefers-contrast: more)'].map(function(q){ return matchMedia(q); }) : [];
-  evs.forEach(function(e){ document.addEventListener(e, again); });
-  mqs.forEach(function(m){ if (m.addEventListener) m.addEventListener('change', again); });
-  ME.keyEdgeOff = function(){
-    evs.forEach(function(e){ document.removeEventListener(e, again); });
-    mqs.forEach(function(m){ if (m.removeEventListener) m.removeEventListener('change', again); });
-  };
-})();
 
 // The copy buttons beside the peer ID and the public key put the FULL value
 // (ME.DATA[data-copy], not the shortened text on screen) on the clipboard.
