@@ -306,10 +306,16 @@ const ALL = [
       // open: a plate behind ?, or in Half-Light ? lit in the room's color with no plate (HL-Design), unlike the header's other icons at rest
       const help = await t.eval(`(()=>{const b=__km.one('${role}','Help'),c=getComputedStyle(b),o=[...document.querySelectorAll('.nb-hdr-right .nb-hdr-ib')].find((x)=>x!==b&&x.getAttribute('aria-expanded')!=='true'&&!x.matches(':hover'))||b;return {open:b.getAttribute('aria-expanded')==='true',bg:c.backgroundColor,color:c.color,other:getComputedStyle(o).color,hl:document.documentElement.getAttribute('data-theme')==='half-light'}})()`);
       t.expect(help.open && (help.bg !== 'rgba(0, 0, 0, 0)' || (help.hl && help.color !== help.other)), '? doesn\'t show it is open: ' + JSON.stringify(help));
-      // the right plate keeps 12 px from the panel, so ? can close it again
+      // the right plate keeps 12 px from the panel, so ? can close it again;
+      // in Half-Light's lit 3D page help opens over the map instead (below)
       const clear = `(()=>{const p=(document.querySelector('.peers-hdr .nb-hdr-right')||document.querySelector('.toprightcorner')).getBoundingClientRect(),d=__km.one('dialog','Peers help').getBoundingClientRect();return {gap:Math.round(d.left-p.right),theme:document.documentElement.getAttribute('data-theme')||'graphite'}})()`;
-      let g = await t.eval(clear);
-      t.expect(g.gap === 12, 'the right plate isn\'t 12 px from the help panel: ' + JSON.stringify(g));
+      const overMap = `(()=>{const lit=!!document.querySelector('.peers-lit:not(.peers-isflat)');if(!lit)return null;const p=document.querySelector('.peers-hdr .nb-hdr-right').getBoundingClientRect(),h=document.querySelector('.peers-hdr .nb-hdr').getBoundingClientRect(),d=__km.one('dialog','Peers help').getBoundingClientRect();return {edge:Math.round(innerWidth-p.right),under:Math.round(d.top-h.bottom),beside:document.documentElement.classList.contains('nb-beside')}})()`;
+      const placed = async (label) => {
+        const g = await t.eval(clear), over = await t.eval(overMap);
+        if (over) t.expect(g.theme === 'half-light' && over.edge === 24 && over.under >= 0 && !over.beside, label + 'help doesn\'t open over the map, under the header, the header staying 24 px in: ' + JSON.stringify(over));
+        else t.expect(g.gap === 12 && (!label || g.theme === 'half-light'), label + 'the right plate isn\'t 12 px from the help panel: ' + JSON.stringify(g));
+      };
+      await placed('');
       await t.shot('help');
       await t.click(role, 'Help');
       await t.gone('dialog', 'Peers help');
@@ -336,10 +342,7 @@ const ALL = [
       try {
         await t.click(role, 'Help', { settle: 800 });
         await t.find('dialog', 'Peers help');
-        g = await t.eval(clear);
-        const over = await t.eval(`(()=>{const lit=!!document.querySelector('.peers-lit:not(.peers-isflat)');if(!lit)return null;const p=document.querySelector('.peers-hdr .nb-hdr-right').getBoundingClientRect(),h=document.querySelector('.peers-hdr .nb-hdr').getBoundingClientRect(),d=__km.one('dialog','Peers help').getBoundingClientRect();return {edge:Math.round(innerWidth-p.right),under:Math.round(d.top-h.bottom),beside:document.documentElement.classList.contains('nb-beside')}})()`);
-        if (over) t.expect(g.theme === 'half-light' && over.edge === 24 && over.under >= 0 && !over.beside, 'Half-Light: help doesn\'t open over the map, under the header, the header staying 24 px in: ' + JSON.stringify(over));
-        else t.expect(g.theme === 'half-light' && g.gap === 12, 'Half-Light: the right plate isn\'t 12 px from the help panel: ' + JSON.stringify(g));
+        await placed('Half-Light: ');
         await t.shot('help-half-light');
         await t.press('Escape');
         await t.gone('dialog', 'Peers help');
