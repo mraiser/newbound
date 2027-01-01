@@ -55,9 +55,9 @@
 /* the bell's panel (§X.12), opened from a bell: a popover under its bar
    (the header, Peers' plate), right edges lined up, 380 px wide, min(560px, 100% − 64px) high on both
    pages; on phones a sheet from the bottom, 80 % high, over a scrim. Tokens
-   only. Words start 20 px in from the panel's sides (HL-Design's panel);
-   what ends a row ends 12 px in. Its paint is each look's: Graphite's solid
-   panel with a line round it (app.graphite), Half-Light's glass. */
+   only. Every edge is 16 px in from the panel's sides. Its paint is each
+   look's: Graphite's solid panel with a line round it (app.graphite),
+   Half-Light's glass and its own spacing (app.half_light). */
 .nba-pop, .nba-pop * { box-sizing: border-box; }
 .nba-pop {
   position: fixed;
@@ -77,16 +77,15 @@
 }
 .nba-pop:focus { outline: none; } /* design-ok: the panel takes focus only from script when it opens; its rows and buttons show the ring */
 .nba-pop img { display: block; }
-/* the title row: 56 px, the title 20 px in, ✕ 12 px in */
 .nba-pop-h {
   flex: none;
-  height: 56px; /* design-ok: HL-Design's panel title row */
+  height: 48px;
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  padding: 0 var(--space-12) 0 20px; /* design-ok: HL-Design's panel, words 20 px in */
+  padding: 0 var(--space-8) 0 var(--space-16);
 }
-.nba-pop-h2 { padding: 0 var(--space-12); }
+.nba-pop-h2 { padding: 0 var(--space-8); }
 .nba-pop-t {
   flex: 1;
   min-width: 0;
@@ -126,9 +125,9 @@
   display: inline-flex;
   align-items: center;
   margin: 0;
-  padding: 0 14px; /* design-ok: a button's 14 px sides, §X.10 */
+  padding: 0 var(--space-8);
   border: 0;
-  border-radius: var(--radius-round);
+  border-radius: var(--radius-control);
   background: transparent;
   font-weight: 500;
   line-height: 1;
@@ -148,10 +147,9 @@
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  padding: 0 var(--space-12) 0 var(--space-16);
+  padding: 0 var(--space-8) 0 var(--space-12);
 }
-/* full height and 4 px in, so a chip's focus ring isn't cut off: the
-   chips start 20 px in, as the title */
+/* full height and 4 px in, so a chip's focus ring isn't cut off */
 .nba-chips {
   flex: 1;
   min-width: 0;
@@ -177,7 +175,7 @@
   margin: 0;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: var(--radius-round);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-dim);
   font-weight: 500;
@@ -185,31 +183,27 @@
   font-family: var(--sans);
   cursor: pointer;
 }
-.nba-chip:first-child { padding: 0 var(--space-4); }
+.nba-chip:first-child { padding: 0 var(--space-8); }
 .nba-chip img { width: 20px; height: 20px; }
 .nba-chip:hover { color: var(--text); }
 .nba-chip.on { color: var(--text); }
 
-/* the list: Today / Earlier, rows of 60 px, 8 px in from the panel's sides,
-   their words 20 px in (HL-Design's panel rows); a row is a shape of its own
-   when pointed at, with the controls' corners */
+/* the list: Today / Earlier, rows of 56 px */
 .nba-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: var(--space-8); scrollbar-width: none; }
 .nba-scroll::-webkit-scrollbar { display: none; }
 .nba-g {
   height: var(--group-height);
   display: flex;
   align-items: flex-end;
-  padding: 0 20px var(--space-8); /* design-ok: HL-Design's panel, words 20 px in */
+  padding: 0 var(--space-16) var(--space-8);
   color: var(--text-dim);
 }
 .nba-row {
-  height: 60px; /* design-ok: HL-Design's panel rows */
+  height: 56px;
   display: flex;
   align-items: center;
   gap: var(--space-12);
-  margin: 0 var(--space-8);
-  padding: 0 var(--space-12);
-  border-radius: var(--radius-control);
+  padding: 0 var(--space-16);
   color: var(--text);
   cursor: pointer;
 }
@@ -240,23 +234,22 @@
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  padding: 0 var(--space-12) 0 20px; /* design-ok: HL-Design's panel, words 20 px in */
+  padding: 0 var(--space-8) 0 var(--space-16);
   line-height: 20px;
 }
 .nba-undo span { flex: 1; min-width: 0; }
 .nba-pop .nba-undo-b { color: var(--accent); }
 
 /* page 2, Alert settings: rows 56 px (Notifications) and 40 px (Sound, one per
-   kind). Words start 20 px in, as on page 1; the rows end 14 px in, so a
-   switch's track (6 px inside its button) and the ▶'s glyph end 20 px in,
-   like the box. A kind is a row of its own, 8 px in, as the list's rows.
+   kind). Text starts 16 px in; the rows end 10 px in, so a switch's track
+   (6 px inside its button) and the ▶'s glyph end 16 px in, like the box.
    The switch's size and paint are each look's (app.graphite, app.half_light). */
 .nba-srow {
   min-height: 56px;
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  padding: 0 14px 0 20px; /* design-ok: 14 + the switch's 6 = the 20 px edge; words 20 px in */
+  padding: 0 10px 0 var(--space-16); /* design-ok: 10 + the switch's 6 = the 16 px edge */
 }
 .nba-srow.nba-one { min-height: var(--row-height); gap: var(--space-12); }
 .nba-sn { flex: none; font-weight: 500; line-height: 20px; font-family: var(--sans); }
@@ -307,9 +300,9 @@
 .nba-play { margin-right: -1px; } /* design-ok: optical, the ▶ glyph ends short of its box */
 .nba-sound.nba-mute input, .nba-sound.nba-mute output, .nba-sound.nba-mute .nba-play { opacity: .45; }
 .nba-play[disabled], .nba-sound input[disabled] { cursor: not-allowed; background: none; }
-.nba-help.nba-shelp { margin-top: 0; padding: 0 20px var(--space-8); } /* design-ok: words 20 px in */
+.nba-help.nba-shelp { margin-top: 0; padding: 0 var(--space-16) var(--space-8); }
 .nba-box {
-  margin: 0 20px var(--space-8); /* design-ok: the box's edges on the words' 20 px */
+  margin: 0 var(--space-16) var(--space-8);
   padding: var(--space-8) var(--space-12);
   border-width: 1px;
   border-style: solid;
@@ -341,15 +334,14 @@
   display: flex;
   align-items: center;
   gap: var(--space-12);
-  margin: 0 var(--space-8);
-  padding: 0 6px 0 var(--space-12); /* design-ok: 8 + 6 + the switch's 6 = the 20 px edge; words 20 px in */
+  padding: 0 10px 0 var(--space-16); /* design-ok: 10 + the switch's 6 = the 16 px edge */
   cursor: pointer;
 }
 .nba-kind > img { width: 20px; height: 20px; flex: none; }
 .nba-kw { flex: 1; min-width: 0; font-weight: 400; line-height: 20px; font-family: var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nba-kind.nba-off .nba-kw { color: var(--text-dim); }
 .nba-kind.nba-off > img { opacity: .5; }
-.nba-note { display: flex; gap: var(--space-8); margin: var(--space-16) 20px 0; line-height: 20px; font-family: var(--sans); color: var(--text-dim); } /* design-ok: words 20 px in */
+.nba-note { display: flex; gap: var(--space-8); margin: var(--space-16) var(--space-16) 0; line-height: 20px; font-family: var(--sans); color: var(--text-dim); }
 .nba-note img { width: 16px; height: 16px; flex: none; margin-top: 2px; opacity: .5; } /* design-ok: centers the 16 px icon on the first 20 px line */
 
 /* empty: no alerts at all, or none from the chosen app */

@@ -126,7 +126,6 @@
    solid with a line round them; a kind fills when pointed */
 .nba-sn, .nba-kw, .nba-box, .nba-note, .nba-pop .nba-in, .nba-tabs button { font-size: 13px; }
 .nba-where { font: 400 11px/16px var(--mono); }
-.nba-kind { border-radius: var(--radius-control); }
 .nba-kind:hover, .nba-sw:hover { background: var(--panel-2); }
 .nba-sw[disabled] { background: none; }
 .nba-sw i { width: 28px; height: 16px; background: var(--panel-3); border: 1px solid var(--line); }

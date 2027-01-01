@@ -1267,6 +1267,61 @@
   mask-composite: exclude;
   pointer-events: none;
 }
+/* Half-Light's own spacing (HL-Design's panel; Graphite keeps the kit's
+   16 px edges and full-width 56 px rows): a 56 px title row, words 20 px in
+   from the panel's sides, what ends a row 12 px in; rows of 60 px set 8 px
+   in, each a shape of its own when pointed at; round quiet buttons, chips
+   and kinds; Alert settings on the same 20 px edge, a switch's track ending
+   on it */
+:root[data-theme="half-light"] .nba-pop-h {
+  height: 56px; /* design-ok: HL-Design's panel title row */
+  padding: 0 var(--space-12) 0 20px; /* design-ok: HL-Design's panel, words 20 px in */
+}
+:root[data-theme="half-light"] .nba-pop-h2 {
+  padding: 0 var(--space-12);
+}
+:root[data-theme="half-light"] .nba-q {
+  padding: 0 14px; /* design-ok: a button's 14 px sides, §X.10 */
+  border-radius: var(--radius-round);
+}
+:root[data-theme="half-light"] .nba-bar {
+  padding: 0 var(--space-12) 0 var(--space-16);
+}
+:root[data-theme="half-light"] .nba-chip {
+  border-radius: var(--radius-round);
+}
+:root[data-theme="half-light"] .nba-chip:first-child {
+  padding: 0 var(--space-4);
+}
+:root[data-theme="half-light"] .nba-g {
+  padding: 0 20px var(--space-8); /* design-ok: HL-Design's panel, words 20 px in */
+}
+:root[data-theme="half-light"] .nba-row {
+  height: 60px; /* design-ok: HL-Design's panel rows */
+  margin: 0 var(--space-8);
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-control);
+}
+:root[data-theme="half-light"] .nba-undo {
+  padding: 0 var(--space-12) 0 20px; /* design-ok: HL-Design's panel, words 20 px in */
+}
+:root[data-theme="half-light"] .nba-srow {
+  padding: 0 14px 0 20px; /* design-ok: 14 + the switch's 6 = the 20 px edge; words 20 px in */
+}
+:root[data-theme="half-light"] .nba-help.nba-shelp {
+  padding: 0 20px var(--space-8); /* design-ok: words 20 px in */
+}
+:root[data-theme="half-light"] .nba-box {
+  margin: 0 20px var(--space-8); /* design-ok: the box's edges on the words' 20 px */
+}
+:root[data-theme="half-light"] .nba-kind {
+  margin: 0 var(--space-8);
+  padding: 0 6px 0 var(--space-12); /* design-ok: 8 + 6 + the switch's 6 = the 20 px edge; words 20 px in */
+}
+:root[data-theme="half-light"] .nba-note {
+  margin: var(--space-16) 20px 0; /* design-ok: words 20 px in */
+}
+
 /* no lines inside: the title row and the filter row stand on space alone */
 :root[data-theme="half-light"] .nba-pop-h,
 :root[data-theme="half-light"] .nba-bar {
