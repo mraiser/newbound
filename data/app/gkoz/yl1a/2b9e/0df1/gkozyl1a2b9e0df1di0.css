@@ -496,6 +496,9 @@
 /* buttons are words at rest: the last one's words end on the content's edge */
 :root[data-theme="half-light"] .nb-banner-acts { margin-right: -14px; } /* design-ok: a button's 14 px side, so its words line up */
 :root[data-theme="half-light"] .nb-banner-x { margin-right: -7px; } /* design-ok: the ✕ icon's own edge on the content's edge */
+/* with a ✕ after them, the buttons' shapes keep the mockup's 10 px from its
+   shape (they'd run 8 px under it: the reach above is for the last one) */
+:root[data-theme="half-light"] .nb-banner-acts + .nb-banner-x { margin-left: 14px; } /* design-ok: undoes the 14 px reach, so the banner's 10 px gap is between the shapes */
 @media (max-width: 759px) {
   :root[data-theme="half-light"] .nb-banner { margin: 0 var(--space-16); }
 }
