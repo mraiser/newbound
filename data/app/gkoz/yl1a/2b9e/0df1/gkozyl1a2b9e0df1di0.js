@@ -1229,7 +1229,7 @@ function glimmerSheet() {
     if (!m.media || !touchy.test(String(m.conditionText || m.media.mediaText).trim())) return;
     [].forEach.call(m.cssRules, function(r) {
       if (!r.selectorText || !r.style) return;
-      var sel = layers(r.selectorText).map(function(x) { return x.replace(/^(:root\[data-theme="[^"]+"\])/, '$1[data-nb-shown]'); });
+      var sel = layers(r.selectorText).map(function(x) { return x.replace(/^(:root\[[^\]]+\])/, '$1[data-nb-shown]'); });
       if (sel.every(function(x) { return x.indexOf('[data-nb-shown]') > 0; })) css.push(sel.join(', ') + ' { ' + r.style.cssText + ' }');
     });
   });
