@@ -1318,7 +1318,7 @@ export const partsTasks = [
             if (m) m.field = await t.eval(`(() => { const i = document.querySelector('.nb-field .nb-input'), c = getComputedStyle(i); return { edge: c.borderTopColor, line: c.backgroundImage.startsWith('linear-gradient'), theme: document.documentElement.getAttribute('data-theme') }; })()`);
             await fresh(t, 'part=sw');
             await t.shot('looks-switch-' + tag);
-            if (m) m.sw = await t.eval(`(() => { const i = __km.one('switch', 'Active').querySelector('i'); return { glow: getComputedStyle(i).boxShadow !== 'none', knob: getComputedStyle(i, '::after').backgroundColor }; })()`);
+            if (m) m.sw = await t.eval(`(() => { const i = __km.one('switch', 'Active').querySelector('i'); const k = getComputedStyle(i, '::after'); return { glow: getComputedStyle(i).boxShadow !== 'none', knob: k.backgroundColor, light: k.backgroundImage }; })()`);
             await fresh(t, 'part=sidelist');
             await t.shot('looks-side-' + tag);
             if (m) m.side = await t.eval(`(() => { const nav = document.querySelector('.nb-side'), on = nav.querySelector('.nb-row.on'), t0 = nav.querySelectorAll('.nb-row-t')[1];
@@ -1346,7 +1346,7 @@ export const partsTasks = [
               return { top: Math.round(r(d).top - r(h).bottom), right: Math.round(innerWidth - r(d).right), bottom: Math.round(innerHeight - r(d).bottom), blur: getComputedStyle(d).backdropFilter }; })()`);
             await fresh(t, 'part=count');
             await t.shot('looks-counts-' + tag);
-            if (m) m.count = await t.eval(`(() => { const c = document.querySelectorAll('.nb-count'); return { bg: getComputedStyle(c[0]).backgroundColor, red: getComputedStyle(c[2]).boxShadow !== 'none' }; })()`);
+            if (m) m.count = await t.eval(`(() => { const c = document.querySelectorAll('.nb-count'); const s = (e) => getComputedStyle(e); return { bg: s(c[0]).backgroundColor, ring: s(c[0]).borderTopWidth, red: s(c[2]).boxShadow !== 'none' || s(c[2]).textShadow !== 'none' }; })()`);
           }
         }
       } finally {
@@ -1361,12 +1361,14 @@ export const partsTasks = [
       t.expect(gr.drawer && gr.drawer.top === 0 && gr.drawer.right === 0 && gr.drawer.bottom === 0, 'Graphite drawer: ' + JSON.stringify(gr.drawer));
       // Half-Light: its look on the new parts
       t.expect(hl.field && hl.field.theme === 'half-light' && hl.field.edge === clear && hl.field.line, 'Half-Light fields (no box, a line under): ' + JSON.stringify(hl.field));
-      t.expect(hl.sw && hl.sw.glow && hl.sw.knob === 'rgb(240, 240, 240)', 'Half-Light switch (lit when on, its light knob): ' + JSON.stringify(hl.sw));
-      t.expect(hl.side && hl.side.bg === clear && hl.side.line === clear && hl.side.bar === clear && gr.side && hl.side.words === gr.side.words, 'Half-Light side list (no panel, no line, no amber bar, the words where Graphite has them): ' + JSON.stringify([hl.side, gr.side && gr.side.words]));
+      // HL-Design's knob is light itself, a white gradient (half-light.html's switch)
+      t.expect(hl.sw && hl.sw.glow && /^linear-gradient\(rgb\(255, 255, 255\)/.test(hl.sw.light || ''), 'Half-Light switch (lit when on, its light knob): ' + JSON.stringify(hl.sw));
+      // HL-Design's left part: rows 8 px in from the list's sides, their words 14 px in (22 from its edge)
+      t.expect(hl.side && hl.side.bg === clear && hl.side.line === clear && hl.side.bar === clear && hl.side.words === 22, 'Half-Light side list (no panel, no line, no amber bar, the words 22 px in as HL-Design has them): ' + JSON.stringify([hl.side, gr.side && gr.side.words]));
       t.expect(hl.pop && hl.pop.w === 344 && hl.pop.blur === 'blur(14px) saturate(1.6)', 'Half-Light popover (glass): ' + JSON.stringify(hl.pop));
       // the mockup's drawer: 4 px under the header, 12 px from the side and bottom (HL-Design .gp.nb-drawer)
       t.expect(hl.drawer && hl.drawer.top === 4 && hl.drawer.right === 12 && hl.drawer.bottom === 12 && hl.drawer.blur === 'blur(14px) saturate(1.6)', 'Half-Light drawer (glass, 4 px under the header, 12 px in): ' + JSON.stringify(hl.drawer));
-      t.expect(hl.count && hl.count.bg === clear && hl.count.red, 'Half-Light counts (a ring; the red one glows): ' + JSON.stringify(hl.count));
+      t.expect(hl.count && hl.count.bg === clear && hl.count.ring === '0px' && hl.count.red, 'Half-Light counts (a lit number, no ring; the red one glows): ' + JSON.stringify(hl.count));
     },
   },
   {
