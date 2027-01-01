@@ -245,6 +245,24 @@ const ALL = [
     },
   },
   {
+    id: 'add-control', group: 'view', features: ['PEERS-25'], hideCanvas: true, timeout: 180,
+    title: 'Dashboard: ⋯ → Add control… → Reboot Device puts the tile on B\'s dashboard',
+    run: async (t) => {
+      await panel(t, 'B', { dash: true });
+      await t.click('tab', 'Dashboard', { settle: 1500 });
+      await t.click('button', 'More actions', { settle: 800 });
+      await t.click('menuitem', /^Add control/, { settle: 1500 });
+      await t.click('button', /^Reboot Device/, { settle: 2500 });
+      await t.gone('button', /^Reboot Device/, { timeout: 15000 });
+      const shared = await t.http('B', '/app/read?lib=runtime&id=controls_shared');
+      const list = (shared.data && shared.data.list) || [];
+      t.expect(list.some((c) => c && c.type === 'peer:reboot'), 'B\'s dashboard list has no Reboot Device: ' + JSON.stringify(shared).slice(0, 200));
+      await t.shot('added');
+      // leave B's dashboard empty again for the other tasks in this group
+      await t.http('B', '/app/write?lib=runtime&id=controls_shared&readers=%5B%5D&writers=%5B%5D&data=' + encodeURIComponent('{"list":[]}'));
+    },
+  },
+  {
     id: 'platform', group: 'view', features: ['PEERS-22'], hideCanvas: true, timeout: 180,
     title: 'An admin on the peer sees Platform: the engine versions, Update crates and Hard reset (not pressed)',
     run: async (t) => {
