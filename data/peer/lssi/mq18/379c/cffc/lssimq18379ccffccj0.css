@@ -112,7 +112,9 @@
   font-family:var(--sans);
 }
 .thisdev *{ box-sizing:border-box; }
-.thisdev-label{
+/* The label, the copy button and the three actions are the kit's parts (.nb-mlabel, .nb-ib,
+   .nb-btn secondary), so a theme reaches them; Peers keeps their sizes here. */
+.thisdev .thisdev-label{
   margin-bottom:var(--space-4);
   font:400 11px/16px var(--mono);
   letter-spacing:.14em;
@@ -130,7 +132,7 @@
 .thisdev-id{ display:flex; align-items:center; gap:var(--space-4); margin-top:2px; min-width:0; }
 .thisdev-id code{ font:400 13px/20px var(--mono); color:var(--text-dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .thisdev-t{ margin-right:var(--space-4); font-size:13px; line-height:20px; color:var(--text-dim); }
-.thisdev-copy{
+.thisdev .thisdev-copy{
   width:28px;
   height:28px;
   flex:none;
@@ -142,8 +144,8 @@
   background:transparent;
   cursor:pointer;
 }
-.thisdev-copy img{ width:16px; height:16px; display:block; opacity:.6; }
-.thisdev-copy:hover{ background:var(--panel-2); }
+.thisdev .thisdev-copy img{ width:16px; height:16px; display:block; opacity:.6; }
+.thisdev .thisdev-copy:hover{ background:var(--panel-2); }
 .thisdev-copy:hover img, .thisdev-copy:focus-visible img{ opacity:1; }
 .thisdev-rule{ height:1px; margin:var(--space-12) 0; background:var(--line-soft); }
 .thisdev-kv{
@@ -166,7 +168,7 @@
 
 /* the three actions: secondary buttons (§X.10), icon only until Show details */
 .localdevactions{ display:flex; gap:var(--space-8); margin-top:var(--space-12); }
-.localdevbtn{
+.thisdev .localdevbtn{
   height:var(--control-height);
   min-width:var(--control-height);
   padding:0 var(--space-8);
@@ -182,8 +184,8 @@
   white-space:nowrap;
   cursor:pointer;
 }
-.localdevbtn:hover{ background:var(--panel-3); }
-.localdevbtn img{ width:16px; height:16px; display:block; }
+.thisdev .localdevbtn:hover{ background:var(--panel-3); }
+.thisdev .localdevbtn img{ width:16px; height:16px; display:block; }
 .thisdev.det .localdevbtn{ padding:0 var(--space-12); }
 .localcopystatus{ margin-top:var(--space-8); font-size:13px; line-height:16px; color:var(--text-dim); }
 .localcopystatus:empty{ display:none; }

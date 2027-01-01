@@ -17,6 +17,9 @@
 //   themes-not-admin   someone who isn't an admin: no More themes…, and Applications (Themes too) says No access
 //   themes-record      app.app.set_look: only colors and sizes, the person's own record, set_theme keeps the list
 //   themes-looks-*     pictures: the page, a drawer and the editor in both looks at 1440, 1023 and 390 px
+//   theme-weak-device  a computer without a graphics card (kit 12): Half-Light's person sees Graphite here, found by
+//                      the driver's name (app.ui) or by Half-Light's script (fx.weak); their record keeps Half-Light;
+//                      Themes says so in one line; Show it here anyway, and back; trying it in a tab still shows it
 
 const CORE = ['app', 'dev', 'security'];
 export const themesPageGroups = {
@@ -26,6 +29,7 @@ export const themesPageGroups = {
   themesown: { A: { apps: CORE } },
   themesmove: { A: { apps: CORE } },
   themesrecord: { A: { apps: CORE } },
+  themesweak: { A: { apps: CORE } },
 };
 
 const UIJS = 'document.body.ui';
@@ -365,4 +369,86 @@ export const themesPageTasks = [
       }
     },
   })),
+  {
+    id: 'theme-weak-device', group: 'themesweak', features: ['APPS-60'], timeout: 240,
+    title: 'A computer without a graphics card shows Graphite for Half-Light (kit 12): per device, the person\'s theme stays theirs, Themes says so in one line, Show it here anyway',
+    run: async (t) => {
+      // this browser's verdict (kitmove's own is set by its browser: a graphics card, and shown anyway)
+      const dev = (v) => t.eval(`localStorage.setItem('nb-theme-device', ${JSON.stringify(JSON.stringify(v))})`);
+      const device = () => t.eval(`${UIJS}.theme.device()`);
+      const LINE = 'This computer shows Graphite so it stays quick.';
+      // a new page each time (open() to the same address with another # stays on the same page)
+      let n = 0;
+      const fresh = async (hash = '#themes') => {
+        await t.open('/app/index.html?km=' + (++n) + hash, { settle: 1500 });
+        await t.until(() => t.eval(`!!document.querySelector('.nb-hdr .nb-hdr-gear')`), 'the header', 15000);
+        await t.eval(`[...document.querySelectorAll('.nb-banner button')].filter((b) => b.textContent.trim() === 'Not now').forEach((b) => b.click())`);
+        await t.sleep(300);
+      };
+      try {
+        await open(t, '#themes');
+        await setTheme(t, 'half-light');
+        t.expect((await record(t)).theme === 'half-light', 'the record doesn\'t say half-light');
+        // 1. found by the graphics driver's name: kitmove's browser draws in software (SwiftShader)
+        await dev({});
+        await fresh('#themes');
+        const d = await device();
+        t.expect(d && d.needs && d.weak && !d.force && d.shown === 'graphite' && /no graphics card/.test(d.why), 'this computer: ' + JSON.stringify(d));
+        t.expect((await cur(t)) === 'graphite', 'a computer without a graphics card shows ' + await cur(t));
+        t.expect((await t.eval(`localStorage.getItem('nb-theme')`)) === 'graphite', 'the head lines would draw Half-Light first: this browser\'s copy says ' + await t.eval(`localStorage.getItem('nb-theme')`));
+        t.expect((await record(t)).theme === 'half-light', 'this computer changed the person\'s own theme: ' + JSON.stringify(await record(t)));
+        t.expect((await t.eval(`${UIJS}.theme.picked()`)) === 'half-light', 'picked() isn\'t the person\'s Half-Light');
+        t.expect((await t.eval(`document.querySelectorAll('canvas').length + ${UIJS}.theme.effects().length`)) === 0, 'Half-Light\'s lamp runs under Graphite');
+        await t.see(LINE);
+        await t.find('button', /^Half-Light, Built in, in use/);
+        await t.shot('gallery');
+        // Why? opens Half-Light's drawer: why, and Show it here anyway
+        await t.click('button', 'Why?');
+        await t.find('dialog', 'Half-Light');
+        await t.see('This computer shows Graphite instead, so it stays quick: it has no graphics card for the moving light. Your other devices still show Half-Light.');
+        await t.shot('drawer');
+        await t.click('button', 'Show it here anyway');
+        await t.until(async () => (await cur(t)) === 'half-light', 'Half-Light on the page', 8000);
+        await t.see('Shown on this computer anyway, though it has no graphics card for the moving light. Its lamp stands still here.');
+        await t.until(() => t.eval(`${UIJS}.theme.effects().length > 0`), 'Half-Light\'s script running', 8000);
+        await t.sleep(600);
+        const lamp = await t.eval(`[document.documentElement.getAttribute('data-nb-lamp'), document.querySelectorAll('canvas').length]`);
+        t.expect(lamp[0] === null && lamp[1] === 0, 'shown anyway, the lamp isn\'t the still picture: ' + JSON.stringify(lamp));
+        // kept for this browser
+        await fresh('#themes');
+        t.expect((await cur(t)) === 'half-light', 'Show it here anyway didn\'t last: ' + await cur(t));
+        await t.see('This computer shows Half-Light anyway. It may be slow here.');
+        await t.shot('forced');
+        // Show Graphite here: this computer decides again
+        await t.click('button', 'Why?');
+        await t.find('dialog', 'Half-Light');
+        await t.click('button', 'Show Graphite here');
+        await t.until(async () => (await cur(t)) === 'graphite', 'Graphite again', 8000);
+        t.expect((await record(t)).theme === 'half-light', 'Show Graphite here changed the person\'s own theme');
+        // 2. found by Half-Light's own script (fx.weak): app.ui thinks there is a graphics card
+        await dev({ gl: 'kitmove: a graphics card, as far as app.ui can tell' });
+        await fresh('#themes');
+        await t.until(async () => (await cur(t)) === 'graphite', 'Half-Light\'s script hands this computer to Graphite', 10000);
+        const d2 = await device();
+        t.expect(d2.weak && !d2.force && /no graphics card/.test(d2.why), 'after the script: ' + JSON.stringify(d2));
+        await t.see(LINE);
+        t.expect((await record(t)).theme === 'half-light', 'the script changed the person\'s own theme');
+        // 3. trying Half-Light in a tab still shows it here
+        await setTheme(t, 'graphite');
+        await fresh('#themes&theme=half-light');
+        await t.find('dialog', 'Half-Light');
+        await t.see('This computer would show Graphite instead, so it stays quick: it has no graphics card for the moving light.');
+        await t.click('button', 'Try in this tab');
+        await t.until(async () => (await cur(t)) === 'half-light', 'trying shows Half-Light', 8000);
+        t.expect(!(await device()).force, 'trying it forced it on this computer');
+        // 4. someone whose theme is Graphite: nothing to say
+        await t.eval(`${UIJS}.theme.tryOff()`);
+        await fresh('#themes');
+        await t.notSee(LINE);
+      } finally {
+        await dev({ gl: 'kitmove', force: true, kitmove: 1 });
+        await setTheme(t, 'graphite');
+      }
+    },
+  },
 ];

@@ -552,8 +552,11 @@
    "via": "json",
    "sent_params": [],
    "shared": false,
-   "resolved": false,
-   "problem": "no such command in the store"
+   "resolved": true,
+   "ctl": "nebula",
+   "declared_params": [],
+   "groups": "",
+   "returntype": "JSONObject"
   },
   "peer.peer link ../app/index.html": {
    "kind": "link",
@@ -1778,15 +1781,15 @@
    "status": "handled",
    "shared": false
   },
-  "peer.peer element button.thisdev-copy “Copy device ID”": {
+  "peer.peer element button.nb-ib “Copy device ID”": {
    "kind": "element",
-   "key": "button.thisdev-copy “Copy device ID”",
+   "key": "button.nb-ib “Copy device ID”",
    "where": "peer.peer",
    "file": "html",
    "line": 38,
    "tag": "button",
    "elid": "",
-   "class": "thisdev-copy",
+   "class": "nb-ib thisdev-copy",
    "role": "",
    "name": "Copy device ID",
    "has_name": true,
@@ -1796,15 +1799,15 @@
    "status": "handled",
    "shared": false
   },
-  "peer.peer element button.copyinfobutton “My code”": {
+  "peer.peer element button.nb-btn “My code”": {
    "kind": "element",
-   "key": "button.copyinfobutton “My code”",
+   "key": "button.nb-btn “My code”",
    "where": "peer.peer",
    "file": "html",
    "line": 46,
    "tag": "button",
    "elid": "",
-   "class": "copyinfobutton localdevbtn",
+   "class": "nb-btn secondary copyinfobutton localdevbtn",
    "role": "",
    "name": "My code",
    "has_name": true,
@@ -1814,15 +1817,15 @@
    "status": "handled",
    "shared": false
   },
-  "peer.peer element button.addpeerbutton “Add device”": {
+  "peer.peer element button.nb-btn “Add device”": {
    "kind": "element",
-   "key": "button.addpeerbutton “Add device”",
+   "key": "button.nb-btn “Add device”",
    "where": "peer.peer",
    "file": "html",
    "line": 47,
    "tag": "button",
    "elid": "",
-   "class": "addpeerbutton localdevbtn",
+   "class": "nb-btn secondary addpeerbutton localdevbtn",
    "role": "",
    "name": "Add device",
    "has_name": true,
@@ -1832,15 +1835,15 @@
    "status": "handled",
    "shared": false
   },
-  "peer.peer element button.updateallpeersbutton “Update all”": {
+  "peer.peer element button.nb-btn “Update all”": {
    "kind": "element",
-   "key": "button.updateallpeersbutton “Update all”",
+   "key": "button.nb-btn “Update all”",
    "where": "peer.peer",
    "file": "html",
    "line": 48,
    "tag": "button",
    "elid": "",
-   "class": "updateallpeersbutton localdevbtn",
+   "class": "nb-btn secondary updateallpeersbutton localdevbtn",
    "role": "",
    "name": "Update all",
    "has_name": true,

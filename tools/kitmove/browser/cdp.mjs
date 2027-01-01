@@ -109,6 +109,12 @@ export class Page {
     await this.send('Network.enable', { maxPostDataSize: 65536 });
     await this.setViewport(width, height, mobile);
     await this.send('Page.addScriptToEvaluateOnNewDocument', { source: readFileSync(new URL('./inpage.js', import.meta.url), 'utf8') });
+    // This browser draws in software (SwiftShader), like a computer without a
+    // graphics card, where app.ui (kit 12) shows Graphite for Half-Light. So
+    // every task sees the theme it picks, as a person can ("Show it here
+    // anyway" on Applications ▸ Themes), with the still lamp, as always;
+    // theme-weak-device clears this to test the Graphite side.
+    await this.send('Page.addScriptToEvaluateOnNewDocument', { source: `try { if (localStorage.getItem('nb-theme-device') === null) localStorage.setItem('nb-theme-device', '{"gl":"kitmove","force":true,"kitmove":1}'); } catch (e) {}` });
     this.b.on(this.s, (method, p) => this.onEvent(method, p));
   }
 

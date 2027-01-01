@@ -1256,6 +1256,15 @@ body.nb-details .nb-info { display: inline-grid; }
   .nb-you-det { display: block; }
 }
 
+/* --- An app's tile (kit 12) ---
+   The hooks a theme finds an app's tile by. They have no look of their own:
+   the tile is the app's, drawn as §X.14 says. .nb-tile is the tile
+   (data-nb-app = the app's id; data-nb-tile = on, off or offered), its face
+   .nb-tile-face carries the app's icon, .nb-tile-name its name, .nb-tile-more
+   its ⋯ and .nb-tile-badge its badge. Applications' gallery uses them. */
+.nb-tile, .nb-tile-face { position: relative; }
+.nb-tile :is(.nb-tile-name, .nb-tile-more, .nb-tile-badge) { pointer-events: auto; }
+
 /* --- The kit's parts (kit v1; DESIGN.md §X.5, §X.10, §X.14, §X.18–§X.22) ---
    Tokens only. The components' own off-scale values are the ones §X.14 lists
    (10 px sides on search boxes and menu items, 14 px on buttons, 6 px inside
@@ -1896,6 +1905,45 @@ textarea.nb-input { height: auto; min-height: var(--control-height); padding: 5p
 .nb-check-w { display: flex; flex-direction: column; align-items: flex-start; }
 fieldset.nb-checks { min-width: 0; margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; align-items: flex-start; }
 fieldset.nb-checks legend { padding: 0; margin: 0 0 var(--space-4); font: 400 13px/20px var(--sans); color: var(--text-dim); }
+
+/* choices (kit 13): one of a few, each with a line about it, picked with a
+   radio: Applications' "Who can open this device". A box per choice, 4 px
+   apart; the picked one has the amber edge and dot (it keeps --ground, so
+   its quiet words stay 4.5:1). The radio itself is hidden; the dot draws it,
+   and the keyboard ring goes round the box. A theme finds the parts by these
+   names (Half-Light draws them as words with a dot).
+   <div class="nb-choices" role="radiogroup" aria-labelledby="…">
+     <label class="nb-choice"><input type="radio" name="…" value="…">
+       <span class="nb-choice-box"><span class="nb-choice-dot"></span>
+         <span><span class="nb-choice-t">Title</span><span class="nb-choice-d">A line about it</span></span>
+         <span class="nb-choice-code">127.0.0.1</span></span></label>
+   </div> */
+.nb-choices { display: grid; gap: var(--space-4); }
+.nb-choices .nb-choice { position: relative; display: block; cursor: pointer; }
+.nb-choices .nb-choice input { position: absolute; opacity: 0; pointer-events: none; }
+.nb-choices .nb-choice-box {
+  display: grid; grid-template-columns: 16px 1fr auto; gap: var(--space-8); align-items: start;
+  padding: var(--space-8) var(--space-12); border: 1px solid var(--line); border-radius: var(--radius-control);
+  background: var(--ground);
+}
+.nb-choices .nb-choice-dot {
+  width: 16px; height: 16px; border-radius: var(--radius-round); border: 1px solid var(--text-dim); margin-top: 2px; /* design-ok: the 16 px circle centered on the 20 px first line */
+  display: flex; align-items: center; justify-content: center;
+}
+.nb-choices .nb-choice input:checked + .nb-choice-box { border-color: var(--accent); }
+.nb-choices .nb-choice input:checked + .nb-choice-box .nb-choice-dot { border-color: var(--accent); }
+.nb-choices .nb-choice input:checked + .nb-choice-box .nb-choice-dot::after { content: ""; width: 8px; height: 8px; border-radius: var(--radius-round); background: var(--accent); }
+.nb-choices .nb-choice input:focus-visible + .nb-choice-box { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nb-choices .nb-choice-t { display: block; font: 400 13px/20px var(--sans); color: var(--text); }
+.nb-choices .nb-choice-d { display: block; font: 400 13px/20px var(--sans); color: var(--text-dim); }
+.nb-choices .nb-choice-code { font: 400 13px/20px var(--mono); color: var(--text-dim); }
+
+/* an app's whole page (kit 13): the wrapper that fills the window under the
+   header, on the wall. Graphite paints it --ground, as the apps do today; a
+   theme with light on the wall (Half-Light) makes it see-through, so the
+   lamp behind the page shows. An app puts the class on its own wrapper
+   (docs/kit.md); its own background, if it keeps one, loses to a theme's. */
+.nb-page { background: var(--ground); }
 
 /* switch (§X.11): a 28 × 16 track with a 10 px knob, in a 32 px button */
 .nb-sw {
