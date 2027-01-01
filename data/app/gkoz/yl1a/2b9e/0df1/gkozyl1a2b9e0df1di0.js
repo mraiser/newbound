@@ -507,6 +507,64 @@ function flashStop() {
   FL.m.clear();
 }
 
+/* ---------- name tags: a bare icon says its name ----------
+   HL-Design's name tags (HALF-LIGHT.md, Name tags): when you point at a
+   kit icon button, reach it with the keyboard or hold a finger on it, its
+   name (its aria-label) shows in a small tag under it, over it in a table.
+   Not while its menu is open. The mockup's timing: 420 ms, at once when
+   another tag was just showing; a finger holds 480 ms and the tag stays
+   1.6 s. */
+var TG = { el: null, on: null, t: 0 };
+function tagOf(t) {
+  var b = t && t.closest && t.closest('.nb-ib');
+  if (!b || (b.textContent || '').trim().length > 2) return null;
+  return b;
+}
+function tagOff() {
+  if (TG.t) { clearTimeout(TG.t); TG.t = 0; }
+  if (TG.el) { TG.el.remove(); TG.el = null; }
+  TG.on = null;
+}
+function tagShow(b) {
+  tagOff();
+  var w = b.getAttribute('aria-label') || '';
+  if (!w || !b.isConnected || b.getAttribute('aria-expanded') === 'true') return;
+  var el = fx.add(document.createElement('div'));
+  el.className = 'nb-tag';
+  el.setAttribute('aria-hidden', 'true');
+  el.textContent = w;
+  document.body.appendChild(el);
+  TG.el = el; TG.on = b;
+  var r = b.getBoundingClientRect(), W = el.offsetWidth, H = el.offsetHeight;
+  var x = Math.max(8, Math.min(innerWidth - W - 8, r.left + r.width / 2 - W / 2)), y = r.bottom + 6;
+  if (y + H > innerHeight - 8 || b.closest('.nb-table-t')) y = r.top - H - 6;
+  if (y < 8) y = r.bottom + 6;
+  el.style.left = Math.round(x) + 'px';
+  el.style.top = Math.round(y) + 'px';
+  if (fx.motion()) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120 });
+}
+function tagStart() {
+  fx.on(document, 'pointerover', function(e) {
+    if (e.pointerType !== 'mouse') return;
+    var b = tagOf(e.target);
+    if (b === TG.on) return;
+    var was = !!TG.el;
+    tagOff();
+    if (b) TG.t = fx.later(function() { tagShow(b); }, was ? 0 : 420);
+  });
+  fx.on(document, 'pointerdown', function(e) {
+    tagOff();
+    if (e.pointerType !== 'touch') return;
+    var b = tagOf(e.target);
+    if (b) TG.t = fx.later(function() { tagShow(b); TG.t = fx.later(tagOff, 1600); }, 480);
+  }, true);
+  fx.on(document, 'pointerup', function(e) { if (e.pointerType === 'touch' && !TG.el && TG.t) { clearTimeout(TG.t); TG.t = 0; } }, true);
+  fx.on(document, 'focusin', function(e) { var b = tagOf(e.target); if (b && b.matches(':focus-visible')) tagShow(b); else tagOff(); });
+  fx.on(document, 'focusout', tagOff);
+  fx.on(document, 'keydown', function(e) { if (e.key === 'Escape') tagOff(); }, true);
+  fx.on(document, 'scroll', tagOff, true);
+}
+
 /* ---------- quiet words stay readable under a brighter lamp ----------
    Brighter than the start (50%), the wall right under the lamp gets light
    enough that quiet words (--text-dim, 4.5:1 at 50%) would drop under 4.5:1
@@ -676,6 +734,7 @@ return {
     tileStart();
     flashStart();
     glassStart();
+    tagStart();
     fx.on(window, 'resize', function() { kick(); });
     fx.on(document, 'nb-room', function() { recolor(400); });
     fx.on(document, 'nb-ui-ready', function() { kick(); });
@@ -693,6 +752,7 @@ return {
     }, { passive: true });
   },
   stop: function() {
+    tagOff();
     tileStop();
     flashStop();
     glassStop();

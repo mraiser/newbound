@@ -223,6 +223,20 @@
 :root[data-theme="half-light"] :is(.nb-btn, .nb-ib):not([disabled]):is(:hover, :focus-visible)::after {
   opacity: 1;
 }
+/* a bare icon says its name (HL-Design's name tags): a small dark pill
+   under it (over it in a table), drawn by the script */
+:root[data-theme="half-light"] .nb-tag {
+  position: fixed;
+  z-index: 120;
+  padding: 4px 10px; /* design-ok: HL-Design's name tag */
+  border-radius: var(--radius-round);
+  background: rgb(18 18 20 / .94); /* design-ok: HL-Design's name tag */
+  box-shadow: 0 0 0 1px rgb(255 255 255 / .16); /* design-ok: its thin edge */
+  color: var(--text);
+  font: 400 14px/18px var(--sans); /* design-ok: HL-Design's name tag, 14 px words */
+  white-space: nowrap;
+  pointer-events: none;
+}
 /* the secondary and icon buttons light their edge in the room's color */
 :root[data-theme="half-light"] :is(.nb-btn.secondary, .nb-ib):not([disabled]):is(:hover, :focus-visible, [aria-expanded="true"]) {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), inset 0 0 20px -5px color-mix(in srgb, var(--accent) 62%, transparent); /* design-ok: Half-Light's lit edge */
