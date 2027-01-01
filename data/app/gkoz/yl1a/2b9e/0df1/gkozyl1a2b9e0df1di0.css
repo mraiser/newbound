@@ -390,6 +390,14 @@
    .ap-state): a row is words, with its button at the end, 6 px in from
    where its shape would be; the words on the panel's edge ---- */
 :root[data-theme="half-light"] * + .nb-this { border-top-color: transparent; }
+/* the rows' shapes reach 14 px past the words: the section makes that room
+   itself, so nothing in it runs past its edge (the words stay put) */
+:root[data-theme="half-light"] .nb-this {
+  margin-left: -14px; /* design-ok: the rows' 14 px reach, on the section */
+  margin-right: -14px; /* design-ok: the rows' 14 px reach, on the section */
+  padding-left: 14px; /* design-ok: the words stay on the panel's edge */
+  padding-right: 14px; /* design-ok: the words stay on the panel's edge */
+}
 :root[data-theme="half-light"] .nb-this-kv { font-size: 14px; } /* design-ok: Half-Light's small text is 14 px */
 :root[data-theme="half-light"] .nb-this-t { font-size: 14px; } /* design-ok: Half-Light's small text is 14 px */
 :root[data-theme="half-light"] .nb-this-row {
