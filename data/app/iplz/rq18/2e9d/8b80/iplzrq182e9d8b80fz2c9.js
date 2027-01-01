@@ -4675,7 +4675,9 @@ me.madeByOthers = function(o) {
 //                              Half-Light (Graphite has no rooms): Automatic
 //                              (the app's own: its kit.room or its icon's
 //                              ink) and ten ready-made colors, then Any
-//                              color. The person's own pick, saved in their
+//                              color, a hue slider (the light evens out how
+//                              bright a room is; no native color picker,
+//                              §X.11). The person's own pick, saved in their
 //                              home record (ui.home.save 'room', as
 //                              Applications' Room color…), so it follows them.
 //   Look                       the theme (the You menu's list) and the
@@ -4759,12 +4761,13 @@ function gearRoom(G) {
     + '<div class="nb-groom-c" role="radiogroup" aria-labelledby="' + lid + '">'
     + '<button type="button" role="radio" class="nb-groom-a" data-nb-room="">Automatic</button>'
     + GEAR_COLORS.map(function(c) { return '<button type="button" role="radio" data-nb-room="' + c[1] + '" aria-label="' + c[0] + '" title="' + c[0] + '" style="--nb-groom:' + c[1] + '"></button>'; }).join('')
-    + '<label class="nb-groom-any" title="Any color"><input type="color" aria-label="Any color"></label></div>';
+    + '<button type="button" class="nb-groom-any" aria-expanded="false" aria-label="Any color" title="Any color"></button></div>'
+    + '<div class="nb-groom-hue" hidden><input type="range" min="0" max="359" step="1" aria-label="Any color: its hue"></div>';
   G.auto = '';
   me.appRecord(G.app, function(rec) {
     me.room.auto(rec, function(c) { G.auto = c || ''; gearRoomSync(G); });
   });
-  var c = r.querySelector('.nb-groom-c'), any = r.querySelector('input');
+  var c = r.querySelector('.nb-groom-c'), any = r.querySelector('.nb-groom-any'), hue = r.querySelector('.nb-groom-hue'), hi = hue.querySelector('input');
   c.addEventListener('click', function(e) {
     var b = e.target.closest('[data-nb-room]');
     if (b) gearRoomPick(G, b.getAttribute('data-nb-room'));
@@ -4777,9 +4780,20 @@ function gearRoom(G) {
     gearRoomPick(G, n.getAttribute('data-nb-room'));
     n.focus();
   });
-  // Any color: the room follows while you choose, and is saved once you've chosen
-  any.addEventListener('input', function() { if (ROOM_APP === G.app) roomApply(any.value.toLowerCase()); });
-  any.addEventListener('change', function() { gearRoomPick(G, any.value); });
+  // Any color: a hue slider opens under the colors; the room follows while
+  // you slide, and is saved once you let go
+  any.addEventListener('click', function() {
+    var open = hue.hidden;
+    hue.hidden = !open;
+    any.setAttribute('aria-expanded', String(open));
+    if (open) { hi.value = gearHue(String(HOME.rooms[G.app] || G.auto || '')); hi.focus(); }
+  });
+  hi.addEventListener('input', function() {
+    var h = gearHex(+hi.value);
+    any.style.setProperty('--nb-groom', h);
+    if (ROOM_APP === G.app) roomApply(h);
+  });
+  hi.addEventListener('change', function() { gearRoomPick(G, gearHex(+hi.value)); });
   gearRoomSync(G, r);
   return r;
 }
@@ -4798,9 +4812,23 @@ function gearRoomSync(G, r) {
   if (G.auto) a.style.setProperty('--nb-groom', G.auto); else a.style.removeProperty('--nb-groom');
   var any = r.querySelector('.nb-groom-any');
   any.classList.toggle('on', !known);
-  // a color of your own: the group's one stop for the keyboard is Any color
-  if (!known) a.tabIndex = -1;
-  any.firstChild.value = u || G.auto || '#d8dee6'; /* design-ok: the kit's default room (--room) */
+  // a color of your own shows in Any color's dot; the group's stop for the
+  // keyboard stays Automatic
+  if (!known) { a.tabIndex = 0; any.style.setProperty('--nb-groom', u); } else any.style.removeProperty('--nb-groom');
+}
+// Any color's slider: a hue, at the brightness of the ready-made colors
+function gearHex(h) {
+  var s = .8, l = .6, k = function(n) { return (n + h / 30) % 12; }, a = s * Math.min(l, 1 - l);
+  var f = function(n) { var v = l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)); return ('0' + Math.round(v * 255).toString(16)).slice(-2); };
+  return '#' + f(0) + f(8) + f(4);
+}
+function gearHue(hex) {
+  if (!ROOM_HEX.test(hex)) return 210;
+  var c = [1, 3, 5].map(function(i) { return parseInt(hex.substr(i, 2), 16) / 255; });
+  var mx = Math.max.apply(null, c), mn = Math.min.apply(null, c), d = mx - mn;
+  if (!d) return 0;
+  var h = mx === c[0] ? ((c[1] - c[2]) / d) % 6 : mx === c[1] ? (c[2] - c[0]) / d + 2 : (c[0] - c[1]) / d + 4;
+  return Math.round((h * 60 + 360) % 360);
 }
 function gearRoomPick(G, color) {
   color = color ? String(color).toLowerCase() : null;
