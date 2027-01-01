@@ -1345,7 +1345,7 @@ body.nb-details .nb-info { display: inline-grid; }
 .nb-state-ln .nb-info { margin: 0 0 0 -2px; } /* design-ok: the line's 8 px gap less 2 px puts the ⓘ 6 px after the words (§X.13) */
 .nb-state-help { margin: var(--space-4) 0 0; font: 400 13px/20px var(--sans); color: var(--text-dim); }
 .nb-state-acts { display: flex; gap: var(--space-8); margin-top: var(--space-16); }
-.nb-state-acts .nb-btn.quiet:first-child { margin-left: -15px; } /* design-ok: a quiet button's words line up with the content's edge (14 px padding + 1 px border) */
+.nb-state-acts .nb-btn.quiet:first-child { margin-left: calc(-1 * var(--nb-quiet-side)); } /* a quiet button's words line up with the content's edge */
 .nb-state.nb-ph h2 + .nb-state-help { margin-top: 0; }
 .nb-state.nb-ph .nb-state-acts { margin-top: 20px; } /* design-ok: §X.5, 20 px after the page heading's line */
 
@@ -1741,7 +1741,7 @@ body.nb-details .nb-find-code { display: block; }
 .nb-syscol { width: 860px; max-width: calc(100% - 48px); margin: 0 auto; padding-top: var(--space-24); color: var(--text); text-align: left; }
 .nb-syscol .nb-state { padding-top: 0; max-width: none; }
 .nb-sys-acts { display: flex; align-items: center; gap: var(--space-8); margin-top: 20px; } /* design-ok: §X.5, 20 px after the page heading's line */
-.nb-sys-acts .nb-btn.quiet:first-child { margin-left: -15px; } /* design-ok: a quiet button's words line up with the column's edge */
+.nb-sys-acts .nb-btn.quiet:first-child { margin-left: calc(-1 * var(--nb-quiet-side)); } /* a quiet button's words line up with the column's edge */
 .nb-sys-ref { margin: var(--space-24) 0 0; font: 400 13px/20px var(--sans); color: var(--text-dim); }
 .nb-sys-ref code { font: 400 13px/20px var(--mono); color: var(--text); }
 .nb-syscol.nb-sys-error {} /* the error page's column; look-only (Half-Light's door under a red lamp) */

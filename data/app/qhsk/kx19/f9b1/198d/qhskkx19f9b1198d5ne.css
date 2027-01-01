@@ -132,6 +132,7 @@
   --radius-card: 10px;     /* cards, panels, popovers, dialogs */
   --radius-tile: 25%;      /* app tiles (the icon system) */
   --radius-round: 999px;   /* dots, avatars, counts, pills, banners */
+  --nb-quiet-side: 15px;   /* a quiet button's words from its own edge (14 px padding + 1 px border): a row of actions pulls its first quiet button this far left, so the words line up */
 
   /* sizes (§X.2–§X.5, §X.10–§X.14) */
   --header-height: 52px;
