@@ -1129,7 +1129,7 @@
    "test": {
     "status": "needs",
     "refs": [],
-    "note": "Checked by hand on 2026-12-31 (Graphite + Half-Light, 1440/768/390, network namespace with a local STUN responder): ~/Desktop/newbound-work/specs/third-party-notices/core/check.mjs and peers.mjs. No kitmove task yet."
+    "note": "Checked by hand on 2026-12-31 (Graphite + Half-Light, 1440/768/390, network namespace with a local STUN responder), by a browser script outside this repo. No kitmove task yet."
    },
    "code": [
     "peer.peer element a.codestunabout “About these servers”",
@@ -1638,17 +1638,17 @@
   "peer.peer element a.peers-ib “Help”": [
    "PEERS-L15"
   ],
-  "peer.peer element button.thisdev-copy “Copy device ID”": [
+  "peer.peer element button.nb-ib “Copy device ID”": [
    "PEERS-L04"
   ],
-  "peer.peer element button.copyinfobutton “My code”": [
+  "peer.peer element button.nb-btn “My code”": [
    "PEERS-08",
    "PEERS-L09"
   ],
-  "peer.peer element button.addpeerbutton “Add device”": [
+  "peer.peer element button.nb-btn “Add device”": [
    "PEERS-09"
   ],
-  "peer.peer element button.updateallpeersbutton “Update all”": [
+  "peer.peer element button.nb-btn “Update all”": [
    "PEERS-28"
   ],
   "peer.peer element button.upper-right “Close”": [
@@ -2314,19 +2314,6 @@
   ],
   "peer.peer kit_api ui.madeByOthers": [
    "PEERS-40"
-  ],
-  "peer.peer element button.nb-ib “Copy device ID”": [
-   "PEERS-L04"
-  ],
-  "peer.peer element button.nb-btn “My code”": [
-   "PEERS-08",
-   "PEERS-L09"
-  ],
-  "peer.peer element button.nb-btn “Add device”": [
-   "PEERS-09"
-  ],
-  "peer.peer element button.nb-btn “Update all”": [
-   "PEERS-28"
   ]
  },
  "contracts": [

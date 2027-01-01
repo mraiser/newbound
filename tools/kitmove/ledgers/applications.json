@@ -1458,7 +1458,7 @@
    "test": {
     "status": "needs",
     "refs": [],
-    "note": "Checked by hand on 2026-12-31 (Graphite + Half-Light, 1440/768/390, network namespace with a local STUN responder): ~/Desktop/newbound-work/specs/third-party-notices/core/check.mjs and peers.mjs. No kitmove task yet."
+    "note": "Checked by hand on 2026-12-31 (Graphite + Half-Light, 1440/768/390, network namespace with a local STUN responder), by a browser script outside this repo. No kitmove task yet."
    },
    "code": [
     "app.app element button.nb-btn “Show the list”",
