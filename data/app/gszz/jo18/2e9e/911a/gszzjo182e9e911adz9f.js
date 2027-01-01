@@ -478,6 +478,26 @@ me.openSettings = function() {
   if (me.ui.thisApp && !SS.querySelector('.nb-this')) me.ui.thisApp(SS, { id: 'app' });
 };
 me.closeSettings = function() { if (me.ssDrawer) me.ssDrawer.close(); };
+
+// --- Settings → Made by others (§X.23, v1.19) ---
+// What the apps on this device use that we didn't write: how many, what
+// connects out, and the whole list (the kit's notice, kit ui.version 15).
+onSettingsOpen(function() {
+  var sec = SS.querySelector('.ss-mbo');
+  if (!sec || !me.ui || !me.ui.noticesAll) return;
+  me.ui.noticesAll(function(r) {
+    if (!r.items.length) { sec.hidden = true; return; }
+    var n = r.items.length, out = r.items.filter(me.ui.noticesOut || function(i) { return i.outy; }).length;
+    var names = r.apps.map(function(a) { return a.name || a.id; });
+    var said = names.length < 3 ? names.join(' and ') : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+    sec.querySelector('.ss-mbo-line').textContent = n + (n == 1 ? ' thing' : ' things') + ' on this device, used by ' + said + '. '
+      + (out ? out + ' of them can connect out.' : 'None of them connects out.');
+    sec.hidden = false;
+  });
+});
+SS.querySelector('.ss-mbo-open').addEventListener('click', function() {
+  me.ui.madeByOthers({ all: true, from: gearButton() });
+});
 me.toggleSettings = function() { if (me.ssDrawer) me.closeSettings(); else me.openSettings(); };
 me.ssIsOpen = function() { return !!me.ssDrawer; };
 SF.querySelector('.ss-cancel').addEventListener('click', function() { me.closeSettings(); });

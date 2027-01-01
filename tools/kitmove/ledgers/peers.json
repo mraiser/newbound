@@ -1119,6 +1119,24 @@
     "peer.peer handler click (yes)"
    ],
    "parity": []
+  },
+  {
+   "id": "PEERS-40",
+   "text": "**Made by others** under the connection code (§X.23): one line names the STUN servers that answered (\"asked public servers run by Google, Cloudflare and Nextcloud…\"), none when nothing answered; **About these servers** opens the notice from peer.notices.",
+   "sources": [
+    "code"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "Checked by hand on 2026-12-31 (Graphite + Half-Light, 1440/768/390, network namespace with a local STUN responder), by a browser script outside this repo. No kitmove task yet."
+   },
+   "code": [
+    "peer.peer element a.codestunabout “About these servers”",
+    "peer.peer handler click .codestunabout",
+    "peer.peer kit_api ui.madeByOthers"
+   ],
+   "parity": []
   }
  ],
  "parity_rows": [
@@ -2287,6 +2305,15 @@
   ],
   "peer.headsup timer setTimeout 15000 in pollRemoteCrates": [
    "PEERS-22"
+  ],
+  "peer.peer element a.codestunabout “About these servers”": [
+   "PEERS-40"
+  ],
+  "peer.peer handler click .codestunabout": [
+   "PEERS-40"
+  ],
+  "peer.peer kit_api ui.madeByOthers": [
+   "PEERS-40"
   ]
  },
  "contracts": [
