@@ -268,7 +268,7 @@ Only one popover, drawer, menu, ⓘ or You menu is open at a time (enforced sinc
 
 The older `.switch`, `.plaincheckbox` and `.textinput` stay until the last app has moved; the header's switch (`nb-hdr-sw`) and the You menu's (`nb-you-sw2`) are drawn by the header and the menu.
 
-**Not in the kit yet:** app tiles (`nb-tile`). The guide gives a tile's outline, corners and see-through plate, but not its size, where its name goes, how it looks when pointed at or turned off, or how an app offered by a peer looks. They are still to be decided, before Applications moves.
+**App tiles** (kit 12, 16) are Applications' own: its page draws them and sets their size. The kit gives a theme hooks to find them by, with no look of their own: `.nb-tile` (the tile; `data-nb-app` is the app's id, `data-nb-tile` is `on`, `off` or `offered`), `.nb-tile-face`, `.nb-tile-name`, `.nb-tile-more` (⋯) and `.nb-tile-badge`, and from kit 16 `.nb-tile-row` (a tile drawn as a row, in Not active and Offered by your peers) with `.nb-tile-sub` (its second line) and `.nb-tile-act` (Turn on or Install), and `.nb-tile-pill`, the status pill under a tile (`data-nb-pill` `warn`: it needs you; `live`: it's doing something now). Applications also sets `--nb-tile-room` (the app's room color) and `--nb-tile-icon` (its picture) on each tile.
 
 ## The base and the two looks
 
