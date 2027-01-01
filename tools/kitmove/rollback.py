@@ -39,8 +39,7 @@ import sandbox as sb  # noqa: E402
 import setups  # noqa: E402
 
 LIB, NAME = "kmroll", "KM Roll"
-GIT_ENV = {"GIT_AUTHOR_NAME": "kitmove", "GIT_AUTHOR_EMAIL": "kitmove@localhost",
-           "GIT_COMMITTER_NAME": "kitmove", "GIT_COMMITTER_EMAIL": "kitmove@localhost", "PATH": "/usr/bin:/bin"}
+GIT_ENV = setups.git_env()
 VERSION_FILES = ("meta.json", "version.txt")
 
 
