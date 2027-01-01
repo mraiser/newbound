@@ -151,8 +151,8 @@
    },
    "code": [
     "dev.libs command app.libs()",
-    "dev.libs element input.libs-search “Find a library”",
-    "dev.libs element select.libs-project “Filter by project”",
+    "dev.libs element input.nb-input “Find a library”",
+    "dev.libs element select.nb-input “Filter by project”",
     "dev.libs handler change .libs-project",
     "dev.libs handler input .libs-search"
    ],
@@ -466,18 +466,19 @@
     "dev.libs command dev.list_plugins()",
     "dev.libs command dev.remove_plugin(name,author)",
     "dev.libs command dev.set_plugin(name,target_lib,target_ctl,plugin_lib,plugin_ctl,selector,author)",
-    "dev.libs element button.libs-btn “Add registration”",
     "dev.libs element button.libs-btn “Cancel”",
-    "dev.libs element button.libs-btn “Close plugins”",
-    "dev.libs element button.libs-btn “Plugins”",
-    "dev.libs element button.libs-btn “Save registration”",
-    "dev.libs element input.libs-plug-name “Registration entry name”",
-    "dev.libs element input.libs-plug-pctl “Plugin control”",
-    "dev.libs element input.libs-plug-plib “Plugin library”",
-    "dev.libs element input.libs-plug-sel “Slot CSS selector”",
-    "dev.libs element input.libs-plug-tctl “Target control”",
-    "dev.libs element input.libs-plug-tlib “Target library”",
-    "dev.libs element select.libs-plug-pick “Plugin to add”",
+    "dev.libs element button.nb-btn “Add registration”",
+    "dev.libs element button.nb-btn “Cancel”",
+    "dev.libs element button.nb-btn “Plugins”",
+    "dev.libs element button.nb-btn “Save registration”",
+    "dev.libs element button.nb-ib “Close plugins”",
+    "dev.libs element input.nb-input “Plugin control”",
+    "dev.libs element input.nb-input “Plugin library”",
+    "dev.libs element input.nb-input “Registration entry name”",
+    "dev.libs element input.nb-input “Slot CSS selector”",
+    "dev.libs element input.nb-input “Target control”",
+    "dev.libs element input.nb-input “Target library”",
+    "dev.libs element select.nb-input “Plugin to add”",
     "dev.libs handler change .libs-plug-pick",
     "dev.libs handler click (edit)",
     "dev.libs handler click (rm)",
@@ -486,6 +487,7 @@
     "dev.libs handler click .libs-plugins-close",
     "dev.libs handler click .libs-plugins-open",
     "dev.libs handler submit .libs-plugins",
+    "dev.libs link ../app/asset/app/icons/ui/dark/close.svg",
     "dev.libs timer setTimeout 2500 in renderPlugins"
    ],
    "parity": [
@@ -1574,8 +1576,8 @@
    "code": [
     "dev.libs element button.libs-btn “All libraries”",
     "dev.libs element button.libs-btn “Close library”",
-    "dev.libs element input.libs-search “Find a library”",
-    "dev.libs element select.libs-project “Filter by project”",
+    "dev.libs element input.nb-input “Find a library”",
+    "dev.libs element select.nb-input “Filter by project”",
     "dev.libs handler change .libs-project",
     "dev.libs handler click .libs-back",
     "dev.libs handler click .libs-close",
@@ -1676,14 +1678,14 @@
    },
    "code": [
     "dev.libs command dev.set_plugin(name,target_lib,target_ctl,plugin_lib,plugin_ctl,selector,author)",
-    "dev.libs element button.libs-btn “Add registration”",
-    "dev.libs element input.libs-plug-name “Registration entry name”",
-    "dev.libs element input.libs-plug-pctl “Plugin control”",
-    "dev.libs element input.libs-plug-plib “Plugin library”",
-    "dev.libs element input.libs-plug-sel “Slot CSS selector”",
-    "dev.libs element input.libs-plug-tctl “Target control”",
-    "dev.libs element input.libs-plug-tlib “Target library”",
-    "dev.libs element select.libs-plug-pick “Plugin to add”",
+    "dev.libs element button.nb-btn “Add registration”",
+    "dev.libs element input.nb-input “Plugin control”",
+    "dev.libs element input.nb-input “Plugin library”",
+    "dev.libs element input.nb-input “Registration entry name”",
+    "dev.libs element input.nb-input “Slot CSS selector”",
+    "dev.libs element input.nb-input “Target control”",
+    "dev.libs element input.nb-input “Target library”",
+    "dev.libs element select.nb-input “Plugin to add”",
     "dev.libs handler change .libs-plug-pick",
     "dev.libs handler click .libs-plug-add",
     "dev.libs handler submit .libs-plugins"
@@ -4515,7 +4517,7 @@
    "DEV-16",
    "DEV-L10"
   ],
-  "dev.libs element button.libs-btn “Plugins”": [
+  "dev.libs element button.nb-btn “Plugins”": [
    "DEV-17"
   ],
   "dev.libs element button.libs-btn “New library”": [
@@ -4535,49 +4537,55 @@
    "DEV-17",
    "DEV-25"
   ],
-  "dev.libs element button.libs-btn “Add registration”": [
+  "dev.libs element button.nb-btn “Add registration”": [
    "DEV-17",
    "DEV-L15"
   ],
-  "dev.libs element button.libs-btn “Close plugins”": [
+  "dev.libs element button.nb-ib “Close plugins”": [
    "DEV-17"
   ],
-  "dev.libs element select.libs-plug-pick “Plugin to add”": [
-   "DEV-17",
-   "DEV-L15"
-  ],
-  "dev.libs element input.libs-plug-name “Registration entry name”": [
-   "DEV-17",
-   "DEV-L15"
-  ],
-  "dev.libs element input.libs-plug-sel “Slot CSS selector”": [
-   "DEV-17",
-   "DEV-L15"
-  ],
-  "dev.libs element input.libs-plug-tlib “Target library”": [
-   "DEV-17",
-   "DEV-L15"
-  ],
-  "dev.libs element input.libs-plug-tctl “Target control”": [
-   "DEV-17",
-   "DEV-L15"
-  ],
-  "dev.libs element input.libs-plug-plib “Plugin library”": [
-   "DEV-17",
-   "DEV-L15"
-  ],
-  "dev.libs element input.libs-plug-pctl “Plugin control”": [
-   "DEV-17",
-   "DEV-L15"
-  ],
-  "dev.libs element button.libs-btn “Save registration”": [
+  "dev.libs link ../app/asset/app/icons/ui/dark/close.svg": [
    "DEV-17"
   ],
-  "dev.libs element input.libs-search “Find a library”": [
+  "dev.libs element select.nb-input “Plugin to add”": [
+   "DEV-17",
+   "DEV-L15"
+  ],
+  "dev.libs element input.nb-input “Registration entry name”": [
+   "DEV-17",
+   "DEV-L15"
+  ],
+  "dev.libs element input.nb-input “Slot CSS selector”": [
+   "DEV-17",
+   "DEV-L15"
+  ],
+  "dev.libs element input.nb-input “Target library”": [
+   "DEV-17",
+   "DEV-L15"
+  ],
+  "dev.libs element input.nb-input “Target control”": [
+   "DEV-17",
+   "DEV-L15"
+  ],
+  "dev.libs element input.nb-input “Plugin library”": [
+   "DEV-17",
+   "DEV-L15"
+  ],
+  "dev.libs element input.nb-input “Plugin control”": [
+   "DEV-17",
+   "DEV-L15"
+  ],
+  "dev.libs element button.nb-btn “Save registration”": [
+   "DEV-17"
+  ],
+  "dev.libs element button.nb-btn “Cancel”": [
+   "DEV-17"
+  ],
+  "dev.libs element input.nb-input “Find a library”": [
    "DEV-06",
    "DEV-L10"
   ],
-  "dev.libs element select.libs-project “Filter by project”": [
+  "dev.libs element select.nb-input “Filter by project”": [
    "DEV-06",
    "DEV-L10"
   ],
