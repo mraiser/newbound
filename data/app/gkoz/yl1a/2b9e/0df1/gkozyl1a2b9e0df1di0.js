@@ -507,6 +507,44 @@ function flashStop() {
   FL.m.clear();
 }
 
+/* ---------- loading: the light behind the door breathes ----------
+   HL-Design's loading door (.hl-door.wait): the light in the doorway goes
+   from dim to bright and back, 2.2 s each way. The stylesheet draws the door
+   (a state's ::before, its glow on the same box); only the doorway's light
+   breathes, so the glow's strength is kept as the light dims. "Reduce
+   motion": the door stands still, lit. */
+var DR = { m: new Map(), mo: null, timer: 0 };
+function doorScan() {
+  DR.timer = 0;
+  var want = new Set();
+  if (fx.motion()) document.querySelectorAll('.nb-state:not(.nb-state-in-list)').forEach(function(el) {
+    if (el.querySelector(':scope > .nb-state-ln > .nb-dot.wait')) want.add(el);
+  });
+  DR.m.forEach(function(a, el) { if (!want.has(el) || !el.isConnected) { a.cancel(); DR.m.delete(el); } });
+  want.forEach(function(el) {
+    if (DR.m.has(el) || !el.animate) return;
+    var edge = '0 0 0 1.2px color-mix(in srgb, color-mix(in srgb, var(--accent) 40%, #fff) 70%, transparent), 0 0 34px 2px color-mix(in srgb, var(--accent) ';
+    try {
+      DR.m.set(el, el.animate([
+        { filter: 'brightness(.55)', boxShadow: edge + '82%, transparent)' },
+        { filter: 'brightness(1.1)', boxShadow: edge + '41%, transparent)' }
+      ], { duration: 2200, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out', pseudoElement: '::before' }));
+    } catch (x) {}
+  });
+}
+function doorSoon() { if (!DR.timer) DR.timer = fx.later(doorScan, 40); }
+function doorStart() {
+  DR.mo = new MutationObserver(function() { doorSoon(); });
+  DR.mo.observe(document.body || R, { childList: true, subtree: true });
+  fx.on(window.matchMedia('(prefers-reduced-motion: reduce)'), 'change', doorScan);
+  doorScan();
+}
+function doorStop() {
+  if (DR.mo) DR.mo.disconnect();
+  DR.m.forEach(function(a) { a.cancel(); });
+  DR.m.clear();
+}
+
 /* ---------- name tags: a bare icon says its name ----------
    HL-Design's name tags (HALF-LIGHT.md, Name tags): when you point at a
    kit icon button, reach it with the keyboard or hold a finger on it, its
@@ -734,6 +772,7 @@ return {
     tileStart();
     flashStart();
     glassStart();
+    doorStart();
     tagStart();
     fx.on(window, 'resize', function() { kick(); });
     fx.on(document, 'nb-room', function() { recolor(400); });
@@ -756,6 +795,7 @@ return {
     tileStop();
     flashStop();
     glassStop();
+    doorStop();
     R.removeAttribute('data-nb-lamp');
     R.removeAttribute('data-nb-hall');
     R.style.removeProperty('--text-dim');
