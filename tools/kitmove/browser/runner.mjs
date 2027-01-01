@@ -80,6 +80,9 @@ function T(browser, page, task, ctx) {
         for (let end = Date.now() + 5000; Date.now() < end && !(await page.eval(ready)); ) await sleep(100);
         if (await page.eval(`${ready} && document.body.ui.theme.picked() !== ${JSON.stringify(LOOK)}`)) {
           await page.eval(`new Promise((ok) => document.body.ui.theme.set(${JSON.stringify(LOOK)}, ok))`);
+          // load again the address the task opened: a page may have tidied it
+          // once read (Peers drops #peer=<id> so a reload shows the whole view)
+          await page.eval(`history.replaceState(history.state, '', ${JSON.stringify(i.url + path)})`);
           await page.reload({ settle });
         }
       }
