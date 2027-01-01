@@ -450,4 +450,4 @@ body.nb-details .hudpanel.isadmin .hudcrateform { display: flex; }
 .hudpanel .moon-open:focus-visible{ background:var(--accent); color:var(--on-accent); outline:2px solid var(--accent); outline-offset:2px; }
 
 /* a quiet button first in its row: its words on the content's edge */
-.hudpanel .hudkey-verify.hideme + .hudkey-forget { margin-left: -15px; } /* design-ok: a quiet button's words line up with the content's edge (14 px padding + 1 px border), as app.ui's states do */
+.hudpanel .hudkey-verify.hideme + .hudkey-forget { margin-left: calc(-1 * var(--nb-quiet-side, 15px)); } /* design-ok: a quiet button's words line up with the content's edge by the kit's --nb-quiet-side (its padding + border in each look, 0 where its edge shows at rest); 15 px (Graphite's 14 + 1) until the kit has it */
