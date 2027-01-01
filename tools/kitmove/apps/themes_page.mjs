@@ -115,7 +115,9 @@ export const themesPageTasks = [
       await t.shot('drawer');
       await t.click('button', 'Use it');
       await t.until(async () => (await record(t)).theme === 'half-light', 'the record says half-light', 5000);
-      t.expect(/Half-Light is your theme now\./.test(await toast(t)), 'no toast after Use it: ' + await toast(t));
+      // the toast comes with the save's answer: after the look's first frame, which a
+      // headless browser draws in software (up to a second with Half-Light's glass)
+      await t.until(async () => /Half-Light is your theme now\./.test(await toast(t)), 'the toast after Use it', 5000);
       t.expect((await cur(t)) === 'half-light', 'the page isn\'t in Half-Light');
       await t.click('button', 'Undo');
       await t.until(async () => (await record(t)).theme === 'graphite', 'Undo goes back to Graphite', 5000);

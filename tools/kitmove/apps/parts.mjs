@@ -1330,7 +1330,7 @@ export const partsTasks = [
       t.expect(hl.field && hl.field.theme === 'half-light' && hl.field.edge === clear && hl.field.line, 'Half-Light fields (no box, a line under): ' + JSON.stringify(hl.field));
       t.expect(hl.sw && hl.sw.glow && hl.sw.knob === 'rgb(240, 240, 240)', 'Half-Light switch (lit when on, its light knob): ' + JSON.stringify(hl.sw));
       t.expect(hl.side && hl.side.bg === clear && hl.side.line === clear && hl.side.bar === clear && gr.side && hl.side.words === gr.side.words, 'Half-Light side list (no panel, no line, no amber bar, the words where Graphite has them): ' + JSON.stringify([hl.side, gr.side && gr.side.words]));
-      t.expect(hl.pop && hl.pop.w === 344 && hl.pop.blur === 'blur(14px)', 'Half-Light popover (glass): ' + JSON.stringify(hl.pop));
+      t.expect(hl.pop && hl.pop.w === 344 && hl.pop.blur === 'blur(14px) saturate(1.6)', 'Half-Light popover (glass): ' + JSON.stringify(hl.pop));
       t.expect(hl.drawer && hl.drawer.top === 12 && hl.drawer.right === 12 && hl.drawer.bottom === 12 && hl.drawer.blur === 'blur(14px)', 'Half-Light drawer (glass, 12 px in): ' + JSON.stringify(hl.drawer));
       t.expect(hl.count && hl.count.bg === clear && hl.count.red, 'Half-Light counts (a ring; the red one glows): ' + JSON.stringify(hl.count));
     },
