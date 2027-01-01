@@ -635,3 +635,65 @@
 .pl-moon .moon-ic{ width:20px; height:20px; }
 .pl-moon .moon-ic svg{ width:14px; height:14px; }
 .pl-moon-low{ color:var(--danger-text); }
+
+/* ── Half-Light (and a look made from it): .peers-lit, set by the page ─────
+   HALF-LIGHT.md X.6: a header over the 3D scene has no bar: its words sit
+   on a soft shade (the canvas at 90%, 80% half-way, clear 40 px under the
+   header), with no plates, 24 px from the sides like every header; the
+   kit's glass shows on what you point at. The This device card is the
+   room's glass (the mockup's .pe-card): a 5% wash of the room, a 1 px room
+   edge and a soft inner glow, with the canvas darkened behind it so the
+   scene's lines don't run through its words. Flat keeps its bar. */
+.peers-lit:not(.peers-isflat) .peers-hdr{ left:var(--space-24); right:var(--space-24); }
+@media (min-width:760px){
+  html.nb-beside .peers-lit:not(.peers-isflat) .peers-hdr{ right:calc(var(--beside-edge, 0px) + var(--space-24)); }
+}
+.peers-lit:not(.peers-isflat) .peers-hdr::before{
+  content:"";
+  position:absolute;
+  top:-8px;
+  bottom:-48px;
+  left:calc(-1 * var(--space-24));
+  right:calc(-1 * var(--space-24));
+  z-index:-1;
+  pointer-events:none;
+  background:linear-gradient(color-mix(in srgb, var(--canvas-3d) 90%, transparent), color-mix(in srgb, var(--canvas-3d) 80%, transparent) 52%, transparent);
+}
+.peers-lit:not(.peers-isflat) .peers-plate-l,
+.peers-lit:not(.peers-isflat) .peers-hdr .nb-hdr-right{
+  padding:0;
+  background:none;
+  border-color:transparent;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+.peers-lit:not(.peers-isflat) .bottomleftcorner{
+  left:var(--space-16);
+  bottom:var(--space-16);
+  padding:var(--space-16) calc(var(--space-16) + var(--space-4));
+  border-color:transparent;
+  border-radius:var(--radius-card);
+  background:linear-gradient(168deg, color-mix(in srgb, var(--text) 5%, transparent), transparent 30%), color-mix(in srgb, var(--room) 5%, transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--room) 50%, transparent), inset 0 0 20px -5px color-mix(in srgb, var(--room) 62%, transparent);
+  -webkit-backdrop-filter:blur(14px) saturate(1.4);
+  backdrop-filter:blur(14px) saturate(1.4);
+  isolation:isolate;
+}
+.peers-lit:not(.peers-isflat) .bottomleftcorner::before{
+  content:"";
+  position:absolute;
+  inset:-36px -84px -16px -16px;
+  z-index:-1;
+  pointer-events:none;
+  background:color-mix(in srgb, var(--canvas-3d) 90%, transparent);
+  -webkit-mask:linear-gradient(90deg, var(--canvas-3d) 62%, transparent), linear-gradient(0deg, var(--canvas-3d) 80%, transparent);
+  -webkit-mask-composite:source-in;
+  mask:linear-gradient(90deg, var(--canvas-3d) 62%, transparent) intersect, linear-gradient(0deg, var(--canvas-3d) 80%, transparent);
+}
+.peers-lit:not(.peers-isflat) .thisdev-rule{ display:none; }
+@media (max-width: 759px){
+  .peers-lit:not(.peers-isflat) .peers-hdr{ left:var(--space-8); right:var(--space-8); }
+  .peers-lit:not(.peers-isflat) .peers-hdr::before{ left:calc(-1 * var(--space-8)); right:calc(-1 * var(--space-8)); }
+  .peers-lit:not(.peers-isflat) .peers-hdr .nb-hdr-tabrow{ padding:0; background:none; border-color:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; }
+  .peers-lit:not(.peers-isflat) .bottomleftcorner{ left:var(--space-8); bottom:var(--space-8); }
+}

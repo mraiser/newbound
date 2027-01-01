@@ -72,6 +72,7 @@ me.uiReady = function(ui){
   ME.querySelector('.wrap').hidden = false;
   kitPlates(ui);
   peersTabs(ME.querySelector('.addusernavbar'));
+  litFollow();
   startPeers();
 };
 
@@ -437,6 +438,7 @@ function focusCamera(id){
   camFocus.raf = requestAnimationFrame(step);
 }
 function releaseCamera(){
+  litOpen(null);   // the panel closed, by any path: its orb's light goes down
   if (!camFocus) return;
   cancelAnimationFrame(camFocus.raf);
   var f = camFocus;
@@ -488,6 +490,7 @@ function onSceneFocus(value){
   // one floating piece at a time (docs/kit.md): a peer's panel closes the
   // kit's popover or drawer (Add connection, Update peers, help)
   if (value && UI && UI.closePop) UI.closePop();
+  litOpen(value || null);
   if (!value) {
     stopHudWatch();
     hideResizer();
@@ -542,10 +545,51 @@ function stopHudWatch(){
 // with WebGL — the test switch, also handy on slow machines.
 me.listMode = false;
 
-// §X.6: the floor grid in Newbound dark green (--grid-3d) on the black canvas
+// §X.6: the floor grid in Newbound dark green (--grid-3d) on the black canvas.
+// Half-Light (and a look made from it) draws the mockup's floor instead: a
+// larger grid, 1 unit a square, well under the orbs (y -1.35), brightest
+// round the middle and fading into the dark by 15.5 units, so it has no
+// edge. Graphite keeps the lit 10 x 10 square.
 function peersGrid(){
   var c = getComputedStyle(document.documentElement).getPropertyValue('--grid-3d').trim();
+  if (me.lit) return { color: c, center: c, opacity: 0.665, fade: 15.5, size: 26, divisions: 26, y: LIT_FLOOR };
   return { color: c, center: c, opacity: 0.42 };
+}
+
+// ── Half-Light's light (HALF-LIGHT.md "The light", X.6) ──────────────────────
+// A theme restyles the kit's parts only (docs/themes.md): it can't reach a
+// 3D scene or Peers' own plates and card. So Peers asks which look is on:
+// Half-Light, or a look made from it (ui.theme.base; a draft tried in a tab
+// has no base yet, and then the kit's own verdict counts: no flat sheet).
+// In those looks the floor fades into the dark, each orb has a soft light
+// round it and the one you point at or open lights the floor under it
+// (peer_model), the header floats on a soft shade with no plates, and the
+// This device card is the room's glass (.peers-lit in the css). Graphite and
+// the looks made from it stay exactly as before. Followed live: a look
+// switched here or in another tab changes the scene without a reload.
+var LIT_FLOOR = -1.35;
+me.lit = false;
+function litLook(){
+  var id = document.documentElement.getAttribute('data-theme') || 'graphite';
+  var b = UI && UI.theme && UI.theme.base ? UI.theme.base(id) : null;
+  if (b) return b == 'half-light';
+  return id != 'graphite' && !document.getElementById('nb-flat-css');
+}
+function litApply(){
+  var on = litLook();
+  ME.classList.toggle('peers-lit', on);
+  if (on == me.lit) return;
+  me.lit = on;
+  var h = me.host;
+  if (!h) return;
+  if (h.hostData) h.hostData.lit = on ? { floor: LIT_FLOOR } : null;
+  if (h.stage && h.stage.setEnv) h.stage.setEnv({ grid: peersGrid() });
+}
+// the open peer's orb is the lamp (peer_model reads hostData.open)
+function litOpen(id){ if (me.host && me.host.hostData) me.host.hostData.open = id; }
+function litFollow(){
+  litApply();
+  ['nb-theme', 'nb-theme-try', 'nb-theme-device'].forEach(function(ev){ document.addEventListener(ev, litApply); });
 }
 
 function probeWebGL(){
@@ -690,13 +734,15 @@ function mountScene(){
       if (gen != me.sceneGen || me.view != '3d') { disposeHost(api); return; }
       clearTimeout(me.hostTimer);
       if (api.headless) { fallFlat(); return; }
-      api.hostData = { onFocus: onSceneFocus, onMoon: onSceneMoon };
+      api.hostData = { onFocus: onSceneFocus, onMoon: onSceneMoon, lit: me.lit ? { floor: LIT_FLOOR } : null, open: null };
+      // the look changed while the scene was loading: its floor follows
+      if (me.gridLit != me.lit && api.stage && api.stage.setEnv) api.stage.setEnv({ grid: peersGrid() });
       api.setState('onSceneHover', onSceneHover);
       syncPeers();
       startFeed();
       measureScene(gen);
     });
-  }, { env: { grid: peersGrid() } });
+  }, { env: { grid: (me.gridLit = me.lit, peersGrid()) } });
 }
 function disposeHost(h){
   if (!h) return;

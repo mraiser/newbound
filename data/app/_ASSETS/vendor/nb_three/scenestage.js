@@ -38,8 +38,16 @@
 //     {text: "+2", ink}                     a few characters set like an icon
 //   (+ align: "left" puts the node's position at the quad's left edge).
 //   Colours are CSS colour strings the page computed from its tokens.
-//   Textures are cached by their whole draw spec; a `draw` delta whose spec
-//   is unchanged returns at once (hosts re-send overrides every frame).
+//     {glow: color, a, flat}                a soft round light: the colour
+//                                           fading out from the middle, added
+//                                           to what's behind it; `a` its
+//                                           strength (0..1); flat: it lies
+//                                           level (a pool of light on a
+//                                           floor) instead of facing the
+//                                           camera (fixed when it's made)
+//   Textures are cached by their whole draw spec (a glow's by its colour
+//   alone); a `draw` delta whose spec is unchanged returns at once (hosts
+//   re-send overrides every frame).
 //   Badge text waits for Newbound Sans: drawn in the fallback first, redrawn
 //   once the face has loaded. With affordances.tap a sprite picks as its id.
 // • `camframe: true` on any node — its pos is read as (right, up, toward
@@ -50,6 +58,15 @@
 // • material.glow (a number) — an un-pooled mesh with its own
 //   MeshStandardMaterial: emissive = colour × glow, roughness 0.62,
 //   metalness 0.04 (flat when material.flat). Equal materials share one.
+//
+// HALF-LIGHT additions (the Peers scene in the looks made from Half-Light):
+// • env.grid.fade (world units) — a floor grid that fades out with the
+//   distance from its middle (env.grid.cx/cz, default 0,0) instead of
+//   GridHelper's lit square: brightest (env.grid.opacity) at the middle,
+//   0 at `fade`. With it, env.grid.size (default 26), divisions (default
+//   26) and y (default 0). Without it, the grid is exactly as before.
+// • setEnv(env) — the same env setScene takes, on a running stage (a look
+//   switched while the page is open), without touching the objects.
 
 import * as THREE from "./three.module.js";
 import { InstancePool, LinePool, TubePool } from "./pools.js";
@@ -142,9 +159,12 @@ class SceneStage {
       // env.grid may be an object: {color, center, opacity} (CSS colours) —
       // Peers draws its floor in the Newbound dark green (DESIGN.md §X.6)
       const g = (env.grid && typeof env.grid === "object") ? env.grid : {};
-      this._grid = new THREE.GridHelper(10, 20, g.center || g.color || 0x4a5563, g.color || 0x323a44);
-      this._grid.material.transparent = true;
-      this._grid.material.opacity = typeof g.opacity === "number" ? g.opacity : 0.5;
+      if (typeof g.fade === "number" && g.fade > 0) this._grid = this._fadeGrid(g);
+      else {
+        this._grid = new THREE.GridHelper(10, 20, g.center || g.color || 0x4a5563, g.color || 0x323a44);
+        this._grid.material.transparent = true;
+        this._grid.material.opacity = typeof g.opacity === "number" ? g.opacity : 0.5;
+      }
       this.scene.add(this._grid);
     }
     if (env.camera && env.camera.home) {
@@ -158,6 +178,51 @@ class SceneStage {
       }
       this._applyOrbit();
     }
+  }
+
+  /** env.grid with `fade`: lines every size/divisions units, cut into one
+      piece per cell so each corner carries its own alpha, brightest at the
+      middle and gone at `fade` (the Half-Light mockup's floor: .07 at the
+      rim up to `opacity` at the middle). Never picked, writes no depth. */
+  _fadeGrid(g) {
+    const size = Number(g.size) > 0 ? Number(g.size) : 26;
+    const n = Math.max(2, Math.round(Number(g.divisions) > 0 ? Number(g.divisions) : 26));
+    const y = Number(g.y) || 0, cx = Number(g.cx) || 0, cz = Number(g.cz) || 0;
+    const top = typeof g.opacity === "number" ? g.opacity : 0.66, rim = Math.min(top, 0.07);
+    const c = new THREE.Color(g.color || 0x4a5563);
+    const step = size / n, half = size / 2;
+    const pos = [], col = [];
+    const alpha = (x, z) => {
+      const f = 1 - Math.hypot(x - cx, z - cz) / g.fade;
+      return f > 0 ? rim + (top - rim) * f : 0;
+    };
+    const seg = (x0, z0, x1, z1) => {
+      const a0 = alpha(x0, z0), a1 = alpha(x1, z1);
+      if (a0 <= 0 && a1 <= 0) return;
+      pos.push(x0, y, z0, x1, y, z1);
+      col.push(c.r, c.g, c.b, a0, c.r, c.g, c.b, a1);
+    };
+    for (let i = 0; i <= n; i++) {
+      const k = -half + i * step;
+      for (let j = 0; j < n; j++) {
+        const a = -half + j * step, b = a + step;
+        seg(k, a, k, b);
+        seg(a, k, b, k);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 4));
+    const mat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false });
+    return new THREE.LineSegments(geo, mat);
+  }
+
+  /** A new env on a running stage: lights and grid (and the camera's home,
+      if given), the objects untouched. */
+  setEnv(env = {}) {
+    if (this._grid) { this._grid.geometry.dispose(); this._grid.material.dispose(); }
+    this._setEnv(env);
+    this._requestRender();
   }
 
   _material(m) {
@@ -404,7 +469,12 @@ class SceneStage {
     } else if (spec.kind === "text") {
       this._syncText(o);
     } else if (spec.kind === "sprite") {
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false }));
+      // a flat glow lies level (a pool of light on the floor); every other
+      // sprite faces the camera
+      const flat = !!(spec.draw && spec.draw.glow !== undefined && spec.draw.flat);
+      const sp = flat
+        ? new THREE.Mesh(this._flatQuad(), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }))
+        : new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false }));
       sp.userData.sid = spec.id;
       o.mesh = sp;
       o.sprite = true;
@@ -418,11 +488,18 @@ class SceneStage {
 
   _spriteKey(draw) { return JSON.stringify(draw || {}); }
 
+  /** One level unit square for every flat sprite (never disposed per node). */
+  _flatQuad() {
+    if (!this._flatGeo) { this._flatGeo = new THREE.PlaneGeometry(1, 1); this._flatGeo.rotateX(-Math.PI / 2); }
+    return this._flatGeo;
+  }
+
   /** {tex, aspect} for a draw spec, cached by the whole spec. */
   _spriteTex(draw) {
     if (!draw || typeof draw !== "object") return null;
     if (!this._spriteCache) this._spriteCache = new Map();
-    const key = this._spriteKey(draw);
+    // a glow's picture is its colour alone: its strength is the material's
+    const key = draw.glow !== undefined ? "glow|" + String(draw.glow) : this._spriteKey(draw);
     if (this._spriteCache.has(key)) return this._spriteCache.get(key);
     if (typeof document === "undefined") return null;
     const cv = document.createElement("canvas");
@@ -459,6 +536,16 @@ class SceneStage {
       x.fillStyle = draw.ink || "white";
       x.textAlign = "center"; x.textBaseline = "middle";
       x.fillText(text, 64, 68);
+    } else if (draw.glow !== undefined) {
+      // the mockup's canvas glow: the colour at full, .62 at 35%, .27 at
+      // 55%, .08 at 75%, clear at the rim
+      cv.width = cv.height = 128;
+      const hx = new THREE.Color(String(draw.glow || "#ffffff")).getHex();   // sRGB, as the canvas wants
+      const rgb = [(hx >> 16) & 255, (hx >> 8) & 255, hx & 255];
+      const q = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+      for (const [at, a] of [[0, 1], [0.35, 0.62], [0.55, 0.27], [0.75, 0.08], [1, 0]]) q.addColorStop(at, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})`); // design-ok: the caller's colour (a token's value) at the mockup's glow stops
+      x.fillStyle = q;
+      x.fillRect(0, 0, 128, 128);
     } else if (draw.dot !== undefined) {
       cv.width = cv.height = 64;
       x.fillStyle = draw.ring || draw.dot; x.beginPath(); x.arc(32, 32, 31, 0, 7); x.fill();
@@ -492,12 +579,18 @@ class SceneStage {
   _drawSprite(o) {
     const t = this._spriteTex(o.spec.draw);
     const mat = o.mesh.material;
-    mat.map = t ? t.tex : null;
-    mat.opacity = t ? 1 : 0;
-    mat.needsUpdate = true;
+    const glow = !!(o.spec.draw && o.spec.draw.glow !== undefined);
+    if (mat.map !== (t ? t.tex : null) || mat.blending !== (glow ? THREE.AdditiveBlending : THREE.NormalBlending)) {
+      mat.map = t ? t.tex : null;
+      mat.blending = glow ? THREE.AdditiveBlending : THREE.NormalBlending;
+      mat.needsUpdate = true;
+    }
+    mat.opacity = !t ? 0 : glow ? Math.max(0, Math.min(1, Number(o.spec.draw.a ?? 1))) : 1;
     const h = Number(o.spec.params?.size ?? 0.3) || 0.3;
-    o.mesh.scale.set(h * (t ? t.aspect : 1), h, 1);
-    o.mesh.center.set(o.spec.draw && o.spec.draw.align === "left" ? 0 : 0.5, 0.5);
+    if (o.mesh.isSprite) {
+      o.mesh.scale.set(h * (t ? t.aspect : 1), h, 1);
+      o.mesh.center.set(o.spec.draw && o.spec.draw.align === "left" ? 0 : 0.5, 0.5);
+    } else o.mesh.scale.set(h, 1, h);   // the level quad: its size across
   }
 
   // ── camframe: nodes placed in the camera's frame round their parent ───────
@@ -1399,6 +1492,7 @@ class SceneStage {
     this._unitGeoms.clear();
     for (const m of this._matCache.values()) m.dispose();
     if (this._spriteCache) { for (const t of this._spriteCache.values()) t.tex.dispose(); this._spriteCache.clear(); }
+    if (this._flatGeo) { this._flatGeo.dispose(); this._flatGeo = null; }
     this.renderer.dispose();
     this.canvas.remove();
   }
