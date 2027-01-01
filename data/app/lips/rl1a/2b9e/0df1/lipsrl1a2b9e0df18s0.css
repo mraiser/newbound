@@ -80,8 +80,8 @@
   border: 0;
   border-bottom: 2px solid transparent;
 }
-.nb-help-tocrow { padding: 0 20px; border-left: 2px solid transparent; } /* design-ok: the panel's 20 px side */
-.nb-help-tocrow.sub { padding-left: 36px; } /* design-ok: a sub-section 16 px further in */
+.nb-help-tocrow { padding: 0 var(--space-16); border-left: 2px solid transparent; }
+.nb-help-tocrow.sub { padding-left: var(--space-32); }
 .nb-help-tocrow[aria-current="true"] { background: var(--panel-2); }
 .nb-help-ring { box-shadow: 0 0 0 4px var(--accent-tint); }
 @media (max-width: 759px) {
