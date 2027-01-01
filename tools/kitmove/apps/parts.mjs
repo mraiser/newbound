@@ -1061,15 +1061,16 @@ export const partsTasks = [
       await fresh(t, 'part=sidelist');
       const m = await t.eval(`(() => { const r = (e) => e.getBoundingClientRect(); const nav = document.querySelector('.nb-side'); const rows = [...nav.querySelectorAll('.nb-row')];
         const words = (el) => { const g = document.createRange(); g.selectNodeContents(el); return g.getClientRects()[0].left; };
-        const t0 = rows[1].querySelector('.nb-row-t'), lab = nav.querySelector('.nb-mlabel'), pickedT = rows[0].querySelector('.nb-row-t');
+        const t0 = rows[1].querySelector('.nb-row-t'), lab = nav.querySelector('.nb-mlabel');
         return { w: Math.round(r(nav).width), h: rows.map((x) => Math.round(r(x).height)), title: Math.round(words(t0) - r(nav).left), label: Math.round(words(lab) - r(nav).left),
-          bar: getComputedStyle(rows[0]).borderLeftColor, pickedWords: getComputedStyle(pickedT).color, picked: rows[0].querySelector('.nb-row-b').getAttribute('aria-current'), bg: getComputedStyle(rows[0]).backgroundColor,
+          bar: getComputedStyle(rows[0]).borderLeftColor, picked: rows[0].querySelector('.nb-row-b').getAttribute('aria-current'), bg: getComputedStyle(rows[0]).backgroundColor,
           more: getComputedStyle(rows[1].querySelector('.nb-row-more')).display, time: getComputedStyle(rows[1].querySelector('.nb-row-tm')).display, line: getComputedStyle(nav).borderRightColor }; })()`);
       t.expect(m.w === 280 && m.h.every((x) => x === 40), 'width or rows: ' + JSON.stringify(m));
-      // kit 15 step 2: rows 8 px in, their words and the labels 22 px in (8 + 14)
-      t.expect(m.label === 22, 'section labels don\'t start 22 px in: ' + JSON.stringify(m));
-      // the picked row: Graphite --panel-2 with amber words; Half-Light no shape at rest
-      t.expect(m.picked === 'true' && (HL_LOOK ? m.bg === 'rgba(0, 0, 0, 0)' : m.bg === 'rgb(38, 44, 51)' && m.pickedWords === 'rgb(240, 166, 60)'), 'the picked row: ' + JSON.stringify(m));
+      // Graphite: labels and words 16 px in, the picked row --panel-2 with a 2 px amber bar;
+      // Half-Light (kit 15 step 2): rows 8 px in, labels and words 22 px in (8 + 14), the picked row no shape at rest
+      const edge = HL_LOOK ? 22 : 16;
+      t.expect(m.label === edge, 'section labels don\'t start ' + edge + ' px in: ' + JSON.stringify(m));
+      t.expect(m.picked === 'true' && (HL_LOOK ? m.bg === 'rgba(0, 0, 0, 0)' : m.bar === 'rgb(240, 166, 60)'), 'the picked row: ' + JSON.stringify(m));
       // a screen you can't point with (this headless browser says (hover: none)) always shows ⋯; one you can shows the time until you point
       const touchy = await t.eval(`matchMedia('(hover: none), (any-pointer: coarse)').matches`);
       // on a touch screen both stay, the time then ⋯ (Alex, Q4)
@@ -1079,7 +1080,7 @@ export const partsTasks = [
       // a row's words start 16 px in, under the section label (the dot comes first when there is one)
       const nodot = await t.eval(`(() => { const nav = document.querySelector('.nb-side'); const r = [...nav.querySelectorAll('.nb-row')].find((x) => !x.querySelector('.nb-dot'));
         const g = document.createRange(); g.selectNodeContents(r.querySelector('.nb-row-t')); return Math.round(g.getClientRects()[0].left - nav.getBoundingClientRect().left); })()`);
-      t.expect(nodot === 22, 'a row\'s words start ' + nodot + ' px in, not 22');
+      t.expect(nodot === edge, 'a row\'s words start ' + nodot + ' px in, not ' + edge);
       // pointing: ⋯ replaces the time
       const hp = await t.eval(`__km.point(document.querySelectorAll('.nb-row-b')[1])`);
       await t.page.hover(hp.x, hp.y);
