@@ -98,14 +98,14 @@
   content: "";
   flex: none;
   align-self: center;
-  width: 20px;
-  height: 20px;
+  width: 34px;
+  height: 34px;
+  margin-right: -4px; /* design-ok: HL-Design's header: the icon's 34 px box, 4 px of it under the gap */
   background: var(--nb-app-glyph) center / 40px no-repeat; /* design-ok: the glyph fills the middle half of its 64 px tile (icons.md), so 40 px draws it 20 px, as HL-Design's header */
 }
-@media (max-width: 759px) {
-  :root[data-theme="half-light"][data-nb-app] .nb-hdr-path::before {
-    display: none;
-  }
+/* beside ‹ on a phone the title is hidden, so its icon goes too */
+:root[data-theme="half-light"][data-nb-app] .nb-hdr-last .nb-hdr-path::before {
+  display: none;
 }
 /* tabs: words at rest; the chosen one always shows its glass shape */
 :root[data-theme="half-light"] .nb-hdr-tab {
@@ -808,6 +808,13 @@
    earlier steps are quiet */
 :root[data-theme="half-light"] .nb-hdr-path:not(:has(> .nb-hdr-steps:not([hidden]))) > .nb-hdr-title.nb-hdr-before {
   color: var(--text);
+}
+/* ⌂ 3 px up, as HL-Design centers it by eye; tabs are round pills */
+:root[data-theme="half-light"] :is(.nb-hdr .nb-home, .nb-sysbar-home) {
+  padding: 0 0 3px; /* design-ok: HL-Design's ⌂, centered by eye at 2x */
+}
+:root[data-theme="half-light"] .nb-hdr-tab {
+  border-radius: var(--radius-round);
 }
 /* the rim: 1 px of light, brightest at the two ends (HL-Design's .lqp art) */
 :root[data-theme="half-light"] :is(.nb-hdr .nb-home, .nb-sysbar-home, .nb-hdr-ib, .nb-hdr-tab, .nb-hdr .nb-find, .nb-sysbar .nb-find, .nb-you-x) {
