@@ -349,7 +349,7 @@
 :root[data-theme="half-light"] .nb-input {
   height: 36px; /* design-ok: Half-Light's field is 36 px */
   padding: 0 14px; /* design-ok: the words 14 px in, on the page's edge */
-  border: 0;
+  border: 0 solid transparent; /* no box: no width, and no color either (kit-looks reads the edge) */
   border-radius: var(--radius-round);
   background: linear-gradient(rgb(255 255 255 / .4), rgb(255 255 255 / .4)) 50% 100% / calc(100% - 28px) 1px no-repeat; /* design-ok: Half-Light's field at rest, a thin line under the words */
   font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
