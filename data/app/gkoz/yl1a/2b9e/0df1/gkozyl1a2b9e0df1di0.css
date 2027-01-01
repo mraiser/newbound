@@ -331,10 +331,21 @@
   mask-composite: exclude;
   pointer-events: none;
 }
+/* the mockup's panel head, body and footer (HL-Design .nb-pop-h, -b, .nb-foot):
+   a 56 px head with no line under it, the title on the panel's 20 px side and
+   the ✕ 12 px in; the words 4 px under the head; a 14 px footer. Half-Light
+   only: Graphite keeps its 48 px head with the line (Alex, 2027-01-01) */
+:root[data-theme="half-light"] :is(.nb-pop-h, .nb-drawer-h) {
+  height: 56px; /* design-ok: the mockup's panel head */
+  padding: 0 var(--space-12) 0 20px; /* design-ok: the title on the panel's 20 px side, the ✕ 12 px in */
+  border-bottom: 0;
+}
 :root[data-theme="half-light"] :is(.nb-pop-h, .nb-drawer-h) h2 {
   font-size: 18px; /* design-ok: the mockup's panel title */
   letter-spacing: -.01em;
 }
+:root[data-theme="half-light"] :is(.nb-pop-b, .nb-drawer-b) { padding: var(--space-4) 20px 20px; } /* design-ok: the words on the panel's 20 px side, 4 px under the head */
+:root[data-theme="half-light"] .nb-foot { align-items: center; padding: 14px 20px; } /* design-ok: the mockup's footer */
 /* a drawer floats in the right part's place: 4 px under the header, 12 px
    from the window's side and bottom, as wide as the kit's drawer less its
    two 12 px floats (HALF-LIGHT.md, X.12; HL-Design .gp.nb-drawer, 396 px) */
