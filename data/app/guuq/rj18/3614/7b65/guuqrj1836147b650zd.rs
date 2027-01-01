@@ -45,14 +45,18 @@ if cfg!(windows) {
   return result_array.get_string("status") == "ok" && Path::new(&abs_dest_file_path_str).is_file();
 }
 
-let mut cmd_array = DataArray::new();
-cmd_array.push_string("bash");
-cmd_array.push_string("-c");
-cmd_array.push_string(&command_string);
-
-let result_array = system_call(cmd_array);
-
-result_array.get_string("status")  == "ok"
+// Success is bash's exit status and the archive being there, as on
+// Windows. system_call only reports whether bash started, so without this
+// a computer with no `zip` (NixOS, a minimal Linux) got "ok" and no file.
+let output = std::process::Command::new("bash")
+  .arg("-c")
+  .arg(&command_string)
+  .stdin(std::process::Stdio::null())
+  .output();
+match output {
+  Ok(out) => out.status.success() && Path::new(&abs_dest_file_path_str).is_file(),
+  Err(_) => false,
+}
 
 /*
   let method = zip::CompressionMethod::Deflated;
