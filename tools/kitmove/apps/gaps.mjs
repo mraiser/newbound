@@ -261,15 +261,18 @@ export const gapsTasks = [
           xRight: x && Math.round(innerWidth - r(x.querySelector('img')).right), xName: x && x.getAttribute('aria-label'), xMid: x && Math.round((r(x).top + r(x).height / 2 - (r(b).top + r(b).height / 2)) * 10) / 10,
           textLeft: t0 && Math.round(g(t0).left), bold: b && b.querySelector('.nb-banner-t b') && getComputedStyle(b.querySelector('.nb-banner-t b')).fontWeight,
           role: b && b.getAttribute('role'), slotH: s ? Math.round(r(s).height) : 0 }; })()`;
+      // Half-Light: the mockup's banner line, 24 px in (16 on a phone), 8 px above the page (HL-Design .hl-banner)
+      const hl = await t.eval(`document.documentElement.getAttribute('data-theme') === 'half-light'`);
+      const E = (w) => hl && w >= 760 ? 24 : 16, gap = hl ? 8 : 0;
       const none = await t.eval(S);
       t.expect(none.n === 0 && none.slotH === 0, 'an empty spot takes room: ' + JSON.stringify(none));
       await t.click('button', 'Kitchen Pi offline');
       const one = await t.eval(S);
-      t.expect(one.n === 1 && one.top === 0 && one.page === 0 && one.pos === 'static' && one.h >= 48 && one.role === 'status', 'the banner under the header: ' + JSON.stringify(one));
+      t.expect(one.n === 1 && one.top === 0 && one.page === gap && one.pos === 'static' && one.h >= 48 && one.role === 'status', 'the banner under the header: ' + JSON.stringify(one));
       await t.click('button', 'Missed call');
       const two = await t.eval(S);
       t.expect(two.n === 1 && two.all === 2 && /Missed video call from eyevea · 11:40/.test(two.text) && two.bold === '500', 'the newest wins, one shows: ' + JSON.stringify(two));
-      t.expect(two.xName === 'Dismiss' && two.xRight === 16 && Math.abs(two.xMid) <= 0.5 && two.textLeft === 16, 'the ✕ and the words: ' + JSON.stringify(two));
+      t.expect(two.xName === 'Dismiss' && two.xRight === E(1440) && Math.abs(two.xMid) <= 0.5 && two.textLeft === E(1440), 'the ✕ and the words: ' + JSON.stringify(two));
       await t.shot('slot-missed-1440');
       await t.click('button', 'Call back');
       t.expect((await t.eval('window.kmParts.log')).includes('call back'), 'Call back didn\'t run');
@@ -284,7 +287,7 @@ export const gapsTasks = [
         await fresh(t, 'part=slot&kind=missed');
         await notNow(t);
         const p = await t.eval(S);
-        t.expect(p.n === 1 && p.top === 0 && p.page === 0 && p.xRight === 16, w + ': ' + JSON.stringify(p));
+        t.expect(p.n === 1 && p.top === 0 && p.page === gap && p.xRight === E(w), w + ': ' + JSON.stringify(p));
         await t.shot('slot-missed-' + w);
       }
       await t.viewport(1440, 900, false);
