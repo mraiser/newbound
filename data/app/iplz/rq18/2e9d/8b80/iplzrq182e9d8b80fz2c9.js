@@ -4719,7 +4719,8 @@ function gearWith(c) {
     var d = document.createElement('div');
     d.className = (body ? 'nb-drawer-b ' : '') + 'nb-gpage nb-gpage-' + p;
     if (body) body.parentNode.insertBefore(d, c.querySelector(':scope > .nb-drawer-b ~ :not(.nb-gpage)'));
-    else c.appendChild(d);
+    // This app ends the settings: in a dialog that holds it directly, the pages go before it
+    else c.insertBefore(d, th.parentNode === c ? th : null);
     G.pages[p] = d;
   });
   c.setAttribute('data-nb-gpage', 'set');
