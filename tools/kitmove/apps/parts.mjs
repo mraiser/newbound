@@ -352,7 +352,8 @@ export const partsTasks = [
     run: async (t) => {
       await open(t, 'part=state&kind=empty');
       const p = await t.eval(`(() => { const r = (e) => e.getBoundingClientRect(); const f = document.querySelector('.nb-pagefind'); const h = document.querySelector('.km-page .nb-ph h2'); return { w: r(f).width, top: r(f).top - r(h).top, right: innerWidth - r(f).right }; })()`);
-      t.expect(p.w === 240 && p.right === 24 && Math.abs(p.top) <= 1, 'where it sits: ' + JSON.stringify(p));
+      // Half-Light (kit 15 step 2): HL-Design's page search is 220 px
+      t.expect(p.w === (HL_LOOK ? 220 : 240) && p.right === 24 && Math.abs(p.top) <= 1, 'where it sits: ' + JSON.stringify(p));
       await t.page.key('/', { text: '/' });
       t.expect(await t.eval('__km.name(document.activeElement)') === 'Search automations', '/ doesn\'t go to the page search');
       await t.page.type('backup');
