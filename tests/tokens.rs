@@ -264,7 +264,12 @@ fn class_names(text: &str) -> BTreeSet<String> {
 /// - styles only the kit's own parts: every class it names is one app.ui,
 ///   app:header or the bell defines, never an app's own (no per-app css),
 ///   and no element by its id;
-/// - loads nothing (no `url()`, no `@import`) and uses no at-rule but `@media`.
+/// - loads nothing (no `url()`, no `@import`) and uses no at-rule but `@media`,
+///   except `@view-transition { navigation: auto; }` inside
+///   `@media (prefers-reduced-motion: no-preference)`: a theme may ask for a
+///   page change to be a passage (Half-Light's), never while the person asks
+///   for less motion. Its own rules then style the passage's pseudo-elements
+///   like any other, under its `:root[data-theme="<id>"]`.
 fn theme_problems(id: &str, css: &str, tokens: &BTreeMap<String, String>, kit: &BTreeSet<String>) -> Vec<String> {
     let mut bad = Vec::new();
     let css = strip_comments(css);
@@ -275,6 +280,15 @@ fn theme_problems(id: &str, css: &str, tokens: &BTreeMap<String, String>, kit: &
     for (sel, body) in css_rules(&css) {
         if sel.starts_with('@') && !sel.starts_with("@media") {
             bad.push(format!("an at-rule a theme doesn't use: {}", sel));
+            continue;
+        }
+        // a page change as a passage, only while the person hasn't asked for less motion
+        if sel.trim_end().ends_with("@view-transition") {
+            let decls: String = body.split_whitespace().collect::<Vec<_>>().join(" ");
+            let cond = norm(sel.trim_end().trim_end_matches("@view-transition"));
+            if cond != norm("@media (prefers-reduced-motion: no-preference)") || decls.trim_end_matches(';').trim() != "navigation: auto" {
+                bad.push(format!("a view transition outside @media (prefers-reduced-motion: no-preference), or more than navigation: auto: {}", sel));
+            }
             continue;
         }
         // the selector after any @media condition
@@ -489,7 +503,9 @@ fn theme_rules_catch_what_breaks_them() {
     let tokens = root_vars(&read(TOKENS));
     let kit = kit_classes();
     let ok = ":root[data-theme=\"x\"] { --ground: #000; }\n:root[data-theme=\"x\"] :is(.nb-btn, .nb-hdr) img { color: red; }\n\
-              @media (max-width: 759px) and (hover: none) { :root[data-theme=\"x\"] .nb-toast { left: 0; } :root[data-theme=\"x\"] { --text: #fff; } }";
+              @media (max-width: 759px) and (hover: none) { :root[data-theme=\"x\"] .nb-toast { left: 0; } :root[data-theme=\"x\"] { --text: #fff; } }\n\
+              @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }\n\
+              :root[data-theme=\"x\"]::view-transition-group(*) { animation-delay: 1s; }";
     assert!(theme_problems("x", ok, &tokens, &kit).is_empty(), "{:?}", theme_problems("x", ok, &tokens, &kit));
     for wrong in [
         ".nb-btn { color: red; }",                                             // reaches every theme
@@ -503,6 +519,9 @@ fn theme_rules_catch_what_breaks_them() {
         "@import \"other.css\"; :root[data-theme=\"x\"] { --ground: #000; }",  // loads something
         "@keyframes k { from { opacity: 0; } }",                               // an at-rule a theme doesn't use
         "@media (any-hover: none) { .nb-btn { color: red; } }",                // outside the theme, inside @media
+        "@view-transition { navigation: auto; }",                              // a passage even with Reduce motion on
+        "@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; types: x; } }", // more than the passage
+        "::view-transition-group(*) { animation-delay: 1s; }",                 // every theme's passage
     ] {
         assert!(!theme_problems("x", wrong, &tokens, &kit).is_empty(), "not caught: {}", wrong);
     }
