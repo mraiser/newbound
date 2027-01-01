@@ -879,7 +879,7 @@
   opacity: 1;
 }
 :root[data-theme="half-light"] :is(.nb-hdr .nb-find, .nb-sysbar .nb-find) kbd {
-  padding: 3px 5px; /* design-ok: HL-Design's key (its 7 px sides wait for the 320 px box) */
+  padding: 3px 7px; /* design-ok: HL-Design's key */
   border: 0;
   border-radius: var(--radius-round);
   background: transparent;

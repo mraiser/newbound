@@ -145,8 +145,8 @@ export const v16Tasks = [
           const want = kind === 'two' ? 'Logs' : null;
           // A (waits for Alex): ‹ in ⌂'s place, named for the step before
           const ok = l.shown.length === 2 && l.shown[0] === '‹' && (want ? l.shown[1] === want && !l.cut : l.cut)
-            && l.back === (kind === 'two' ? 'Back to My share' : 'Back to Automations') && l.firstLeft === 16
-            && l.lastRight <= l.rightStart - 12 && l.lastLeft === l.firstRight + 12 && l.titleTab === -1 && /^H1:/.test(l.h1)
+            && l.back === (kind === 'two' ? 'Back to My share' : 'Back to Automations') && l.firstLeft === 8
+            && l.lastRight <= l.rightStart - 8 && l.lastLeft === l.firstRight + 8 && l.titleTab === -1 && /^H1:/.test(l.h1)
             && Math.abs(l.lastMid - l.hdrMid) <= 1 && Math.abs(l.backMid - l.hdrMid) <= 1;
           if (!ok) bad.push(w + ' ' + kind + ': ' + JSON.stringify(l));
           await t.shot('path-' + kind + '-' + w);
@@ -211,7 +211,7 @@ export const v16Tasks = [
             await t.click('button', /^Marc/);
             await t.sleep(400);
             l = await t.eval(LEFT);
-            if (!(l.shown.join('|') === '‹|Marc' && !l.cut && l.back === 'Back to Automations' && l.firstLeft === 16 && !(await listShown()))) bad.push(tag + ' Marc: ' + JSON.stringify(l));
+            if (!(l.shown.join('|') === '‹|Marc' && !l.cut && l.back === 'Back to Automations' && l.firstLeft === 8 && !(await listShown()))) bad.push(tag + ' Marc: ' + JSON.stringify(l));
             await t.shot('back-marc-' + look + '-' + w);
             // ‹ by touch: back to the list, ⌂ again
             await t.click('button', 'Back to Automations');

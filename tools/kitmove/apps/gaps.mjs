@@ -419,7 +419,7 @@ export const gapsTasks = [
           for (const w of [1440, 1024, 900, 860, 840, 820, 800, 780, 760, 780, 800, 820, 840, 860, 900, 1024, 1440]) {
             const x = await at(w);
             if (x.cut) bad.push(look + ' ' + w + ': the title is cut ' + JSON.stringify(x));
-            if (x.own && !(x.actInRow && x.actW === 32 && x.actRight === 16 && x.compact && x.inHeader === 0 && x.rowOver <= 0)) bad.push(look + ' ' + w + ': the row isn\'t laid out as on phones ' + JSON.stringify(x));
+            if (x.own && !(x.actInRow && x.actW === 32 && x.actRight === 24 && x.compact && x.inHeader === 0 && x.rowOver <= 0)) bad.push(look + ' ' + w + ': the row isn\'t laid out as on phones ' + JSON.stringify(x));
             if (w >= 900 && x.own) bad.push(look + ' ' + w + ': the tabs left the header though the compact header fits');
           }
           // loaded straight at 820, 760 and 800 (the bell, You and the search box arrive after the first look): the row
@@ -505,7 +505,7 @@ export const gapsTasks = [
           const R = (e) => e.getBoundingClientRect();
           return { over: row.scrollWidth - row.clientWidth, right: Math.round(innerWidth - R(a).right), cut: tabs.filter((x) => x.scrollWidth > x.clientWidth || R(x).right > R(a).left).map((x) => x.textContent),
             n: tabs.length, pad: getComputedStyle(tabs[0]).paddingLeft }; })()`);
-        if (!(r.n === 4 && r.over <= 0 && r.right === 16 && !r.cut.length)) bad.push(w + ': ' + JSON.stringify(r));
+        if (!(r.n === 4 && r.over <= 0 && r.right === 8 && !r.cut.length)) bad.push(w + ': ' + JSON.stringify(r));
         await t.shot('tabrow-' + w);
       }
       t.expect(!bad.length, bad.join(' | '));

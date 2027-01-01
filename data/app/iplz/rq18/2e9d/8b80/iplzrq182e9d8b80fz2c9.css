@@ -1606,19 +1606,20 @@ body.nb-details .nb-info { display: inline-grid; }
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  width: 220px;
+  width: 320px;
   height: var(--control-height);
   flex: none;
   margin: 0;
-  padding: 0 var(--space-8) 0 10px; /* design-ok: §X.14, the search box's 10 px side */
+  padding: 0 var(--space-8) 0 var(--space-12);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--ground);
   color: var(--text-dim);
-  font: 400 13px/16px var(--sans);
+  font: 400 14px/20px var(--sans);
   text-align: left;
   cursor: pointer;
 }
+.nb-find kbd { padding: 0 7px; } /* design-ok: §X.2 v1.22, the search box's key, 7 px sides */
 .nb-find img { width: 14px; height: 14px; opacity: .6; flex: none; display: block; }
 .nb-find-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nb-find:hover { border-color: var(--text-dim); color: var(--text); }
@@ -1704,13 +1705,14 @@ body.nb-details .nb-find-code { display: block; }
   box-sizing: content-box;
   display: flex;
   align-items: center;
-  gap: var(--space-12);
-  padding: 0 var(--space-16);
+  gap: var(--space-8);
+  padding: 0 var(--space-24);
   background: var(--panel);
   border-bottom: 1px solid var(--line);
   color: var(--text);
   font-family: var(--sans);
 }
+@media (max-width: 759px) { .nb-sysbar { padding: 0 var(--space-8); } }
 .nb-sysbar-home {
   width: 32px;
   height: 32px;
@@ -1727,7 +1729,8 @@ body.nb-details .nb-find-code { display: block; }
 .nb-sysbar-home:focus:not(:focus-visible) { outline: none; }
 .nb-sysbar-home:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .nb-sysbar-title { margin: 0; min-width: 0; font: 500 16px/24px var(--disp); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nb-sysbar-right { display: flex; align-items: center; gap: var(--space-8); margin-left: auto; flex: none; }
+.nb-sysbar-right { display: flex; align-items: center; gap: var(--space-4); margin-left: auto; flex: none; }
+.nb-sysbar .nb-you-vsep { margin: 0 6px; } /* design-ok: §X.2, the line's 6 px on either side */
 /* the content: the state's shape in the 860 px column (§X.5) */
 .nb-sys { display: block; }
 .nb-syscol { width: 860px; max-width: calc(100% - 48px); margin: 0 auto; padding-top: var(--space-24); color: var(--text); text-align: left; }
