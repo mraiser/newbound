@@ -50,8 +50,10 @@ function T(browser, page, task, ctx) {
     return i;
   };
   // KITMOVE_LOOK: the people this task has already put in that look ("A:admin");
-  // after that a task's own theme.set stands (kit-room-first-frame, themes-try)
-  const looked = new Set();
+  // after that a task's own theme.set stands (kit-room-first-frame, themes-try).
+  // Kept per task, not per browser: the same person in a second browser
+  // (t.profile(), 'admin#fresh') must find the look they picked, not LOOK again.
+  const looked = ctx.looked || (ctx.looked = new Set());
   const t = {
     page, env: state, otherAddress: state.other_address, ctx, task: task.id,
     instance: inst,
@@ -73,7 +75,7 @@ function T(browser, page, task, ctx) {
       // Once per person per task: a task that picks a look itself keeps it.
       // A published page (KM Parts) starts its kit late: wait for it, or a look
       // a failed task left behind would stay on the page.
-      const who = on + ':' + (as || '');
+      const who = on + ':' + String(as || '').split('#')[0];
       if (LOOK && !looked.has(who)) {
         looked.add(who);
         const ready = `!!(document.body && document.body.ui && document.body.ui.theme)`;
