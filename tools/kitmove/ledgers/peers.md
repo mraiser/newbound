@@ -191,18 +191,18 @@ Each item is linked to a feature, or says why it isn't one.
 | `peer.peer` | command | security.setuser (no group) | `PEERS-L09`, `PEERS-14` |
 | `peer.peer` | command | security.users (no group) | `PEERS-36`, `PEERS-37` |
 | `peer.peer` | element | button#addconnection “Add connection” | `PEERS-14` |
-| `peer.peer` | element | button.addpeerbutton “Add device” | `PEERS-09` |
-| `peer.peer` | element | button.copyinfobutton “My code” | `PEERS-08`, `PEERS-L09` |
 | `peer.peer` | element | button.moonpop-x “Close” | `PEERS-L07` |
 | `peer.peer` | element | button.moonset-x “Close” | `PEERS-L06` |
+| `peer.peer` | element | button.nb-btn “Add device” | `PEERS-09` |
 | `peer.peer` | element | button.nb-btn “Connect” | `PEERS-L09` |
 | `peer.peer` | element | button.nb-btn “Copy code” | `PEERS-L09` |
+| `peer.peer` | element | button.nb-btn “My code” | `PEERS-08`, `PEERS-L09` |
 | `peer.peer` | element | button.nb-btn “Remove” | `PEERS-L09` |
+| `peer.peer` | element | button.nb-btn “Update all” | `PEERS-28` |
+| `peer.peer` | element | button.nb-ib “Copy device ID” | `PEERS-L04` |
 | `peer.peer` | element | button.peers-tab “Code” | `PEERS-09`, `PEERS-L09` |
 | `peer.peer` | element | button.peers-tab “Manual” | `PEERS-09`, `PEERS-L09` |
 | `peer.peer` | element | button.peers-tab “On this network” | `PEERS-09`, `PEERS-L09` |
-| `peer.peer` | element | button.thisdev-copy “Copy device ID” | `PEERS-L04` |
-| `peer.peer` | element | button.updateallpeersbutton “Update all” | `PEERS-28` |
 | `peer.peer` | element | input#au-code-name “Device name” | `PEERS-L09` |
 | `peer.peer` | element | input#au-ip “Address (if you have it)” | `PEERS-14` |
 | `peer.peer` | element | input#au-key “Public key (if you have it)” | `PEERS-13` |
