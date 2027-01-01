@@ -369,7 +369,8 @@
 }
 :root[data-theme="half-light"] :is(.nb-pop, .nb-drawer) .nb-field > select.nb-input {
   padding-right: 30px; /* design-ok: room for the chevron */
-  background-size: 4px 4px, 4px 4px, calc(100% - 20px) 1px;
+  background-position: right 15.25px center, right 11.75px center, 50% 100%;
+  background-size: 5px 5px, 5px 5px, calc(100% - 20px) 1px;
 }
 :root[data-theme="half-light"] textarea.nb-input {
   height: auto;
@@ -381,9 +382,10 @@
   appearance: none;
   padding-right: 34px; /* design-ok: room for the chevron */
   background:
-    linear-gradient(to top right, transparent 33%, #d8d8da 33% 67%, transparent 67%) calc(100% - 20px) 50% / 4px 4px no-repeat,
-    linear-gradient(to bottom right, transparent 33%, #d8d8da 33% 67%, transparent 67%) calc(100% - 16px) 50% / 4px 4px no-repeat,
-    linear-gradient(rgb(255 255 255 / .4), rgb(255 255 255 / .4)) 50% 100% / calc(100% - 28px) 1px no-repeat; /* design-ok: Half-Light's chevron and line, drawn without a picture */
+    linear-gradient(to top right, transparent 37%, #d8d8da 37% 63%, transparent 63%) right 19.25px center / 5px 5px no-repeat,
+    linear-gradient(to bottom right, transparent 37%, #d8d8da 37% 63%, transparent 63%) right 15.75px center / 5px 5px no-repeat,
+    linear-gradient(rgb(255 255 255 / .4), rgb(255 255 255 / .4)) 50% 100% / calc(100% - 28px) 1px no-repeat; /* design-ok: HL-Design's chevron (its 12 px, 1.8 px stroke, 14 px from the edge) and line, drawn without a picture */
+  text-overflow: ellipsis;
 }
 /* the old .textinput, until the last app has moved: the line and the glass, its own size */
 :root[data-theme="half-light"] .textinput {
@@ -396,7 +398,7 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), inset 0 0 20px -5px color-mix(in srgb, var(--accent) 62%, transparent); /* design-ok: its lit edge */
 }
 :root[data-theme="half-light"] select.nb-input:not(:disabled):is(:hover, :focus) {
-  background-size: 4px 4px, 4px 4px, 0 0;
+  background-size: 5px 5px, 5px 5px, 0 0;
 }
 :root[data-theme="half-light"] .nb-input:focus {
   outline-offset: 0;
@@ -411,7 +413,7 @@
   background-size: 0 0;
 }
 :root[data-theme="half-light"] select.nb-input[aria-invalid="true"] {
-  background-size: 4px 4px, 4px 4px, 0 0;
+  background-size: 5px 5px, 5px 5px, 0 0;
 }
 /* the delete confirm (HL-Design's Delete): 14 px words, 8 px under its
    line, the field 36 px with its words on the page's edge */
