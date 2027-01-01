@@ -4228,6 +4228,9 @@ function helpOpen(sec) {
   if (!d) return;
   HELP.drawer = d;
   d.el.classList.add('nb-helppanel');
+  // a look may draw help narrower than its other drawers: the page's room
+  // beside it is measured again now that it is help
+  besideEdge();
   // the search and the tabs stay put while the section scrolls
   var top = helpEl('div', 'nb-help-top'), find = helpEl('label', 'nb-help-find'), input = helpEl('input');
   find.insertAdjacentHTML('beforeend', kitIcon('search'));
