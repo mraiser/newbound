@@ -170,7 +170,9 @@ export const helpTasks = [
       t.expect(!ring.covered, 'Your apps is under something: ' + ring.covered);
       t.expect(await t.eval(`__km.one('button','Show me Your apps').getAttribute('aria-pressed')`) === 'true', 'Show me is not pressed');
       await t.shot('ring');
-      await t.click('heading', 'On this device');
+      // a click elsewhere: on the page's empty space (before kit 16 its heading, On this device)
+      if (await t.has('heading', 'On this device')) await t.click('heading', 'On this device');
+      else { const b = await t.eval(`(() => { const r = document.querySelector('.apps-main').getBoundingClientRect(); return { x: r.right - 40, y: r.bottom - 40 }; })()`); await t.page.mouse(b.x, b.y); await t.sleep(400); }
       t.expect(!(await t.eval('!!document.querySelector(".nb-help-ring")')), 'the ring stayed after a click elsewhere');
       // Install isn't on this page: its step has no Show me
       await home(t, '#help=install-an-app-from-a-peer');

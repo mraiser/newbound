@@ -22,10 +22,11 @@
 }
 
 /* Applications home (§X.5): the one full-width gallery, 24 px from each
-   edge; the tiles fill each row from the left. Its width is this one rule. */
+   edge; the tiles fill each row from the left. Its width is this one rule.
+   The heading sits 28 px under the header (HL-Design half-light.html). */
 .apps-col {
   width: auto;
-  padding: var(--space-24) var(--space-24) 0;
+  padding: 28px var(--space-24) 0; /* design-ok: HL-Design's hall, 28 px above its heading */
   box-sizing: border-box;
 }
 .apps-state .nb-state { padding-top: 0; }
@@ -34,12 +35,23 @@
    scrolls, the editor's columns one under the other) */
 .apps-themes { height: 100%; }
 @media (min-width: 760px) { .apps-main.apps-ed { overflow: hidden; padding-bottom: 0; } }
-.apps-col > .nb-ph { margin-bottom: var(--space-8); }
 
-/* The three sections: a small uppercase label with its count; a click folds
-   it (the chevron turns); Sort A to Z at its end when the order isn't */
-.apps-sec { margin-top: var(--space-16); }
-.apps-sec-h { display: flex; align-items: center; gap: var(--space-8); min-height: 32px; margin-bottom: var(--space-12); }
+/* The page heading is Your apps (HL-Design half-light.html): its fold
+   button, its ⓘ, and Sort A to Z at the row's end. The tiles start 28 px
+   under it */
+.apps-top { display: flex; align-items: center; gap: var(--space-8); min-height: 32px; }
+.apps-top .apps-az { margin-left: auto; }
+.apps-ph { display: flex; align-items: center; gap: 6px; } /* design-ok: the ⓘ 6 px after the heading (§X.13) */
+.apps-ph h2 { margin: 0; font: inherit; }
+.apps-ph h2 .apps-fold { height: auto; min-height: 32px; font: 500 20px/24px var(--sans); color: var(--text); }
+.apps-ph h2 .apps-n { align-self: center; }
+.apps-sec[data-sec="mine"] { margin-top: 28px; } /* design-ok: HL-Design, 28 px from the heading to the tiles */
+
+/* The other two sections: a small label with its count and the chevron after
+   them; a click folds it (the chevron turns); Sort A to Z at its end when
+   the order isn't. Their rows start 8 px under the label */
+.apps-sec { margin-top: 28px; } /* design-ok: HL-Design's sections, 28 px apart */
+.apps-sec-h { display: flex; align-items: center; gap: var(--space-8); min-height: 32px; margin-bottom: var(--space-8); }
 .apps-fold {
   display: inline-flex;
   align-items: center;
@@ -57,16 +69,25 @@
 .apps-fold:focus:not(:focus-visible) { outline: none; }
 .apps-fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .apps-fold img { width: 16px; height: 16px; opacity: .7; transition: transform .15s ease; }
-.apps-folded .apps-fold img { transform: rotate(-90deg); }
+.apps-folded .apps-fold img, .apps-fold[aria-expanded="false"] img { transform: rotate(-90deg); }
 .apps-n { font: 400 13px/20px var(--sans); color: var(--text-dim); }
 
-/* The gallery: 192 px tiles, 24 px apart, rows fill from the left */
+/* Your apps (HL-Design half-light.html): tiles 200 px tall and at least
+   200 px wide, filling each row (6 in a 1440 px window), 12 px apart; 67 px
+   between rows, where a tile's status pill goes (9 px under it) */
 .applist {
   display: grid;
-  grid-template-columns: repeat(auto-fill, 192px);
-  gap: var(--space-24);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); /* design-ok: HL-Design's tile, 200 px */
+  gap: 67px 12px; /* design-ok: HL-Design's tiles: 12 px apart, rows 67 px apart with the pill between */
+  padding-bottom: 21px; /* design-ok: HL-Design, room for the last row's pills */
 }
 .applist[hidden] { display: none; }
+/* Not active and Offered by your peers: rows, at least 300 px wide, 12 px apart */
+.applist.apps-rows {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); /* design-ok: HL-Design's rows, 300 px */
+  gap: 12px; /* design-ok: HL-Design's rows, 12 px apart */
+  padding-bottom: 0;
+}
 
 /* Dragging a tile: a copy follows the pointer, its place stays as an outline */
 .apps-ghost { position: fixed; z-index: 9990; margin: 0; pointer-events: none; will-change: transform; transform-origin: 50% 40%; }
@@ -91,15 +112,20 @@ body.apps-dragging, body.apps-dragging * { cursor: grabbing !important; user-sel
 
 .appcard-wrap {
   position: relative;
-  aspect-ratio: 1;
+  height: 200px; /* design-ok: HL-Design's tile, 200 px tall */
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   text-align: left;
-  border-radius: 25%; /* matches the tile plate's 16/64 corner */
 }
 .appcard-wrap[hidden] { display: none; }
+/* The face is the icon kit's tile, square, in the middle of its place (Half-Light
+   makes the whole place its pane) */
 .card.appcard {
-  width: 100%;
-  height: 100%;
+  width: min(100%, 200px); /* design-ok: HL-Design's tile, 200 px */
+  aspect-ratio: 1;
+  flex: none;
   /* The tile SVG carries its own opaque plate; the card is just a frame. */
   background-image: url(../app/asset/app/icons/application.svg);
   background-position: center;
@@ -204,13 +230,110 @@ body.apps-dragging, body.apps-dragging * { cursor: grabbing !important; user-sel
   cursor: pointer;
   outline: none;
 }
-.appcard-wrap:has(.appcard-open:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.appcard-wrap:has(.appcard-open:focus-visible) .card.appcard { outline: 2px solid var(--accent); outline-offset: 2px; }
 .appcard-wrap:has(:focus-visible) .appcard.inactive.local { filter: none; }
 
-/* Phones (§X.15): two columns, 16 px apart; the switches stack under the heading */
+/* A tile's status pill (HL-Design half-light.html: "2 failed runs",
+   "Recording"), 9 px under the tile: needs you in the alerts color, doing
+   something now with a red dot */
+.appcard-pill {
+  position: absolute;
+  top: calc(100% + 9px); /* design-ok: HL-Design, the pill 9 px under its tile */
+  left: 50%;
+  translate: -50% 0;
+  max-width: 100%;
+  height: 20px; /* design-ok: HL-Design's pill under a tile */
+  display: inline-flex;
+  align-items: center;
+  gap: 6px; /* design-ok: HL-Design's pill, the dot 6 px before its word */
+  padding: 0 9px; /* design-ok: HL-Design's pill */
+  box-sizing: border-box;
+  border-radius: var(--radius-round);
+  font: 500 13px/20px var(--sans);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.appcard-pill-w { overflow: hidden; text-overflow: ellipsis; }
+.appcard-pill[data-nb-pill="warn"] { background: var(--moon-alerts); color: var(--ground); }
+.appcard-pill[data-nb-pill="live"] { font-weight: 400; color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+
+/* A row (Not active, Offered by your peers): the app's icon, its name and a
+   second line, and Turn on or Install at the end; 64 px. A click on the row
+   opens its Details; ⋯ isn't shown (right-click, a long press, Shift+F10 or
+   the menu key still open the menu) */
+.apps-rows > .appcard-wrap { height: 64px; display: block; border-radius: var(--radius-card); } /* design-ok: HL-Design's row, 64 px */
+.apps-rows .card.appcard {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto; /* design-ok: HL-Design's row icon, 40 px */
+  grid-template-rows: auto auto;
+  align-content: center;
+  align-items: center;
+  column-gap: var(--space-12);
+  padding: 0 var(--space-12);
+  box-sizing: border-box;
+  border-radius: var(--radius-card);
+  background-size: 0 0; /* the face draws no picture itself: its ::before does, 40 px */
+  background-color: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+  filter: none;
+}
+.apps-rows > .appcard-wrap:hover .card.appcard { background-color: var(--panel-2); }
+/* its icon: the face's picture, 40 px, at the row's start (grey while the app is off) */
+.apps-rows .card.appcard::before {
+  content: "";
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 40px; /* design-ok: HL-Design's row icon */
+  height: 40px; /* design-ok: HL-Design's row icon */
+  background-image: inherit; /* the face's picture (the theme's, if it draws the icon its own way) */
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.apps-rows .card.appcard.inactive.local::before { filter: grayscale(1); opacity: .6; }
+.apps-rows > .appcard-wrap:hover .card.appcard.inactive.local::before { filter: none; opacity: .9; }
+.apps-rows .card-title {
+  position: static;
+  grid-column: 2;
+  grid-row: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  color: var(--text);
+}
+.apps-rows .card.appcard.inactive.local .card-title { color: var(--text); }
+.appcard-sub { display: none; }
+.apps-rows .appcard-sub {
+  display: block;
+  grid-column: 2;
+  grid-row: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 400 13px/20px var(--sans);
+  color: var(--text-dim);
+}
+.apps-rows .appcard-sub:empty { display: none; }
+/* one line: the icon, the name and the button share the row's middle */
+.apps-rows .card.appcard:has(.appcard-sub:empty)::before,
+.apps-rows .card.appcard:has(.appcard-sub:empty) .appcard-act { grid-row: 1; }
+.appcard-act { display: none; }
+.apps-rows .appcard-act { display: inline-flex; grid-column: 3; grid-row: 1 / span 2; }
+.apps-rows :is(.maximize-app-icon, .appcard-ring, .appcard-badge) { display: none !important; }
+/* offered: the dashed sky-blue edge, solid when you point */
+.apps-rows .card.appcard.remote { box-shadow: none; outline: 1px dashed var(--available); outline-offset: -1px; }
+.apps-rows > .appcard-wrap:hover .card.appcard.remote { outline-style: solid; }
+.apps-rows > .appcard-wrap:has(.appcard-open:focus-visible) .card.appcard { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Phones (§X.15): two columns of tiles, one of rows; the heading 12 px under the header */
 @media (max-width: 759px) {
-  .apps-col { padding: var(--space-16) var(--space-16) 0; }
-  .applist { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-16); }
+  .apps-col { padding: 12px var(--space-16) 0; } /* design-ok: HL-Design's hall on phones, 12 px above its heading */
+  .applist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .applist.apps-rows { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Details (app.appinfo) opens in the kit's drawer: its ⓘ comes 6 px after

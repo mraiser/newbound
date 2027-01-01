@@ -95,7 +95,7 @@ export const themesPageTasks = [
       // the title goes back to the gallery of apps
       await t.click('link', 'Applications');
       await t.until(() => t.eval(`location.hash === ''`), 'back on Applications', 5000);
-      await t.find('heading', 'On this device');
+      await t.find('heading', /^(On this device|Your apps)/);
     },
   },
   {

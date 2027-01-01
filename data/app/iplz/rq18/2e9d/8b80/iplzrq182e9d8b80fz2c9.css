@@ -1221,9 +1221,15 @@ body.nb-details .nb-info { display: inline-grid; }
    the tile is the app's, drawn as §X.14 says. .nb-tile is the tile
    (data-nb-app = the app's id; data-nb-tile = on, off or offered), its face
    .nb-tile-face carries the app's icon, .nb-tile-name its name, .nb-tile-more
-   its ⋯ and .nb-tile-badge its badge. Applications' gallery uses them. */
+   its ⋯ and .nb-tile-badge its badge. Applications' gallery uses them.
+   Kit 16: .nb-tile-row is a tile drawn as a row (Applications' Not active
+   and Offered by your peers), with .nb-tile-sub (its second line) and
+   .nb-tile-act (its Turn on or Install); .nb-tile-pill is the status pill
+   under a tile (data-nb-pill = warn: it needs you; live: it's doing
+   something now). */
 .nb-tile, .nb-tile-face { position: relative; }
-.nb-tile :is(.nb-tile-name, .nb-tile-more, .nb-tile-badge) { pointer-events: auto; }
+.nb-tile :is(.nb-tile-name, .nb-tile-more, .nb-tile-badge, .nb-tile-act) { pointer-events: auto; }
+.nb-tile-row, .nb-tile-sub, .nb-tile-pill { min-width: 0; }
 
 /* --- The kit's parts (kit v1; DESIGN.md §X.5, §X.10, §X.14, §X.18–§X.22) ---
    Tokens only. The components' own off-scale values are the ones §X.14 lists

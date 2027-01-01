@@ -28,11 +28,18 @@ The tiles work from the keyboard too: Tab moves from tile to tile, and Enter ope
 
 Applications fills the window and shows your apps in three sections:
 
-- **Your apps**: installed here and turned on.
-- **Not active**: installed here but turned off. They're gray until you hold the mouse over them.
-- **Offered by your peers**: apps that a connected peer has and this device doesn't. They have a dashed ring and a download badge.
+- **Your apps**, the page's heading: installed here and turned on, as big tiles.
+- **Not active**: installed here but turned off, as rows. Each row has the app's icon in gray, its name and **Turn on**.
+- **Offered by your peers**: apps that a connected peer has and this device doesn't, as rows with a dashed edge. Each row says which peer offers it ("From Studio Mac") and has **Install**.
 
 Each section's name shows how many apps it has. Click the name to fold the section, and again to open it. Newbound remembers it for you. A section with nothing in it doesn't show.
+
+### What's under a tile
+
+A small pill under a tile in **Your apps** tells you about the app without opening it:
+
+- In the alerts color, when the app has error alerts you haven't read: "An automation failed", or how many ("2 alerts"). It goes away once you've read them in the bell.
+- With a red dot, "Recording", while the app is recording on this device (Camera).
 
 ### Arrange your apps
 
@@ -82,12 +89,12 @@ The buttons depend on the app's state:
 ### Install an app from a peer
 
 1. Find the app under **Offered by your peers**.
-2. Click its tile, then **Install**, or choose **Install** in its menu.
+2. Press **Install** on its row. Clicking the row, then **Install**, or **Install** in its menu does the same.
 3. Wait for the progress bar. It names each library as it goes.
 
 If the app needs a restart, Applications says "*App* is installed. Restart Newbound to load its new code, then turn it on." Otherwise the page reloads.
 
-A newly installed app is turned off, so it shows under **Not active**. Open its details and press **Turn on**.
+A newly installed app is turned off, so it shows under **Not active**. Press **Turn on** on its row.
 
 ### Turn an app on or off
 
@@ -147,8 +154,8 @@ The grid
 
 - `APPS-01` The grid fills the window and shows every app installed on this device, each with its icon and name, in your order (new apps by name).
 - `APPS-02` Clicking an active app's tile opens the app.
-- `APPS-03` **Not active** shows the installed apps that are turned off, in gray. The color comes back when you hold the mouse over one.
-- `APPS-04` **Offered by your peers** shows the apps that a connected peer has and this device doesn't, with a dashed ring and a download badge.
+- `APPS-03` **Not active** shows the installed apps that are turned off, as rows with the icon in gray (in color when you hold the mouse over one) and **Turn on**.
+- `APPS-04` **Offered by your peers** shows the apps that a connected peer has and this device doesn't, as rows with a dashed edge, which peer offers each, and **Install**.
 - `APPS-05` A click on a section's name folds it or opens it, and it stays that way for you, wherever you sign in to this Newbound. An empty section doesn't show.
 - `APPS-06` **Details** in a tile's menu opens its details. Clicking an inactive or offered tile opens its details too.
 - `APPS-55` Drag a tile to move it within its section (on touch: hold, then drag); Alt+arrow keys move it from the keyboard; Escape cancels a drag. **Sort A to Z** puts a section back in order. The order is saved for you.
@@ -156,6 +163,7 @@ The grid
 - `APPS-57` **Change icon**: another app's icon, a stock icon or your own picture, saved for you alone with **Undo**; **Back to the original**. It shows in Applications, Newbound search and Alerts.
 - `APPS-58` **Room color…** (Half-Light): twelve colors or **Automatic**, for you alone; the app's pages light up in it.
 - `APPS-59` On Applications, ⚙, `?`, the bell and Details open over the apps and never move them.
+- `APPS-61` A pill under a tile in **Your apps**: the app's unread error alerts (one says what it is, several how many), or "Recording" with a red dot while the app's own status on this device says it records.
 - `APPS-36` Without a session, Applications sends you to the sign-in page.
 - `APPS-37` ⌂ in an app's header goes back to Applications.
 - `APPS-45` `?` opens this guide on the right, over the apps, and closes it. The address `#help` opens it too.

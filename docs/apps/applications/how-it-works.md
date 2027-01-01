@@ -82,6 +82,7 @@ Defaults from `config.properties_example`: `default_app=app`, `http_port=8080`, 
 
 - **Offered by your peers** asks each connected peer for its `app.apps`. Command names and descriptions from a peer are shown as text, never as HTML.
 - **Install** downloads libraries from one peer with `dev.install_lib`.
+- **A tile's pill** reads what this device already has, nothing new: the bell's list (`app.alerts.list`), counting each app's unread alerts of level error, and the moons this device's apps declare for Peers (`peer.moons.kinds`, scope peer), each asked with no parameters, as another device's Peers would (`<lib>.<cmd>`, group `status`); "Recording" when one answers `mark: "rec"`. Every 30 seconds while the page shows, and when the alerts change. Nothing is stored.
 - Only the advanced runs leave your own network: crates.io for the engine update, GitHub for the reinstall.
 
 ## Security
@@ -106,8 +107,8 @@ Setup for every check unless it says otherwise: a Newbound instance, A, signed i
 |---|---|---|---|
 | `APPS-01` | Open Applications | One tile per installed app, sorted by name | S `app_apps_lists_the_loaded_apps`; K `grid` |
 | `APPS-02` | Click an active tile | The app opens | K `open-app` |
-| `APPS-03` | Turn an app off | Its tile shows under **Not active**, in gray, in color on hover | K `deactivate-activate` |
-| `APPS-04` | On A, look under **Offered by your peers** | B's app shows with a dashed ring and badge | K `install-from-peer` |
+| `APPS-03` | Turn an app off; press **Turn on** on its row | Its row shows under **Not active**, the icon in gray, in color on hover; Turn on brings it back to Your apps | K `deactivate-activate`, `home-rows-pills` |
+| `APPS-04` | On A, look under **Offered by your peers** | B's app shows as a row with a dashed edge, "From B" and **Install** | K `install-from-peer` |
 | `APPS-05` | Fold **Not active**; open Applications in another browser | It's folded there too | K `filters-remembered` |
 | `APPS-06` | Choose **Details** in a tile's menu; click an inactive tile | Details open both times | K `details`, `deactivate-activate` |
 | `APPS-07` | Open an app's details | ID, version, libraries, author, description and the commands table | K `details` |
@@ -149,6 +150,7 @@ Setup for every check unless it says otherwise: a Newbound instance, A, signed i
 | `APPS-43` | Open Device settings; press ⚙ again | Device settings closes | K `settings-open-close` |
 | `APPS-44` | **Uninstall…**: type a wrong ID and press Enter; type the right one; press Escape | Nothing happens with the wrong ID; the button turns on with the right one; Escape closes | K `uninstall` |
 | `APPS-55` | Drag a tile to the start of Your apps (a real mouse drag); reload; press Alt+→ on it; press Escape mid-drag; **Sort A to Z** | The order holds after the reload; Alt+→ moves it one place; Escape puts it back; A to Z sorts it | K `home-arrange` |
+| `APPS-61` | Raise two unread error alerts for Peers; make Camera's moon say it records | "2 alerts" in the alerts color under Peers; "Recording" with a red dot under Camera; gone when the alerts are read | K `home-rows-pills` |
 | `APPS-56` | Open a tile's menu with ⋯, a right-click and Shift+F10 | The same menu each time, its items in order, Turn off / Turn on / Install as fits | K `home-menu` |
 | `APPS-57` | **Change icon…**: pick a stock icon, Save; Undo; pick again; open Newbound search | The tile, Details and the search row show it; Undo puts it back; others see Newbound's | K `home-icon` |
 | `APPS-58` | In Half-Light, **Room color…**: pick one; open the app | The app's page has that `--room`; in Graphite the item isn't there | K `home-room` |

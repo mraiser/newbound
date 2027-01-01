@@ -278,7 +278,10 @@ function draw(now) {
    shows every tile as if pointed at, but the lamps stay off (as in the
    mockup), so the page doesn't fill with every app's color at once. An app
    that's off or offered lights up too; its door stays shut (the
-   stylesheet's). An icon that keeps its box doesn't grow or breathe. */
+   stylesheet's). An icon that keeps its box doesn't grow or breathe. A tile
+   drawn as a row (.nb-tile-row, kit 16: Applications' Not active and Offered
+   by your peers) gets its color and its icon without the outline, but no
+   lamp: it doesn't light up when you point at it. */
 var touch = window.matchMedia('(hover: none)');
 var TL = {
   m: new Map(),          /* tile → {v, t, k, col, last} */
@@ -299,7 +302,7 @@ var TL = {
   /* where an app's lamp sits: behind its icon, as the icon sits when pointed at */
   at: function(el) {
     var f = el.querySelector('.nb-tile-face') || el, b = f.getBoundingClientRect();
-    return [b.left + b.width / 2, b.top + b.height * .47, b.width / 192];
+    return [b.left + b.width / 2, b.top + b.height * .47, Math.min(b.width, b.height) / 192];
   },
   /* the wall's light around a pointed tile (in the ceiling lamps' list) */
   halls: function() {
@@ -386,10 +389,11 @@ function tileScan() {
 function boxed(el, f, k, on) {
   if (k.size === undefined) k.size = f.style.backgroundSize;
   k.boxed = on;
-  if (on) f.style.backgroundSize = '42%'; // design-ok: the icon's size at rest, 84 px in a 200 px tile
+  if (el.classList.contains('nb-tile-row')) return; // a row draws its icon 40 px, whatever it is
+  if (on) f.style.backgroundSize = '84px'; // design-ok: the icon's size at rest, 84 px in a 200 px tile
   else f.style.backgroundSize = k.size;
 }
-function tileOf(t) { var e = t && t.closest && t.closest('.nb-tile[data-nb-app]'); return e && TL.m.has(e) ? e : null; }
+function tileOf(t) { var e = t && t.closest && t.closest('.nb-tile[data-nb-app]:not(.nb-tile-row)'); return e && TL.m.has(e) ? e : null; }
 function tileHot(el) {
   if (el === TL.hot) return;
   var was = TL.hot;
@@ -405,7 +409,7 @@ function tileHot(el) {
       a.onfinish = function() { TL.anims.delete(a); };
     }
     if (f && f.animate && !(TL.kept.get(el) || {}).boxed) {
-      var p = f.animate([{ backgroundSize: '69%' }, { backgroundSize: '75.2%' }, { backgroundSize: '69%' }],
+      var p = f.animate([{ backgroundSize: '139px' }, { backgroundSize: '151px' }, { backgroundSize: '139px' }],
         { duration: 1100, delay: 300, iterations: Infinity, easing: 'cubic-bezier(.45,0,.55,1)' });
       p.el = el; TL.anims.add(p);
     }
