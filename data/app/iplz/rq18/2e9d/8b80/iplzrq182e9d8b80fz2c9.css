@@ -1282,6 +1282,7 @@ body.nb-details .nb-info { display: inline-grid; }
 .nb-ib:hover img, .nb-ib:focus-visible img { opacity: 1; }
 .nb-btn:focus:not(:focus-visible), .nb-ib:focus:not(:focus-visible) { outline: none; }
 .nb-btn:focus-visible, .nb-ib:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nb-tag {} /* a bare icon's name tag; look-only (Half-Light's script shows it) */
 
 /* the five status dots (§X.14): filled = finished or steady, a 2 px ring = not done yet */
 .nb-dot { width: 8px; height: 8px; flex: none; display: inline-block; border-radius: var(--radius-round); background: var(--good); }
