@@ -303,7 +303,9 @@ const ALL = [
       await t.find('dialog', 'Peers help');
       await t.see('Read the view');
       await t.see('On this device, works offline');
-      t.expect(await t.eval(`(()=>{const b=__km.one('${role}','Help');return b.getAttribute('aria-expanded')==='true'&&getComputedStyle(b).backgroundColor!=='rgba(0, 0, 0, 0)'})()`), '? doesn\'t show it is open');
+      // open: a plate behind ?, or in Half-Light ? lit in the room's color with no plate (HL-Design), unlike the header's other icons at rest
+      const help = await t.eval(`(()=>{const b=__km.one('${role}','Help'),c=getComputedStyle(b),o=[...document.querySelectorAll('.nb-hdr-right .nb-hdr-ib')].find((x)=>x!==b&&x.getAttribute('aria-expanded')!=='true'&&!x.matches(':hover'))||b;return {open:b.getAttribute('aria-expanded')==='true',bg:c.backgroundColor,color:c.color,other:getComputedStyle(o).color,hl:document.documentElement.getAttribute('data-theme')==='half-light'}})()`);
+      t.expect(help.open && (help.bg !== 'rgba(0, 0, 0, 0)' || (help.hl && help.color !== help.other)), '? doesn\'t show it is open: ' + JSON.stringify(help));
       // the right plate keeps 12 px from the panel, so ? can close it again
       const clear = `(()=>{const p=(document.querySelector('.peers-hdr .nb-hdr-right')||document.querySelector('.toprightcorner')).getBoundingClientRect(),d=__km.one('dialog','Peers help').getBoundingClientRect();return {gap:Math.round(d.left-p.right),theme:document.documentElement.getAttribute('data-theme')||'graphite'}})()`;
       let g = await t.eval(clear);
