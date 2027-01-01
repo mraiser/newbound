@@ -877,7 +877,7 @@ async function init(host, { openLib, openControl, toast }) {
       actions.className = "libs-plug-actions";
       const edit = document.createElement("button");
       edit.type = "button";
-      edit.className = "libs-btn libs-outline";
+      edit.className = "nb-btn quiet";
       edit.textContent = "Edit";
       edit.setAttribute("aria-label", `Edit ${n}`);
       edit.addEventListener("click", () => {
@@ -886,7 +886,7 @@ async function init(host, { openLib, openControl, toast }) {
       });
       const rm = document.createElement("button");
       rm.type = "button";
-      rm.className = "libs-btn libs-outline libs-danger";
+      rm.className = "nb-btn quiet danger";
       rm.textContent = "Remove";
       rm.setAttribute("aria-label", `Remove ${n}`);
       rm.addEventListener("click", async () => {

@@ -4,7 +4,7 @@
     <div class="libs-title">
       <div class="nb-ph"><h2>Libraries</h2><p class="libs-intro">Your libraries, and the controls inside them.</p></div>
       <div class="libs-head-actions">
-        <button type="button" class="libs-btn libs-outline libs-plugins-open" aria-expanded="false" hidden>
+        <button type="button" class="nb-btn secondary libs-plugins-open" aria-expanded="false" hidden>
           Plugins <span class="libs-plugins-count"></span></button>
         <button type="button" class="libs-btn libs-primary libs-newlib-open" aria-expanded="false" hidden>New library</button>
       </div>
@@ -24,9 +24,9 @@
     <div class="libs-panel-head">
       <h2>Plugins</h2>
       <div class="libs-panel-actions">
-        <button type="button" class="libs-btn libs-outline libs-plug-add">Add registration</button>
-        <button type="button" class="libs-btn libs-outline libs-icon-btn libs-plugins-close" aria-label="Close plugins">
-          <i class="libs-i libs-i-close" aria-hidden="true"></i></button>
+        <button type="button" class="nb-btn secondary libs-plug-add">Add registration</button>
+        <button type="button" class="nb-ib libs-plugins-close" aria-label="Close plugins">
+          <img src="../app/asset/app/icons/ui/dark/close.svg" alt=""></button>
       </div>
     </div>
     <p class="libs-panel-copy">Plugin registrations — when TARGET is on a page, PLUGIN
@@ -35,37 +35,37 @@
     <div class="libs-plugins-list"></div>
     <div class="libs-plugins-fields" hidden>
       <h3 class="libs-plug-form-title">New registration</h3>
-      <label class="libs-field libs-plug-pick-field">Plugin
-        <select class="libs-plug-pick" aria-label="Plugin to add"></select>
-        <span class="libs-hint libs-plug-pick-hint"></span></label>
+      <label class="nb-field libs-plug-pick-field"><span class="nb-label">Plugin</span>
+        <select class="nb-input libs-plug-pick" aria-label="Plugin to add"></select>
+        <span class="nb-help libs-plug-pick-hint"></span></label>
       <div class="libs-form-grid libs-plug-grid">
-        <label class="libs-field">Registration name
-          <input class="libs-plug-name" placeholder="entry name" aria-label="Registration entry name"></label>
-        <label class="libs-field">CSS selector
-          <input class="libs-plug-sel" placeholder="selector — #devpluginholder" aria-label="Slot CSS selector"></label>
-        <label class="libs-field">Target library
-          <input class="libs-plug-tlib" placeholder="target lib — dev" aria-label="Target library"></label>
-        <label class="libs-field">Target control
-          <input class="libs-plug-tctl" placeholder="target ctl — dev · ctls · session…" aria-label="Target control"></label>
-        <label class="libs-field">Plugin library
-          <input class="libs-plug-plib" placeholder="plugin lib" aria-label="Plugin library"></label>
-        <label class="libs-field">Plugin control
-          <input class="libs-plug-pctl" placeholder="plugin ctl" aria-label="Plugin control"></label>
+        <label class="nb-field"><span class="nb-label">Registration name</span>
+          <input class="nb-input libs-plug-name" placeholder="entry name" aria-label="Registration entry name"></label>
+        <label class="nb-field"><span class="nb-label">CSS selector</span>
+          <input class="nb-input libs-plug-sel" placeholder="selector — #devpluginholder" aria-label="Slot CSS selector"></label>
+        <label class="nb-field"><span class="nb-label">Target library</span>
+          <input class="nb-input libs-plug-tlib" placeholder="target lib — dev" aria-label="Target library"></label>
+        <label class="nb-field"><span class="nb-label">Target control</span>
+          <input class="nb-input libs-plug-tctl" placeholder="target ctl — dev · ctls · session…" aria-label="Target control"></label>
+        <label class="nb-field"><span class="nb-label">Plugin library</span>
+          <input class="nb-input libs-plug-plib" placeholder="plugin lib" aria-label="Plugin library"></label>
+        <label class="nb-field"><span class="nb-label">Plugin control</span>
+          <input class="nb-input libs-plug-pctl" placeholder="plugin ctl" aria-label="Plugin control"></label>
       </div>
       <div class="libs-form-actions">
-        <button type="submit" class="libs-btn libs-primary libs-plug-save">Save registration</button>
-        <button type="button" class="libs-btn libs-plug-cancel">Cancel</button>
+        <button type="submit" class="nb-btn main libs-plug-save">Save registration</button>
+        <button type="button" class="nb-btn quiet libs-plug-cancel">Cancel</button>
       </div>
     </div>
     <span class="libs-note libs-plugins-note"></span>
   </form>
 
   <div class="libs-tools">
-    <input class="libs-search" type="search" placeholder="Find a library…"
-           aria-label="Find a library" autocomplete="off">
-    <select class="libs-project" aria-label="Filter by project">
+    <div class="nb-field libs-find"><input class="nb-input libs-search" type="search" placeholder="Find a library…"
+           aria-label="Find a library" autocomplete="off"></div>
+    <div class="nb-field libs-projf"><select class="nb-input libs-project" aria-label="Filter by project">
       <option value="">All projects</option>
-    </select>
+    </select></div>
     <button type="button" class="libs-btn libs-outline libs-dirty-only" aria-pressed="false" hidden
       title="Show only libraries that differ from their last package on this device"></button>
   </div>
