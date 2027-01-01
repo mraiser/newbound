@@ -1485,8 +1485,8 @@
   opacity: 0;
   transition: opacity .14s;
 }
-:root[data-theme="half-light"] .nb-tile:not(.nb-tile-row):is(:hover, :has(:focus-visible)) .nb-tile-more,
-:root[data-theme="half-light"] .nb-tile:not(.nb-tile-row) .nb-tile-more:is(:focus-visible, [aria-expanded="true"]) {
+:root[data-theme="half-light"] .nb-tile:is(:hover, :has(:focus-visible)) .nb-tile-more,
+:root[data-theme="half-light"] .nb-tile .nb-tile-more:is(:focus-visible, [aria-expanded="true"]) {
   opacity: 1;
 }
 /* the door (base.css .hl-door, play.css): the lit doorway, arched, with a

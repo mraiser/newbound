@@ -258,16 +258,16 @@ body.apps-dragging, body.apps-dragging * { cursor: grabbing !important; user-sel
 .appcard-pill[data-nb-pill="live"] { font-weight: 400; color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
 
 /* A row (Not active, Offered by your peers): the app's icon, its name and a
-   second line, and Turn on or Install at the end; 64 px. A click on the row
-   opens its Details; ⋯ isn't shown (right-click, a long press, Shift+F10 or
-   the menu key still open the menu) */
+   second line, Turn on or Install, then ⋯ (its menu, as on a tile: Graphite
+   shows it always, Half-Light when you point or reach the row); 64 px. A click
+   on the row opens its Details */
 .apps-rows > .appcard-wrap { height: 64px; display: block; border-radius: var(--radius-card); } /* design-ok: HL-Design's row, 64 px */
 .apps-rows .card.appcard {
   width: 100%;
   height: 100%;
   aspect-ratio: auto;
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto; /* design-ok: HL-Design's row icon, 40 px */
+  grid-template-columns: 40px minmax(0, 1fr) auto auto; /* design-ok: HL-Design's row icon, 40 px */
   grid-template-rows: auto auto;
   align-content: center;
   align-items: center;
@@ -320,10 +320,11 @@ body.apps-dragging, body.apps-dragging * { cursor: grabbing !important; user-sel
 .apps-rows .appcard-sub:empty { display: none; }
 /* one line: the icon, the name and the button share the row's middle */
 .apps-rows .card.appcard:has(.appcard-sub:empty)::before,
-.apps-rows .card.appcard:has(.appcard-sub:empty) .appcard-act { grid-row: 1; }
+.apps-rows .card.appcard:has(.appcard-sub:empty) :is(.appcard-act, .maximize-app-icon) { grid-row: 1; }
 .appcard-act { display: none; }
 .apps-rows .appcard-act { display: inline-flex; grid-column: 3; grid-row: 1 / span 2; }
-.apps-rows :is(.maximize-app-icon, .appcard-ring, .appcard-badge) { display: none !important; }
+.apps-rows :is(.appcard-ring, .appcard-badge) { display: none !important; }
+.apps-rows .maximize-app-icon.nb-ib { position: static; grid-column: 4; grid-row: 1 / span 2; }
 /* offered: the dashed sky-blue edge, solid when you point */
 .apps-rows .card.appcard.remote { box-shadow: none; outline: 1px dashed var(--available); outline-offset: -1px; }
 .apps-rows > .appcard-wrap:hover .card.appcard.remote { outline-style: solid; }

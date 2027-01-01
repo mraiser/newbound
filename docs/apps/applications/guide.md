@@ -29,8 +29,8 @@ The tiles work from the keyboard too: Tab moves from tile to tile, and Enter ope
 Applications fills the window and shows your apps in three sections:
 
 - **Your apps**, the page's heading: installed here and turned on, as big tiles.
-- **Not active**: installed here but turned off, as rows. Each row has the app's icon in gray, its name and **Turn on**.
-- **Offered by your peers**: apps that a connected peer has and this device doesn't, as rows with a dashed edge. Each row says which peer offers it ("From Studio Mac") and has **Install**.
+- **Not active**: installed here but turned off, as rows. Each row has the app's icon in gray, its name, **Turn on** and ⋯ for its menu.
+- **Offered by your peers**: apps that a connected peer has and this device doesn't, as rows with a dashed edge. Each row says which peer offers it ("From Studio Mac") and has **Install** and ⋯.
 
 Each section's name shows how many apps it has. Click the name to fold the section, and again to open it. Newbound remembers it for you. A section with nothing in it doesn't show.
 
@@ -154,8 +154,8 @@ The grid
 
 - `APPS-01` The grid fills the window and shows every app installed on this device, each with its icon and name, in your order (new apps by name).
 - `APPS-02` Clicking an active app's tile opens the app.
-- `APPS-03` **Not active** shows the installed apps that are turned off, as rows with the icon in gray (in color when you hold the mouse over one) and **Turn on**.
-- `APPS-04` **Offered by your peers** shows the apps that a connected peer has and this device doesn't, as rows with a dashed edge, which peer offers each, and **Install**.
+- `APPS-03` **Not active** shows the installed apps that are turned off, as rows with the icon in gray (in color when you hold the mouse over one), **Turn on** and ⋯ for the app's menu.
+- `APPS-04` **Offered by your peers** shows the apps that a connected peer has and this device doesn't, as rows with a dashed edge, which peer offers each, **Install** and ⋯.
 - `APPS-05` A click on a section's name folds it or opens it, and it stays that way for you, wherever you sign in to this Newbound. An empty section doesn't show.
 - `APPS-06` **Details** in a tile's menu opens its details. Clicking an inactive or offered tile opens its details too.
 - `APPS-55` Drag a tile to move it within its section (on touch: hold, then drag); Alt+arrow keys move it from the keyboard; Escape cancels a drag. **Sort A to Z** puts a section back in order. The order is saved for you.
