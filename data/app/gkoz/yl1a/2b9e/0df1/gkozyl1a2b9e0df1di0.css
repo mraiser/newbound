@@ -1218,10 +1218,15 @@
 
 /* ---- 11e. The bell (app.alerts): its glyph, count, panel, banner and pop-ups ----
    As HL-Design draws them (half-light.html's bell, measured). */
-/* the glyph at full strength and centered in its button; the count sits on
-   it, with no gap cut around it */
+/* the glyph centered in its button, at 85% (HL-Design's icon buttons), full
+   when pointed at or open; the count sits on it, with no gap cut around it */
 :root[data-theme="half-light"] .nb-hdr-bell img {
   top: 0;
+  opacity: .85;
+}
+:root[data-theme="half-light"] .nb-hdr-bell:hover img,
+:root[data-theme="half-light"] .nb-hdr-bell:focus-visible img,
+:root[data-theme="half-light"] .nb-hdr-bell[aria-expanded='true'] img {
   opacity: 1;
 }
 :root[data-theme="half-light"] .nb-hdr-badge {
@@ -1279,13 +1284,13 @@
   border-radius: var(--radius-round);
 }
 :root[data-theme="half-light"] .nba-bar {
-  padding: 0 var(--space-12) 0 var(--space-16);
+  padding: 0 var(--space-12) var(--space-4) var(--space-16);
 }
 :root[data-theme="half-light"] .nba-chip {
   border-radius: var(--radius-round);
 }
 :root[data-theme="half-light"] .nba-chip:first-child {
-  padding: 0 var(--space-4);
+  padding: 0;
 }
 :root[data-theme="half-light"] .nba-g {
   padding: 0 20px var(--space-8); /* design-ok: HL-Design's panel, words 20 px in */
@@ -1316,6 +1321,23 @@
   margin: var(--space-16) 20px 0; /* design-ok: words 20 px in */
 }
 
+/* on a computer the panel is HL-Design's: 392 px wide and as tall as what it
+   holds, up to the window less 80 px (so it grows when Alert settings opens);
+   it grows out of the bell as it opens */
+@media (min-width: 760px) {
+  :root[data-theme="half-light"] .nba-pop { /* design-ok: its phone sheet is app.alerts' own @media rule */
+    width: 392px; /* design-ok: HL-Design's bell panel */
+    height: auto;
+    max-height: calc(100vh - 80px); /* design-ok: HL-Design's bell panel */
+    transform-origin: calc(100% - 20px) 0; /* design-ok: from the bell, HL-Design's panels */
+    animation: nba-grow .22s cubic-bezier(.22, .8, .24, 1); /* design-ok: HL-Design's panels open */
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="half-light"] .nba-pop {
+    animation: none;
+  }
+}
 /* no lines inside: the title row and the filter row stand on space alone */
 :root[data-theme="half-light"] .nba-pop-h,
 :root[data-theme="half-light"] .nba-bar {
@@ -1325,7 +1347,7 @@
   font-size: 18px; /* design-ok: HL-Design's panel title, 18 px */
   letter-spacing: -.01em;
 }
-/* quiet buttons: words in the room's color; glass when you point */
+/* quiet buttons: words in the room's color */
 :root[data-theme="half-light"] .nba-q,
 :root[data-theme="half-light"] .nba-chip {
   font-size: 14px;
@@ -1333,23 +1355,106 @@
 :root[data-theme="half-light"] .nba-q {
   color: color-mix(in srgb, var(--accent) 58%, #fff); /* design-ok: HL-Design's quiet words, the room's color lifted */
 }
-:root[data-theme="half-light"] :is(.nba-q, .nba-ib, .nba-chip) {
+/* The bell's buttons take HL-Design's glass when pointed at or reached with
+   the keyboard: a dark pane (24%), a rim of light brightest at its two ends
+   (::before) and a soft light under the pointer (::after, placed by
+   app.alerts' script); the words turn white. The icon buttons, Turn on and a
+   pop-up's ✕ light their edge in the room's color too. In the panel the
+   pane doesn't touch what's behind it (HL-Design's "dry" glass); on the page
+   it brightens it a little. */
+:root[data-theme="half-light"] :is(.nba-q, .nba-ib, .nba-bb, .nba-btn, .nba-icon) {
+  position: relative;
+  isolation: isolate;
   transition: background-color .18s, box-shadow .18s, color .18s;
 }
+:root[data-theme="half-light"] :is(.nba-q, .nba-ib, .nba-bb, .nba-btn, .nba-icon)::before,
+:root[data-theme="half-light"] :is(.nba-q, .nba-ib, .nba-bb, .nba-btn, .nba-icon)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s;
+}
+:root[data-theme="half-light"] :is(.nba-q, .nba-ib, .nba-bb, .nba-btn, .nba-icon)::before {
+  padding: 1px; /* design-ok: the rim is 1 px */
+  background: linear-gradient(86deg, rgb(255 255 255 / .62), rgb(255 255 255 / .2) min(17.6px, 42%), rgb(255 255 255 / .15) max(calc(100% - 17.6px), 58%), rgb(255 255 255 / .56)); /* design-ok: HL-Design's glass rim (play.js artOf) */
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+:root[data-theme="half-light"] :is(.nba-q, .nba-ib, .nba-bb, .nba-btn, .nba-icon)::after {
+  background: radial-gradient(circle 72px at var(--nb-px, 50%) var(--nb-py, 50%), rgb(255 255 255 / .2), transparent); /* design-ok: HL-Design's light under the pointer */
+  transition-duration: .22s;
+}
+:root[data-theme="half-light"] :is(.nba-q, .nba-ib, .nba-bb, .nba-btn, .nba-icon):not([disabled]):is(:hover, :focus-visible)::before,
+:root[data-theme="half-light"] :is(.nba-q, .nba-ib, .nba-bb, .nba-btn, .nba-icon):not([disabled]):is(:hover, :focus-visible)::after {
+  opacity: 1;
+}
 :root[data-theme="half-light"] .nba-q:hover,
+:root[data-theme="half-light"] .nba-q:focus-visible,
 :root[data-theme="half-light"] .nba-ib:hover,
-:root[data-theme="half-light"] .nba-chip:hover {
+:root[data-theme="half-light"] .nba-ib:focus-visible,
+:root[data-theme="half-light"] .nba-bq:hover,
+:root[data-theme="half-light"] .nba-bq:focus-visible,
+:root[data-theme="half-light"] .nba-bs:hover,
+:root[data-theme="half-light"] .nba-bs:focus-visible,
+:root[data-theme="half-light"] .nba-btn:hover,
+:root[data-theme="half-light"] .nba-btn:focus-visible,
+:root[data-theme="half-light"] .nba-icon:hover,
+:root[data-theme="half-light"] .nba-icon:focus-visible {
   background: rgb(0 0 0 / .24); /* design-ok: HL-Design's control glass (play.css .lqp) */
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), inset 0 0 20px -5px color-mix(in srgb, var(--accent) 62%, transparent); /* design-ok: its lit edge, in the room's color */
+  border-color: transparent;
+  box-shadow: none;
   color: var(--text);
 }
-:root[data-theme="half-light"] .nba-q:hover {
-  color: color-mix(in srgb, var(--accent) 58%, #fff); /* design-ok: the words keep their color */
+:root[data-theme="half-light"] .nba-ib:hover,
+:root[data-theme="half-light"] .nba-ib:focus-visible,
+:root[data-theme="half-light"] .nba-bs:hover,
+:root[data-theme="half-light"] .nba-bs:focus-visible,
+:root[data-theme="half-light"] .nba-icon:hover,
+:root[data-theme="half-light"] .nba-icon:focus-visible {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), inset 0 0 20px -5px color-mix(in srgb, var(--accent) 62%, transparent); /* design-ok: its lit edge, in the room's color */
+}
+:root[data-theme="half-light"] .nba-bq:hover,
+:root[data-theme="half-light"] .nba-bq:focus-visible,
+:root[data-theme="half-light"] .nba-bs:hover,
+:root[data-theme="half-light"] .nba-bs:focus-visible {
+  -webkit-backdrop-filter: brightness(1.08) saturate(1.2); /* design-ok: HL-Design's glass on the page */
+  backdrop-filter: brightness(1.08) saturate(1.2); /* design-ok: HL-Design's glass on the page */
 }
 :root[data-theme="half-light"] .nba-q[disabled] {
   background: transparent;
   box-shadow: none;
   color: color-mix(in srgb, var(--accent) 58%, #fff); /* design-ok: the same words, faded */
+}
+/* the filter chips: no glass when pointed at, as in HL-Design; the chosen
+   one wears the drop */
+:root[data-theme="half-light"] .nba-chip {
+  transition: color .18s;
+}
+:root[data-theme="half-light"] .nba-chip:hover {
+  background: transparent;
+  color: var(--text);
+}
+/* the icon buttons' glyphs at 85%, full when pointed at (HL-Design's); ⚙ is
+   the character in the mono font, as HL-Design draws it */
+:root[data-theme="half-light"] .nba-ib img {
+  opacity: .85;
+}
+:root[data-theme="half-light"] .nba-ib:hover img,
+:root[data-theme="half-light"] .nba-ib:focus-visible img {
+  opacity: 1;
+}
+:root[data-theme="half-light"] .nba-gear img {
+  display: none;
+}
+:root[data-theme="half-light"] .nba-gear .nba-gl {
+  display: block;
+  padding-bottom: 2px; /* design-ok: the glyph sits low in its box, HL-Design's ⚙ */
+  font: 400 19px/19px var(--mono); /* design-ok: HL-Design's ⚙ */
 }
 /* the chosen chip: a clear drop with a rim of light */
 :root[data-theme="half-light"] .nba-chip {
@@ -1416,12 +1521,25 @@
   border-radius: var(--radius-round);
   transition: background-color .2s, box-shadow .2s;
 }
+/* a kind and its switch take a tint of the room when pointed at (HL-Design's
+   Alert settings); HL-Design's Alert settings has no group names */
 :root[data-theme="half-light"] .nba-kind:hover {
-  background: rgb(255 255 255 / .07); /* design-ok: HL-Design's panel row, pointed */
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14); /* design-ok: its faint rim */
+  background: color-mix(in srgb, var(--accent) 13%, transparent); /* design-ok: HL-Design's tint on a pointed row */
+  box-shadow: none;
+}
+:root[data-theme="half-light"] .nba-sw {
+  border-radius: 10px; /* design-ok: HL-Design's switch target */
+  transition: background-color .2s;
 }
 :root[data-theme="half-light"] .nba-sw:hover {
-  background: transparent;
+  background: color-mix(in srgb, var(--accent) 13%, transparent); /* design-ok: HL-Design's tint on a pointed switch */
+}
+:root[data-theme="half-light"] .nba-sw:not([aria-checked='true']):not([disabled]):hover i {
+  background: rgb(0 0 0 / .36); /* design-ok: HL-Design's switch, off, pointed */
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .24); /* design-ok: its rim */
+}
+:root[data-theme="half-light"] .nba-set .nba-g {
+  display: none;
 }
 :root[data-theme="half-light"] .nba-sw[disabled] {
   background: none;
@@ -1458,9 +1576,56 @@
 /* the sound: a thin line under the field (Half-Light's fields); the box a
    shade, no line */
 :root[data-theme="half-light"] .nba-pop .nba-in {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 36px; /* design-ok: HL-Design's field in a panel */
+  padding: 0 30px 0 10px; /* design-ok: HL-Design's select, room for its ⌄ */
   border-color: transparent;
-  border-radius: var(--radius-control);
-  background: linear-gradient(color-mix(in srgb, var(--text) 45%, transparent), color-mix(in srgb, var(--text) 45%, transparent)) 50% 100% / calc(100% - 20px) 1px no-repeat; /* design-ok: Half-Light's field at rest, a thin line under it */
+  border-radius: 18px; /* design-ok: HL-Design's field in a panel */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23d8d8da' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E") calc(100% - 10px) 50% / 12px 12px no-repeat, linear-gradient(rgb(255 255 255 / .4), rgb(255 255 255 / .4)) 50% 100% / calc(100% - 20px) 1px no-repeat; /* design-ok: HL-Design's select: its ⌄ and a thin line under it */
+}
+:root[data-theme="half-light"] .nba-pop .nba-in option {
+  background: #1c1c1e; /* design-ok: HL-Design's select list */
+  color: #eee; /* design-ok: HL-Design's select list */
+}
+/* the volume: HL-Design's slider, a 4 px track lit in the room's color as far
+   as the knob, a light pill for the knob (app.alerts' script says how far) */
+:root[data-theme="half-light"] .nba-sound input[type=range] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 20px;
+  background: none;
+}
+:root[data-theme="half-light"] .nba-sound input[type=range]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px; /* design-ok: HL-Design's slider track */
+  background: linear-gradient(90deg, var(--accent) calc(13px + (100% - 26px) * var(--nba-p, .7)), rgb(255 255 255 / .18) 0); /* design-ok: HL-Design's slider track */
+}
+:root[data-theme="half-light"] .nba-sound input[type=range]::-moz-range-track {
+  height: 4px;
+  border-radius: 2px; /* design-ok: HL-Design's slider track */
+  background: linear-gradient(90deg, var(--accent) calc(13px + (100% - 26px) * var(--nba-p, .7)), rgb(255 255 255 / .18) 0); /* design-ok: HL-Design's slider track */
+}
+:root[data-theme="half-light"] .nba-sound input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px; /* design-ok: HL-Design's slider knob */
+  height: 18px; /* design-ok: HL-Design's slider knob */
+  margin-top: -7px; /* design-ok: centered on the 4 px track */
+  border: 0;
+  border-radius: 9px; /* design-ok: HL-Design's slider knob */
+  background: linear-gradient(#f4f4f5, #bcbcbf); /* design-ok: HL-Design's slider knob */
+  box-shadow: inset 0 1px 1px #fff; /* design-ok: its rounded light */
+  transition: scale .25s cubic-bezier(.3, 1.6, .5, 1);
+}
+:root[data-theme="half-light"] .nba-sound input[type=range]::-moz-range-thumb {
+  width: 26px; /* design-ok: HL-Design's slider knob */
+  height: 18px; /* design-ok: HL-Design's slider knob */
+  border: 0;
+  border-radius: 9px; /* design-ok: HL-Design's slider knob */
+  background: linear-gradient(#f4f4f5, #bcbcbf); /* design-ok: HL-Design's slider knob */
+}
+:root[data-theme="half-light"] .nba-sound input[type=range]:active::-webkit-slider-thumb {
+  scale: 1.14 1.06;
 }
 :root[data-theme="half-light"] .nba-box {
   border-color: transparent;
@@ -1483,8 +1648,10 @@
    from the page's edges, a faint line over and under it, 14 px words; Turn
    on is words too, and both buttons turn to glass when pointed at */
 :root[data-theme="half-light"] .nba-banner {
-  margin: 0 var(--space-24);
-  padding: var(--space-8) var(--space-4);
+  flex-wrap: nowrap;
+  gap: 10px; /* design-ok: HL-Design's banner */
+  margin: var(--space-4) var(--space-24) var(--space-12);
+  padding: 0 var(--space-4);
   background: transparent;
   border-top: 1px solid rgb(255 255 255 / .14); /* design-ok: HL-Design's banner lines */
   border-bottom: 1px solid rgb(255 255 255 / .14); /* design-ok: HL-Design's banner lines */
@@ -1495,20 +1662,18 @@
   background: transparent;
   border-radius: var(--radius-round);
   font-size: 14px;
-  transition: background-color .18s, box-shadow .18s, color .18s;
 }
-:root[data-theme="half-light"] .nba-bq:hover,
-:root[data-theme="half-light"] .nba-bs:hover {
-  background: rgb(0 0 0 / .24); /* design-ok: HL-Design's control glass (play.css .lqp) */
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), inset 0 0 20px -5px color-mix(in srgb, var(--accent) 62%, transparent); /* design-ok: its lit edge, in the room's color */
+:root[data-theme="half-light"] .nba-bacts {
+  gap: 10px; /* design-ok: HL-Design's banner */
 }
 :root[data-theme="half-light"] .nba-bs {
+  padding: 0 var(--space-16);
   background: transparent;
   border-color: transparent;
 }
 @media (max-width: 759px) {
   :root[data-theme="half-light"] .nba-banner {
-    margin: 0 var(--space-16);
+    margin: var(--space-4) var(--space-16) var(--space-12);
   }
 }
 
@@ -1582,16 +1747,9 @@
   background: transparent;
   font-weight: 500;
   font-size: 14px;
-  transition: background-color .18s, box-shadow .18s, color .18s;
 }
 :root[data-theme="half-light"] .nba-btn.nba-sm {
   font-size: 14px;
-}
-:root[data-theme="half-light"] .nba-btn:hover,
-:root[data-theme="half-light"] .nba-icon:hover {
-  background: rgb(0 0 0 / .24); /* design-ok: HL-Design's control glass (play.css .lqp) */
-  border-color: transparent;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), inset 0 0 20px -5px color-mix(in srgb, var(--accent) 62%, transparent); /* design-ok: its lit edge, in the room's color */
 }
 /* the main one: words in the room's color; it fills when you point */
 :root[data-theme="half-light"] .nba-btn.nba-primary {
@@ -1611,7 +1769,6 @@
 }
 :root[data-theme="half-light"] .nba-icon {
   border-radius: var(--radius-round);
-  transition: background-color .18s, box-shadow .18s, color .18s;
 }
 
 /* on phones the room dims by 35% under the bell's sheet, as under anything

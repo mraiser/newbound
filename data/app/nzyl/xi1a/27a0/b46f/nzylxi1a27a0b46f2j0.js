@@ -623,6 +623,17 @@ function redrawIcons(){ try { if (PANEL && PANEL.el && PANEL.el.isConnected) dra
 // a look changed in this tab (Themes, a weak device's Graphite): the icons follow
 document.addEventListener('nb-theme', function(){ setTimeout(redrawIcons, 0); });
 document.addEventListener('nb-home', function(){ try { draw(); } catch (x) {} });
+// Half-Light's glass on the bell's buttons has a light under the pointer
+// (HL-Design's glass): it follows the pointer across the button. Graphite
+// draws no light, so it asks nothing.
+document.addEventListener('pointermove', function(e){
+  if (e.pointerType == 'touch' || document.getElementById('nb-flat-css')) return;
+  var b = e.target && e.target.closest && e.target.closest('.nba-q, .nba-ib, .nba-bb, .nba-btn, .nba-icon');
+  if (!b) return;
+  var r = b.getBoundingClientRect();
+  b.style.setProperty('--nb-px', Math.round(e.clientX - r.left) + 'px');
+  b.style.setProperty('--nb-py', Math.round(e.clientY - r.top) + 'px');
+}, { passive: true });
 function gone(seq){ return !!(DROPPED[seq] || (UNDO && UNDO.seqs.indexOf(seq) != -1)); }
 function kept(){ return ROWS.filter(function(r){ return !gone(r.seq); }); }
 function shown(){ return kept().filter(function(r){ return FILTER == 'all' || r.app == FILTER; }); }
@@ -667,7 +678,7 @@ function titleRow(){
   var unread = shown().some(function(r){ return !r.read; });
   return '<div class="nba-pop-h"><h2 class="nba-pop-t" id="nba-pop-t">Alerts</h2>'
     + '<button type="button" class="nba-q nba-mark" data-nba-a="markall" data-k="p:markall"'+(unread ? '' : ' disabled')+'>Mark all read</button>'
-    + '<button type="button" class="nba-ib nba-gear" data-nba-a="settings" data-k="p:settings" aria-label="Alert settings" title="Alert settings">'+img(IMG.settings)+'</button>'
+    + '<button type="button" class="nba-ib nba-gear" data-nba-a="settings" data-k="p:settings" aria-label="Alert settings" title="Alert settings">'+img(IMG.settings)+'<span class="nba-gl" aria-hidden="true">\u2699</span></button>'
     + '<button type="button" class="nba-ib" data-nba-a="close" data-k="p:close" aria-label="Close" title="Close">'+img(IMG.close)+'</button></div>';
 }
 function filterRow(){
@@ -774,7 +785,7 @@ function settingsBody(){
           [{ title: 'Setting key, sound', value: 'nb.alerts.sound' }, { title: 'Setting key, volume', value: 'nb.alerts.volume' }], 's:info-sound')
     + '</span><div class="nba-sound'+(mute ? ' nba-mute' : '')+'">'
     +   '<select class="nba-in" data-nba-in="sound" data-k="s:snd" aria-label="Alert sound">'+opt('chime', 'Chime')+opt('soft', 'Soft')+opt('none', 'No sound')+'</select>'
-    +   '<input type="range" min="0" max="100" step="5" value="'+vol+'" data-nba-in="volume" data-k="s:vol" aria-label="Alert volume" aria-valuetext="'+vol+'%"'+mute+'>'
+    +   '<input type="range" min="0" max="100" step="5" value="'+vol+'" data-nba-in="volume" data-k="s:vol" aria-label="Alert volume" aria-valuetext="'+vol+'%" style="--nba-p:'+(vol / 100)+'"'+mute+'>'
     +   '<output aria-hidden="true">'+vol+'%</output>'
     +   '<button type="button" class="nba-ib nba-sm nba-play" data-nba-a="play" data-k="s:play" aria-label="Play the sound" title="Play it"'+mute+'>'+img(IMG.play)+'</button></div></div>'
     + '<div class="nba-help nba-shelp">Both are for this browser only. Calls ring at this volume.</div>'
@@ -949,6 +960,7 @@ function onInput(e){
   if (w != 'volume') return;
   store('volume', Math.round(Math.max(0, Math.min(100, +t.value))));
   t.setAttribute('aria-valuetext', t.value+'%');
+  t.style.setProperty('--nba-p', t.value / 100); // how far the slider's track is filled (Half-Light draws it)
   if (t.nextElementSibling) t.nextElementSibling.textContent = t.value+'%';
 }
 function onChange(e){

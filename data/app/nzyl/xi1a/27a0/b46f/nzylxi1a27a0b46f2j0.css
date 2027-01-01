@@ -117,7 +117,10 @@
 .nba-ib:hover { color: var(--text); }
 .nba-ib:hover img, .nba-ib:focus-visible img { opacity: 1; }
 .nba-ib.nba-sm { width: 28px; height: 28px; }
-/* ⚙ (Alert settings) is the kit's settings.svg, like ✕ and ←: no glyph rule */
+/* ⚙ (Alert settings) is the kit's settings.svg, like ✕ and ←. Half-Light
+   draws it as HL-Design does, the ⚙ character in the mono font: it's in the
+   button too, shown by that look only (app.half_light) */
+.nba-gl { display: none; }
 /* quiet buttons: Mark all read, Clear all, Undo */
 .nba-q {
   height: 28px;
@@ -378,6 +381,8 @@
    the pop-ups: Graphite draws them as solid cards with a colored stripe on the left
    (app.graphite), Half-Light as glass with a lit edge */
 .nba-card { position: fixed; top: 68px; left: 50%; transform: translateX(-50%); z-index: 9990; width: 480px; max-width: calc(100vw - 24px); border-style: solid; animation: nba-drop .22s ease-out; text-align: left; }
+/* how Half-Light's panel grows out of its bell (app.half_light) */
+@keyframes nba-grow { from { opacity: 0; transform: scale(.94) translateY(-6px); } }
 @keyframes nba-drop { from { transform: translate(-50%, -12px); opacity: 0; } }
 .nba-top { display: flex; align-items: flex-start; gap: 12px; padding: 14px 10px 0 14px; }
 .nba-badge { width: 44px; height: 44px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; border-width: 1px; border-style: solid; color: var(--accent); }
@@ -468,6 +473,8 @@
 
 /* parts only the looks draw (app.graphite, app.half_light): named here, empty,
    so they stay the kit's own classes */
+.nba-gear {}
+.nba-set {}
 .nb-hdr-bell.nb-hdr-has-badge img {}
 .nba-box.nba-good {}
 .nba-btn.nba-primary {}
