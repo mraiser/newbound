@@ -17,6 +17,12 @@ function animateTo(el, props, ms, cb) {
 
 function kit(){ return document.body.api && document.body.api.ui; }
 
+// Add control's parts (.add-control-b) move into the kit's popover while it
+// is open and back to .add-control-park when it closes, so a lookup under
+// ME alone finds nothing while it's open: look in the open popover first.
+function addRoot(){ return (me.addPop && me.addPop.body && me.addPop.body.querySelector('.add-control-b')) || ME; }
+function addPart(sel){ return addRoot().querySelector(sel); }
+
 // A question before an act (the old confirm()): the kit's dialog, its text
 // escaped (peer names are peer-reported, F3). yes() runs only on OK.
 function ask(title, text, ok, yes){
@@ -224,7 +230,7 @@ me.ready = function(){
   setTimeout(availableFallback, 8000);
 
   function gotAvailable(result){
-    var el = ME.querySelector('.add-control-available');
+    var el = addPart('.add-control-available');
     if (result.status != 'ok'){
       // F16: the shared wording (errText), as text (F3)
       el.textContent = errText(result);
@@ -282,7 +288,7 @@ me.ready = function(){
           // controls_shared NOW and push onto the fresh list. 'NOT FOUND'
           // means the peer has never shared a control (start empty); any
           // other failure writes nothing and says why in the popup.
-          var errEl = ME.querySelector('.add-control-error');
+          var errEl = addPart('.add-control-error');
           errEl.textContent = '';
           json('../peer/remote/'+ME.DATA.id+'/app/read', "lib=runtime&id=controls_shared", function(rr){
             var fresh;
@@ -390,7 +396,7 @@ function buildControls(){
 function markAdded(list){
   var on = {};
   (list || []).forEach(function(c){ if (c && c.type) on[c.type] = true; });
-  ME.querySelectorAll('.add-control-available .add-ctl-item').forEach(function(td){
+  addRoot().querySelectorAll('.add-control-available .add-ctl-item').forEach(function(td){
     var added = on[td.dataset.type] === true;
     td.classList.toggle('added', added);
     td.setAttribute('aria-disabled', added ? 'true' : 'false');

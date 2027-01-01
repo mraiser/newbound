@@ -346,6 +346,7 @@
 .addusercard .codesummary .codeok{ color:var(--good); }
 .addusercard .codehint{ font-size:13px; line-height:20px; color:var(--text-dim); }
 .addusercard .codehint:empty{ display:none; }
+.addusercard .codestun{ margin:8px 0 0; font-size:13px; line-height:20px; color:var(--text-dim); }
 .addusercard .codesep{ height:1px; margin:var(--space-16) 0; background:var(--line-soft); }
 .addusercard .codepaste{ min-height:64px; font-family:var(--mono); font-size:13px; resize:vertical; }
 .addusercard .codesummary{ margin:0 0 var(--space-16); font-size:13px; line-height:20px; color:var(--text); }
