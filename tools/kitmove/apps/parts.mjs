@@ -1375,14 +1375,20 @@ export const partsTasks = [
       // Half-Light learns Applications' room, its icon's ink
       await t.open('/app/index.html');
       await t.eval(`new Promise((ok) => document.body.ui.theme.set('half-light', ok))`);
-      await t.until(async () => (await t.eval(`document.body.ui.room.current()`)) === '#56a3d9', 'Applications\' room on the first page', 8000);
-      // the second page: its first Half-Light frame already has it, before app.ui runs
-      await t.open('/app/index.html?second=1');
-      const h = await t.eval(first);
-      t.expect(h && !h.ui, 'the page was in Half-Light only once app.ui ran (no head theme line?): ' + JSON.stringify(h));
-      t.expect(h && h.room === '#56a3d9', 'the second page\'s first Half-Light frame has room “' + (h && h.room) + '”, not Applications\' #56a3d9: ' + JSON.stringify(h));
+      try {
+        await t.until(async () => (await t.eval(`document.body.ui.room.current()`)) === '#56a3d9', 'Applications\' room on the first page', 8000);
+        // the second page: its first Half-Light frame already has it, before app.ui runs. A
+        // page that loads fast may have run app.ui by its very first frame; Half-Light from
+        // frame 0 is then the proof (no frame was ever drawn in the default)
+        await t.open('/app/index.html?second=1');
+        const h = await t.eval(first);
+        t.expect(h && (h.at === 0 || !h.ui), 'the page was in Half-Light only once app.ui ran (no head theme line?): ' + JSON.stringify(h));
+        t.expect(h && h.room === '#56a3d9', 'the second page\'s first Half-Light frame has room “' + (h && h.room) + '”, not Applications\' #56a3d9: ' + JSON.stringify(h));
+      } finally {
+        // Graphite again, whatever happened above, so a failure here can't leave the tasks after it in Half-Light
+        await t.eval(`new Promise((ok) => document.body.ui.theme.set('graphite', ok))`);
+      }
       // Graphite: nothing set on any frame
-      await t.eval(`new Promise((ok) => document.body.ui.theme.set('graphite', ok))`);
       await t.open('/app/index.html?second=2');
       const g = await t.eval(`(window.__kmFrames || []).filter((x) => x.inline).length`);
       t.expect(g === 0, 'in Graphite --room was set on ' + g + ' frames');

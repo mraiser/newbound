@@ -111,6 +111,9 @@ export function themeTasks(page, { ownUi = false, notOnKit = null } = {}) {
       id: 'theme-follows-person', group: 'themeperson', features: [], timeout: 180, needs: ['A', 'B'],
       title: 'The theme follows the person to a fresh browser; peers and user records are left alone',
       run: async (t) => {
+        // a whole-suite run in another look (KITMOVE_LOOK) puts every person in that look, the
+        // second person (tester) too, who must never have picked one here: this one is Graphite's
+        if (process.env.KITMOVE_LOOK && process.env.KITMOVE_LOOK !== 'graphite') { t.ctx.note = 'not in a ' + process.env.KITMOVE_LOOK + ' run'; return; }
         const dir = t.instance('A').dir;
         const users0 = tree(join(dir, 'users'));
         // "a runtime record": a record in the store (the runtime library, most
