@@ -478,6 +478,42 @@
   letter-spacing: -.02em;
 }
 
+/* ---- 6d. Gallery cards (the kit's .nb-gallery-card): words at rest; glass in the
+   room's color when you point or reach one with the keyboard, as
+   HL-Design's cards (Dev's libraries). The words stay on the content's
+   edge and the glass reaches 18 px past them; on phones the card keeps to
+   the edge ---- */
+:root[data-theme="half-light"] .nb-gallery {
+  margin-inline: -18px; /* design-ok: HL-Design's card glass reaches 18 px past its words */
+}
+:root[data-theme="half-light"] .nb-gallery-card {
+  border: 0;
+  border-radius: 16px; /* design-ok: HL-Design's cards, 16 px corners */
+  background: transparent;
+  transition: background-color .25s, box-shadow .25s;
+}
+:root[data-theme="half-light"] .nb-gallery-card:is(:hover, :focus-visible, :focus-within) {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), inset 0 0 20px -5px color-mix(in srgb, var(--accent) 62%, transparent); /* design-ok: Half-Light's glass: a lit edge and a glow from inside */
+}
+/* a touch screen can't point, so every card shows its glass */
+@media (any-hover: none) {
+  :root[data-theme="half-light"] .nb-gallery-card {
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+  }
+}
+@media (max-width: 759px) {
+  :root[data-theme="half-light"] .nb-gallery {
+    margin-inline: 0;
+  }
+}
+/* "More contrast" shows every card's edge */
+@media (prefers-contrast: more) {
+  :root[data-theme="half-light"] .nb-gallery-card {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5); /* design-ok: Half-Light's Show edges, on with More contrast */
+  }
+}
+
 /* ---- 7. What floats is glass: menus, popovers, drawers, toasts, the search panel ---- */
 :root[data-theme="half-light"] :is(.nb-tmenu, .nb-you-menu, .nb-info-pop, .nb-find-panel, .nba-pop, .nb-toast, .nba-toast, .nb-pop, .nb-drawer) {
   background: rgb(14 14 15 / .8); /* design-ok: Half-Light's glass panel */

@@ -1976,6 +1976,37 @@ fieldset.nb-checks legend { padding: 0; margin: 0 0 var(--space-4); font: 400 13
    app puts it on its own wrapper (docs/kit.md). */
 .nb-page {}
 
+/* a gallery card: one thing in a gallery, opened with a click (Dev's
+   libraries). .nb-gallery lays them out across the page's width, at least
+   300 px each, one column on phones. The app draws what's inside; each
+   look paints the card: Graphite a panel with a line, Half-Light words
+   only, with glass in the room's color when you point (docs/kit.md). */
+.nb-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: var(--space-12);
+}
+.nb-gallery-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-12);
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 92px;
+  margin: 0;
+  padding: var(--space-16) 18px; /* design-ok: HL-Design's card, its words 18 px in */
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.nb-gallery-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 /* switch (§X.11): a 28 × 16 track with a 10 px knob, in a 32 px button */
 .nb-sw {
   display: inline-flex;
