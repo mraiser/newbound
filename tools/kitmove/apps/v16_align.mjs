@@ -26,10 +26,12 @@ const CONFIRM = (sel) => `(() => { ${H}
     rowEnd: R(row).right > R(b).right - pad + 0.5 ? d(R(row).right - (R(b).right - pad)) : 0,
     bodyToBottom: d(R(p).bottom - bB - R(b).bottom), noFoot: p.querySelector(':scope > .nb-foot').getClientRects().length ? 9 : 0 }; })()`;
 // the footer back: its buttons on one line, 16 px from the panel's right edge
+// (Half-Light: 20, the mockup's panel side)
 const FOOT = (sel) => `(() => { ${H}
   const p = document.querySelector('${sel}'), f = p.querySelector(':scope > .nb-foot'), bs = [...f.querySelectorAll('.nb-btn')], cs = getComputedStyle(p);
+  const side = document.documentElement.getAttribute('data-theme') === 'half-light' ? 20 : 16;
   // from the panel's inside edges: its own 1 px border isn't a misalignment
-  return { buttons: Math.max(...bs.map((x) => d(mid(R(x)) - mid(R(f)) - 0.5))), edge: d(R(p).right - parseFloat(cs.borderRightWidth) - R(bs[bs.length - 1]).right - 16),
+  return { buttons: Math.max(...bs.map((x) => d(mid(R(x)) - mid(R(f)) - 0.5))), edge: d(R(p).right - parseFloat(cs.borderRightWidth) - R(bs[bs.length - 1]).right - side),
     atBottom: d(R(p).bottom - parseFloat(cs.borderBottomWidth) - R(f).bottom) }; })()`;
 // the header with a path: everything on the center line, the first button
 // 24 px in (8 px on phones), the step 8 px after it (phones), the same right edge
