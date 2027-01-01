@@ -30,26 +30,28 @@ var SLOW_KEY = 'nb-hl-slow';  /* this browser draws the lamp slowly: still */
 
 /* Each effect, as the Themes page's editor will show it. The values are the
    locked defaults (HALF-LIGHT.md v1.1 and its tokens). */
+/* group: the heading ⚙ ▸ Look shows it under (HL-Design's Light and Movement);
+   detail: a finer one, shown there only with Show details */
 var EFFECTS = [
-  { id: 'lamp', name: 'Ceiling lamp', type: 'choice', value: 'auto',
+  { id: 'lamp', group: 'Light', name: 'Ceiling lamp', type: 'choice', value: 'auto',
     options: [{ value: 'auto', name: 'Moving where this computer can' }, { value: 'moving', name: 'Moving' },
               { value: 'still', name: 'Still' }, { value: 'off', name: 'Off' }],
     help: 'The lamp over every page. A computer without a graphics card shows Graphite instead; shown there anyway, the lamp stands still.' },
-  { id: 'brightness', name: 'Brightness', type: 'range', value: 50, min: 20, max: 70, step: 5, unit: '%' },
-  { id: 'flame', name: 'Flame', type: 'choice', value: 'candle',
+  { id: 'brightness', group: 'Light', name: 'Brightness', type: 'range', value: 50, min: 20, max: 70, step: 5, unit: '%' },
+  { id: 'flame', group: 'Light', name: 'Flame', type: 'choice', value: 'candle',
     options: [{ value: 'candle', name: 'Candle' }, { value: 'steady', name: 'Steady' }],
     help: 'A candle moves a little. "Reduce motion" keeps it steady.' },
-  { id: 'shape', name: 'Shape', type: 'choice', value: 'down',
+  { id: 'shape', group: 'Light', name: 'Shape', type: 'choice', value: 'down',
     options: [{ value: 'pool', name: 'Pool' }, { value: 'down', name: 'Downlight' }, { value: 'cove', name: 'Along the ceiling' }] },
-  { id: 'reach', name: 'Reach', type: 'range', value: 460, min: 120, max: 800, step: 20, unit: 'px',
+  { id: 'reach', group: 'Light', detail: true, name: 'Reach', type: 'range', value: 460, min: 120, max: 800, step: 20, unit: 'px',
     help: 'How far the light gets before it is gone.' },
-  { id: 'spot', name: 'Bright spot', type: 'range', value: 90, min: 30, max: 150, step: 5, unit: 'px' },
-  { id: 'height', name: 'Lamp above the page', type: 'range', value: 24, min: 0, max: 120, step: 4, unit: 'px' },
-  { id: 'hall', name: 'Light in Applications', type: 'range', value: 30, min: 0, max: 100, step: 5, unit: '%',
+  { id: 'spot', group: 'Light', detail: true, name: 'Bright spot', type: 'range', value: 90, min: 30, max: 150, step: 5, unit: 'px' },
+  { id: 'height', group: 'Light', detail: true, name: 'Lamp above the page', type: 'range', value: 24, min: 0, max: 120, step: 4, unit: 'px' },
+  { id: 'hall', group: 'Light', name: 'Light in Applications', type: 'range', value: 30, min: 0, max: 100, step: 5, unit: '%',
     help: 'Applications is the hall: its own light stays low, so the apps\u2019 lamps show.' },
-  { id: 'smoothing', name: 'Smoothing', type: 'range', value: 25, min: 0, max: 80, step: 1,
+  { id: 'smoothing', group: 'Light', detail: true, name: 'Smoothing', type: 'range', value: 25, min: 0, max: 80, step: 1,
     help: 'A pinch of noise so the light never shows bands.' },
-  { id: 'flash', name: 'A new failure flashes', type: 'switch', value: true,
+  { id: 'flash', group: 'Movement', name: 'A new failure flashes', type: 'switch', value: true,
     help: 'Until you\u2019ve seen it. Off: it keeps its red edge, still.' }
 ];
 var lampEffect = EFFECTS[0];

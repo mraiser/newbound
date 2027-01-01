@@ -1831,6 +1831,72 @@ textarea.nb-input { height: auto; min-height: var(--control-height); padding: 5p
 .nb-help-mbo ul { margin: 0 0 var(--space-12); padding-left: var(--space-16); }
 .nb-help-mbo li + li { margin-top: var(--space-4); }
 @media (prefers-reduced-motion: reduce) { .nb-mbo-chev { transition: none; } }
+
+/* ⚙'s pages (§X.12; HL-Design's ⚙): Settings | Look | Design under the
+   title, Room color first on Settings, and the kit's Look and Design pages
+   (app.ui's gearWith: every drawer that ends with This app) */
+.nb-gtabs { flex: none; display: flex; gap: 2px; margin: var(--space-12) 0 0; padding: 3px; border-radius: var(--radius-round); background: var(--ground); } /* design-ok: HL-Design's ⚙ tabs, 2 px apart in a 3 px well */
+/* in the kit's drawer, on its body's side; an app's own dialog has its own */
+.nb-drawer > :is(.nb-gtabs, .nb-groom) { margin-left: var(--space-16); margin-right: var(--space-16); }
+.nb-gtabs button, .nb-gseg button {
+  height: 28px; /* design-ok: HL-Design's ⚙ tabs and choices */
+  padding: 0 10px; /* design-ok: HL-Design's ⚙ tabs and choices */
+  border: 0;
+  border-radius: var(--radius-round);
+  background: none;
+  color: var(--text-dim);
+  font: 500 13px/20px var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nb-gtabs button { flex: 1; min-width: 0; }
+.nb-gtabs button:hover, .nb-gseg button:hover { background: var(--panel-2); color: var(--text); }
+.nb-gtabs button[aria-pressed="true"], .nb-gseg button[aria-pressed="true"] { background: var(--panel-3); color: var(--text); }
+.nb-gtabs button:focus:not(:focus-visible), .nb-gseg button:focus:not(:focus-visible) { outline: none; }
+.nb-gtabs button:focus-visible, .nb-gseg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nb-gseg { display: flex; flex-wrap: wrap; gap: 2px; margin: 0 -10px; } /* design-ok: HL-Design's choices, 2 px apart, their words on the content's edge */
+/* Room color: Automatic, ten colors and Any color, each a 16 px dot in a 28 px button */
+.nb-groom { flex: none; margin: var(--space-12) 0 0; }
+.nb-groom[hidden] { display: none; }
+.nb-groom-l { display: block; margin: 0 0 var(--space-8); font: 400 13px/20px var(--sans); color: var(--text); }
+.nb-groom-c { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } /* design-ok: HL-Design's room colors, 6 px apart */
+.nb-groom-c [data-nb-room], .nb-groom-any {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px; /* design-ok: HL-Design's room color button */
+  height: 28px; /* design-ok: HL-Design's room color button */
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-round);
+  background: none;
+  cursor: pointer;
+}
+.nb-groom-c [data-nb-room]::before, .nb-groom-any::before { content: ""; width: 16px; height: 16px; border-radius: var(--radius-round); background: var(--nb-groom, var(--room)); }
+.nb-groom-c .nb-groom-a { display: inline-flex; gap: var(--space-8); width: auto; padding: 0 var(--space-12) 0 var(--space-8); font: 500 13px/28px var(--sans); color: var(--text); } /* design-ok: HL-Design's Automatic, as high as the dots */
+.nb-groom-any::before { background: conic-gradient(#ff5a5a, #ffd84a, #57d36b, #35b8f0, #7a6bff, #f0699c, #ff5a5a); } /* design-ok: HL-Design's Any color, a wheel of colors */
+.nb-groom-any input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.nb-groom-c [aria-checked="true"], .nb-groom-any.on { box-shadow: inset 0 0 0 1.5px var(--text); } /* design-ok: HL-Design's picked color, a 1.5 px ring */
+.nb-groom-c [data-nb-room]:focus:not(:focus-visible) { outline: none; }
+.nb-groom-c [data-nb-room]:focus-visible, .nb-groom-any:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* one page at a time: Settings is the drawer as the app made it */
+:is(.nb-drawer, [role="dialog"])[data-nb-gpage="set"] > .nb-gpage,
+:is(.nb-drawer, [role="dialog"])[data-nb-gpage="look"] > :not(.nb-ghead, .nb-gtabs, .nb-gpage-look),
+:is(.nb-drawer, [role="dialog"])[data-nb-gpage="design"] > :not(.nb-ghead, .nb-gtabs, .nb-gpage-design) { display: none; }
+.nb-gsec + .nb-gsec { margin-top: var(--space-24); }
+.nb-gsec-h { margin: 0 0 var(--space-8); font: 500 13px/20px var(--sans); color: var(--text); }
+.nb-gsec > .nb-help { margin-top: var(--space-8); }
+.nb-gfx + .nb-gfx { margin-top: var(--space-12); }
+.nb-gfx .nb-help { margin-top: var(--space-4); }
+.nb-gfx-l { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-8); margin: 0 0 var(--space-4); font: 400 13px/20px var(--sans); color: var(--text); }
+.nb-gfx-l output { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.nb-gfx .nb-setrow { border-bottom: 0; }
+.nb-grange { display: block; width: 100%; margin: 0; accent-color: var(--accent); }
+.nb-gmore { margin: var(--space-8) 0 0 -15px; } /* design-ok: a quiet button's words line up with the content's edge (14 px padding + 1 px border) */
+.nb-gback { margin-top: var(--space-24); }
+/* the finer effects only with Show details */
+body:not(.nb-details) .nb-gdet { display: none; }
 .nb-field .nb-field-err { margin-top: 0; }
 
 /* checkbox with its words (§X.11): a 32 px row, the box on the first line,
