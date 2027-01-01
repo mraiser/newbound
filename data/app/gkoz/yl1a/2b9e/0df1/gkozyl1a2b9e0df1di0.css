@@ -470,6 +470,15 @@
 :root[data-theme="half-light"] .nb-page {
   background: transparent;
 }
+/* a page's heading is HL-Design's big one: 26 px, a little tighter
+   (half-light.html's .hl-ph .page-heading, measured on Files, Automations,
+   Development, Nebula and Calls at 1440 and 390). A state or system page
+   keeps the kit's heading: HL-Design draws those smaller, under their door */
+:root[data-theme="half-light"] .nb-ph:not(.nb-state, .nb-syscol) h2 {
+  font-size: 26px; /* design-ok: HL-Design's page heading (--big) */
+  line-height: 1.2;
+  letter-spacing: -.02em;
+}
 
 /* ---- 7. What floats is glass: menus, popovers, drawers, toasts, the search panel ---- */
 :root[data-theme="half-light"] :is(.nb-tmenu, .nb-you-menu, .nb-info-pop, .nb-find-panel, .nba-pop, .nb-toast, .nba-toast, .nb-pop, .nb-drawer) {
