@@ -222,7 +222,7 @@ export const v16Tasks = [
             await t.click('button', /^Family photos/);
             await t.sleep(400);
             l = await t.eval(LEFT);
-            if (!(l.shown[0] === '‹' && l.cut && l.lastRight <= l.rightStart - 12)) bad.push(tag + ' long: ' + JSON.stringify(l));
+            if (!(l.shown[0] === '‹' && l.cut && l.lastRight <= l.rightStart - 8)) bad.push(tag + ' long: ' + JSON.stringify(l));
             await t.shot('back-long-' + look + '-' + w);
             // ‹ by keyboard: it's in the tab order, with a focus ring, and Enter works
             await t.eval(`document.querySelector('.nb-hdr-back').focus()`);

@@ -394,7 +394,7 @@ export const gapsTasks = [
   },
   {
     id: 'kit-tabs-row', group: 'parts', features: [], timeout: 300,
-    title: 'Alex\'s pick A: when even the compact header would cut the title (Automations\' four tabs, 760 to about 840 px), the tabs get their own row, as on phones, the action at its end as its icon; by fit, not by a width; back in the header as soon as it fits, with no flip-flop; Half-Light styles it',
+    title: 'Alex\'s pick A: when even the compact header would cut the title (Automations\' four tabs, 760 to about 820 px with v1.22\'s sizes), the tabs get their own row, as on phones, the action at its end as its icon; by fit, not by a width; back in the header as soon as it fits, with no flip-flop; Half-Light styles it',
     run: async (t) => {
       const M = `(() => { const tl = document.querySelector('.nb-hdr-title'), h = document.querySelector('.nb-hdr'), row = document.querySelector('.nb-hdr-tabrow'), a = document.querySelector('.nb-hdr-action');
         const R = (e) => e.getBoundingClientRect();
@@ -422,9 +422,9 @@ export const gapsTasks = [
             if (x.own && !(x.actInRow && x.actW === 32 && x.actRight === 24 && x.compact && x.inHeader === 0 && x.rowOver <= 0)) bad.push(look + ' ' + w + ': the row isn\'t laid out as on phones ' + JSON.stringify(x));
             if (w >= 900 && x.own) bad.push(look + ' ' + w + ': the tabs left the header though the compact header fits');
           }
-          // loaded straight at 820, 760 and 800 (the bell, You and the search box arrive after the first look): the row
+          // loaded straight at 800, 760 and 780 (the bell, You and the search box arrive after the first look): the row
           let x;
-          for (const w of [820, 760, 800]) {
+          for (const w of [800, 760, 780]) {
             await t.viewport(w, 900, false);
             await fresh(t, 'part=state&kind=empty');
             await automationsHeader(t);

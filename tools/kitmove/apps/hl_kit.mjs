@@ -94,7 +94,7 @@ export const hlKitTasks = [
   },
   {
     id: 'kit-app-glyph', group: 'hlkit', features: ['APPS-58'], timeout: 180,
-    title: 'The page\'s app for a theme (kit 14): nothing in Graphite; Half-Light shows the app\'s icon before its name, the name doesn\'t move, not on phones',
+    title: 'The page\'s app for a theme (kit 14): nothing in Graphite; Half-Light shows the app\'s icon before its name in HL-Design\'s 34 px box, the name doesn\'t move, phones too',
     run: async (t) => {
       const state = () => t.eval(`(() => { const R = document.documentElement, p = document.querySelector('.nb-hdr .nb-hdr-path'), b = p && getComputedStyle(p, '::before');
         return { app: R.getAttribute('data-nb-app'), glyph: R.style.getPropertyValue('--nb-app-glyph').slice(0, 30), before: b ? [b.display, b.width, b.backgroundImage.slice(0, 30), b.content] : null,
@@ -110,18 +110,18 @@ export const hlKitTasks = [
         await t.until(async () => (await state()).glyph !== '', 'the icon', 10000);
         const h = await state();
         t.expect(h.app === 'security' && /^url\("data:image\/svg\+xml/.test(h.glyph), 'Half-Light: ' + JSON.stringify(h));
-        t.expect(h.before[0] !== 'none' && h.before[3] === '""' && h.before[1] === '20px' && h.before[2].startsWith('url('), 'no icon before the name: ' + JSON.stringify(h));
+        t.expect(h.before[0] !== 'none' && h.before[3] === '""' && h.before[1] === '34px' && h.before[2].startsWith('url('), 'no icon before the name: ' + JSON.stringify(h));
         t.expect(h.title > g.title, 'the name didn\'t make room for the icon: ' + g.title + ' → ' + h.title);
         // the second page: the copy is there before the header draws, so the name never moves
         await fresh(t, '/security/index.html');
         const first = await state();
         t.expect(first.glyph !== '' && first.title === h.title, 'the second page waited for the icon: ' + JSON.stringify(first));
         await t.shot('half-light');
-        // phones: the name needs the room
+        // phones: the icon stays, as HL-Design's header (hl2-header round 2); only beside ‹ does it go
         await t.viewport(390, 844, true);
         await fresh(t, '/security/index.html');
         const p = await state();
-        t.expect(p.before[0] === 'none', 'a phone shows the icon: ' + JSON.stringify(p));
+        t.expect(p.before[0] !== 'none' && p.before[1] === '34px', 'a phone hides the icon: ' + JSON.stringify(p));
         await t.shot('half-light-390');
       } finally {
         await t.viewport(1440, 900, false);

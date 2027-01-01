@@ -55,7 +55,7 @@ const LIST = `(() => { ${H}
 const TABROW = `(() => { ${H}
   const row = document.querySelector('.nb-hdr-tabrow'), a = row.querySelector('.nb-hdr-action'), tabs = [...row.querySelectorAll('.nb-hdr-tab')];
   const on = tabs.find((x) => x.getAttribute('aria-current') === 'page');
-  return { action: d(mid(R(a)) - mid(R(row)) + 0.5), actionEdge: d(innerWidth - R(a).right - 16), firstTab: d(W(tabs[0]).left - 16 - (parseFloat(getComputedStyle(tabs[0]).paddingLeft))),
+  return { action: d(mid(R(a)) - mid(R(row)) + 0.5), actionEdge: d(innerWidth - R(a).right - (innerWidth < 760 ? 8 : 24)), firstTab: d(W(tabs[0]).left - (innerWidth < 760 ? 8 : 24) - (parseFloat(getComputedStyle(tabs[0]).paddingLeft))),
     words: d(Math.max(...tabs.map((x) => mid(W(x)))) - Math.min(...tabs.map((x) => mid(W(x))))), // the chosen tab: Graphite underlines it on the row's bottom edge; Half-Light makes it a pill, centered in the row
     line: !on ? 0 : getComputedStyle(on).borderBottomStyle !== 'none' && parseFloat(getComputedStyle(on).borderBottomWidth) > 0 ? d(R(on).bottom - R(row).bottom) : d(mid(R(on)) - mid(R(row)) + 0.5) }; })()`;
 
