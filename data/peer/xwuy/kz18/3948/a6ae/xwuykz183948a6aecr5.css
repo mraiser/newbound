@@ -449,5 +449,6 @@ body.nb-details .hudpanel.isadmin .hudcrateform { display: flex; }
 .hudpanel .moon-open:hover{ background:var(--accent-tint); }
 .hudpanel .moon-open:focus-visible{ background:var(--accent); color:var(--on-accent); outline:2px solid var(--accent); outline-offset:2px; }
 
-/* a quiet button first in its row: its words on the content's edge */
-.hudpanel .hudkey-verify.hideme + .hudkey-forget { margin-left: -15px; } /* design-ok: a quiet button's words line up with the content's edge (14 px padding + 1 px border), as app.ui's states do */
+/* a quiet button first in its row: its words on the content's edge. The
+   offset is the button's own side in the look that draws it, so the js
+   (keyEdge) measures it rather than this sheet naming one look's numbers. */
