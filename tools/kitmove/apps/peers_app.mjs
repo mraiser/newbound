@@ -326,14 +326,20 @@ const ALL = [
       await t.eval(blur);
       await t.page.key('?', { text: '?' });
       await t.gone('dialog', 'Peers help');
-      // Half-Light: the panel floats 12 px in; the plate still keeps 12 px
+      // Half-Light: the panel floats 12 px in. Before Peers' Half-Light look
+      // (hl2-peers) the page made room for it and the plate kept 12 px from
+      // it; since, help opens over the map (HALF-LIGHT.md): the page makes no
+      // room, the header's right side stays 24 px from the window's edge, and
+      // the panel starts under the header, so ? can still close it.
       const theme = (id) => t.eval(`new Promise((ok) => document.body.ui.theme.set(${JSON.stringify(id)}, ok))`);
       await theme('half-light');
       try {
         await t.click(role, 'Help', { settle: 800 });
         await t.find('dialog', 'Peers help');
         g = await t.eval(clear);
-        t.expect(g.theme === 'half-light' && g.gap === 12, 'Half-Light: the right plate isn\'t 12 px from the help panel: ' + JSON.stringify(g));
+        const over = await t.eval(`(()=>{const lit=!!document.querySelector('.peers-lit');if(!lit)return null;const p=document.querySelector('.peers-hdr .nb-hdr-right').getBoundingClientRect(),h=document.querySelector('.peers-hdr .nb-hdr').getBoundingClientRect(),d=__km.one('dialog','Peers help').getBoundingClientRect();return {edge:Math.round(innerWidth-p.right),under:Math.round(d.top-h.bottom),beside:document.documentElement.classList.contains('nb-beside')}})()`);
+        if (over) t.expect(g.theme === 'half-light' && over.edge === 24 && over.under >= 0 && !over.beside, 'Half-Light: help doesn\'t open over the map, under the header, the header staying 24 px in: ' + JSON.stringify(over));
+        else t.expect(g.theme === 'half-light' && g.gap === 12, 'Half-Light: the right plate isn\'t 12 px from the help panel: ' + JSON.stringify(g));
         await t.shot('help-half-light');
         await t.press('Escape');
         await t.gone('dialog', 'Peers help');

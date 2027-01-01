@@ -564,8 +564,11 @@ function peersGrid(){
 // In those looks the floor fades into the dark, each orb has a soft light
 // round it and the one you point at or open lights the floor under it
 // (peer_model), the header floats on a soft shade with no plates, and the
-// This device card is the room's glass (.peers-lit in the css). Graphite and
-// the looks made from it stay exactly as before. Followed live: a look
+// This device card is the room's glass (.peers-lit in the css), and help
+// opens over the map, the page and the header staying where they are
+// (HALF-LIGHT.md: "On Atlas and Peers the help opens over the map"; the
+// kit's ui.panelsOver). Graphite and the looks made from it stay exactly as
+// before, help beside the page. Followed live: a look
 // switched here or in another tab changes the scene without a reload.
 var LIT_FLOOR = -1.35;
 me.lit = false;
@@ -578,6 +581,7 @@ function litLook(){
 function litApply(){
   var on = litLook();
   ME.classList.toggle('peers-lit', on);
+  if (UI) UI.panelsOver = on;
   if (on == me.lit) return;
   me.lit = on;
   var h = me.host;

@@ -645,9 +645,6 @@
    edge and a soft inner glow, with the canvas darkened behind it so the
    scene's lines don't run through its words. Flat keeps its bar. */
 .peers-lit:not(.peers-isflat) .peers-hdr{ left:var(--space-24); right:var(--space-24); }
-@media (min-width:760px){
-  html.nb-beside .peers-lit:not(.peers-isflat) .peers-hdr{ right:calc(var(--beside-edge, 0px) + var(--space-24)); }
-}
 .peers-lit:not(.peers-isflat) .peers-hdr::before{
   content:"";
   position:absolute;
