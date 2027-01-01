@@ -49,6 +49,9 @@ function T(browser, page, task, ctx) {
     if (!i) throw new Fail(`this task needs instance ${k}, which isn't running`);
     return i;
   };
+  // KITMOVE_LOOK: the people this task has already put in that look ("A:admin");
+  // after that a task's own theme.set stands (kit-room-first-frame, themes-try)
+  const looked = new Set();
   const t = {
     page, env: state, otherAddress: state.other_address, ctx, task: task.id,
     instance: inst,
@@ -66,10 +69,19 @@ function T(browser, page, task, ctx) {
       await page.goto(i.url + path, { settle });
       // KITMOVE_LOOK: every page in that look, the way a person gets it (their
       // theme record, then this browser's copy in the head lines): picked
-      // here through the kit when the page shows another, then loaded again
-      if (LOOK && await page.eval(`!!(document.body.ui && document.body.ui.theme && document.body.ui.theme.picked() !== ${JSON.stringify(LOOK)})`)) {
-        await page.eval(`new Promise((ok) => document.body.ui.theme.set(${JSON.stringify(LOOK)}, ok))`);
-        await page.reload({ settle });
+      // here through the kit when the page shows another, then loaded again.
+      // Once per person per task: a task that picks a look itself keeps it.
+      // A published page (KM Parts) starts its kit late: wait for it, or a look
+      // a failed task left behind would stay on the page.
+      const who = on + ':' + (as || '');
+      if (LOOK && !looked.has(who)) {
+        looked.add(who);
+        const ready = `!!(document.body && document.body.ui && document.body.ui.theme)`;
+        for (let end = Date.now() + 5000; Date.now() < end && !(await page.eval(ready)); ) await sleep(100);
+        if (await page.eval(`${ready} && document.body.ui.theme.picked() !== ${JSON.stringify(LOOK)}`)) {
+          await page.eval(`new Promise((ok) => document.body.ui.theme.set(${JSON.stringify(LOOK)}, ok))`);
+          await page.reload({ settle });
+        }
       }
       if (themeCss) {
         await page.eval(`(()=>{const s=document.createElement('style');s.id='kitmove-theme';s.textContent=${JSON.stringify(themeCss)};document.head.appendChild(s);
