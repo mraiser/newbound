@@ -1588,7 +1588,17 @@
   padding: 0 30px 0 10px; /* design-ok: HL-Design's select, room for its ⌄ */
   border-color: transparent;
   border-radius: 18px; /* design-ok: HL-Design's field in a panel */
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23d8d8da' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E") calc(100% - 10px) 50% / 12px 12px no-repeat, linear-gradient(rgb(255 255 255 / .4), rgb(255 255 255 / .4)) 50% 100% / calc(100% - 20px) 1px no-repeat; /* design-ok: HL-Design's select: its ⌄ and a thin line under it */
+  background: linear-gradient(rgb(255 255 255 / .4), rgb(255 255 255 / .4)) 50% 100% / calc(100% - 20px) 1px no-repeat; /* design-ok: HL-Design's select: a thin line under it */
+}
+/* its ⌄, HL-Design's, drawn over the select where HL-Design puts it, 10 px
+   inside its right edge; it takes no room (its margins give back its width
+   and the row's gap) and lets clicks through to the select */
+:root[data-theme="half-light"] .nba-chev {
+  display: block;
+  flex: none;
+  margin: 0 11px 0 calc(-23px - var(--space-8)); /* design-ok: HL-Design's ⌄, 10 px inside the select's 1 px edge */
+  color: #d8d8da; /* design-ok: HL-Design's select ⌄ */
+  pointer-events: none;
 }
 :root[data-theme="half-light"] .nba-pop .nba-in option {
   background: #1c1c1e; /* design-ok: HL-Design's select list */
@@ -1656,7 +1666,9 @@
 :root[data-theme="half-light"] .nba-banner {
   flex-wrap: nowrap;
   gap: 10px; /* design-ok: HL-Design's banner */
-  margin: var(--space-4) var(--space-24) var(--space-12);
+  position: relative;
+  top: var(--space-4); /* HL-Design's 4 px under the header; the spot under it stays flush (the kit's slot) */
+  margin: 0 var(--space-24) var(--space-16);
   padding: 0 var(--space-4);
   background: transparent;
   border-top: 1px solid rgb(255 255 255 / .14); /* design-ok: HL-Design's banner lines */
@@ -1679,7 +1691,7 @@
 }
 @media (max-width: 759px) {
   :root[data-theme="half-light"] .nba-banner {
-    margin: var(--space-4) var(--space-16) var(--space-12);
+    margin: 0 var(--space-16) var(--space-16);
   }
 }
 

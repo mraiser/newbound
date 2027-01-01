@@ -282,6 +282,9 @@
 }
 .nba-sw[disabled] { opacity: .45; cursor: not-allowed; }
 .nba-sound { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-8); }
+/* the sound's ⌄: Half-Light draws HL-Design's over its select (app.half_light);
+   the kit's select keeps the browser's own */
+.nba-chev { display: none; }
 .nba-pop .nba-in {
   width: 104px;
   height: var(--control-height);
