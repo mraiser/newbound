@@ -1363,8 +1363,9 @@ export const partsTasks = [
       t.expect(hl.field && hl.field.theme === 'half-light' && hl.field.edge === clear && hl.field.line, 'Half-Light fields (no box, a line under): ' + JSON.stringify(hl.field));
       // HL-Design's knob is light itself, a white gradient (half-light.html's switch)
       t.expect(hl.sw && hl.sw.glow && /^linear-gradient\(rgb\(255, 255, 255\)/.test(hl.sw.light || ''), 'Half-Light switch (lit when on, its light knob): ' + JSON.stringify(hl.sw));
-      // HL-Design's left part: rows 8 px in from the list's sides, their words 14 px in (22 from its edge)
-      t.expect(hl.side && hl.side.bg === clear && hl.side.line === clear && hl.side.bar === clear && hl.side.words === 22, 'Half-Light side list (no panel, no line, no amber bar, the words 22 px in as HL-Design has them): ' + JSON.stringify([hl.side, gr.side && gr.side.words]));
+      // HL-Design's left part: rows 8 px in from the list's sides, their words 14 px in: 22 from its edge,
+      // 6 px further in than Graphite's 16 (both before the row's icon)
+      t.expect(hl.side && hl.side.bg === clear && hl.side.line === clear && hl.side.bar === clear && gr.side && hl.side.words === gr.side.words + 6, 'Half-Light side list (no panel, no line, no amber bar, the words 6 px further in than Graphite\'s, as HL-Design has them): ' + JSON.stringify([hl.side, gr.side && gr.side.words]));
       t.expect(hl.pop && hl.pop.w === 344 && hl.pop.blur === 'blur(14px) saturate(1.6)', 'Half-Light popover (glass): ' + JSON.stringify(hl.pop));
       // the mockup's drawer: 4 px under the header, 12 px from the side and bottom (HL-Design .gp.nb-drawer)
       t.expect(hl.drawer && hl.drawer.top === 4 && hl.drawer.right === 12 && hl.drawer.bottom === 12 && hl.drawer.blur === 'blur(14px) saturate(1.6)', 'Half-Light drawer (glass, 4 px under the header, 12 px in): ' + JSON.stringify(hl.drawer));
