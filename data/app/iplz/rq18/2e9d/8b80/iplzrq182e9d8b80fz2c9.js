@@ -65,7 +65,11 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 // Applications draws them), ui.room.glyph (an app's icon without its tile),
 // one app.apps for all the rooms a page asks about. Failures you've seen:
 // data-nb-fail and ui.seen.
-me.version = 14;
+// 15: Made by others (§X.23, v1.19): ui.madeByOthers, the notice of what an
+// app uses that we didn't write, read from its `notices` command; the row in
+// This app; the section that ends ? › How it works; Device settings' list
+// (ui.noticesAll). ui.notices, ui.hasNotices, ui.noticesLine.
+me.version = 15;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
 // Show details is one setting for all of Newbound, saved per browser in
@@ -3990,13 +3994,36 @@ function helpDrawDoc(doc, box, moved) {
     box.appendChild(nav);
   }
   helpSection(doc, s, box);
+  // How it works ends with Made by others (§X.23)
+  if (HELP.tab === 'how' && s === doc.sections[doc.sections.length - 1]) helpMbo(box, HELP.rec);
   if (moved !== false) helpAddress(HELP.tab === 'guide' && s === here ? true : s.id);
+}
+// Made by others in help: one line per thing, and the whole notice
+function helpMbo(box, a) {
+  if (!me.hasNotices(a)) return;
+  var name = a.name || a.id, sec = helpEl('section', 'nb-help-mbo');
+  sec.appendChild(helpEl('h3', null, 'Made by others'));
+  box.appendChild(sec);
+  me.notices(a.id, function(d) {
+    if (!d || !d.items.length) { sec.remove(); return; }
+    sec.appendChild(helpEl('p', null, name + ' uses ' + mboCount(d.items.length) + ' we didn’t write (third-party ' + (d.term == 'services' ? 'services' : 'software') + ').'));
+    var ul = helpEl('ul');
+    d.items.forEach(function(it) {
+      var li = helpEl('li');
+      li.innerHTML = '<b>' + escHTML(it.name) + '</b> (' + escHTML(it.license) + '). ' + escHTML(it.summary) + (mboOut(it) ? ' Connects out: ' + escHTML(mboLc(it.out)) + '.' : ' Connects to nothing.');
+      ul.appendChild(li);
+    });
+    sec.appendChild(ul);
+    var b = kitButton('Read the whole notice', 'secondary', function() { me.madeByOthers({ app: a.id, name: name, from: HELP.btn }); });
+    sec.appendChild(b);
+  });
 }
 function helpNoGuide(box, a) {
   var d = helpEl('div', 'nb-help-none');
   if (a && a.desc) d.appendChild(helpEl('p', null, a.desc));
   d.appendChild(helpEl('p', 'nb-help', (a && a.name ? a.name + '’s' : 'This app’s') + ' guide isn’t in this version yet, so there’s nothing more to show here.'));
   box.appendChild(d);
+  helpMbo(box, a);
 }
 // search: every active app's guide on this device, this app first
 function helpIndex(cb) {
@@ -4078,6 +4105,7 @@ function helpDraw(moved) {
     var name = (a && a.name) || HELP.app;
     el.querySelector('h2').textContent = name + ' help';
     HELP.lib = helpLib(a) || HELP.app;
+    HELP.rec = a;
     helpDoc(HELP.lib, 'guide', function(doc) {
       if (!HELP.drawer || HELP.drawer.body !== body) return;
       top.hidden = !doc;
@@ -4317,6 +4345,23 @@ function thisAppDraw(sec, rec, o, id, admin) {
   row('Version', rec.version == null ? '' : String(rec.version), who ? null : info);
   if (who) row('Author', who, info);
   sec.appendChild(kv);
+  // Made by others (§X.23): what the app uses that we didn't write, and Show
+  if (me.hasNotices(rec)) {
+    var mb = document.createElement('div');
+    mb.className = 'nb-this-row nb-this-mbo';
+    mb.hidden = true;
+    mb.innerHTML = '<div class="nb-this-rt"><div class="nb-this-t">Made by others</div><p class="nb-help"></p></div>';
+    var mbb = kitButton('Show', 'secondary', function() {
+      me.madeByOthers({ app: id, name: name, from: document.querySelector('.nb-hdr-gear') || mbb });
+    });
+    mb.appendChild(mbb);
+    sec.appendChild(mb);
+    me.notices(id, function(d) {
+      if (!d || !d.items.length) return;
+      mb.querySelector('.nb-help').textContent = me.noticesLine(d, name);
+      mb.hidden = false;
+    });
+  }
   // Alerts: only a session that gets alerts (admins) has Alert settings
   var al = document.createElement('div');
   al.className = 'nb-this-row';
@@ -4382,6 +4427,146 @@ function thisAppDraw(sec, rec, o, id, admin) {
   }
   sec.appendChild(err);
 }
+
+// --- Made by others (§X.23, v1.19), ui.version 15 ---
+// What an app uses that we didn't write. An app that has a `notices` command
+// (app.apps lists its commands) answers {device, before, line, items}, each
+// item {id, name, tech, license, out, outy, summary, what, why, how, spy,
+// license_text, safe, notes[]} (Call notes is the first). The kit draws it:
+//   ui.madeByOthers({ app, name, mode, from, install, also })
+//     the notice in the kit's drawer. mode 'about' (default): "Made by others
+//     · <App>", every item. mode 'before': "Before you install X", the items
+//     Install would bring (data.before), and the footer Cancel · install.label
+//     (install.onClick runs after the drawer closes). also: one last line
+//     (HTML), such as where the text of a call goes. The first line says
+//     "third-party software", or "services" when the data's term says so.
+//   ui.madeByOthers({ all: true, from })
+//     every item every app on this device uses, what connects out first,
+//     each with the apps that use it (Device settings' list).
+//   ui.notices(app, cb): cb(data) or cb(null); ui.noticesAll(cb): cb({items, apps})
+//   ui.hasNotices(rec): an app.apps record has the command
+var MBO_Q = [['what', 'What it is'], ['why', 'Why it’s here'], ['how', 'How it works'], ['spy', 'Can it spy or connect out?'],
+             ['license_text', 'License'], ['safe', 'What we do to keep it safe'], ['notes', 'Honest footnotes']];
+me.hasNotices = function(rec) { return !!(rec && rec.commands && rec.commands.notices && !rec.remote && rec.active !== false); };
+me.notices = function(app, cb) {
+  kitGet('../' + encodeURIComponent(app) + '/notices', function(r) {
+    cb(r && r.status == 'ok' && r.data && Array.isArray(r.data.items) ? r.data : null);
+  });
+};
+me.noticesAll = function(cb) {
+  json('../app/apps', '', function(r) {
+    var apps = (r && r.status == 'ok' && Array.isArray(r.data) ? r.data : []).filter(me.hasNotices);
+    var left = apps.length, byId = {}, order = [], device = 'device', terms = {};
+    if (!left) return cb({ items: [], apps: [], device: device });
+    apps.forEach(function(a) {
+      me.notices(a.id, function(d) {
+        if (d) {
+          if (d.device) device = d.device;
+          if (d.items.length) terms[d.term == 'services' ? 'services' : 'software'] = 1;
+          d.items.forEach(function(it) {
+            // one thing used by several apps (FFmpeg in Calls and Camera) is one row
+            var k = it.id + '\u0000' + it.name;
+            if (!byId[k]) { byId[k] = Object.assign({ by: [] }, it); order.push(k); }
+            byId[k].by.push(a.name || a.id);
+          });
+        }
+        if (--left) return;
+        var items = order.map(function(k) { return byId[k]; });
+        items.sort(function(x, y) { return (mboOut(y) ? 1 : 0) - (mboOut(x) ? 1 : 0); });
+        cb({ items: items, apps: apps.filter(function(a) { return items.some(function(i) { return i.by.indexOf(a.name || a.id) > -1; }); }), device: device,
+             term: terms.services && terms.software ? 'both' : terms.services ? 'services' : 'software' });
+      });
+    });
+  });
+};
+// a thing that can connect out (now or once something is turned on): its out isn't "No"
+function mboOut(it) { return !!(it && it.out && !/^no$/i.test(String(it.out).trim())); }
+me.noticesOut = mboOut;
+function mboCount(n) { return (['', 'one thing', 'two things', 'three things', 'four things', 'five things'][n] || n + ' things'); }
+function mboLc(s) { s = String(s || ''); return s.charAt(0).toLowerCase() + s.slice(1); }
+// "Three things Call notes uses. Connects out: at install (GitHub); at download (Hugging Face)."
+me.noticesLine = function(d, name) {
+  var n = d.items.length, c = mboCount(n), out = d.items.filter(mboOut);
+  return c.charAt(0).toUpperCase() + c.slice(1) + ' ' + name + ' uses. '
+    + (out.length ? 'Connects out: ' + out.map(function(i) { return mboLc(i.out); }).join('; ') + '.' : 'Nothing connects out.');
+};
+function mboItem(it, open, by) {
+  var d = document.createElement('details');
+  d.className = 'nb-mbo-item';
+  d.dataset.id = it.id;
+  if (open) d.open = true;
+  var s = '<summary><span class="nb-mbo-top"><span class="nb-mbo-name">' + escHTML(it.name) + '</span><span class="nb-mbo-tech">' + escHTML(it.tech || '')
+    + '</span><span class="nb-mbo-sp"></span><span class="nb-pill" title="License">' + escHTML(it.license || '') + '</span>' + kitIcon('chevron-down').replace('<img ', '<img class="nb-mbo-chev" ')
+    + '</span><span class="nb-mbo-sum">' + escHTML(it.summary || '') + '</span>'
+    + (by ? '<span class="nb-mbo-by">Used by ' + escHTML(by.join(', ')) + '</span>' : '') + '</summary><dl class="nb-mbo-qa">';
+  MBO_Q.forEach(function(q) {
+    var v = it[q[0]];
+    if (v == null || v === '' || (Array.isArray(v) && !v.length)) return;
+    s += '<dt class="nb-mlabel">' + escHTML(q[1]) + '</dt><dd>' + (Array.isArray(v) ? '<ul>' + v.map(function(l) { return '<li>' + escHTML(l) + '</li>'; }).join('') + '</ul>' : escHTML(v)) + '</dd>';
+  });
+  d.innerHTML = s + '</dl>';
+  return d;
+}
+// the notice's body: the first line, At a glance (two things or more), each
+// thing folded with the first one open, and the last line
+function mboBody(box, items, o) {
+  var n = items.length, lead = document.createElement('p');
+  lead.className = 'nb-mbo-lead';
+  var what = '<b>' + mboCount(n) + ' we didn’t write</b> (third-party ' + (o.term == 'services' ? 'services' : o.term == 'both' ? 'software and services' : 'software') + ')';
+  lead.innerHTML = (o.lead ? o.lead(what) : escHTML(o.name || 'This app') + ' uses ' + what + '.') + ' '
+    + (n > 1 ? 'Here’s what each one is, why it’s here, and what it can and can’t do.' : 'Here’s what it is, why it’s here, and what it can and can’t do.');
+  box.appendChild(lead);
+  if (n > 1) {
+    var g = document.createElement('div');
+    g.className = 'nb-mbo-glance';
+    box.appendChild(g);
+    var cols = [{ id: 'name', label: 'What', width: o.all ? '28%' : '34%' }];
+    if (o.all) cols.push({ id: 'by', label: 'Used by', width: '24%', text: function(r) { return r.by.join(', '); } });
+    cols.push({ id: 'license', label: 'License', width: o.all ? '18%' : '26%' }, { id: 'out', label: 'Connects out' });
+    me.table(g, { name: 'nb-made-by-others' + (o.all ? '-all' : ''), columns: cols, rows: items.map(function(it, i) {
+      return { id: String(i), name: it.name, license: it.license, out: it.out, by: it.by || [] }; }) });
+  }
+  var list = document.createElement('div');
+  list.className = 'nb-mbo-items';
+  items.forEach(function(it, i) { list.appendChild(mboItem(it, !o.all && i == 0, o.all ? it.by : null)); });
+  box.appendChild(list);
+  if (o.also) {
+    var a = document.createElement('p');
+    a.className = 'nb-mbo-also';
+    a.innerHTML = o.also;
+    box.appendChild(a);
+  }
+}
+me.madeByOthers = function(o) {
+  o = o || {};
+  var box = document.createElement('div');
+  box.className = 'nb-mbo';
+  box.innerHTML = '<p class="nb-help">Loading…</p>';
+  var before = o.mode == 'before';
+  var title = o.all ? 'Made by others \u00b7 This ' + 'device' : before ? (o.title || 'Before you install') : 'Made by others \u00b7 ' + (o.name || 'This app');
+  var d = me.drawer({ title: title, body: box, from: o.from,
+    foot: before ? [{ label: 'Cancel', kind: 'quiet' }, { label: (o.install && o.install.label) || 'Install', kind: 'main',
+      onClick: function(close) { close(); if (o.install && o.install.onClick) o.install.onClick(); } }] : null });
+  if (!d) return null;
+  d.el.classList.add('nb-mbo-drawer');
+  var show = function(items, device) {
+    box.innerHTML = '';
+    if (!items.length) { box.innerHTML = '<p class="nb-help">Nothing made by others is used here.</p>'; return; }
+    mboBody(box, items, { name: o.name, all: o.all, also: o.also, term: o.term || o.dataTerm,
+      lead: o.all ? function(w) { return 'The apps on this ' + escHTML(device || 'device') + ' use ' + w + '. What connects out comes first.'; }
+          : before ? function(w) { return 'Install puts ' + w + ' to work on this ' + escHTML(device || 'device') + '.'; } : null });
+  };
+  var fail = function() { box.innerHTML = '<p class="nb-help nb-err" role="alert">Couldn’t load the list. Try again later.</p>'; };
+  if (o.all) me.noticesAll(function(r) { o.dataTerm = r.term; show(r.items, r.device); });
+  else if (o.data) { o.dataTerm = o.data.term; show(pick(o.data), o.data.device); }
+  else me.notices(o.app, function(r) { if (r) { o.dataTerm = r.term; show(pick(r), r.device); } else fail(); });
+  function pick(r) {
+    if (!before) return r.items;
+    var want = r.before || [];
+    return r.items.filter(function(i) { return want.indexOf(i.id) > -1; });
+  }
+  return d;
+};
 
 try { document.dispatchEvent(new CustomEvent('nb-ui-ready')); } catch (x) {}
 
