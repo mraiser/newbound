@@ -6,7 +6,7 @@ Newbound has two built-in themes, both controls in the `app` library:
 
 | Theme | Control | What it is |
 |---|---|---|
-| **Graphite**, the default | `app.graphite` | The flat look: the tokens in `app.tokens` and the rules in DESIGN.md. Its css is Graphite's values for the look's tokens and the few rules Half-Light draws its own way; `app.ui` loads it after its own sheet (kit 15). No script. |
+| **Graphite**, the default | `app.graphite` | The flat look: the tokens in `app.tokens` and the rules in DESIGN.md. Its css is Graphite's values for the look's tokens and the few rules Half-Light draws its own way; `app.ui` loads it after its own sheet (kit 16). No script. |
 | **Half-Light** | `app.half_light` | Alex's design system, v1.1: words and light at rest, glass when you point. The full look on the kit's base. |
 
 Both sit on the kit's base, `app.ui`, which holds the parts' shape and everything the two draw the same ([kit.md](kit.md), "The base and the two looks"). Half-Light, and every theme made from it, is a theme sheet as below. Graphite is the kit's own flat sheet: written like `app.ui` (no `:root[data-theme]` prefix, so its rules keep their place in the cascade), held to its own rules by `tests/tokens.rs` (`graphite_is_flat`), and never on a page with Half-Light. A theme made from Graphite is its token values on top of it.
@@ -76,4 +76,4 @@ The older way puts the sheet on the page by script, without the kit:
 python3 tools/kitmove/kitmove.py run <app> --theme-css data/app/gkoz/yl1a/2b9e/0df1/gkozyl1a2b9e0df1di0.css
 ```
 
-with `KITMOVE_THEME_ATTRS="data-theme=half-light"`. It doesn't show what the kit does for a look (from kit 15, Graphite's flat sheet stays on the page under it). An app has really moved onto the kit when its tasks pass in both looks. Leave out the tasks that check which theme is picked (`theme-*`, and Applications' `you-menu`): this way puts Half-Light on the page by script, while the person's own record still says Graphite. kitmove's browser draws in software, like a computer without a graphics card, so it marks itself "shown anyway" (`nb-theme-device`) before every page; Applications' `theme-weak-device` takes that away to test the Graphite side.
+with `KITMOVE_THEME_ATTRS="data-theme=half-light"`. It doesn't show what the kit does for a look (from kit 16, Graphite's flat sheet stays on the page under it). An app has really moved onto the kit when its tasks pass in both looks. Leave out the tasks that check which theme is picked (`theme-*`, and Applications' `you-menu`): this way puts Half-Light on the page by script, while the person's own record still says Graphite. kitmove's browser draws in software, like a computer without a graphics card, so it marks itself "shown anyway" (`nb-theme-device`) before every page; Applications' `theme-weak-device` takes that away to test the Graphite side.

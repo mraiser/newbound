@@ -69,11 +69,11 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 // app uses that we didn't write, read from its `notices` command; the row in
 // This app; the section that ends ? › How it works; Device settings' list
 // (ui.noticesAll). ui.notices, ui.hasNotices, ui.noticesLine.
-// 15: the kit's base is look-neutral: app.ui's sheet is the shape and what
+// 16: the kit's base is look-neutral: app.ui's sheet is the shape and what
 // both looks share, Half-Light the full look on it, and Graphite the flat
 // look, app.graphite's css (its palette and a few rules), loaded after it
 // (the style element 'nb-flat-css').
-me.version = 15;
+me.version = 16;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
 // Show details is one setting for all of Newbound, saved per browser in
@@ -198,7 +198,7 @@ function themeApply(id, css) {
   flatShow(flatFor(id));
   if (was !== id) document.dispatchEvent(new CustomEvent('nb-theme', { detail: { id: id } }));
 }
-// --- The flat look (kit 15, DESIGN.md §X.17) ---
+// --- The flat look (kit 16, DESIGN.md §X.17) ---
 // app.ui's sheet is the kit's base: the parts' shape and all that every look
 // shares. Half-Light (app.half_light) is the full look on top of it. Graphite
 // is the same parts flat: app.graphite's css, its palette and the few rules

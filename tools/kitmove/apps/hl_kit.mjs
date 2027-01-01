@@ -8,8 +8,8 @@
 //   kit-app-glyph  the page's app for a theme (kit 14): nothing in Graphite; in Half-Light <html> has data-nb-app and
 //                  --nb-app-glyph, the header shows the icon before the name, the name doesn't move once it's in;
 //                  not on phones
-//   kit-flat       Graphite stays light (kit 15): no theme script, no theme sheet, the flat look's sheet right after
-//                  app.ui's (from kit 15 on), nothing with a filter, backdrop-filter, blend mode or animation at
+//   kit-flat       Graphite stays light (kit 16): no theme script, no theme sheet, the flat look's sheet right after
+//                  app.ui's (from kit 16 on), nothing with a filter, backdrop-filter, blend mode or animation at
 //                  rest; the kit's CSS bytes, first paint and frame times go in its note, to compare before/after
 
 const CORE = ['app', 'dev', 'security'];
@@ -131,7 +131,7 @@ export const hlKitTasks = [
   },
   {
     id: 'kit-flat', group: 'hlkit', features: [], timeout: 240,
-    title: 'Graphite stays light (kit 15): no theme script or sheet, the flat sheet after app.ui\'s, no filter, blend or animation at rest; bytes and timing noted',
+    title: 'Graphite stays light (kit 16): no theme script or sheet, the flat sheet after app.ui\'s, no filter, blend or animation at rest; bytes and timing noted',
     run: async (t) => {
       // a whole-suite run in another look (KITMOVE_LOOK) picks that look on every page: this one is Graphite's
       if (process.env.KITMOVE_LOOK && process.env.KITMOVE_LOOK !== 'graphite') { t.ctx.note = 'not in a ' + process.env.KITMOVE_LOOK + ' run'; return; }
@@ -169,7 +169,7 @@ export const hlKitTasks = [
         t.expect(m.theme === 'graphite', name + ': not Graphite: ' + m.theme);
         t.expect(m.fx === 0 && !m.script, name + ': a theme script runs in Graphite');
         t.expect(!m.sheets['nb-theme-css'], name + ': a theme sheet is loaded in Graphite');
-        if (m.version >= 15) t.expect(m.flatAfterUi && m.flatHasPalette, name + ': the flat sheet isn\'t right after app.ui\'s: ' + JSON.stringify(m.sheets));
+        if (m.version >= 16) t.expect(m.flatAfterUi && m.flatHasPalette, name + ': the flat sheet isn\'t right after app.ui\'s: ' + JSON.stringify(m.sheets));
         t.expect(m.light.filter === 0 && m.light.backdrop === 0 && m.light.blend === 0 && m.light.animation.length === 0,
           name + ': light or motion at rest in Graphite: ' + JSON.stringify(m.light));
       }

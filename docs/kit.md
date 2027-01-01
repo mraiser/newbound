@@ -271,7 +271,7 @@ The older `.switch`, `.plaincheckbox` and `.textinput` stay until the last app h
 
 ## The base and the two looks
 
-From `ui.version` 15. The kit has three layers, each a control in the `app` library:
+From `ui.version` 16. The kit has three layers, each a control in the `app` library:
 
 | Layer | Control | What's in it |
 |---|---|---|

@@ -141,7 +141,7 @@ class TokenFiles(unittest.TestCase):  # where the tokens are defined isn't check
         self.assertEqual(rules(css, "data/calls/x/x.js"), rules(css.replace("[data-theme=\"half-light\"]", ""), "data/calls/x/x.js"))
 
     def test_real_files_have_no_token_issues(self):
-        # what each defines (kit 15: the look's tokens, --ground among them, are
+        # what each defines (kit 16: the look's tokens, --ground among them, are
         # app.graphite's; app.ui keeps the shared ones and the fonts)
         has = {dc.TOKENS_CONTROL + ".css": ("--ground:", "@font-face"), dc.UI_CONTROL + ".css": ("--space-8:", "@font-face"),
                dc.GRAPHITE_CONTROL + ".css": ("--ground:",)}

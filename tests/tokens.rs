@@ -5,7 +5,7 @@
 //!   row, the avatar table) is what `app.tokens` declares.
 //! - Every token the guide names exists in `app.tokens`.
 //! - `app.ui` and `app.graphite` together repeat every `app.tokens` token
-//!   with the same value, each token in one of them (kit 15): `app.ui`, the
+//!   with the same value, each token in one of them (kit 16): `app.ui`, the
 //!   base, the ones every look shares; `app.graphite`, the flat look, the
 //!   look's own, which Half-Light gives its own values. (Pages that load
 //!   only the kit need them, and `app.tokens` can't be loaded everywhere: it
@@ -19,7 +19,7 @@ use std::path::Path;
 
 const TOKENS: &str = "data/app/qhsk/kx19/f9b1/198d/qhskkx19f9b1198d5ne.css";
 const UI: &str = "data/app/iplz/rq18/2e9d/8b80/iplzrq182e9d8b80fz2c9.css";
-/// app.graphite, the flat look (kit 15): app.ui loads it after its own sheet
+/// app.graphite, the flat look (kit 16): app.ui loads it after its own sheet
 /// whenever the look on the page isn't made from Half-Light.
 const GRAPHITE: &str = "data/app/lips/rl1a/2b9e/0df1/lipsrl1a2b9e0df18s0.css";
 const HALF_LIGHT: &str = "data/app/gkoz/yl1a/2b9e/0df1/gkozyl1a2b9e0df1di0.css";
@@ -144,7 +144,7 @@ fn app_ui_and_graphite_repeat_app_tokens_exactly() {
     assert!(drift.is_empty(), "app.ui and app.graphite have drifted from app.tokens:\n{}", drift.join("\n"));
 }
 
-/// The base leaves the look to the looks (kit 15): every token Half-Light
+/// The base leaves the look to the looks (kit 16): every token Half-Light
 /// gives its own value is Graphite's in app.graphite, never in app.ui, so
 /// Half-Light overrides nothing of the base's.
 #[test]
@@ -174,7 +174,7 @@ fn half_light_tokens() -> BTreeMap<String, String> {
 
 /// The built-in themes with a sheet of their own scoped to their id
 /// (DESIGN.md §X.17): Half-Light. Graphite, the flat look, is the kit's
-/// (kit 15): see graphite_is_flat.
+/// (kit 16): see graphite_is_flat.
 const THEMES: &[(&str, &str)] = &[
     ("half-light", HALF_LIGHT),
 ];
@@ -340,7 +340,7 @@ fn themes_set_tokens_and_style_only_the_kits_parts() {
     }
 }
 
-/// What breaks the flat look's rules (kit 15). app.graphite is the kit's
+/// What breaks the flat look's rules (kit 16). app.graphite is the kit's
 /// own sheet for the looks not made from Half-Light, loaded after app.ui's,
 /// so it's written as app.ui is (no theme prefix: the same specificity and
 /// place as the rules it took from app.ui). Its css:

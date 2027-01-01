@@ -109,7 +109,7 @@ UI_CONTROL = "data/app/iplz/rq18/2e9d/8b80/iplzrq182e9d8b80fz2c9"
 # so their token definitions aren't checked: the custom properties set in :root, and the
 # @font-face rules behind --sans and --mono. The rest of both files is checked as usual.
 TOKENS_CONTROL = "data/app/qhsk/kx19/f9b1/198d/qhskkx19f9b1198d5ne"
-# app.graphite, the flat look (kit 15): the look's tokens app.ui left to the looks, with
+# app.graphite, the flat look (kit 16): the look's tokens app.ui left to the looks, with
 # Graphite's values, and the few rules Half-Light draws its own way, taken from app.ui
 # as they were. It is part of the kit's sheet, so it's checked as app.ui is.
 GRAPHITE_CONTROL = "data/app/lips/rl1a/2b9e/0df1/lipsrl1a2b9e0df18s0"

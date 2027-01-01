@@ -1,4 +1,4 @@
-/* Graphite, the flat look (§X.17, kit 15): only Graphite's own, its token
+/* Graphite, the flat look (§X.17, kit 16): only Graphite's own, its token
    values and the few rules Half-Light draws its own way. app.ui (the base)
    loads it after its own sheet when the look isn't made from Half-Light.
    tests/tokens.rs keeps it flat. */

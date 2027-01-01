@@ -1,6 +1,6 @@
 /* --- Newbound UI Kit: the base --------------------------------------
    The parts' shape and all that every look shares (DESIGN.md §X.17, kit
-   15). A look adds its own: Graphite (app.graphite: its palette and a few
+   16). A look adds its own: Graphite (app.graphite: its palette and a few
    flat rules, loaded after this sheet) or Half-Light (app.half_light).
    Token VALUES are app.tokens'; this sheet and app.graphite repeat every
    one (tests/tokens.rs). Also the legacy class names (.titlebar, .card,
