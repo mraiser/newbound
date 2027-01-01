@@ -567,7 +567,7 @@ function peersGrid(){
 // This device card is the room's glass (.peers-lit in the css), and help
 // opens over the map, the page and the header staying where they are
 // (HALF-LIGHT.md: "On Atlas and Peers the help opens over the map"; the
-// kit's ui.panelsOver). Graphite and the looks made from it stay exactly as
+// kit's ui.panelsOver, in 3D). Graphite and the looks made from it stay exactly as
 // before, help beside the page. Followed live: a look
 // switched here or in another tab changes the scene without a reload.
 var LIT_FLOOR = -1.35;
@@ -581,7 +581,7 @@ function litLook(){
 function litApply(){
   var on = litLook();
   ME.classList.toggle('peers-lit', on);
-  if (UI) UI.panelsOver = on;
+  litPanels();
   if (on == me.lit) return;
   me.lit = on;
   var h = me.host;
@@ -589,6 +589,8 @@ function litApply(){
   if (h.hostData) h.hostData.lit = on ? { floor: LIT_FLOOR } : null;
   if (h.stage && h.stage.setEnv) h.stage.setEnv({ grid: peersGrid() });
 }
+// help over the map: the 3D view only (Flat is a page, and help goes beside it)
+function litPanels(){ if (UI) UI.panelsOver = !!ME.classList.contains('peers-lit') && !ME.classList.contains('peers-isflat'); }
 // the open peer's orb is the lamp (peer_model reads hostData.open)
 function litOpen(id){ if (me.host && me.host.hostData) me.host.hostData.open = id; }
 function litFollow(){
@@ -662,6 +664,7 @@ function setView(v){
 // page, above the table
 function flatPlaces(on){
   ME.classList.toggle('peers-isflat', on);
+  litPanels();
   var wrap = ME.querySelector('.wrap'), flat = ME.querySelector('.peers-flat');
   var under = ME.querySelector('.peers-under'), card = ME.querySelector('.thisdev');
   if (on) { flat.parentNode.insertBefore(under, flat); ME.querySelector('.peers-flat-card').appendChild(card); }

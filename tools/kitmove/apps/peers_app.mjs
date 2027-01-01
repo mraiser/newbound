@@ -337,7 +337,7 @@ const ALL = [
         await t.click(role, 'Help', { settle: 800 });
         await t.find('dialog', 'Peers help');
         g = await t.eval(clear);
-        const over = await t.eval(`(()=>{const lit=!!document.querySelector('.peers-lit');if(!lit)return null;const p=document.querySelector('.peers-hdr .nb-hdr-right').getBoundingClientRect(),h=document.querySelector('.peers-hdr .nb-hdr').getBoundingClientRect(),d=__km.one('dialog','Peers help').getBoundingClientRect();return {edge:Math.round(innerWidth-p.right),under:Math.round(d.top-h.bottom),beside:document.documentElement.classList.contains('nb-beside')}})()`);
+        const over = await t.eval(`(()=>{const lit=!!document.querySelector('.peers-lit:not(.peers-isflat)');if(!lit)return null;const p=document.querySelector('.peers-hdr .nb-hdr-right').getBoundingClientRect(),h=document.querySelector('.peers-hdr .nb-hdr').getBoundingClientRect(),d=__km.one('dialog','Peers help').getBoundingClientRect();return {edge:Math.round(innerWidth-p.right),under:Math.round(d.top-h.bottom),beside:document.documentElement.classList.contains('nb-beside')}})()`);
         if (over) t.expect(g.theme === 'half-light' && over.edge === 24 && over.under >= 0 && !over.beside, 'Half-Light: help doesn\'t open over the map, under the header, the header staying 24 px in: ' + JSON.stringify(over));
         else t.expect(g.theme === 'half-light' && g.gap === 12, 'Half-Light: the right plate isn\'t 12 px from the help panel: ' + JSON.stringify(g));
         await t.shot('help-half-light');

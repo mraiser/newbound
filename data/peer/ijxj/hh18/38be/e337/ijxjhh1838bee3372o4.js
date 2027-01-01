@@ -152,7 +152,8 @@ me.render = function (ctx, dt) {
 // hostData.lit = {floor: y}: every orb then has a soft light round it in its
 // own colour (stronger while it's online), and the orb you point at or open
 // lights a pool on the floor under it, as in the mockup (the "halo" and
-// "pool" glow sprites of the scene facet). hostData.open is the open peer's
+// "pool" glow sprites of the scene facet, children of the orb: the rig moves
+// the orb). hostData.open is the open peer's
 // id. In Graphite hostData.lit is null and both stay hidden: nothing is drawn
 // and nothing changes from frame to frame.
 var lightView = { on: false, lv: 0, hover: false, shown: 0 };
@@ -190,7 +191,7 @@ function renderLight(ctx, dt){
   ctx.setRig('pool', 'visible', lv > 0);
   if (lv > 0) {
     ctx.setRig('pool', 'draw', { glow: c, a: r3(0.42 * lv), flat: true });
-    ctx.setRig('pool', 'pos.y', (typeof L.floor == 'number' ? L.floor : 0) - ctx.rig.pos.y);
+    ctx.setRig('pool', 'pos.y', (typeof L.floor == 'number' ? L.floor : 0) - ctx.rig.pos.y);   // on the floor under the orb
   }
 }
 
