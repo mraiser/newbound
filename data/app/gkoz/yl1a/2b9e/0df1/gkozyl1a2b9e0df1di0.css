@@ -795,13 +795,14 @@
    words and icons nearly white at rest (92%), 14 px small text, and the
    glass that shows when you point: a dark plate, a lit rim brightest at its
    two ends, and a ring and glow in the room's color. */
-:root[data-theme="half-light"] :is(.nb-hdr .nb-home, .nb-sysbar-home, .nb-hdr-ib, .nb-hdr-tab, .nb-hdr-sw) {
+:root[data-theme="half-light"] :is(.nb-hdr .nb-home, .nb-sysbar-home, .nb-hdr-ib, .nb-hdr-bell, .nb-hdr-tab, .nb-hdr-sw) {
   color: color-mix(in srgb, var(--text) 92%, transparent);
 }
-:root[data-theme="half-light"] .nb-hdr-ib img {
+/* every icon in the header at 85%, the bell too (HL-Design's .nb-ib img) */
+:root[data-theme="half-light"] :is(.nb-hdr-ib, .nb-hdr-bell) img {
   opacity: .85;
 }
-:root[data-theme="half-light"] .nb-hdr-ib:is(:hover, :focus-visible, [aria-expanded="true"]) img {
+:root[data-theme="half-light"] :is(.nb-hdr-ib, .nb-hdr-bell):is(:hover, :focus-visible, [aria-expanded="true"]) img {
   opacity: 1;
 }
 /* the app's name stays white before its tabs; only an opened item's
