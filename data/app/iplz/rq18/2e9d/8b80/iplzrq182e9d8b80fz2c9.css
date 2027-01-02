@@ -1976,7 +1976,7 @@ fieldset.nb-checks legend { padding: 0; margin: 0 0 var(--space-4); font: 400 13
    app puts it on its own wrapper (docs/kit.md). */
 .nb-page {}
 
-/* a gallery card (kit 17): one thing in a gallery, opened with a click (Dev's
+/* a gallery card (kit 18): one thing in a gallery, opened with a click (Dev's
    libraries). .nb-gallery lays them out across the page's width, at least
    300 px each, one column on phones. The app draws what's inside; each
    look paints the card: Graphite a panel with a line, Half-Light words
