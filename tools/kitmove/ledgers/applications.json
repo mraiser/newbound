@@ -1334,7 +1334,7 @@
   },
   {
    "id": "APPS-56",
-   "text": "⋯, a right-click, a long press, Shift+F10 or the menu key open a tile's menu (the kit's card menu): **Open**, **Details**, **Move to start**, **Move to end**, **Change icon…**, **Room color…** (Half-Light), then **Turn off**, **Turn on** or **Install**.",
+   "text": "⋯, a right-click, a long press, Shift+F10 or the menu key open a tile's menu (the kit's card menu; a row in Not active or Offered by your peers has no ⋯, the rest open its menu): **Open**, **Details**, **Move to start**, **Move to end**, **Change icon…**, **Room color…** (Half-Light), then **Turn off**, **Turn on** or **Install**.",
    "sources": [
     "docs",
     "code"

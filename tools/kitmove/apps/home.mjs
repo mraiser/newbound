@@ -6,14 +6,15 @@
 //   home-sections      full width, 24 px from each edge; Your apps / Not active / Offered by your peers, counts, empty ones hidden
 //   home-arrange       a real mouse drag moves a tile; the order is the person's (record, reload); Alt+→; Escape cancels; Sort A to Z
 //   home-menu          ⋯, right-click and Shift+F10 open the same kit menu; its items in order; Move to start / end;
-//                      Room color… only in Half-Light; Turn off / Turn on fit the app
+//                      Room color… only in Half-Light; Turn off / Turn on fit the app; a Not active row has no ⋯,
+//                      and right-click and Shift+F10 open its menu at the row
 //   home-icon          Change icon: a stock icon, Save, the tile, Details and Newbound search show it; Undo; your own picture
 //                      becomes a 256 px PNG; another person still sees Newbound's
 //   home-room          Half-Light: Room color… sets the app's --room on its own pages; Automatic gives it back
 //   home-touch         touch: a long press opens the menu; hold, then drag, moves the tile
 //   home-panels-over   ?, ⚙ and Details open over the apps: no tile moves
 //   home-rows-pills    (kit 17, HL-Design's home) the heading is Your apps; 6 tiles a row at 1440 px; Not active as
-//                      rows with Turn on; a tile's pill from its unread error alerts and from its moon ("Recording")
+//                      rows with Turn on and no ⋯; a tile's pill from its unread error alerts and from its moon ("Recording")
 //   home-looks-*       pictures: the sections, the menu and Change icon in both looks at 1440, 1023 and 390 px
 
 const CORE = ['app', 'dev', 'security'];
@@ -77,9 +78,9 @@ export const homeTasks = [
       await t.find('button', 'Not active', { timeout: 15000 });
       t.expect(JSON.stringify(await order(t, 'off')) === '["security"]', 'Security isn\'t under Not active: ' + JSON.stringify(await order(t, 'off')));
       await t.shot('not-active');
-      await t.click('button', 'More for Security');
-      t.expect(JSON.stringify(await menuItems(t)) === JSON.stringify(['Details', 'Change icon…', 'Turn on']), 'an inactive app\'s menu: ' + JSON.stringify(await menuItems(t)));
-      await t.click('menuitem', 'Turn on', { settle: 2500 });
+      // its row has no ⋯ (Alex, home-rowmenu B), and its Turn on is on the row
+      t.expect(!(await t.has('button', 'More for Security')), 'Security\'s row shows ⋯');
+      await t.click('button', 'Turn on Security', { settle: 2500 });
       await t.until(async () => !(await t.has('button', 'Not active')), 'Security is back', 15000);
     },
   },
@@ -153,12 +154,14 @@ export const homeTasks = [
   },
   {
     id: 'home-menu', group: 'home', features: ['APPS-56'], timeout: 240,
-    title: 'A tile\'s menu: ⋯, right-click and Shift+F10 open the same kit menu; its items in order; Move to start and end; Room color… only in Half-Light',
+    title: 'A tile\'s menu: ⋯, right-click and Shift+F10 open the same kit menu; its items in order; Move to start and end; Room color… only in Half-Light; a Not active row has no ⋯ and its menu opens at the row',
     run: async (t) => {
       await open(t);
+      // the person's look may already be Half-Light (KITMOVE_LOOK): Room color… is then in the menu
+      const hl = (await t.eval(`document.documentElement.getAttribute('data-theme')`)) === 'half-light';
       await t.click('button', 'More for Development');
       const items = await menuItems(t);
-      t.expect(JSON.stringify(items) === JSON.stringify(['Open', 'Details', 'Move to start', 'Move to end', 'Change icon…', 'Turn off']), 'the menu: ' + JSON.stringify(items));
+      t.expect(JSON.stringify(items) === JSON.stringify(['Open', 'Details', 'Move to start', 'Move to end', 'Change icon…', ...(hl ? ['Room color…'] : []), 'Turn off']), 'the menu: ' + JSON.stringify(items));
       await t.shot('menu');
       await t.press('Escape');
       // right-click: the same menu
@@ -182,6 +185,30 @@ export const homeTasks = [
       await t.click('button', 'More for Applications');
       await t.click('menuitem', 'Move to start');
       t.expect(JSON.stringify(await order(t)) === '["app","dev","security"]', 'Move to start left ' + JSON.stringify(await order(t)));
+      // a Not active row has no ⋯ (Alex, home-rowmenu B): right-click and
+      // Shift+F10 open its menu at the row, and its Turn on is in it
+      await t.click('button', 'More for Security');
+      await t.click('menuitem', 'Turn off', { settle: 2500 });
+      await t.find('button', 'Turn on Security', { timeout: 15000 });
+      t.expect(!(await t.has('button', 'More for Security')), 'Security\'s row shows ⋯');
+      const rowItems = ['Details', 'Change icon…', ...(hl ? ['Room color…'] : []), 'Turn on'];
+      const rowSel = '#apps-list-off > .appcard-wrap[data-id=security]';
+      const rc = await center(t, rowSel);
+      await t.page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: rc.x, y: rc.y, button: 'right', buttons: 2, clickCount: 1 });
+      await t.page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: rc.x, y: rc.y, button: 'right', buttons: 0, clickCount: 1 });
+      await t.sleep(500);
+      t.expect(JSON.stringify(await menuItems(t)) === JSON.stringify(rowItems), 'right-click on the row opened ' + JSON.stringify(await menuItems(t)));
+      const at = await t.eval(`(() => { const r = document.querySelector(${JSON.stringify(rowSel)}).getBoundingClientRect(), m = document.querySelector('.nb-tmenu').getBoundingClientRect(); return { gap: Math.round(m.top - r.bottom), above: Math.round(r.top - m.bottom), left: Math.round(m.left - r.left), right: Math.round(r.right - m.right) }; })()`);
+      // under the row (or above it, near the window's foot), inside its edges, ending at its end
+      t.expect(((at.gap >= 0 && at.gap <= 12) || (at.above >= 0 && at.above <= 12)) && at.left >= 0 && at.right >= 0 && at.right <= 2, 'the row\'s menu isn\'t at the row: ' + JSON.stringify(at));
+      await t.shot('row-menu', { keepFocus: true }); // Escape must reach the menu
+      await t.press('Escape');
+      t.expect(await t.eval(`document.activeElement === document.querySelector(${JSON.stringify(rowSel + ' .appcard-open')})`), 'Escape didn\'t go back to the row');
+      t.expect(!(await t.eval(`document.querySelector(${JSON.stringify(rowSel + ' .appcard-open')}).hasAttribute('aria-haspopup')`)), 'the row\'s link says it opens a menu');
+      await t.press('F10', 8);
+      t.expect(JSON.stringify(await menuItems(t)) === JSON.stringify(rowItems), 'Shift+F10 on the row opened ' + JSON.stringify(await menuItems(t)));
+      await t.click('menuitem', 'Turn on', { settle: 2500 });
+      await t.until(async () => !(await t.has('button', 'Not active')), 'Turn on in the row\'s menu brings Security back', 15000);
       // Half-Light: Room color… after Change icon…
       await setTheme(t, 'half-light');
       try {
@@ -312,7 +339,7 @@ export const homeTasks = [
       await t.click('menuitem', 'Turn off', { settle: 2500 });
       await t.find('button', 'Turn on Security', { timeout: 15000 });
       const row = await t.eval(`(() => { const e = document.querySelector('#apps-list-off > .appcard-wrap[data-id=security]'); const b = e.getBoundingClientRect(); return { h: Math.round(b.height), row: e.classList.contains('nb-tile-row'), more: getComputedStyle(e.querySelector('.maximize-app-icon')).display }; })()`);
-      t.expect(row.h === 64 && row.row && row.more !== 'none', 'Security isn\'t a 64 px row that keeps its ⋯: ' + JSON.stringify(row));
+      t.expect(row.h === 64 && row.row && row.more === 'none', 'Security isn\'t a 64 px row without ⋯: ' + JSON.stringify(row));
       await t.shot('row');
       await t.click('button', 'Turn on Security', { settle: 2500 });
       await t.until(async () => !(await t.has('button', 'Not active')), 'Turn on on the row brings Security back', 15000);

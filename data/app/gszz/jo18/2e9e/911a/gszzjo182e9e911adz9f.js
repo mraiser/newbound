@@ -364,12 +364,15 @@ document.addEventListener('keydown', function(e) {
 // ---------- a tile's menu ----------
 // The kit's card menu (ui.rowMenu), from ⋯ or as a shortcut: right-click,
 // a long press, Shift+F10, the menu key (app.appcard sends apps-tile-menu).
+// A row (Not active, Offered by your peers) has no ⋯: its menu opens under
+// the row, at its end, and Escape goes back to its name's link.
 function halfLight() {
   var t = me.ui.theme, id = t.current();
   return (t.base ? t.base(id) : id) === 'half-light';
 }
 ME.addEventListener('apps-tile-menu', function(e) {
   var el = e.target.closest('.appcard-wrap'), o = el && el.DATA, btn = el && el.querySelector('.maximize-app-icon');
+  if (btn && o && o.row) btn = el.querySelector('.appcard-open') || btn;
   if (!o || !btn) return;
   var items = [];
   if (o.active) items.push({ label: 'Open', onClick: function() { location.href = '../' + o.id + '/index.html'; } });
@@ -383,7 +386,20 @@ ME.addEventListener('apps-tile-menu', function(e) {
   if (o.remote) items.push({ label: 'Install', onClick: function() { if (el.api && el.api.details) el.api.details({ install: true }); } });
   else if (o.active) { if (o.id !== 'app') items.push({ label: 'Turn off', onClick: function() { turnOff(o); } }); }
   else items.push({ label: 'Turn on', onClick: function() { turnOn(o); } });
+  var had = btn.hasAttribute('aria-haspopup');
   me.ui.rowMenu(btn, items);
+  if (!o.row) return;
+  // a row's link opens the app's Details, not a menu
+  if (!had) btn.removeAttribute('aria-haspopup');
+  // the kit puts the menu at the end of the narrow link; a row's end is its
+  // right edge (on phones the menu is a sheet and keeps its place)
+  var m = document.querySelector('.nb-tmenu');
+  if (m && m.style.top) {
+    var r = el.getBoundingClientRect(), h = m.offsetHeight, top = r.bottom + 4;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 4);
+    m.style.top = Math.round(top) + 'px';
+    m.style.right = Math.round(document.documentElement.clientWidth - r.right) + 'px';
+  }
 });
 // a row's Turn on or Install (app.appcard sends apps-tile-act): Install goes
 // through Details, as the menu's does (what it installs, Made by others)
