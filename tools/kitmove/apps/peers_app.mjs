@@ -366,6 +366,37 @@ const ALL = [
     },
   },
   {
+    id: 'camera', group: 'view', features: [], timeout: 180,
+    title: 'Where the 3D view starts: Graphite as before (the stage\'s own start, about 30° over the floor), Half-Light the mockup\'s 20.6° (Alex\'s pick, peers-camera B); a look switched live moves it while nobody has moved it',
+    run: async (t) => {
+      // the camera's height over the floor, from the scene's own stage (the
+      // one thing this task reads off the 3D view: its pictures show the canvas)
+      const cam = `(()=>{let st=null;const look=(v)=>{if(!v||typeof v!=='object')return null;if(v.screenOf&&v.getPose)return v;if(v.stage&&v.stage.getPose)return v.stage;if(v.host&&v.host.stage&&v.host.stage.getPose)return v.host.stage;return null};for(const e of document.querySelectorAll('*')){for(const k of Object.keys(e)){st=look(e[k]);if(st)break}if(st)break}if(!st)return null;const p=st.getPose();return {phi:p.phi,elev:+(90-p.phi*180/Math.PI).toFixed(2)}})()`;
+      const theme = (id) => t.eval(`new Promise((ok) => document.body.ui.theme.set(${JSON.stringify(id)}, ok))`);
+      const graphite = (c, label) => t.expect(c && Math.abs(c.phi - 1.05) < 1e-3, label + 'Graphite\'s view doesn\'t start where it did (phi 1.05, 29.84° over the floor): ' + JSON.stringify(c));
+      const halfLight = (c, label) => t.expect(c && Math.abs(c.elev - 20.6) < 0.05, label + 'Half-Light\'s view doesn\'t start at 20.6° over the floor: ' + JSON.stringify(c));
+      await home(t);
+      await t.until(async () => !!(await t.eval(cam)), 'the 3D view draws here', 15000);
+      await t.sleep(800);
+      graphite(await t.eval(cam), '');
+      await t.shot('camera-graphite');
+      try {
+        await theme('half-light');
+        await t.sleep(1200);
+        halfLight(await t.eval(cam), 'switched live: ');
+        await home(t);
+        await t.until(async () => !!(await t.eval(cam)), 'the 3D view draws in Half-Light', 15000);
+        await t.sleep(800);
+        halfLight(await t.eval(cam), '');
+        await t.shot('camera-half-light');
+      } finally {
+        await theme('graphite');
+      }
+      await t.sleep(1200);
+      graphite(await t.eval(cam), 'switched back: ');
+    },
+  },
+  {
     id: 'keyboard', group: 'view', features: ['PEERS-09'], hideCanvas: true, timeout: 120,
     title: 'Add device opens from the keyboard; Escape closes it',
     run: async (t) => {

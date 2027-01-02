@@ -588,6 +588,25 @@ function litApply(){
   if (!h) return;
   if (h.hostData) h.hostData.lit = on ? { floor: LIT_FLOOR } : null;
   if (h.stage && h.stage.setEnv) h.stage.setEnv({ grid: peersGrid() });
+  litCamera(500);
+}
+// Where the camera starts (Alex's pick, peers-camera B): in Half-Light the
+// mockup's 20.6 degrees over the floor, so there's a horizon and the floor
+// runs into the dark behind the orbs; in Graphite the stage's own start
+// (about 30 degrees), as before. Only the height changes: the same distance
+// and the same side. "Never lower than the overview" (releaseCamera) follows
+// it by itself. A look switched while the camera is still at the other
+// look's start moves it to this one's; a camera the viewer moved, or one
+// flown in to a peer, stays where it is.
+var LIT_PHI = (90 - 20.6) * Math.PI / 180;   // from straight up
+me.homePhi = null;                            // the stage's own start
+function litCamera(ms){
+  var st = focusStage();
+  if (!st || camFocus || me.homePhi == null) return;
+  var want = me.lit ? LIT_PHI : me.homePhi, was = me.lit ? me.homePhi : LIT_PHI;
+  var phi = st.getPose().phi;
+  if (Math.abs(phi - want) < 1e-3 || Math.abs(phi - was) > 1e-3) return;
+  st.flyTo({ phi: want }, ms);
 }
 // help over the map: the 3D view only (Flat is a page, and help goes beside it)
 function litPanels(){ if (UI) UI.panelsOver = !!ME.classList.contains('peers-lit') && !ME.classList.contains('peers-isflat'); }
@@ -744,6 +763,10 @@ function mountScene(){
       api.hostData = { onFocus: onSceneFocus, onMoon: onSceneMoon, lit: me.lit ? { floor: LIT_FLOOR } : null, open: null };
       // the look changed while the scene was loading: its floor follows
       if (me.gridLit != me.lit && api.stage && api.stage.setEnv) api.stage.setEnv({ grid: peersGrid() });
+      // the camera's start for this look (Half-Light starts lower)
+      var st = focusStage();
+      me.homePhi = st ? st.getPose().phi : null;
+      if (st && me.lit) st.flyTo({ phi: LIT_PHI }, 0);
       api.setState('onSceneHover', onSceneHover);
       syncPeers();
       startFeed();
