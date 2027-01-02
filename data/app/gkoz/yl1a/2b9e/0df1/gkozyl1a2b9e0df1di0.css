@@ -1216,18 +1216,12 @@
   }
 }
 
-/* ---- 11e. The bell (app.alerts): its glyph, count, panel, banner and pop-ups ----
+/* ---- 11h. The bell (app.alerts): its glyph, count, panel, banner and pop-ups ----
    As HL-Design draws them (half-light.html's bell, measured). */
-/* the glyph centered in its button, at 85% (HL-Design's icon buttons), full
-   when pointed at or open; the count sits on it, with no gap cut around it */
+/* the glyph centered in its button (its 85%, full when pointed at or open,
+   is the header's, 11e); the count sits on it, with no gap cut around it */
 :root[data-theme="half-light"] .nb-hdr-bell img {
   top: 0;
-  opacity: .85;
-}
-:root[data-theme="half-light"] .nb-hdr-bell:hover img,
-:root[data-theme="half-light"] .nb-hdr-bell:focus-visible img,
-:root[data-theme="half-light"] .nb-hdr-bell[aria-expanded='true'] img {
-  opacity: 1;
 }
 :root[data-theme="half-light"] .nb-hdr-badge {
   top: 0;
