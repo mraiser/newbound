@@ -372,28 +372,35 @@ const ALL = [
       // the camera's height over the floor, from the scene's own stage (the
       // one thing this task reads off the 3D view: its pictures show the canvas)
       const cam = `(()=>{let st=null;const look=(v)=>{if(!v||typeof v!=='object')return null;if(v.screenOf&&v.getPose)return v;if(v.stage&&v.stage.getPose)return v.stage;if(v.host&&v.host.stage&&v.host.stage.getPose)return v.host.stage;return null};for(const e of document.querySelectorAll('*')){for(const k of Object.keys(e)){st=look(e[k]);if(st)break}if(st)break}if(!st)return null;const p=st.getPose();return {phi:p.phi,elev:+(90-p.phi*180/Math.PI).toFixed(2)}})()`;
+      // the person's look: Half-Light or a look made from it (as the page asks the kit)
+      const lit = `(()=>{const id=document.documentElement.getAttribute('data-theme')||'graphite',th=document.body.ui&&document.body.ui.theme,b=th&&th.base?th.base(id):null;return b?b==='half-light':id==='half-light'})()`;
       const theme = (id) => t.eval(`new Promise((ok) => document.body.ui.theme.set(${JSON.stringify(id)}, ok))`);
-      const graphite = (c, label) => t.expect(c && Math.abs(c.phi - 1.05) < 1e-3, label + 'Graphite\'s view doesn\'t start where it did (phi 1.05, 29.84° over the floor): ' + JSON.stringify(c));
-      const halfLight = (c, label) => t.expect(c && Math.abs(c.elev - 20.6) < 0.05, label + 'Half-Light\'s view doesn\'t start at 20.6° over the floor: ' + JSON.stringify(c));
+      const starts = async (hl, label) => {
+        const c = await t.eval(cam);
+        if (hl) t.expect(c && Math.abs(c.elev - 20.6) < 0.05, label + 'Half-Light\'s view doesn\'t start at 20.6° over the floor: ' + JSON.stringify(c));
+        else t.expect(c && Math.abs(c.phi - 1.05) < 1e-3, label + 'Graphite\'s view doesn\'t start where it did (phi 1.05, 29.84° over the floor): ' + JSON.stringify(c));
+      };
+      const drawn = async (why) => { await t.until(async () => !!(await t.eval(cam)), why, 15000); await t.sleep(800); };
       await home(t);
-      await t.until(async () => !!(await t.eval(cam)), 'the 3D view draws here', 15000);
-      await t.sleep(800);
-      graphite(await t.eval(cam), '');
-      await t.shot('camera-graphite');
+      await drawn('the 3D view draws here');
+      const was = await t.eval(`document.documentElement.getAttribute('data-theme')||'graphite'`);
+      const hl0 = await t.eval(lit);
+      await starts(hl0, '');
+      await t.shot(hl0 ? 'camera-half-light' : 'camera-graphite');
+      // the other look, switched live and then loaded
       try {
-        await theme('half-light');
+        await theme(hl0 ? 'graphite' : 'half-light');
         await t.sleep(1200);
-        halfLight(await t.eval(cam), 'switched live: ');
+        await starts(!hl0, 'switched live: ');
         await home(t);
-        await t.until(async () => !!(await t.eval(cam)), 'the 3D view draws in Half-Light', 15000);
-        await t.sleep(800);
-        halfLight(await t.eval(cam), '');
-        await t.shot('camera-half-light');
+        await drawn('the 3D view draws in the other look');
+        await starts(!hl0, '');
+        await t.shot(hl0 ? 'camera-graphite' : 'camera-half-light');
       } finally {
-        await theme('graphite');
+        await theme(was);
       }
       await t.sleep(1200);
-      graphite(await t.eval(cam), 'switched back: ');
+      await starts(hl0, 'switched back: ');
     },
   },
   {
