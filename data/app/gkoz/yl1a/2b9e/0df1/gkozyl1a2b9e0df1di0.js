@@ -166,6 +166,7 @@ function setMode(m) {
     fx.frame(function() { if (L.cv) L.cv.style.opacity = '1'; });
     aim(fx.motion() ? 600 : 0);
   }
+  plateSync();
 }
 
 /* ---------- where the lamp hangs ---------- */
@@ -210,10 +211,11 @@ function kick() { if (!L.raf && L.mode === 'moving') L.raf = fx.frame(frame); }
 function frame(now) {
   L.raf = 0;
   if (L.mode !== 'moving' || !L.g) return;
-  var a = step(L.I, now), b = step(L.room, now);
+  var a = step(L.I, now), b = step(L.room, now), d = step(GL.dim, now);
   L.I.c = L.I.f + (L.I.t - L.I.f) * a[0];
   L.room.c = mix(L.room.f, L.room.t, b[0]);
-  var busy = a[1] || b[1] || (L.tiles && L.tiles.step(now));
+  GL.dim.c = GL.dim.f + (GL.dim.t - GL.dim.f) * d[0];
+  var busy = a[1] || b[1] || d[1] || (L.tiles && L.tiles.step(now));
   var candle = fx.get('flame') === 'candle' && fx.motion();
   /* the flame alone needs no more than 30 frames a second */
   if (busy || !candle || now - L.lastDraw >= 32) draw(now);
@@ -226,9 +228,9 @@ function draw(now) {
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   g.viewport(0, 0, w, h);
   var u = L.u, q = spot(), P = new Float32Array(32), Q = new Float32Array(32);
-  P.set([q[0], q[1], roomSize(), Math.max(0, L.I.c) * flame(now)], 0);
+  P.set([q[0], q[1], roomSize(), Math.max(0, L.I.c) * flame(now) * GL.dim.c], 0);
   Q.set([L.room.c[0], L.room.c[1], L.room.c[2], 1], 0);
-  TL.halls().forEach(function(t, i) { P.set([t.x, t.y, t.s, t.I], (i + 1) * 4); Q.set([t.col[0], t.col[1], t.col[2], 0], (i + 1) * 4); });
+  TL.halls().forEach(function(t, i) { P.set([t.x, t.y, t.s, t.I * GL.dim.c], (i + 1) * 4); Q.set([t.col[0], t.col[1], t.col[2], 0], (i + 1) * 4); });
   g.uniform2f(u.R, w, h);
   g.uniform1f(u.D, D);
   g.uniform1f(u.NS, fx.get('smoothing') / 10);
@@ -242,8 +244,9 @@ function draw(now) {
   g.uniform4fv(u.Q, Q);
   var t = L.tiles && L.tiles.lamps();
   g.uniform1f(u.SM, t ? 1 : 0);
-  if (t) { g.uniform4fv(u.T, t.p); g.uniform3fv(u.U, t.q); }
+  if (t) { for (var k = 3; k < t.p.length; k += 4) t.p[k] *= GL.dim.c; g.uniform4fv(u.T, t.p); g.uniform3fv(u.U, t.q); }
   g.drawArrays(g.TRIANGLES, 0, 3);
+  plateCopy(D);
   /* how fast this computer draws: if the first frames come slowly, the
      still picture from now on (for this browser; Auto only) */
   if (!L.checked && !document.hidden) {
@@ -517,6 +520,149 @@ function quietWords() {
   R.style.setProperty('--text-dim', 'rgb(' + g + ' ' + g + ' ' + (g + 2) + ')'); // design-ok: Half-Light's quiet words, a gray stepped up with the lamp
 }
 
+/* ---------- glass: the kit's floating panels as the mockup's sheets ----------
+   What the stylesheet can't do for the glass (HL-Design core/play.js artOf
+   and plates, core/screens.js dims, core/rooms.css .gp and .toast):
+   - the rim of light is worked out for each panel's own size, as the mockup
+     draws it: its lines of equal light run at 76.5°, so a tall drawer is lit
+     down its right side and a wide menu at two corners. The stylesheet reads
+     it as --hl-rim, on the panel itself;
+   - behind a popover, drawer, ⓘ or ⋯ menu hangs a copy of the wall and its
+     light, so through the glass you see the room, not the page: 5% of the
+     page shows through, none on a phone (HALF-LIGHT.md, Numbers: Panels);
+   - while a popover, drawer, help, the bell's panel or Newbound search is
+     open, every lamp dims 35% (the same), in 220 ms, and comes back in 420;
+   - a panel grows in from its corner in 220 ms, a menu in 154; a toast
+     rises 8 px as it comes. "Reduce motion": nothing moves. */
+var GL = { on: false, ro: null, mo: null, moved: null, plates: new Map(), dim: { f: 1, t: 1, c: 1, t0: 0, d: 0 } };
+var GLASS = '.nb-pop, .nb-drawer, .nb-info-pop, .nb-tmenu';
+var PLATED = '.nb-pop, .nb-drawer:not(.nb-helppanel), .nb-info-pop, .nb-tmenu';
+var DIMMED = '.nb-pop, .nb-drawer, .nba-pop, .nb-find-panel';
+var PANEL_MS = 220, EASE_OUT = 'cubic-bezier(.22,.8,.24,1)';   /* the mockup's "Opens in" and its ease */
+function rimOf(w, h, r) {
+  /* the mockup's gradient runs from (0, .62h/w) to (1, .38h/w) in the
+     panel's own units; as css, its four stops sit this far from the bottom
+     left corner */
+  r = Math.min(r, w / 2, h / 2);
+  var e = Math.min(.42, Math.max(.10, r * 1.1 / w)), wd = w + .0576 * h * h / w, c = .24 * h - .1488 * h * h / w, k = Math.sqrt(1.0576);
+  var at = function(t) { return ((t * wd + c) / k).toFixed(1) + 'px'; };
+  return 'linear-gradient(76.5deg, rgb(255 255 255 / .93) ' + at(0) + ', rgb(255 255 255 / .3) ' + at(e) +   // design-ok: the mockup's rim of light
+    ', rgb(255 255 255 / .225) ' + at(1 - e) + ', rgb(255 255 255 / .84) ' + at(1) + ')';   // design-ok: the mockup's rim of light
+}
+function rimPaint(el) {
+  var w = el.offsetWidth, h = el.offsetHeight;
+  if (w && h) el.style.setProperty('--hl-rim', rimOf(w, h, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0));
+}
+function plateOpacity() { return ui.phone && ui.phone.matches ? 1 : .95; }
+/* where each plate hangs, and what it shows: a copy of the lamp's canvas
+   (made in draw), or the still picture, as the page's own background */
+function plateSync() {
+  if (!GL.on) return;
+  var bs = null;
+  GL.plates.forEach(function(p, el) {
+    if (!el.isConnected) { p.remove(); GL.plates.delete(el); return; }
+    var s = p.style, c = p.firstChild, x = el.offsetLeft, y = el.offsetTop, cs = getComputedStyle(el);
+    s.left = x + 'px'; s.top = y + 'px'; s.width = el.offsetWidth + 'px'; s.height = el.offsetHeight + 'px';
+    s.borderRadius = cs.borderRadius;
+    s.zIndex = String((parseInt(cs.zIndex, 10) || 9994) - 1);
+    s.opacity = String(plateOpacity());
+    if (L.cv) {
+      if (!c) { c = p.appendChild(document.createElement('canvas')); c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'; }
+      s.background = '';
+    } else {
+      if (c) c.remove();
+      bs = bs || getComputedStyle(document.body);
+      s.backgroundColor = bs.backgroundColor === 'rgba(0, 0, 0, 0)' ? getComputedStyle(R).backgroundColor : bs.backgroundColor;   // design-ok: the page's own wall, read back (transparent: the html's)
+      s.backgroundImage = bs.backgroundImage;
+      s.backgroundRepeat = 'no-repeat';
+      s.backgroundSize = innerWidth + 'px ' + innerHeight + 'px';
+      s.backgroundPosition = (-x) + 'px ' + (-y) + 'px';
+    }
+  });
+  if (L.cv && GL.plates.size) kick();
+}
+function plateCopy(D) {
+  GL.plates.forEach(function(p, el) {
+    var c = p.firstChild;
+    if (!c || !c.getContext || !el.isConnected) return;
+    var W = Math.round(el.offsetWidth * D), H = Math.round(el.offsetHeight * D);
+    if (!W || !H) return;
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    c.getContext('2d').drawImage(L.cv, Math.round(el.offsetLeft * D), Math.round(el.offsetTop * D), W, H, 0, 0, W, H);
+  });
+}
+function plateAdd(el, fade) {
+  if (GL.plates.has(el)) return;
+  var p = fx.add(document.createElement('div'));
+  p.setAttribute('aria-hidden', 'true');
+  p.style.cssText = 'position:fixed;margin:0;overflow:hidden;pointer-events:none';
+  el.parentNode.insertBefore(p, el);
+  GL.plates.set(el, p);
+  GL.moved.observe(el, { attributes: true, attributeFilter: ['style', 'class'] });
+  plateSync();
+  if (fade && fx.motion() && p.animate) p.animate([{ opacity: 0 }, { opacity: plateOpacity() }], { duration: PANEL_MS, easing: 'ease' });
+}
+function dimSync() {
+  var on = [].some.call(document.querySelectorAll(DIMMED), function(e) { return e.getClientRects().length > 0; });
+  var o = GL.dim, t = on ? .65 : 1;
+  if (o.t === t) return;
+  o.f = o.c; o.t = t; o.t0 = performance.now(); o.d = fx.motion() ? (on ? PANEL_MS : 420) : 0;
+  kick();
+}
+function glassCame(el, moving) {
+  if (el.matches('.nb-toast')) {
+    if (moving && el.animate) el.animate([{ opacity: 0, translate: '0 8px' }, { opacity: 1, translate: '0 0' }], { duration: 208, easing: 'ease' });
+    return;
+  }
+  if (!el.matches(GLASS)) return;
+  rimPaint(el);
+  GL.ro.observe(el);
+  if (el.matches(PLATED)) plateAdd(el, moving);
+  if (moving && el.animate) {
+    var menu = el.matches('.nb-tmenu');
+    el.animate([{ opacity: 0, scale: '.94', translate: '0 -6px' }, { opacity: 1, scale: '1', translate: '0 0' }],
+      { duration: menu ? Math.round(PANEL_MS * .7) : PANEL_MS, easing: EASE_OUT });
+  }
+}
+function glassStart() {
+  GL.on = true;
+  GL.ro = new ResizeObserver(function(l) { l.forEach(function(r) { rimPaint(r.target); }); plateSync(); });
+  GL.moved = new MutationObserver(function() { plateSync(); });
+  GL.mo = new MutationObserver(function(l) {
+    var look = false;
+    l.forEach(function(r) {
+      if (r.type === 'attributes') { if (r.target.matches && r.target.matches(DIMMED)) look = true; return; }
+      r.addedNodes.forEach(function(n) {
+        if (n.nodeType !== 1) return;
+        glassCame(n, fx.motion());
+        if (n.matches(DIMMED) || n.querySelector(DIMMED)) look = true;
+      });
+      r.removedNodes.forEach(function(n) {
+        if (n.nodeType !== 1) return;
+        var p = GL.plates.get(n);
+        if (p) { p.remove(); GL.plates.delete(n); }
+        if (n.matches(DIMMED) || n.querySelector(DIMMED)) look = true;
+      });
+    });
+    if (look) dimSync();
+  });
+  GL.mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  /* what's already open when Half-Light comes on */
+  document.querySelectorAll(GLASS).forEach(function(el) { glassCame(el, false); });
+  fx.on(window, 'resize', function() { fx.later(plateSync, 0); });
+  fx.on(document, 'nb-header-ready', function() { fx.later(plateSync, 0); });
+  fx.on(document, 'nb-room', function() { fx.later(plateSync, 0); });
+  dimSync();
+}
+function glassStop() {
+  GL.on = false;
+  [GL.ro, GL.mo, GL.moved].forEach(function(o) { if (o) o.disconnect(); });
+  GL.plates.forEach(function(p) { p.remove(); });
+  GL.plates.clear();
+  document.querySelectorAll(GLASS).forEach(function(el) { el.style.removeProperty('--hl-rim'); });
+  GL.dim.f = GL.dim.t = GL.dim.c = 1;
+}
+
 /* ---------- the room changes ---------- */
 function sync() { var m = wanted(); if (m !== L.mode) setMode(m); else { quietWords(); aim(300); kick(); } }
 
@@ -529,6 +675,7 @@ return {
     setMode(wanted());
     tileStart();
     flashStart();
+    glassStart();
     fx.on(window, 'resize', function() { kick(); });
     fx.on(document, 'nb-room', function() { recolor(400); });
     fx.on(document, 'nb-ui-ready', function() { kick(); });
@@ -540,6 +687,7 @@ return {
   stop: function() {
     tileStop();
     flashStop();
+    glassStop();
     R.removeAttribute('data-nb-lamp');
     R.removeAttribute('data-nb-hall');
     R.style.removeProperty('--text-dim');

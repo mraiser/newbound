@@ -3467,10 +3467,15 @@ var POP_ICONS = '../app/asset/app/icons/ui/dark/';
 function besideEdge() {
   var d = document.documentElement;
   if (!POP || !POP.o.beside || POP.kind !== 'drawer') { d.style.removeProperty('--beside-edge'); return; }
+  // the drawer's own width (a look may draw it narrower than --drawer-width)
+  // and its float from the window's edge
   var m = parseFloat(getComputedStyle(POP.el).marginRight) || 0;
-  d.style.setProperty('--beside-edge', 'calc(var(--drawer-width) + ' + m + 'px)');
+  d.style.setProperty('--beside-edge', Math.round(POP.el.offsetWidth + m) + 'px');
 }
 window.addEventListener('resize', function() { if (POP && POP.o.beside) besideEdge(); });
+// a drawer opened before the header was drawn (help from the address, #help)
+// goes under it once it is
+document.addEventListener('nb-header-ready', function() { if (POP && POP.kind === 'drawer') { popPlace(); if (POP.o.beside) besideEdge(); } });
 document.addEventListener('nb-theme', function() { if (POP && POP.o.beside) besideEdge(); });
 function popClose(back) {
   if (!POP) return;
@@ -3490,8 +3495,20 @@ function popPlace() {
   if (POP.scrim) POP.scrim.hidden = !sheet;
   if (sheet) { s.top = s.left = ''; return; }
   if (POP.kind === 'drawer') {
-    var bar = document.querySelector('.nb-hdr, .nb-sysbar, .titlebar');
-    s.top = Math.round(bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0) + 'px';
+    var bar = document.querySelector('.nb-hdr, .nb-sysbar, .titlebar'), b = bar ? bar.getBoundingClientRect().bottom : 0;
+    s.top = Math.round(Math.max(0, b)) + 'px';
+    // opened before the page is drawn (help from the address, #help): the
+    // header has no height yet, so place it again once it has (5 s at most)
+    if (bar && b <= 0 && !POP.waited) {
+      var p = POP;
+      p.waited = true;
+      (function again(n) {
+        requestAnimationFrame(function() {
+          if (POP !== p) return;
+          if (bar.getBoundingClientRect().bottom > 0 || n > 300) { popPlace(); if (p.o.beside) besideEdge(); } else again(n + 1);
+        });
+      })(0);
+    }
     return;
   }
   // under the button, its left edge on the button's; above it when there's
@@ -4211,6 +4228,9 @@ function helpOpen(sec) {
   if (!d) return;
   HELP.drawer = d;
   d.el.classList.add('nb-helppanel');
+  // a look may draw help narrower than its other drawers: the page's room
+  // beside it is measured again now that it is help
+  besideEdge();
   // the search and the tabs stay put while the section scrolls
   var top = helpEl('div', 'nb-help-top'), find = helpEl('label', 'nb-help-find'), input = helpEl('input');
   find.insertAdjacentHTML('beforeend', kitIcon('search'));

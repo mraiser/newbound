@@ -191,7 +191,9 @@ export const helpTasks = [
         await home(t, '#help=your-apps-not-active-offered-by-your-peers');
         await t.find('dialog', PANEL);
         const sheet = await t.eval(`(() => { const d = __km.one('dialog', ${JSON.stringify(PANEL)}).getBoundingClientRect(); return { left: Math.round(d.left), width: Math.round(d.width), bottom: Math.round(d.bottom), vw: innerWidth, vh: innerHeight }; })()`);
-        t.expect(sheet.left === 0 && sheet.width === sheet.vw && Math.abs(sheet.bottom - sheet.vh) <= 1, 'not a sheet from the bottom: ' + JSON.stringify(sheet));
+        // Half-Light's sheet floats 8 px in, every corner round
+        const inset = (await t.eval(`document.documentElement.getAttribute('data-theme') === 'half-light'`)) ? 8 : 0;
+        t.expect(sheet.left === inset && sheet.width === sheet.vw - 2 * inset && Math.abs(sheet.bottom - (sheet.vh - inset)) <= 1, 'not a sheet from the bottom: ' + JSON.stringify(sheet));
         await t.shot('sheet');
         await t.click('button', 'Show me Your apps');
         await t.gone('dialog', PANEL);

@@ -29,11 +29,15 @@ const SLOT = `(() => { ${H}
   // the words' block (two lines on a phone): its own box, not its first line
   const T = R(t0), Wt = { top: T.top, height: T.height, left: W(t0).left }; const W2 = (e) => e === t0 ? Wt : W(e);
   const o = { words: d(mid(T) - mid(R(b)) + 0.5) }; const t = t0;
+  // the content's edge: 16 px; Half-Light's banner line is the mockup's, 24 px in (16 on a phone), its
+  // last button's words on that edge (its shape reaches 14 px past them), 10 px between the shapes before ✕
+  const hl = document.documentElement.getAttribute('data-theme') === 'half-light';
+  const E = hl && innerWidth >= 760 ? 24 : 16, reach = hl ? 14 : 0, xGap = hl ? 10 : 8;
   const btn = b.querySelector('.nb-banner-acts .nb-btn'); if (btn) o.button = d(mid(R(btn)) - mid(T));
-  const x = b.querySelector('.nb-banner-x'); if (x) { o.x = d(mid(R(x.querySelector('img'))) - mid(T)); o.xEdge = d(innerWidth - R(x.querySelector('img')).right - 16); }
+  const x = b.querySelector('.nb-banner-x'); if (x) { o.x = d(mid(R(x.querySelector('img'))) - mid(T)); o.xEdge = d(innerWidth - R(x.querySelector('img')).right - E); }
   // a dot sits on the words' first line
-  const dot = b.querySelector('.nb-dot:not([hidden])'); if (dot) { o.dot = d(mid(R(dot)) - mid(T)); o.dotEdge = d(R(dot).left - 16); } else o.wordsEdge = d(W(t).left - 16);
-  if (btn) o.buttonEdge = x ? d(R(x).left - R(btn).right - 8) : d(innerWidth - R(btn).right - 16);
+  const dot = b.querySelector('.nb-dot:not([hidden])'); if (dot) { o.dot = d(mid(R(dot)) - mid(T)); o.dotEdge = d(R(dot).left - E); } else o.wordsEdge = d(W(t).left - E);
+  if (btn) o.buttonEdge = x ? d(R(x).left - R(btn).right - xGap) : d(innerWidth - R(btn).right - (E - reach));
   return o; })()`;
 const TWO = `(() => { ${H}
   const tr = document.querySelector('.nb-table-t tbody tr'), td = tr.querySelectorAll('td'), row = R(tr), rowMid = row.top + (row.height - 1) / 2;

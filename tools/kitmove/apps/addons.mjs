@@ -164,7 +164,9 @@ export const addonsTasks = [
         await t.find('dialog', PANE);
         const sheet = await t.eval(`(() => { const d = __km.one('dialog', ${JSON.stringify(PANE)}), b = d.getBoundingClientRect(), s = document.querySelector('.nb-pop-scrim');
           return { sheet: d.classList.contains('nb-sheet'), left: Math.round(b.left), width: Math.round(b.width), bottom: Math.round(b.bottom), vw: innerWidth, vh: innerHeight, scrim: !!s && !s.hidden }; })()`);
-        t.expect(sheet.sheet && sheet.left === 0 && sheet.width === sheet.vw && Math.abs(sheet.bottom - sheet.vh) <= 1 && sheet.scrim, 'not a sheet from the bottom: ' + JSON.stringify(sheet));
+        // Half-Light's sheet floats 8 px in, every corner round
+        const inset = (await t.eval(`document.documentElement.getAttribute('data-theme') === 'half-light'`)) ? 8 : 0;
+        t.expect(sheet.sheet && sheet.left === inset && sheet.width === sheet.vw - 2 * inset && Math.abs(sheet.bottom - (sheet.vh - inset)) <= 1 && sheet.scrim, 'not a sheet from the bottom: ' + JSON.stringify(sheet));
         await t.see('KM pane body');
         await t.shot('sheet');
         await t.press('Escape');
