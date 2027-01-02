@@ -314,8 +314,11 @@
 @media (max-width: 759px) {
   /* phones: 8 px edges, the tab row's too (v1.22) */
   .nb-hdr, .nb-hdr-tabrow { padding: 0 var(--space-8); }
-  /* with You, Show details is in its menu instead (§X.2, §X.17) */
+  /* with You, Show details is in its menu instead (§X.2, §X.17), and so
+     are an app's own buttons (.nb-hdr-tool: Development's Git, Deploy and
+     Session; app.ui's You menu lists them; Alex, 2027-01-02) */
   .nb-hdr.nb-hdr-has-you .nb-hdr-sw { display: none; }
+  .nb-hdr.nb-hdr-has-you .nb-hdr-right .nb-hdr-tool { display: none; }
 }
 /* the tab row under the header: on phones, and wider when even the compact
    header would cut the title (v1.15, pick A); the page action at its end */

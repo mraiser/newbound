@@ -17,7 +17,9 @@
 
 /* Development's own tools in the header (§X.2 item 7): Git, Deploy, Session
    and Agent, quiet buttons between Newbound search and Show details,
-   highlighted while their page or drawer is open. */
+   highlighted while their page or drawer is open. They are the kit's header
+   tools (.nb-hdr-tool): on phones the header hides them and the You menu
+   lists them, so the title keeps its room (Alex, 2027-01-02). */
 .nb-hdr-right .fr-tool { flex: none; white-space: nowrap; }
 /* open: the quiet button's own hover fill, kept, with the active tab's amber
    line under it (§X.3), so it never reads as the page action */

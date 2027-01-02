@@ -137,7 +137,7 @@ async function init(host, { openLib, openControl, toast }) {
   function addLibCard(lib) {
     const card = document.createElement("button");
     card.type = "button";
-    card.className = "libs-libcard";
+    card.className = "libs-libcard nb-gallery-card";   // the kit's gallery card: the look paints it
     card.innerHTML =
       `<span class="s-name"><i class="s-dirty" hidden></i><span class="s-id"></span><i class="libs-i libs-i-next" aria-hidden="true"></i></span>` +
       `<span class="s-meta"><span class="s-count"></span><span class="s-gate"></span><span class="s-project"></span></span>`;

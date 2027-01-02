@@ -289,11 +289,26 @@
       }
     }
     const ctl = [...document.querySelectorAll('button,a[href],input,select,textarea,[role=button],[role=switch]')].filter(visible);
+    // each control as drawn: its box cut to what its clipping parents show,
+    // so a title cut to "Develo…" ends where its heading does, not under the
+    // button after it
+    const drawn = (el) => {
+      const b = el.getBoundingClientRect();
+      let r = { left: b.left, right: b.right, top: b.top, bottom: b.bottom };
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        const s = getComputedStyle(p);
+        if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+        const c = p.getBoundingClientRect();
+        r = { left: Math.max(r.left, c.left), right: Math.min(r.right, c.right), top: Math.max(r.top, c.top), bottom: Math.min(r.bottom, c.bottom) };
+      }
+      return r;
+    };
+    const rs = ctl.map(drawn);
     for (let i = 0; i < ctl.length; i++) {
-      const a = ctl[i].getBoundingClientRect();
+      const a = rs[i];
       for (let j = i + 1; j < ctl.length; j++) {
         if (ctl[i].contains(ctl[j]) || ctl[j].contains(ctl[i])) continue;
-        const b = ctl[j].getBoundingClientRect();
+        const b = rs[j];
         const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
         if (ox > 2 && oy > 2) out.push({ kind: 'overlap', a: name(ctl[i]) || describeEl(ctl[i]), b: name(ctl[j]) || describeEl(ctl[j]) });
       }

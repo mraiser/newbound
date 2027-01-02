@@ -35,6 +35,8 @@ Everything happens on this device. There is no build server, and no AI is needed
 
 To return, click **Development** or the library name in the header, or press **All libraries**.
 
+On a phone, **Git**, **Deploy** and **Session** are in the **You** menu, at its top, so Development's name keeps its room in the header.
+
 To open any library or control directly, click **Search Newbound** in the header (or press Ctrl K, ⌘K on macOS) and type. In Development, Newbound search also lists libraries and controls under **Libraries and controls**, matching names as you type. When you type three characters or more, it also searches the text of commands, facets and assets, and lists those matches under **In the code**. Use the arrow keys and Enter, or click a row. A code match opens the control on the right tab.
 
 ### Create a library

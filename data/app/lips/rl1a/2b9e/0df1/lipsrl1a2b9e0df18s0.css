@@ -68,6 +68,8 @@
 .nb-choices .nb-choice-box { padding: var(--space-8) var(--space-12); border-radius: var(--radius-control); background: var(--ground); }
 .nb-choices .nb-choice input:checked + .nb-choice-box { border-color: var(--accent); }
 .nb-page { background: var(--ground); }
+.nb-gallery-card { border-color: var(--line); background: var(--panel); }
+.nb-gallery-card:is(:hover, :focus-visible, :focus-within) { border-color: var(--text-dim); background: var(--panel-2); }
 .nb-side { background: var(--panel); }
 .nb-mlabel { font: 400 11px/16px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
 .nb-row.on { background: var(--panel-2); border-left-color: var(--accent); }

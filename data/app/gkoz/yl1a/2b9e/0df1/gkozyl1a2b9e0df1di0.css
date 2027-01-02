@@ -478,6 +478,41 @@
   letter-spacing: -.02em;
 }
 
+/* ---- 6d. Gallery cards (the kit's .nb-gallery-card, kit 18): words at rest; glass in the
+   room's color when you point or reach one with the keyboard, as
+   HL-Design's cards (Dev's libraries). As many columns of 300 px or more
+   as fit (3 in the 1056 px column), and the words on the card's left edge,
+   also where the app's own card centers them: Development keeps its own
+   centered cards in Graphite (Alex's picks, 2027-01-02) ---- */
+:root[data-theme="half-light"] .nb-gallery {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+:root[data-theme="half-light"] .nb-gallery-card {
+  align-items: flex-start;
+  border: 0;
+  border-radius: 16px; /* design-ok: HL-Design's cards, 16 px corners */
+  background: transparent;
+  text-align: left;
+  transition: background-color .25s, box-shadow .25s;
+}
+:root[data-theme="half-light"] .nb-gallery-card:is(:hover, :focus-visible, :focus-within) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), inset 0 0 20px -5px color-mix(in srgb, var(--accent) 62%, transparent); /* design-ok: Half-Light's glass: a lit edge and a glow from inside */
+}
+/* a touch screen can't point, so every card shows its glass */
+@media (any-hover: none) {
+  :root[data-theme="half-light"] .nb-gallery-card {
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+  }
+}
+/* "More contrast" shows every card's edge */
+@media (prefers-contrast: more) {
+  :root[data-theme="half-light"] .nb-gallery-card {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5); /* design-ok: Half-Light's Show edges, on with More contrast */
+  }
+}
+
 /* ---- 7. What floats is glass: menus, popovers, drawers, toasts, the search panel ---- */
 :root[data-theme="half-light"] :is(.nb-tmenu, .nb-you-menu, .nb-info-pop, .nb-find-panel, .nba-pop, .nb-toast, .nba-toast, .nb-pop, .nb-drawer) {
   background: rgb(14 14 15 / .8); /* design-ok: Half-Light's glass panel */
@@ -1915,6 +1950,13 @@
 }
 :root[data-theme="half-light"] .nb-you-row[aria-checked="true"]:not(:hover, :focus-visible) {
   background: transparent;
+}
+/* an app's header button whose page or drawer is open (on phones, in the
+   You menu): lit in the room's color, with no amber edge (a round row has
+   no side to put it on) */
+:root[data-theme="half-light"] .nb-you-tool[aria-pressed="true"]:not(:hover, :focus-visible) {
+  background: var(--accent-tint);
+  box-shadow: none;
 }
 /* the pointed row: HL-Design's drop, a white plate with the rim of light */
 :root[data-theme="half-light"] :is(.nb-you-row, .nb-you-more, .nb-you-signout) {

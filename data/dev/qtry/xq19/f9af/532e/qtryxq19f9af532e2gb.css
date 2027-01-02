@@ -155,6 +155,10 @@
 .nb-libs .libs-projf { flex: none; max-width: 45%; }
 
 /* ── the gallery ─────────────────────────────────────────── */
+/* The kit's .nb-gallery of .nb-gallery-card (html, js). These are
+   Development's own centered cards in the 1056 px column, which Graphite
+   shows as they are; Half-Light's kit part draws its glass over them, the
+   words on the card's left edge (Alex's picks, 2027-01-02). */
 .nb-libs .libs-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -168,7 +172,7 @@
   gap: 12px;
   min-width: 0;
   min-height: 92px;
-  padding: 16px 18px;
+  padding: 16px 18px; /* design-ok: Development's card as it was, so Graphite is unchanged (Alex's pick 2027-01-02); 18 px as HL-Design's card */
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 8px;

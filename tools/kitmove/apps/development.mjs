@@ -42,6 +42,42 @@ async function tryClick(t, role, name, shot) {
   return true;
 }
 
+// What overlaps in the header, or runs past the window: every control you
+// can see in it (the title is a link, "Development"), each with the others,
+// as drawn: a box is cut to what its clipping parents show (the title's
+// "Develo…" ends where its h1 does). Stricter than the look check's overlap
+// (2 px): any overlap at all.
+const PHONE_HEADER_OVERLAPS = `(() => {
+  const h = document.querySelector('.nb-hdr');
+  if (!h) return ['no header'];
+  const W = document.documentElement.clientWidth;
+  const drawn = (el) => {
+    const b = el.getBoundingClientRect();
+    let r = { left: b.left, right: b.right, top: b.top, bottom: b.bottom };
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+      const c = p.getBoundingClientRect();
+      r = { left: Math.max(r.left, c.left), right: Math.min(r.right, c.right), top: Math.max(r.top, c.top), bottom: Math.min(r.bottom, c.bottom) };
+    }
+    return r;
+  };
+  const parts = [...h.querySelectorAll('button, a[href], input, [role="button"], [role="switch"]')]
+    .filter((el) => __km.visible(el))
+    .filter((el, i, a) => !a.some((o) => o !== el && o.contains(el)))
+    .map((el) => ({ box: el.getBoundingClientRect(), r: drawn(el), n: '“' + (__km.name(el) || el.className) + '”' }));
+  const out = [];
+  // past the window: the whole box (a button the header cuts off can't be pressed)
+  for (const p of parts) if (p.box.right > W + 0.5 || p.box.left < -0.5) out.push(p.n + ' runs past the window (' + Math.round(p.box.left) + '..' + Math.round(p.box.right) + ' of ' + W + ')');
+  parts.splice(0, parts.length, ...parts.filter((p) => p.r.right - p.r.left > 0 && p.r.bottom - p.r.top > 0));
+  for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
+    const a = parts[i].r, b = parts[j].r;
+    const x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    if (x > 0.5 && y > 0.5) out.push(parts[i].n + ' overlaps ' + parts[j].n + ' by ' + Math.round(x) + ' px');
+  }
+  return out;
+})()`;
+
 export const tasks = [
   {
     id: 'gallery', group: 'main', features: ['DEV-tour'], timeout: 180,
@@ -116,6 +152,31 @@ export const tasks = [
       }
     },
   },
+  // On phones Git, Deploy and Session move into the You menu (Alex,
+  // 2027-01-02): before, the title "Development" ran under Deploy at 390.
+  ...[390, 360].map((w) => ({
+    id: `phone-header-${w}`, group: 'main', features: ['DEV-01', 'DEV-42', 'DEV-43'], viewport: [w, 844, true], timeout: 150,
+    title: `Development's header at ${w} px: nothing overlaps, and Git, Deploy and Session are in the You menu`,
+    run: async (t) => {
+      await open(t);
+      await t.until(() => t.eval(`!!document.querySelector('.nb-hdr.nb-hdr-has-you')`), 'the header with You', 15000);
+      await t.sleep(600);
+      const bad = await t.eval(PHONE_HEADER_OVERLAPS);
+      t.expect(!bad.length, `the header at ${w} px: ${bad.join('; ')}`);
+      for (const [name, done] of [['Git', `location.hash.startsWith('#/git')`], ['Deploy', `location.hash.startsWith('#/deploy')`],
+        ['Session', `document.querySelector('button.fr-session')?.getAttribute('aria-pressed') === 'true'`]]) {
+        await open(t, '#/libs');
+        await t.click('button', /^You: /);
+        const rows = await t.eval(`[...document.querySelectorAll('.nb-you-menu button')].filter((b) => __km.visible(b)).map((b) => b.textContent.trim())`);
+        for (const want of ['Git', 'Deploy', 'Session']) t.expect(rows.includes(want), `the You menu at ${w} px has no ${want}: ${rows.join(', ')}`);
+        const pt = await t.eval(`(() => { const b = [...document.querySelectorAll('.nb-you-menu button')].find((x) => x.textContent.trim() === ${JSON.stringify(name)}); return b ? __km.point(b) : null; })()`);
+        t.expect(pt && !pt.covered, `${name} in the You menu can't be clicked`);
+        await t.page.mouse(pt.x, pt.y);
+        await t.until(() => t.eval(done), `${name} from the You menu opens`, 8000);
+        await t.shot(`you-${name.toLowerCase()}`);
+      }
+    },
+  })),
   // ── feature checks (the tour above only takes pictures) ──────────
   {
     id: 'find-library', group: 'main', features: ['DEV-05', 'DEV-06'], timeout: 120,
