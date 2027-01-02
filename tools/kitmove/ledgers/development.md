@@ -676,13 +676,13 @@ Each item is linked to a feature, or says why it isn't one.
 | `dev.libs` | handler | submit .libs-newctl | `DEV-09` |
 | `dev.libs` | handler | submit .libs-newlib | `DEV-07` |
 | `dev.libs` | handler | submit .libs-plugins | `DEV-17`, `DEV-L15` |
+| `dev.libs` | kit_api | ui.confirmDelete | `DEV-17` |
 | `dev.libs` | kit_api | ui.escHTML | `DEV-12` |
 | `dev.libs` | kit_api | ui.prompt | `DEV-12` |
 | `dev.libs` | link | ../ + (dynamic) | `DEV-15` |
 | `dev.libs` | link | ../app/asset/app/icons/ui/dark/close.svg | `DEV-17` |
 | `dev.libs` | route | #hash | `DEV-01`, `DEV-16`, `DEV-L10` |
 | `dev.libs` | timer | setTimeout 2500 in refresh | `DEV-12` |
-| `dev.libs` | timer | setTimeout 2500 in renderPlugins | `DEV-17` |
 | `dev.libs` | timer | setTimeout 2500 in showFan | `DEV-10` |
 | `dev.libs` | timer | setTimeout 2500 in wireLibDelete | `DEV-16` |
 | `dev.libsettings` | command | dev.get_library_config (no group) | dead: send_get_library_config() call in the legacy "Configure Library Settings" page; no control mounts dev.libsettings (no installControl/data-control for it in dev or any store on this device, and runtime/dev/plugins.json doesn't register it). The shelf's **rust settings** panel calls the same dev.libsettings commands directly (DEV-13) |

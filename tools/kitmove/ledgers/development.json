@@ -487,8 +487,8 @@
     "dev.libs handler click .libs-plugins-close",
     "dev.libs handler click .libs-plugins-open",
     "dev.libs handler submit .libs-plugins",
-    "dev.libs link ../app/asset/app/icons/ui/dark/close.svg",
-    "dev.libs timer setTimeout 2500 in renderPlugins"
+    "dev.libs kit_api ui.confirmDelete",
+    "dev.libs link ../app/asset/app/icons/ui/dark/close.svg"
    ],
    "parity": [
     "Library gallery: Heading, one line, Plugins with its count at the right: page. New library",
@@ -5247,6 +5247,9 @@
   ],
   "dev.ctls command dev.list_plugins()": [
    "DEV-L60",
+   "DEV-17"
+  ],
+  "dev.libs kit_api ui.confirmDelete": [
    "DEV-17"
   ]
  },

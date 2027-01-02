@@ -1327,16 +1327,6 @@
    "delay": "2500",
    "shared": false
   },
-  "dev.libs timer setTimeout 2500 in renderPlugins": {
-   "kind": "timer",
-   "key": "setTimeout 2500 in renderPlugins",
-   "where": "dev.libs",
-   "line": 896,
-   "file": "js",
-   "near": "renderPlugins",
-   "delay": "2500",
-   "shared": false
-  },
   "dev.libs timer setTimeout 2500 in showFan": {
    "kind": "timer",
    "key": "setTimeout 2500 in showFan",
@@ -1372,6 +1362,15 @@
    "line": 503,
    "file": "js",
    "near": "refresh",
+   "shared": false
+  },
+  "dev.libs kit_api ui.confirmDelete": {
+   "kind": "kit_api",
+   "key": "ui.confirmDelete",
+   "where": "dev.libs",
+   "line": 895,
+   "file": "js",
+   "near": "renderPlugins",
    "shared": false
   },
   "dev.libs element button.nb-btn “Plugins”": {
