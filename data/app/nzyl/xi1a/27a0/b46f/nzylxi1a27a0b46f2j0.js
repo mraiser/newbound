@@ -232,7 +232,7 @@ function fade(t){
 }
 function drop(id){ TOASTS = TOASTS.filter(function(t){ if (t.id == id) clearTimeout(t.timer); return t.id != id; }); render(); }
 function appIcon(row){
-  return row.img ? '<span class="nba-app"><img src="'+esc(row.img)+'" alt=""></span>' : '<span class="nba-app nba-app-g">'+ic('bell')+'</span>';
+  return row.img ? '<span class="nba-app"><img src="'+esc(face(row.img))+'" alt=""></span>' : '<span class="nba-app nba-app-g">'+ic('bell')+'</span>';
 }
 function render(){
   var shown = TOASTS.slice(-MAX_SHOWN), more = TOASTS.length - shown.length, h = '';
@@ -601,7 +601,39 @@ var FILTER = 'all', UNDO = null, NAMES = {}, READS = {}, DROPPED = {}, KEYED = f
 function img(src){ return '<img src="'+esc(src)+'" alt="">'; }
 // an app's picture as this person sees it (Change icon, Applications home: app.ui's ui.home)
 function appImg(app, src){ var u = document.body.ui; return u && u.home && app ? u.home.iconOf(app, src) : src; }
+// In a look made from Half-Light an app's icon is drawn without its tile, as
+// HL-Design draws it (and as app.ui's header does, kit 14): the glyph from
+// app.ui's ui.room.glyph, once this page has it. Graphite (the flat sheet is
+// on the page) asks nothing and keeps the icon as it is.
+var GLYPHS = {}, GLYPH_REDRAW = null;
+function face(src){
+  var u = document.body.ui;
+  if (!src || !u || !u.room || !u.room.glyph || document.getElementById('nb-flat-css')) return src;
+  if (GLYPHS[src] === undefined) {
+    GLYPHS[src] = null;
+    u.room.glyph(src, function(v){
+      var m = v && /^url\("(.*)"\)$/.exec(v);
+      GLYPHS[src] = m ? m[1] : '';
+      if (m && !GLYPH_REDRAW) GLYPH_REDRAW = setTimeout(function(){ GLYPH_REDRAW = null; redrawIcons(); }, 0);
+    });
+  }
+  return GLYPHS[src] || src;
+}
+function redrawIcons(){ try { if (PANEL && PANEL.el && PANEL.el.isConnected) draw(); } catch (x) {} if (TOASTS.length) render(); }
+// a look changed in this tab (Themes, a weak device's Graphite): the icons follow
+document.addEventListener('nb-theme', function(){ setTimeout(redrawIcons, 0); });
 document.addEventListener('nb-home', function(){ try { draw(); } catch (x) {} });
+// Half-Light's glass on the bell's buttons has a light under the pointer
+// (HL-Design's glass): it follows the pointer across the button. Graphite
+// draws no light, so it asks nothing.
+document.addEventListener('pointermove', function(e){
+  if (e.pointerType == 'touch' || document.getElementById('nb-flat-css')) return;
+  var b = e.target && e.target.closest && e.target.closest('.nba-q, .nba-ib, .nba-bb, .nba-btn, .nba-icon');
+  if (!b) return;
+  var r = b.getBoundingClientRect();
+  b.style.setProperty('--nb-px', Math.round(e.clientX - r.left) + 'px');
+  b.style.setProperty('--nb-py', Math.round(e.clientY - r.top) + 'px');
+}, { passive: true });
 function gone(seq){ return !!(DROPPED[seq] || (UNDO && UNDO.seqs.indexOf(seq) != -1)); }
 function kept(){ return ROWS.filter(function(r){ return !gone(r.seq); }); }
 function shown(){ return kept().filter(function(r){ return FILTER == 'all' || r.app == FILTER; }); }
@@ -646,7 +678,7 @@ function titleRow(){
   var unread = shown().some(function(r){ return !r.read; });
   return '<div class="nba-pop-h"><h2 class="nba-pop-t" id="nba-pop-t">Alerts</h2>'
     + '<button type="button" class="nba-q nba-mark" data-nba-a="markall" data-k="p:markall"'+(unread ? '' : ' disabled')+'>Mark all read</button>'
-    + '<button type="button" class="nba-ib nba-gear" data-nba-a="settings" data-k="p:settings" aria-label="Alert settings" title="Alert settings">'+img(IMG.settings)+'</button>'
+    + '<button type="button" class="nba-ib nba-gear" data-nba-a="settings" data-k="p:settings" aria-label="Alert settings" title="Alert settings">'+img(IMG.settings)+'<span class="nba-gl" aria-hidden="true">\u2699</span></button>'
     + '<button type="button" class="nba-ib" data-nba-a="close" data-k="p:close" aria-label="Close" title="Close">'+img(IMG.close)+'</button></div>';
 }
 function filterRow(){
@@ -657,7 +689,7 @@ function filterRow(){
   };
   return '<div class="nba-bar"><div class="nba-chips" role="group" aria-label="Show alerts from">'
     + chip('all', 'All', 'All apps')
-    + list.map(function(a){ return chip(a, img(appImg(a, NAMES[a].img || IMG.app)), NAMES[a].name); }).join('')
+    + list.map(function(a){ return chip(a, img(face(appImg(a, NAMES[a].img || IMG.app))), NAMES[a].name); }).join('')
     + '</div><button type="button" class="nba-q nba-clear" data-nba-a="clear" data-k="p:clear"'+(shown().length ? '' : ' disabled')+'>'+(FILTER == 'all' ? 'Clear all' : 'Clear these')+'</button></div>';
 }
 function listBody(){
@@ -675,7 +707,7 @@ function listBody(){
   return '<div class="nba-scroll">' + groups.filter(function(g){ return g[2].length; }).map(function(g){
     return '<div class="nba-g" id="nba-g-'+g[0]+'">'+g[1]+'</div><div role="list" aria-labelledby="nba-g-'+g[0]+'">' + g[2].map(function(r){
       return '<div class="nba-row'+(r.read ? ' read' : '')+'" role="listitem" tabindex="'+(r.seq == cur ? 0 : -1)+'" data-nba-seq="'+r.seq+'" data-k="row:'+r.seq+'" aria-label="'+esc(label(r))+'"'+failAttr(r)+'>'
-        + img(appImg(r.app, r.img || IMG.app))
+        + img(face(appImg(r.app, r.img || IMG.app)))
         + '<div class="nba-txt"><div class="nba-l1"><span class="nba-t">'+esc(r.title)+'</span><span class="nba-tm" data-at="'+(r.at || 0)+'">'+esc(ago(r.at))+'</span></div>'
         + '<div class="nba-l2"><span class="nba-b">'+esc(r.body)+'</span><span class="nba-dot"></span></div></div>'
         + '<div class="nba-racts">'
@@ -736,7 +768,7 @@ function settingsBody(){
   var snd = sound(), vol = volume(), mute = snd == 'none' ? ' disabled' : '';
   var opt = function(v, t){ return '<option value="'+v+'"'+(snd == v ? ' selected' : '')+'>'+t+'</option>'; };
   var kinds = KINDS.length ? '<div role="group" aria-labelledby="nba-g-kinds">' + KINDS.map(function(k){
-      return '<label class="nba-kind'+(k.on ? '' : ' nba-off')+'" title="'+esc(k.app_name)+'">'+img(appImg(k.app, k.img || IMG.app))+'<span class="nba-kw">'+esc(k.what)+'</span>'
+      return '<label class="nba-kind'+(k.on ? '' : ' nba-off')+'" title="'+esc(k.app_name)+'">'+img(face(appImg(k.app, k.img || IMG.app)))+'<span class="nba-kw">'+esc(k.what)+'</span>'
         + sw(k.on, 'data-nba-a="kind" data-kind="'+esc(k.kind)+'" data-k="k:'+esc(k.kind)+'"', k.app_name+': '+k.what) + '</label>';
     }).join('') + '</div>'
     : '<div class="nba-help nba-shelp">No installed app sends alerts yet.</div>';
@@ -753,7 +785,8 @@ function settingsBody(){
           [{ title: 'Setting key, sound', value: 'nb.alerts.sound' }, { title: 'Setting key, volume', value: 'nb.alerts.volume' }], 's:info-sound')
     + '</span><div class="nba-sound'+(mute ? ' nba-mute' : '')+'">'
     +   '<select class="nba-in" data-nba-in="sound" data-k="s:snd" aria-label="Alert sound">'+opt('chime', 'Chime')+opt('soft', 'Soft')+opt('none', 'No sound')+'</select>'
-    +   '<input type="range" min="0" max="100" step="5" value="'+vol+'" data-nba-in="volume" data-k="s:vol" aria-label="Alert volume" aria-valuetext="'+vol+'%"'+mute+'>'
+    +   '<svg class="nba-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>' // design-ok: HL-Design's select ⌄ (1.8 px at 12 px), a field's arrow, not an icon
+    +   '<input type="range" min="0" max="100" step="5" value="'+vol+'" data-nba-in="volume" data-k="s:vol" aria-label="Alert volume" aria-valuetext="'+vol+'%" style="--nba-p:'+(vol / 100)+'"'+mute+'>'
     +   '<output aria-hidden="true">'+vol+'%</output>'
     +   '<button type="button" class="nba-ib nba-sm nba-play" data-nba-a="play" data-k="s:play" aria-label="Play the sound" title="Play it"'+mute+'>'+img(IMG.play)+'</button></div></div>'
     + '<div class="nba-help nba-shelp">Both are for this browser only. Calls ring at this volume.</div>'
@@ -928,6 +961,7 @@ function onInput(e){
   if (w != 'volume') return;
   store('volume', Math.round(Math.max(0, Math.min(100, +t.value))));
   t.setAttribute('aria-valuetext', t.value+'%');
+  t.style.setProperty('--nba-p', t.value / 100); // how far the slider's track is filled (Half-Light draws it)
   if (t.nextElementSibling) t.nextElementSibling.textContent = t.value+'%';
 }
 function onChange(e){

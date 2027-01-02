@@ -87,3 +87,85 @@
 @media (max-width: 759px) {
   .nb-drawer { border-width: 1px 1px 0; border-radius: var(--radius-card) var(--radius-card) 0 0; }
 }
+
+/* the bell (app.alerts) */
+/* the glyph (quiet at rest, lit when pointed at: app.alerts). It sits low in
+   its 24 grid (the clapper hangs below): 1 px up puts its ink center on ⌂'s,
+   ?'s and ⚙'s (measured from pixels at 1× and 2×). */
+.nb-hdr-bell img { top: -1px; }
+.nb-hdr-badge { top: 1px; }
+/* The badge's 2 px gap is cut out of the glyph, not drawn in a color, so it
+   matches whatever is behind: the header's --panel, hover's --panel-2, Peers'
+   glass plate. The cut is the badge's left end (r 8 + 2, centered 25,9 in the
+   button = 18,3 in the lifted 18 px glyph); a wider "9+" only grows rightwards,
+   past the glyph. */
+.nb-hdr-bell.nb-hdr-has-badge img {
+  -webkit-mask-image: radial-gradient(circle at 18px 3px, transparent 10px, #000 10.5px);
+  mask-image: radial-gradient(circle at 18px 3px, transparent 10px, #000 10.5px);
+}
+.nba-toast { border-radius: 8px; box-shadow: 0 12px 36px #000b; } /* design-ok: the pop-up's own corners and shadow, as before kit 16 */
+/* the panel: solid, a line round it and under its title and filter rows;
+   13 px words, a 16 px title; quiet buttons and chips fill when pointed */
+.nba-pop { border-width: 1px; background: var(--panel); border-color: var(--line); }
+.nba-pop-h, .nba-bar { border-bottom: 1px solid var(--line-soft); }
+.nba-pop-t { font-size: 16px; }
+.nba-q, .nba-chip { font-size: 13px; }
+.nba-q { color: var(--text-dim); }
+.nba-q:hover, .nba-ib:hover, .nba-chip:hover { background: var(--panel-2); color: var(--text); }
+.nba-q[disabled] { background: transparent; color: var(--text-dim); }
+.nba-chip.on { background: var(--panel-3); border-color: var(--line); }
+/* the list: group names in small capitals, 13 px rows with a mono time;
+   a row fills when pointed at, a line over Undo */
+.nba-g { font: 400 11px/16px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+.nba-t, .nba-b, .nba-undo, .nba-help { font-size: 13px; }
+.nba-tm { font: 400 11px/16px var(--mono); }
+.nba-row:hover, .nba-pop .nba-row:focus-visible { background: var(--panel-2); }
+.nba-undo { border-top: 1px solid var(--line-soft); }
+/* Alert settings: 13 px words, a mono address; the switch 28 × 16 on
+   --panel-3 with a line, its knob 10 px; the sound field and the box are
+   solid with a line round them; a kind fills when pointed */
+.nba-sn, .nba-kw, .nba-box, .nba-note, .nba-pop .nba-in, .nba-tabs button { font-size: 13px; }
+.nba-where { font: 400 11px/16px var(--mono); }
+.nba-kind:hover, .nba-sw:hover { background: var(--panel-2); }
+.nba-sw[disabled] { background: none; }
+.nba-sw i { width: 28px; height: 16px; background: var(--panel-3); border: 1px solid var(--line); }
+.nba-sw i::after { left: 2px; top: 2px; width: 10px; height: 10px; background: var(--text-dim); }
+.nba-sw[aria-checked='true'] i { background: var(--accent-dim); border-color: var(--accent-dim); }
+.nba-sw[aria-checked='true'] i::after { left: 14px; background: var(--text); }
+.nba-pop .nba-in { border-color: var(--line); border-radius: var(--radius-control); background: var(--ground); }
+.nba-box { border-color: var(--line); border-radius: var(--radius-control); background: var(--panel-2); }
+.nba-box.nba-good { border-color: var(--good); }
+.nba-tabs button { border-color: var(--line); }
+.nba-tabs button[aria-selected='true'] { background: var(--panel-3); }
+/* the ask: a --panel-2 strip with a line under it; Turn on in its box */
+.nba-banner { padding: var(--space-8) var(--space-16); background: var(--panel-2); border-bottom: 1px solid var(--line); font-size: 13px; }
+.nba-bb { border-color: transparent; background: transparent; font-size: 13px; }
+.nba-bq:hover { background: var(--panel-2); }
+.nba-bs { background: var(--panel-2); border-color: var(--line); }
+.nba-bs:hover { background: var(--panel-3); }
+/* the pop-ups and the ask card: solid, a line round them and a 3 px stripe on
+   the left (the accent; green when good, red when it failed); 8 px corners
+   and a shadow; buttons in boxes, 600 weight titles */
+.nba-card { border-width: 1px 1px 1px 3px; border-color: var(--line) var(--line) var(--line) var(--accent); border-radius: 8px; background: var(--panel); box-shadow: 0 16px 44px #000c; } /* design-ok: the card's own shadow, as before */
+.nba-card.nba-ok { border-left-color: var(--good); }
+.nba-card.nba-bad { border-left-color: var(--danger); }
+.nba-toast { border-width: 1px 1px 1px 3px; border-color: var(--line) var(--line) var(--line) var(--accent); background: var(--panel); }
+.nba-toast[data-nba-go]:hover { background: #222830; } /* design-ok: the pop-up's hover, as before */
+.nba-err { border-left-color: var(--danger); }
+.nba-test { border-left-color: var(--good); }
+.nba-badge { background: var(--panel-3); border-color: var(--line); }
+.nba-app { border-radius: 8px; background: var(--panel-2); border-color: var(--line); } /* design-ok: the app's tile, as before */
+.nba-foot { border-top: 1px solid var(--line-soft); }
+.nba-h { font-weight: 600; font-size: 15px; } /* design-ok: the card's heading, as before */
+.nba-title { font-weight: 600; } /* design-ok: the pop-up's title, as before */
+.nba-p, .nba-body { font-size: 13px; }
+.nba-btn { border-radius: 6px; border-color: var(--line); background: var(--panel-2); font-weight: 600; font-size: 14px; } /* design-ok: the pop-ups' own buttons, as before */
+.nba-btn.nba-sm { font-size: 13px; }
+.nba-btn:hover { background: var(--panel-3); border-color: var(--text-faint); }
+.nba-btn.nba-primary { background: var(--accent-dim); border-color: var(--accent-dim); color: var(--ground); }
+.nba-btn.nba-primary:hover { background: var(--accent); border-color: var(--accent); }
+.nba-icon { border-radius: 6px; } /* design-ok: as before */
+.nba-icon:hover { background: var(--panel-3); }
+@media (max-width: 759px) {
+  .nba-scrim { background: rgba(0, 0, 0, .5); } /* design-ok: the bell's scrim, as before */
+}
