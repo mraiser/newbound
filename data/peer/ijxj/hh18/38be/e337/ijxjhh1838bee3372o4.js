@@ -39,12 +39,15 @@ function tint(){
   var h = 210, s0 = 0, f = 0;                            // grey: disconnected
   var ps = document.body.peerstatus;
   var st = ps ? ps(p, now) : null;
+  me.live = false;                                       // online now (Half-Light's light, below)
   if (st) {
     var hues = { tcp: [132, 0.46], udp: [212, 0.48], relay: [48, 0.60], down: [210, 0] };
     var hv = hues[st.kind] || hues.down;
     h = hv[0]; s0 = hv[1]; f = st.freshness;
+    me.live = !!hues[st.kind] && st.kind != 'down';
   }
   else {
+    me.live = !!(p.tcp || p.udp || p.relay || p.connected);
     if (p.tcp) { h = 132; s0 = 0.46; }                     // green
     else if (p.udp) { h = 212; s0 = 0.48; }                // blue
     else if (p.relay || p.connected) { h = 48; s0 = 0.60; } // yellow
@@ -75,8 +78,9 @@ me.animate = function (ctx) {
   ctx.setRig("tag", "text", me.data.displayname || me.data.name || id);
   // a material delta REPLACES the node's material (the stage does not merge
   // it over the token), so restate flat:true or the orb repools smooth-shaded
-  ctx.setRig("orb", "material", { color: tint(), flat: true });
-  ctx.setRig("tag", "material", { color: tint() });   // the 3D name takes the orb's colour
+  me.color = tint();
+  ctx.setRig("orb", "material", { color: me.color, flat: true });
+  ctx.setRig("tag", "material", { color: me.color });   // the 3D name takes the orb's colour
 };
 
 // ── render: every frame. The force ON ME from my siblings, applied to my rig —
@@ -132,15 +136,64 @@ me.render = function (ctx, dt) {
   // tint by transport + staleness; spin the orb lazily
   if ((me._tintTick = (me._tintTick || 0) + dt) > 0.5) {
     me._tintTick = 0;
-    var c = tint();
-    ctx.setRig("orb", "material", { color: c, flat: true });
+    var c = me.color = tint();
+    ctx.setRig("orb", "material", { color: litColor(c), flat: true });
     ctx.setRig("tag", "material", { color: c });       // name ring follows the orb's colour
     var name = me.data.displayname || me.data.name || me.peerId;
     if (me._shownName !== name) { me._shownName = name; ctx.setRig("tag", "text", name); }
   }
   ctx.rig.rot.y += dt * 0.4;
   renderMoons(ctx, dt);
+  renderLight(ctx, dt);
 };
+
+// ── Half-Light's light (HALF-LIGHT.md "The light": the open device is the
+// lamp of its room). In the looks made from Half-Light the page sets
+// hostData.lit = {floor: y}: every orb then has a soft light round it in its
+// own colour (stronger while it's online), and the orb you point at or open
+// lights a pool on the floor under it, as in the mockup (the "halo" and
+// "pool" glow sprites of the scene facet, children of the orb: the rig moves
+// the orb). hostData.open is the open peer's
+// id. In Graphite hostData.lit is null and both stay hidden: nothing is drawn
+// and nothing changes from frame to frame.
+var lightView = { on: false, lv: 0, hover: false, shown: 0 };
+function r3(v){ return Math.round(v * 1000) / 1000; }
+// the orb you point at or open is brighter too (the mockup's ball × 1 + .28)
+function litColor(c){
+  var k = lightView.on ? 1 + 0.28 * lightView.lv : 1;
+  if (k == 1) return c;
+  var v = [0, 0, 0], m = /^#([0-9a-f]{6})$/i.exec(c || '');
+  if (!m) return c;
+  for (var i = 0; i < 3; i++) v[i] = Math.min(255, Math.round(parseInt(m[1].slice(i * 2, i * 2 + 2), 16) * k));
+  return '#' + v.map(function(x){ return (x < 16 ? '0' : '') + x.toString(16); }).join('');
+}
+function renderLight(ctx, dt){
+  var hd = ctx.host.hostData || {}, L = hd.lit;
+  if (!L) {
+    if (lightView.on) {
+      lightView.on = false; lightView.lv = lightView.shown = 0;
+      ctx.setRig('halo', 'visible', false); ctx.setRig('pool', 'visible', false);
+      if (me.color) ctx.setRig('orb', 'material', { color: me.color, flat: true });
+    }
+    return;
+  }
+  if (!lightView.on) { lightView.on = true; ctx.setRig('halo', 'visible', true); }
+  var want = hd.open && hd.open == me.peerId ? 1 : lightView.hover ? 0.6 : 0;
+  lightView.lv += (want - lightView.lv) * (ctx.still ? 1 : 1 - Math.exp(-dt * 7));
+  var lv = Math.abs(want - lightView.lv) < 0.002 ? want : lightView.lv;
+  lightView.lv = lv;
+  var c = me.color || tint();
+  if (Math.abs(lv - lightView.shown) > 0.01 || (lv != lightView.shown && (lv == 0 || lv == 1))) {
+    lightView.shown = lv;
+    ctx.setRig('orb', 'material', { color: litColor(c), flat: true });
+  }
+  ctx.setRig('halo', 'draw', { glow: c, a: r3((me.live ? 0.16 : 0.03) + 0.5 * lv) });
+  ctx.setRig('pool', 'visible', lv > 0);
+  if (lv > 0) {
+    ctx.setRig('pool', 'draw', { glow: c, a: r3(0.42 * lv), flat: true });
+    ctx.setRig('pool', 'pos.y', (typeof L.floor == 'number' ? L.floor : 0) - ctx.rig.pos.y);   // on the floor under the orb
+  }
+}
 
 // ── Moons (the peers-moons spec §5.2–5.3; DESIGN.md §X.6) ─────────────────
 // Three slots under the orb (moon0..2 in the scene facet, camframe groups:
@@ -266,6 +319,7 @@ function moonSlotOf(node){
   return m ? +m[1] : -1;
 }
 me.hover = function (ctx, hit) {
+  lightView.hover = !!(hit && hit.node);
   var slot = moonSlotOf(hit && hit.node);
   var host = ctx.host;
   if (slot >= 0 && moonView.slots[slot]) host.moonHover = { key: ctx.key, peer: me.peerId, slot: slot, moon: moonView.slots[slot] };

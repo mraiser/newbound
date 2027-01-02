@@ -308,8 +308,14 @@ const ALL = [
       t.expect(help.open && (help.bg !== 'rgba(0, 0, 0, 0)' || (help.hl && help.color !== help.other)), '? doesn\'t show it is open: ' + JSON.stringify(help));
       // the right plate keeps 12 px from the panel, so ? can close it again
       const clear = `(()=>{const p=(document.querySelector('.peers-hdr .nb-hdr-right')||document.querySelector('.toprightcorner')).getBoundingClientRect(),d=__km.one('dialog','Peers help').getBoundingClientRect();return {gap:Math.round(d.left-p.right),theme:document.documentElement.getAttribute('data-theme')||'graphite'}})()`;
-      let g = await t.eval(clear);
-      t.expect(g.gap === 12, 'the right plate isn\'t 12 px from the help panel: ' + JSON.stringify(g));
+      // in Half-Light's lit 3D page help opens over the map instead (below)
+      const overMap = `(()=>{const lit=!!document.querySelector('.peers-lit:not(.peers-isflat)');if(!lit)return null;const p=document.querySelector('.peers-hdr .nb-hdr-right').getBoundingClientRect(),h=document.querySelector('.peers-hdr .nb-hdr').getBoundingClientRect(),d=__km.one('dialog','Peers help').getBoundingClientRect();return {edge:Math.round(innerWidth-p.right),under:Math.round(d.top-h.bottom),beside:document.documentElement.classList.contains('nb-beside')}})()`;
+      const placed = async (label) => {
+        const g = await t.eval(clear), over = await t.eval(overMap);
+        if (over) t.expect(g.theme === 'half-light' && over.edge === 24 && over.under >= 0 && !over.beside, label + 'help doesn\'t open over the map, under the header, the header staying 24 px in: ' + JSON.stringify(over));
+        else t.expect(g.gap === 12 && (!label || g.theme === 'half-light'), label + 'the right plate isn\'t 12 px from the help panel: ' + JSON.stringify(g));
+      };
+      await placed('');
       await t.shot('help');
       await t.click(role, 'Help');
       await t.gone('dialog', 'Peers help');
@@ -326,14 +332,17 @@ const ALL = [
       await t.eval(blur);
       await t.page.key('?', { text: '?' });
       await t.gone('dialog', 'Peers help');
-      // Half-Light: the panel floats 12 px in; the plate still keeps 12 px
+      // Half-Light: the panel floats 12 px in. Before Peers' Half-Light look
+      // (hl2-peers) the page made room for it and the plate kept 12 px from
+      // it; since, help opens over the map (HALF-LIGHT.md): the page makes no
+      // room, the header's right side stays 24 px from the window's edge, and
+      // the panel starts under the header, so ? can still close it.
       const theme = (id) => t.eval(`new Promise((ok) => document.body.ui.theme.set(${JSON.stringify(id)}, ok))`);
       await theme('half-light');
       try {
         await t.click(role, 'Help', { settle: 800 });
         await t.find('dialog', 'Peers help');
-        g = await t.eval(clear);
-        t.expect(g.theme === 'half-light' && g.gap === 12, 'Half-Light: the right plate isn\'t 12 px from the help panel: ' + JSON.stringify(g));
+        await placed('Half-Light: ');
         await t.shot('help-half-light');
         await t.press('Escape');
         await t.gone('dialog', 'Peers help');
@@ -354,6 +363,44 @@ const ALL = [
       await t.press('Escape');
       await t.open(PAGE + '?k=' + Date.now() + '#help', { settle: 2500 });
       await t.find('dialog', 'Peers help');
+    },
+  },
+  {
+    id: 'camera', group: 'view', features: [], timeout: 180,
+    title: 'Where the 3D view starts: Graphite as before (the stage\'s own start, about 30° over the floor), Half-Light the mockup\'s 20.6° (Alex\'s pick, peers-camera B); a look switched live moves it while nobody has moved it',
+    run: async (t) => {
+      // the camera's height over the floor, from the scene's own stage (the
+      // one thing this task reads off the 3D view: its pictures show the canvas)
+      const cam = `(()=>{let st=null;const look=(v)=>{if(!v||typeof v!=='object')return null;if(v.screenOf&&v.getPose)return v;if(v.stage&&v.stage.getPose)return v.stage;if(v.host&&v.host.stage&&v.host.stage.getPose)return v.host.stage;return null};for(const e of document.querySelectorAll('*')){for(const k of Object.keys(e)){st=look(e[k]);if(st)break}if(st)break}if(!st)return null;const p=st.getPose();return {phi:p.phi,elev:+(90-p.phi*180/Math.PI).toFixed(2)}})()`;
+      // the person's look: Half-Light or a look made from it (as the page asks the kit)
+      const lit = `(()=>{const id=document.documentElement.getAttribute('data-theme')||'graphite',th=document.body.ui&&document.body.ui.theme,b=th&&th.base?th.base(id):null;return b?b==='half-light':id==='half-light'})()`;
+      const theme = (id) => t.eval(`new Promise((ok) => document.body.ui.theme.set(${JSON.stringify(id)}, ok))`);
+      const starts = async (hl, label) => {
+        const c = await t.eval(cam);
+        if (hl) t.expect(c && Math.abs(c.elev - 20.6) < 0.05, label + 'Half-Light\'s view doesn\'t start at 20.6° over the floor: ' + JSON.stringify(c));
+        else t.expect(c && Math.abs(c.phi - 1.05) < 1e-3, label + 'Graphite\'s view doesn\'t start where it did (phi 1.05, 29.84° over the floor): ' + JSON.stringify(c));
+      };
+      const drawn = async (why) => { await t.until(async () => !!(await t.eval(cam)), why, 15000); await t.sleep(800); };
+      await home(t);
+      await drawn('the 3D view draws here');
+      const was = await t.eval(`document.documentElement.getAttribute('data-theme')||'graphite'`);
+      const hl0 = await t.eval(lit);
+      await starts(hl0, '');
+      await t.shot(hl0 ? 'camera-half-light' : 'camera-graphite');
+      // the other look, switched live and then loaded
+      try {
+        await theme(hl0 ? 'graphite' : 'half-light');
+        await t.sleep(1200);
+        await starts(!hl0, 'switched live: ');
+        await home(t);
+        await drawn('the 3D view draws in the other look');
+        await starts(!hl0, '');
+        await t.shot(hl0 ? 'camera-graphite' : 'camera-half-light');
+      } finally {
+        await theme(was);
+      }
+      await t.sleep(1200);
+      await starts(hl0, 'switched back: ');
     },
   },
   {
