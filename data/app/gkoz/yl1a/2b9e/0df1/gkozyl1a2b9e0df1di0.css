@@ -219,11 +219,12 @@
   -webkit-backdrop-filter: brightness(1.08) saturate(1.2);
   backdrop-filter: brightness(1.08) saturate(1.2);
 }
-:root[data-theme="half-light"] :is(.nb-btn, .nb-ib):not([disabled]):is(:hover, :focus-visible, [aria-expanded="true"]) :is(img) {
+:root[data-theme="half-light"] :is(.nb-btn, .nb-ib):not([disabled], .nb-toast *):is(:hover, :focus-visible, [aria-expanded="true"]) :is(img) {
   opacity: 1;
 }
-:root[data-theme="half-light"] :is(.nb-btn, .nb-ib):not([disabled]):is(:hover, :focus-visible, [aria-expanded="true"])::before,
-:root[data-theme="half-light"] :is(.nb-btn, .nb-ib):not([disabled]):is(:hover, :focus-visible)::after {
+/* (not in a toast: panels draws its buttons' own glass there) */
+:root[data-theme="half-light"] :is(.nb-btn, .nb-ib):not([disabled], .nb-toast *):is(:hover, :focus-visible, [aria-expanded="true"])::before,
+:root[data-theme="half-light"] :is(.nb-btn, .nb-ib):not([disabled], .nb-toast *):is(:hover, :focus-visible)::after {
   opacity: 1;
 }
 /* a bare icon says its name (HL-Design's name tags): a small dark pill
@@ -240,8 +241,8 @@
   white-space: nowrap;
   pointer-events: none;
 }
-/* the secondary and icon buttons light their edge in the room's color */
-:root[data-theme="half-light"] :is(.nb-btn.secondary, .nb-ib):not([disabled]):is(:hover, :focus-visible, [aria-expanded="true"]) {
+/* the secondary and icon buttons light their edge in the room's color (not in a toast) */
+:root[data-theme="half-light"] :is(.nb-btn.secondary, .nb-ib):not([disabled], .nb-toast *):is(:hover, :focus-visible, [aria-expanded="true"]) {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), inset 0 0 20px -5px color-mix(in srgb, var(--accent) 62%, transparent); /* design-ok: Half-Light's lit edge */
 }
 :root[data-theme="half-light"] .nb-ib:not([disabled])[aria-expanded="true"] {
