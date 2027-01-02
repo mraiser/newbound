@@ -536,8 +536,10 @@
 :root[data-theme="half-light"] .nb-toast :is(.nb-btn, .nb-ib):focus-visible { outline-color: var(--on-accent); }
 :root[data-theme="half-light"] .nb-toast .nb-ib img { filter: brightness(0); opacity: .75; }
 @media (max-width: 759px) {
-  /* the same pill on a phone, in the middle, 28 px up (HL-Design .toast) */
-  :root[data-theme="half-light"] .nb-toast { left: 50%; right: auto; bottom: 28px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); } /* design-ok: the mockup's toast on a phone */
+  /* the same pill on a phone, in the middle, 28 px up (HL-Design .toast).
+     Only a real toast (the kit's always has words): an empty .nb-toast an app
+     keeps hidden below the window stays there */
+  :root[data-theme="half-light"] .nb-toast:not(:empty) { left: 50%; right: auto; bottom: 28px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); } /* design-ok: the mockup's toast on a phone */
 }
 
 /* ---- 9. Tables: no lines; the row you point at turns to glass ----
