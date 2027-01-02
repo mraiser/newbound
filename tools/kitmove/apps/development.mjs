@@ -257,6 +257,43 @@ export const tasks = [
       await t.shot('plugin-moved');
     },
   },
+  {
+    id: 'remove-plugin', group: 'plugmove', features: ['DEV-17'], timeout: 200,
+    title: 'Plugins: Remove asks you to type the name, like the kit\'s other deletes; Escape keeps it; the name removes it',
+    run: async (t) => {
+      await open(t);
+      const call = async (ctl, cmd, args, what) => {
+        const r = await t.eval(`new Promise((res) => invokeCommand('dev', '${ctl}', '${cmd}', ${JSON.stringify(args)}, res))`);
+        t.expect(r && r.status === 'ok', what + ': ' + JSON.stringify(r).slice(0, 300));
+        return r;
+      };
+      await call('code', 'add_library', { lib: 'kmrm' }, 'add_library kmrm');
+      await call('code', 'create_control', { lib: 'kmrm', name: 'main', desc: '', author: '' }, 'create_control kmrm.main');
+      await call('code', 'set_plugin', { name: 'km-rm', target_lib: 'dev', target_ctl: 'ctls', plugin_lib: 'kmrm', plugin_ctl: 'main',
+        selector: '.ctls-plugins', author: '' }, 'set_plugin km-rm');
+      await open(t);
+      await t.click('button', /^Plugins/, { settle: 1200 });
+      await t.click('button', 'Remove km-rm');
+      const C = `(() => { const b = document.querySelector('.libs-plug-row .nb-cdel'); if (!b) return null;
+        const del = [...b.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Remove');
+        return { words: b.querySelector('.nb-cdel-l').textContent, off: !!(del && del.disabled), focus: document.activeElement === b.querySelector('input'),
+          edit: [...b.closest('.libs-plug-row').querySelectorAll('.libs-plug-actions > .nb-btn')].filter((x) => x.getClientRects().length).length }; })()`;
+      const c = await t.eval(C);
+      t.expect(c && c.words === 'Type “km-rm” to delete it.' && c.off && c.focus && c.edit === 0, 'the type-the-name confirm: ' + JSON.stringify(c));
+      await t.fill('textbox', 'Type “km-rm” to delete it.', 'km-r');
+      t.expect((await t.eval(C)).off, 'Remove works before the whole name is typed');
+      await t.shot('remove-confirm', { keepFocus: true });  // Escape goes to the box, where the focus is
+      await t.press('Escape');
+      t.expect(await t.eval(`!document.querySelector('.libs-plug-row .nb-cdel') && !!document.querySelector('[aria-label="Remove km-rm"]:not([hidden])')`), 'Escape doesn\'t put Remove back');
+      let reg = await call('plugins', 'list_plugins', {}, 'list_plugins');
+      t.expect(reg.data && reg.data['km-rm'], 'Escape removed it');
+      await t.click('button', 'Remove km-rm');
+      await t.fill('textbox', 'Type “km-rm” to delete it.', 'km-rm');
+      await t.click('button', 'Remove', { exact: true });
+      await t.until(async () => { const r = await t.eval(`new Promise((res) => invokeCommand('dev', 'plugins', 'list_plugins', {}, res))`); return r && r.data && !r.data['km-rm']; }, 'the registration is removed');
+      await t.until(() => t.eval(`!document.querySelector('[aria-label="Remove km-rm"]')`), 'the row goes');
+    },
+  },
   // the theme rules every app on the kit keeps (themes.mjs)
   ...themeTasks('/dev/index.html'),
 ];
