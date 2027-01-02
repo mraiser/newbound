@@ -73,7 +73,9 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 // both looks share, Half-Light the full look on it, and Graphite the flat
 // look, app.graphite's css (its palette and a few rules), loaded after it
 // (the style element 'nb-flat-css').
-me.version = 16;
+// 17: Show edges and Motion, the person's own (⚙ ▸ Look): ui.look, and
+// :root[data-nb-edges] and :root[data-nb-still] for a look to draw.
+me.version = 17;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
 // Show details is one setting for all of Newbound, saved per browser in
