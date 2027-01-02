@@ -12,6 +12,8 @@
 //   home-room          Half-Light: Room color… sets the app's --room on its own pages; Automatic gives it back
 //   home-touch         touch: a long press opens the menu; hold, then drag, moves the tile
 //   home-panels-over   ?, ⚙ and Details open over the apps: no tile moves
+//   home-rows-pills    (kit 17, HL-Design's home) the heading is Your apps; 6 tiles a row at 1440 px; Not active as
+//                      rows with Turn on; a tile's pill from its unread error alerts and from its moon ("Recording")
 //   home-looks-*       pictures: the sections, the menu and Change icon in both looks at 1440, 1023 and 390 px
 
 const CORE = ['app', 'dev', 'security'];
@@ -20,7 +22,14 @@ export const homeGroups = {
   homeicon: { A: { apps: CORE } },
   homeroom: { A: { apps: CORE } },
   hometouch: { A: { apps: CORE } },
+  homepill: { A: { apps: [...CORE, 'peer'] } },
 };
+// a command by name, from the page (api.js's lookupID and json), as the bell does
+const exec = (t, lib, ctl, cmd, args) => t.eval(`new Promise((ok) => lookupID(${JSON.stringify(lib)}, ${JSON.stringify(ctl)}, (cid) => json('../app/read', 'lib=${lib}&id=' + encodeURIComponent(cid), (r) => {
+  const c = ((r && r.data && r.data.cmd) || []).find((x) => x.name === ${JSON.stringify(cmd)});
+  if (!c) return ok({ status: 'err', msg: 'no command' });
+  json('../app/exec', 'lib=${lib}&id=' + encodeURIComponent(c.id) + '&args=' + encodeURIComponent(${JSON.stringify(JSON.stringify(args || {}))}), ok);
+})))`);
 
 const setTheme = (t, id) => t.eval(`new Promise((ok) => document.body.ui.theme.set(${JSON.stringify(id)}, ok))`);
 async function open(t, opts = {}) {
@@ -286,6 +295,53 @@ export const homeTasks = [
         await t.press('Escape');
         await t.sleep(400);
       }
+    },
+  },
+  {
+    id: 'home-rows-pills', group: 'homepill', features: ['APPS-01', 'APPS-03', 'APPS-62'], timeout: 240,
+    title: 'HL-Design\'s home (kit 17): the heading is Your apps; tiles 200 px tall, 6 a row at 1440 px; Not active as rows with Turn on; a tile\'s pill from its unread error alerts and from its own moon',
+    run: async (t) => {
+      await t.viewport(1440, 900, false);
+      await open(t);
+      if (!(await t.has('heading', /^Your apps/))) throw new Error('no Your apps heading: Applications home before kit 17');
+      t.expect(!(await t.has('heading', 'On this device')), 'the old heading is still there');
+      const g = await t.eval(`(() => { const w = [...document.querySelectorAll('#apps-list-mine > .appcard-wrap')].map((e) => e.getBoundingClientRect()); const m = document.querySelector('#apps-list-mine').getBoundingClientRect(); return { n: w.length, h: Math.round(w[0].height), w: Math.round(w[0].width), gap: Math.round(w[1].left - w[0].right), cols: Math.round((m.width + 12) / (w[0].width + 12)) }; })()`);
+      t.expect(g.h === 200 && g.gap === 12 && g.cols === 6 && g.w >= 200, 'the tiles aren\'t 200 px tall, 12 px apart, 6 a row: ' + JSON.stringify(g));
+      // Not active: a row with its own Turn on
+      await t.click('button', 'More for Security');
+      await t.click('menuitem', 'Turn off', { settle: 2500 });
+      await t.find('button', 'Turn on Security', { timeout: 15000 });
+      const row = await t.eval(`(() => { const e = document.querySelector('#apps-list-off > .appcard-wrap[data-id=security]'); const b = e.getBoundingClientRect(); return { h: Math.round(b.height), row: e.classList.contains('nb-tile-row'), more: getComputedStyle(e.querySelector('.maximize-app-icon')).display }; })()`);
+      t.expect(row.h === 64 && row.row && row.more !== 'none', 'Security isn\'t a 64 px row that keeps its ⋯: ' + JSON.stringify(row));
+      await t.shot('row');
+      await t.click('button', 'Turn on Security', { settle: 2500 });
+      await t.until(async () => !(await t.has('button', 'Not active')), 'Turn on on the row brings Security back', 15000);
+      // the pill: two unread error alerts of Peers
+      await open(t);
+      t.expect(!(await t.eval(`!!document.querySelector('.appcard-pill')`)), 'a pill with nothing to say');
+      const on = await exec(t, 'app', 'alerts', 'set_kind', { kind: 'peer.offline', on: true });
+      t.expect(on && on.status === 'ok', 'set_kind: ' + JSON.stringify(on));
+      for (const title of ['Studio Mac went offline', 'Kitchen Pi went offline']) {
+        const r = await exec(t, 'app', 'alerts', 'notify', { alert: { kind: 'peer.offline', title, level: 'error' } });
+        t.expect(r && r.status === 'ok', 'notify: ' + JSON.stringify(r));
+      }
+      const pill = (id) => t.eval(`(() => { const p = document.querySelector('.appcard-wrap[data-id=${id}] > .appcard-pill'); if (!p) return null; const b = p.getBoundingClientRect(), tb = p.parentNode.getBoundingClientRect(); return { kind: p.getAttribute('data-nb-pill'), text: p.textContent, below: Math.round(b.top - tb.bottom), mid: Math.round(b.left + b.width / 2 - (tb.left + tb.width / 2)) }; })()`);
+      await t.until(async () => ((await pill('peer')) || {}).text === '2 alerts', 'the alerts change makes the Peers pill', 15000);
+      const p = await pill('peer');
+      t.expect(p.kind === 'warn' && p.below === 9 && Math.abs(p.mid) <= 1, 'the Peers pill: ' + JSON.stringify(p));
+      // one that records: Security's moon, as a camera's would answer (the page's calls are answered here)
+      await t.eval(`(() => { const real = window.json; window.json = function(cmd, vars, cb) {
+        if (cmd === '../app/exec' && /lib=peer/.test(vars || '')) return real(cmd, vars, (r) => { if (r && r.status === 'ok' && Array.isArray(r.data)) r.data.push({ moon: 'security.rec', lib: 'security', cmd: 'moon', scope: 'peer' }); cb(r); });
+        if (cmd === '../security/moon') return setTimeout(() => cb({ status: 'ok', data: { show: true, mark: 'rec' } }), 10);
+        return real.apply(this, arguments); }; document.dispatchEvent(new Event('visibilitychange')); })()`);
+      await t.until(async () => ((await pill('security')) || {}).text === 'Recording', 'Security\'s moon makes a Recording pill', 10000);
+      t.expect((await pill('security')).kind === 'live' && (await t.eval(`!!document.querySelector('.appcard-wrap[data-id=security] > .appcard-pill .nb-dot.bad')`)), 'Recording has no red dot');
+      await t.shot('pills');
+      // read in the bell (Mark all read): the alerts pill goes
+      await t.click('button', /^Alerts/);
+      await t.click('button', 'Mark all read');
+      await t.press('Escape');
+      await t.until(async () => !(await pill('peer')), 'reading the alerts takes the pill away', 35000);
     },
   },
   ...['graphite', 'half-light'].map((look) => ({

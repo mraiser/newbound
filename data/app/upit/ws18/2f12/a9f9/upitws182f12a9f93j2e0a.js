@@ -7,6 +7,10 @@ var ME = document.getElementById(me.UUID);
 // .nb-tile-name (its name), .nb-tile-more (⋯), .nb-tile-badge (the offered
 // badge), data-nb-app (the app's id), data-nb-tile (on, off or offered), --nb-tile-icon (its
 // picture) and --nb-tile-room (its room color, set by Applications).
+// In Not active and Offered by your peers the tile is a row (data.row, kit
+// 16): .nb-tile-row, with .nb-tile-sub (its second line, data.sub) and
+// .nb-tile-act (Turn on or Install, which asks Applications: apps-tile-act).
+// Under a tile in Your apps, Applications puts its status pill (.nb-tile-pill).
 // A click opens the app (an inactive or offered one: its Details); ⋯, a
 // right-click, a long press, Shift+F10 or the menu key ask Applications for
 // its menu (the event apps-tile-menu, which bubbles). api.details(o) opens
@@ -41,6 +45,24 @@ me.ready = function() {
   card.classList.add(data.active ? "active" : "inactive");
   card.classList.add(data.remote ? "remote" : "local");
   card.classList.add("appcard-id-" + data.id);
+  if (data.row) {
+    ME.classList.add('nb-tile-row');
+    var sub = document.createElement('span');
+    sub.className = 'appcard-sub nb-tile-sub';
+    sub.textContent = data.sub || '';
+    card.appendChild(sub);
+    var act = document.createElement('button');
+    act.type = 'button';
+    act.className = 'nb-btn secondary appcard-act nb-tile-act';
+    act.textContent = data.remote ? 'Install' : 'Turn on';
+    act.setAttribute('aria-label', act.textContent + ' ' + data.name);
+    act.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      ME.dispatchEvent(new CustomEvent('apps-tile-act', { bubbles: true }));
+    });
+    card.appendChild(act);
+  }
 };
 
 // The picture this person sees: theirs (Change icon) or the app's own

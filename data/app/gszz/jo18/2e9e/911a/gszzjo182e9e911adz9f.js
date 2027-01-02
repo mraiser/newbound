@@ -12,11 +12,6 @@ me.uiReady = function(ui) {
   // Applications home: every panel (⚙, ?, the bell, Details) opens over the apps
   ui.panelsOver = true;
   ME.querySelector('.wrap').style.display = 'flex'; // a column: the header, then the scrolling page
-  // the page heading's line says how you open an app: click, or tap on a phone
-  var lead = ME.querySelector('.apps-lead');
-  var leadWords = function() { lead.textContent = 'Apps installed here. ' + (ui.phone.matches ? 'Tap one to open it, or hold and drag it to move it.' : 'Click one to open it, or drag it to move it.'); };
-  leadWords();
-  ui.phone.addEventListener('change', leadWords);
   // Settings' own "Show help" became Show details (§X.13): its old key goes,
   // like the kit's old per-app keys
   try { window.localStorage.removeItem('app-settings-showhelp'); } catch (e) {}
@@ -83,7 +78,10 @@ function parseAddress(h) {
 // Full width, 24 px from each edge, in three sections: Your apps (installed
 // here and on), Not active (installed here, off) and Offered by your peers
 // (on a connected peer, not here). Each folds with a click on its label and
-// shows its count; an empty one doesn't show. Tiles move within their
+// shows its count; an empty one doesn't show. Your apps is the page's
+// heading (HL-Design half-light.html); its tiles fill each row, 200 px tall,
+// with room under each for its status pill (statusPills). The other two draw
+// their apps as rows: icon, name, a second line and Turn on or Install. Tiles move within their
 // section: drag (on touch: hold, then drag), Alt+arrow keys, Esc cancels,
 // Sort A to Z puts the section back in order. A tile's ⋯, a right-click, a
 // long press, Shift+F10 or the menu key open its menu (the kit's card menu):
@@ -96,6 +94,8 @@ var SECS = ['mine', 'off', 'peers'];
 me.tiles = {};      // app id → its tile (.appcard-wrap)
 function secOf(o) { return o.remote ? 'peers' : o.active ? 'mine' : 'off'; }
 function secEl(sec) { return ME.querySelector('.apps-sec[data-sec="' + sec + '"]'); }
+// a section's head: its fold button, count and Sort A to Z (Your apps': the page heading's)
+function headOf(sec) { return sec === 'mine' ? ME.querySelector('.apps-top') : secEl(sec); }
 function gridOf(sec) { return secEl(sec).querySelector('.applist'); }
 function idsIn(sec) { return [].map.call(gridOf(sec).children, function(c) { return c.getAttribute('data-id'); }); }
 function nameOf(id) { var o = me.tiles[id] && me.tiles[id].DATA; return o ? String(o.name || id) : id; }
@@ -123,10 +123,12 @@ me.loadApps = function() {
       me.list.sort((a, b) => (a.name > b.name) ? 1 : -1);
       me.list.forEach(addTile);
       drawSections();
+      statusPills();
       if (me.settingsWanted) { me.settingsWanted = false; me.openSettings(); }
       json('../peer/peers', null, function(result) {
         for (var i in result.data) {
           var p = result.data[i];
+          if (p.id) me.peerNames[p.id] = p.name || p.displayname || p.id;
           if (p.connected) addRemoteApps(p);
         }
       });
@@ -139,6 +141,10 @@ me.loadApps = function() {
 function addTile(o) {
   var el = document.createElement('div');
   el.className = 'appcard-wrap appcard_' + o.id + (o.remote ? ' appcard-wrap-remote' : '');
+  // Not active and Offered by your peers draw their apps as rows, with a
+  // second line: the app's subtitle, or which peers offer it
+  o.row = secOf(o) !== 'mine';
+  if (o.row) o.sub = o.remote ? fromWords(o) : String(o.subtitle || '');
   el.setAttribute('role', 'listitem');
   el.setAttribute('data-id', o.id);
   me.tiles[o.id] = el;
@@ -150,7 +156,13 @@ function addTile(o) {
   }
   else before = [].filter.call(grid.children, function(c) { var id = c.getAttribute('data-id'); return order.indexOf(id) < 0 && nameOf(id).localeCompare(String(o.name || o.id)) > 0; })[0] || null;
   grid.insertBefore(el, before);
-  installControl(el, "app", "appcard", function(api) { drawRoom(o.id); }, o);
+  installControl(el, "app", "appcard", function(api) { drawRoom(o.id); drawPill(o.id); }, o);
+}
+// "From Workshop Pi", "From Kitchen Pi + 1": the peers that offer an app
+me.peerNames = {};
+function fromWords(o) {
+  var p = o.peers || [], n = p.length ? String(me.peerNames[p[0]] || p[0]) : '';
+  return n ? 'From ' + n + (p.length > 1 ? ' + ' + (p.length - 1) : '') : '';
 }
 
 function addRemoteApps(p) {
@@ -165,7 +177,13 @@ function addRemoteApps(p) {
         addTile(papp);
       } else {
         var el = me.tiles[papp.id];
-        if (el.DATA && el.DATA.remote) { if (!el.DATA.peers) el.DATA.peers = []; el.DATA.peers.push(p.id); }
+        if (el.DATA && el.DATA.remote) {
+          if (!el.DATA.peers) el.DATA.peers = [];
+          el.DATA.peers.push(p.id);
+          el.DATA.sub = fromWords(el.DATA);
+          var sub = el.querySelector('.appcard-sub');
+          if (sub) sub.textContent = el.DATA.sub;
+        }
       }
     }
     drawSections();
@@ -176,19 +194,20 @@ function addRemoteApps(p) {
 function drawSections() {
   var home = me.ui.home.now();
   SECS.forEach(function(sec) {
-    var s = secEl(sec), n = gridOf(sec).children.length, folded = !!(home.folds || {})[sec];
+    var s = secEl(sec), h = headOf(sec), n = gridOf(sec).children.length, folded = !!(home.folds || {})[sec];
     s.hidden = !n;
-    s.querySelector('.apps-n').textContent = n;
-    var b = s.querySelector('.apps-fold');
+    var cnt = h.querySelector('.apps-n');
+    if (cnt) cnt.textContent = n;
+    var b = h.querySelector('.apps-fold');
     b.setAttribute('aria-expanded', folded ? 'false' : 'true');
-    s.classList.toggle('apps-folded', folded);
+    h.classList.toggle('apps-folded', folded);
     gridOf(sec).hidden = folded;
     var ids = idsIn(sec);
-    s.querySelector('.apps-az').hidden = folded || n < 2 || JSON.stringify(ids) === JSON.stringify(azIds(sec));
+    h.querySelector('.apps-az').hidden = folded || n < 2 || JSON.stringify(ids) === JSON.stringify(azIds(sec));
   });
 }
 SECS.forEach(function(sec) {
-  var s = secEl(sec);
+  var s = headOf(sec);
   s.querySelector('.apps-fold').addEventListener('click', function() {
     var folds = me.ui.home.now().folds || {};
     folds[sec] = !folds[sec];
@@ -236,7 +255,7 @@ var DR = null;
 ME.addEventListener('dragstart', function(e) { if (e.target.closest && e.target.closest('.appcard-wrap')) e.preventDefault(); });
 ME.addEventListener('pointerdown', function(e) {
   var c = e.target.closest && e.target.closest('.applist > .appcard-wrap');
-  if (!c || e.button > 0 || e.target.closest('.maximize-app-icon')) return;
+  if (!c || e.button > 0 || e.target.closest('.maximize-app-icon, .appcard-act')) return;
   if (e.pointerType === 'mouse') e.preventDefault();   // no text selection, no native drag
   DR = { c: c, x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, on: false, touch: e.pointerType !== 'mouse' };
   if (DR.touch) DR.timer = setTimeout(function() { if (DR && !DR.on) lift(); }, 350);
@@ -366,18 +385,28 @@ ME.addEventListener('apps-tile-menu', function(e) {
   else items.push({ label: 'Turn on', onClick: function() { turnOn(o); } });
   me.ui.rowMenu(btn, items);
 });
+// a row's Turn on or Install (app.appcard sends apps-tile-act): Install goes
+// through Details, as the menu's does (what it installs, Made by others)
+ME.addEventListener('apps-tile-act', function(e) {
+  var el = e.target.closest('.appcard-wrap'), o = el && el.DATA, b = el && el.querySelector('.appcard-act');
+  if (!o) return;
+  if (o.remote) { if (el.api && el.api.details) el.api.details({ install: true }); return; }
+  if (b) { b.disabled = true; b.textContent = 'Turning on…'; }
+  turnOn(o, function() { if (b) { b.disabled = false; b.textContent = 'Turn on'; } });
+});
 function turnOff(o) {
   me.ui.appTurnOff(o.id, function(msg) {
     if (msg) me.ui.toast('Couldn’t turn ' + o.name + ' off: ' + msg);
     else window.location.reload();
   });
 }
-function turnOn(o) {
+function turnOn(o, failed) {
+  failed = failed || function() {};
   json('../app/settings', 'settings={}', function(result) {
-    if (result.status != 'ok') { me.ui.toast('Couldn’t turn ' + o.name + ' on: ' + (result.msg || 'no reply')); return; }
+    if (result.status != 'ok') { me.ui.toast('Couldn’t turn ' + o.name + ' on: ' + (result.msg || 'no reply')); failed(); return; }
     var apps = result.data.apps ? result.data.apps + ',' + o.id : o.id;
     json('../app/settings', 'settings=' + encodeURIComponent(JSON.stringify({ apps: apps })), function(r) {
-      if (r.status != 'ok') me.ui.toast('Couldn’t turn ' + o.name + ' on: ' + (r.msg || 'no reply'));
+      if (r.status != 'ok') { me.ui.toast('Couldn’t turn ' + o.name + ' on: ' + (r.msg || 'no reply')); failed(); }
       else window.location.reload();
     });
   });
@@ -425,6 +454,92 @@ function drawRoom(id) {
   if (!el || !el.DATA) return;
   me.ui.room.of(el.DATA, function(c) { if (c) el.style.setProperty('--nb-tile-room', c); else el.style.removeProperty('--nb-tile-room'); });
 }
+
+// ---------- a tile's status pill (HL-Design half-light.html: "2 failed runs", "Recording") ----------
+// Under a tile in Your apps, one pill at most, from what this device already
+// knows, read by this page (nothing new on the server):
+// - needs you (data-nb-pill="warn"): the app's unread error alerts (app.alerts
+//   list, the bell's own "read"): one says what it is ("An automation
+//   failed"), several say how many. It goes when they're read, in the bell.
+// - doing something now (data-nb-pill="live"): the app's own moon on this
+//   device (data/<lib>/_ASSETS/moons.json, scope peer, which Peers shows on
+//   this device's orb for other devices): "Recording" while Camera's says so
+//   (mark "rec"). Asked every 30 s while the page shows, and when alerts change.
+// "needs you" wins over "doing something".
+me.pills = {};   // app id → {kind, text}
+function cmdsOf(lib, ctl, cb) {
+  var key = lib + '.' + ctl, c = cmdsOf.known || (cmdsOf.known = {});
+  if (c[key]) return cb(c[key]);
+  lookupID(lib, ctl, function(cid) {
+    json('../app/read', 'lib=' + lib + '&id=' + encodeURIComponent(cid), function(r) {
+      var ids = {};
+      if (r && r.status == 'ok' && r.data && r.data.cmd) r.data.cmd.forEach(function(x) { ids[x.name] = x.id; });
+      c[key] = ids;
+      cb(ids);
+    });
+  });
+}
+function execCmd(lib, ctl, name, cb) {
+  cmdsOf(lib, ctl, function(ids) {
+    if (!ids[name]) return cb({ status: 'err', msg: 'no command ' + lib + '.' + ctl + '.' + name });
+    json('../app/exec', 'lib=' + lib + '&id=' + encodeURIComponent(ids[name]) + '&args=' + encodeURIComponent('{}'), cb);
+  });
+}
+function statusPills() {
+  var warn = {}, live = {}, waiting = 2;
+  var done = function() {
+    if (--waiting) return;
+    var was = me.pills;
+    me.pills = {};
+    Object.keys(me.tiles).forEach(function(id) {
+      if (warn[id]) me.pills[id] = { kind: 'warn', text: warn[id].n > 1 ? warn[id].n + ' alerts' : warn[id].what || '1 alert' };
+      else if (live[id]) me.pills[id] = { kind: 'live', text: live[id] };
+      if (JSON.stringify(was[id] || null) !== JSON.stringify(me.pills[id] || null)) drawPill(id);
+    });
+  };
+  execCmd('app', 'alerts', 'list', function(r) {
+    var rows = (r && r.status == 'ok' && r.data && r.data.rows) || [];
+    rows.forEach(function(a) {
+      if (a.read || a.level != 'error' || !a.app) return;
+      var w = warn[a.app] || (warn[a.app] = { n: 0, what: a.what });
+      w.n++;
+    });
+    done();
+  });
+  execCmd('peer', 'moons', 'kinds', function(r) {
+    var kinds = ((r && r.status == 'ok' && r.data) || []).filter(function(k) {
+      var t = me.tiles[k.lib];
+      return k.scope == 'peer' && k.lib != 'app' && t && t.DATA && t.DATA.active && !t.DATA.remote && /^[a-z0-9_]+$/.test(k.cmd || '');
+    });
+    var left = kinds.length;
+    if (!left) return done();
+    kinds.forEach(function(k) {
+      json('../' + k.lib + '/' + k.cmd, null, function(m) {
+        var d = m && m.status == 'ok' && m.data;
+        if (d && d.show && d.mark == 'rec') live[k.lib] = 'Recording';
+        if (!--left) done();
+      });
+    });
+  });
+}
+function drawPill(id) {
+  var el = me.tiles[id], p = me.pills[id];
+  if (!el) return;
+  var pill = el.querySelector(':scope > .appcard-pill');
+  if (!p || (el.DATA && el.DATA.row)) { if (pill) pill.remove(); return; }
+  if (!pill) { pill = document.createElement('span'); pill.className = 'appcard-pill nb-tile-pill'; el.appendChild(pill); }
+  pill.setAttribute('data-nb-pill', p.kind);
+  pill.title = p.text;
+  pill.innerHTML = (p.kind == 'live' ? '<span class="nb-dot bad" aria-hidden="true"></span>' : '') + '<span class="appcard-pill-w"></span>';
+  pill.lastChild.textContent = p.text;
+}
+(function() {
+  var timer = 0;
+  var again = function() { clearTimeout(timer); if (document.hidden || !me.list) return; statusPills(); timer = setTimeout(again, 30000); };
+  document.addEventListener('visibilitychange', again);
+  if (typeof subscribe_event == 'function') try { subscribe_event('app', 'ALERTS_CHANGED', function() { if (me.list) statusPills(); }); } catch (x) {}
+  setTimeout(again, 30000);
+})();
 function escT(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 document.addEventListener('nb-home', function() { Object.keys(me.tiles).forEach(drawRoom); });
 
