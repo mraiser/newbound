@@ -2256,10 +2256,10 @@
     animation: nba-grow .22s cubic-bezier(.22, .8, .24, 1); /* design-ok: HL-Design's panels open */
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  :root[data-theme="half-light"] .nba-pop {
-    animation: none;
-  }
+/* still while Half-Light holds still (its script's still(): the lamp Still or
+   Off, a slow computer shown it anyway, less motion asked for) */
+:root[data-theme="half-light"]:not([data-nb-moving]) .nba-pop {
+  animation: none;
 }
 /* no lines inside: the title row and the filter row stand on space alone */
 :root[data-theme="half-light"] .nba-pop-h,

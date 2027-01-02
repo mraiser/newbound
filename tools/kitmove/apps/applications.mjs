@@ -17,6 +17,7 @@ import { addonsGroups, addonsTasks } from './addons.mjs';
 import { themesPageGroups, themesPageTasks } from './themes_page.mjs';
 import { homeGroups, homeTasks } from './home.mjs';
 import { hlKitGroups, hlKitTasks } from './hl_kit.mjs';
+import { hlMotionGroups, hlMotionTasks } from './hl_motion.mjs';
 
 const CORE = ['app', 'dev', 'security'];
 
@@ -49,6 +50,7 @@ export const groups = {
   ...homeGroups,
   // the kit pieces Half-Light needed, kit 13 and 14 (hl_kit.mjs)
   ...hlKitGroups,
+  ...hlMotionGroups,
 };
 
 // Open Applications and put away the first-visit alerts banner, which
@@ -877,4 +879,6 @@ export const tasks = [
   ...homeTasks,
   // the kit pieces Half-Light needed, kit 13 and 14: hl_kit.mjs
   ...hlKitTasks,
+  // Half-Light's one still rule (Half-Light step 2, motion): hl_motion.mjs
+  ...hlMotionTasks,
 ];

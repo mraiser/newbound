@@ -22,7 +22,10 @@
    person's theme stays Half-Light, on their other devices too. Shown here
    anyway (the person's pick on Applications ▸ Themes, or tried in a tab),
    such a computer gets the still picture, the stylesheet's lamp, which costs
-   nothing. "Reduce motion" stops the flame and every fade. */
+   nothing. What moves follows one rule (still(), below): the passage, the
+   candle, the glimmer, the loading door and a panel growing in all hold
+   still with the lamp Still or Off, on a slow computer shown it anyway, and
+   with Reduce motion. "Reduce motion" also stops every fade. */
 
 var R = document.documentElement;
 var GAIN = .085;              /* what "Brightness 100%" means (the mockup's) */
@@ -38,11 +41,11 @@ var EFFECTS = [
   { id: 'lamp', group: 'Light', name: 'Ceiling lamp', type: 'choice', value: 'auto',
     options: [{ value: 'auto', name: 'Moving where this computer can' }, { value: 'moving', name: 'Moving' },
               { value: 'still', name: 'Still' }, { value: 'off', name: 'Off' }],
-    help: 'The lamp over every page. A computer without a graphics card shows Graphite instead; shown there anyway, the lamp stands still.' },
+    help: 'The lamp over every page. Still or Off, nothing else in Half-Light moves either. A computer without a graphics card shows Graphite instead; shown there anyway, the lamp stands still.' },
   { id: 'brightness', group: 'Light', name: 'Brightness', type: 'range', value: 50, min: 20, max: 70, step: 5, unit: '%' },
   { id: 'flame', group: 'Light', name: 'Flame', type: 'choice', value: 'candle',
     options: [{ value: 'candle', name: 'Candle' }, { value: 'steady', name: 'Steady' }],
-    help: 'A candle moves a little. "Reduce motion" keeps it steady.' },
+    help: 'A candle moves a little. It holds steady when the lamp stands still or motion is off.' },
   { id: 'shape', group: 'Light', name: 'Shape', type: 'choice', value: 'down',
     options: [{ value: 'pool', name: 'Pool' }, { value: 'down', name: 'Downlight' }, { value: 'cove', name: 'Along the ceiling' }] },
   { id: 'reach', group: 'Light', detail: true, name: 'Reach', type: 'range', value: 460, min: 120, max: 800, step: 20, unit: 'px',
@@ -153,6 +156,8 @@ function setMode(m) {
       m = 'still';
     } else {
       L.cv = fx.add(cv); L.g = g; L.soft = softwareGL(g);
+      /* Moving, picked by hand on a computer without a graphics card: say so */
+      if (L.soft && fx.get('lamp') === 'moving') lampEffect.note = 'This computer draws the moving lamp slowly, so it may feel sluggish here. \u201cMoving where this computer can\u201d keeps it still.';
       fx.on(cv, 'webglcontextlost', function(e) { e.preventDefault(); L.g = null; });
       fx.on(cv, 'webglcontextrestored', function() { L.g = glInit(cv); kick(); });
       document.body.appendChild(cv);
@@ -171,6 +176,22 @@ function setMode(m) {
     aim(fx.motion() ? 600 : 0);
   }
   plateSync();
+  stillSync();
+}
+
+/* ---------- still: one rule for everything that moves ----------
+   Half-Light's movement (the passage between pages, the candle, the glimmer,
+   the loading door's breathing, a panel, drawer or menu growing in) plays
+   only while the lamp moves: not with the lamp Still or Off, not on a slow
+   computer shown Half-Light anyway (its lamp stands still), and not when the
+   person asks for less motion (fx.motion(): Reduce motion, and ⚙'s Motion
+   once app.ui has it). The html carries it as data-nb-moving, for the
+   stylesheet's part (the bell's panel grows in there). */
+function still() { return L.mode !== 'moving' || !fx.motion(); }
+function stillSync() {
+  if (still()) R.removeAttribute('data-nb-moving');
+  else R.setAttribute('data-nb-moving', '');
+  if (DR.mo) doorScan();
 }
 
 /* ---------- where the lamp hangs ---------- */
@@ -213,7 +234,7 @@ function step(o, now) { var t = o.d ? Math.max(0, Math.min(1, (now - o.t0) / o.d
    page's, so it goes on in step from one page to the next (a passage hands
    the light over without a jump) */
 function flame(now) {
-  if (fx.get('flame') !== 'candle' || !fx.motion()) return 1;
+  if (fx.get('flame') !== 'candle' || still()) return 1;
   var s = (performance.timeOrigin + now - passLag(now)) / 1000;
   return 1 + .10 * (Math.sin(s * 2.1) + Math.sin(s * 3.7 + 1) * .6 + Math.sin(s * 7.3) * .25);
 }
@@ -226,7 +247,7 @@ function frame(now) {
   L.room.c = mix(L.room.f, L.room.t, b[0]);
   GL.dim.c = GL.dim.f + (GL.dim.t - GL.dim.f) * d[0];
   var busy = a[1] || b[1] || d[1] || (L.tiles && L.tiles.step(now)) || passStep(now);
-  var candle = fx.get('flame') === 'candle' && fx.motion();
+  var candle = fx.get('flame') === 'candle' && !still();
   /* every frame, as the mockup draws it (at 30 a second the flame moves in
      steps twice as big); a computer drawing it in software keeps to 30 */
   if (busy || !candle || !L.soft || now - L.lastDraw >= 32) draw(now);
@@ -533,12 +554,13 @@ function flashStop() {
    from dim to bright and back, 2.2 s each way. The stylesheet draws the door
    (a state's ::before, its glow on the same box); only the doorway's light
    breathes, so the glow's strength is kept as the light dims. "Reduce
-   motion": the door stands still, lit. */
+   motion", and all that keeps Half-Light still (still(), above): the door
+   stands still, lit. */
 var DR = { m: new Map(), mo: null, timer: 0 };
 function doorScan() {
   DR.timer = 0;
   var want = new Set();
-  if (fx.motion()) document.querySelectorAll('.nb-state:not(.nb-state-in-list)').forEach(function(el) {
+  if (!still()) document.querySelectorAll('.nb-state:not(.nb-state-in-list)').forEach(function(el) {
     if (el.querySelector(':scope > .nb-state-ln > .nb-dot.wait')) want.add(el);
   });
   DR.m.forEach(function(a, el) { if (!want.has(el) || !el.isConnected) { a.cancel(); DR.m.delete(el); } });
@@ -557,7 +579,6 @@ function doorSoon() { if (!DR.timer) DR.timer = fx.later(doorScan, 40); }
 function doorStart() {
   DR.mo = new MutationObserver(function() { doorSoon(); });
   DR.mo.observe(document.body || R, { childList: true, subtree: true });
-  fx.on(window.matchMedia('(prefers-reduced-motion: reduce)'), 'change', doorScan);
   doorScan();
 }
 function doorStop() {
@@ -650,7 +671,7 @@ function quietWords() {
    - while a popover, drawer, help, the bell's panel or Newbound search is
      open, every lamp dims 35% (the same), in 220 ms, and comes back in 420;
    - a panel grows in from its corner in 220 ms, a menu in 154; a toast
-     rises 8 px as it comes. "Reduce motion": nothing moves. */
+     rises 8 px as it comes. Kept still as everything else (still(), above). */
 var GL = { on: false, ro: null, mo: null, moved: null, plates: new Map(), dim: { f: 1, t: 1, c: 1, t0: 0, d: 0 } };
 var GLASS = '.nb-pop, .nb-drawer, .nb-info-pop, .nb-tmenu';
 var PLATED = '.nb-pop, .nb-drawer:not(.nb-helppanel), .nb-info-pop, .nb-tmenu';
@@ -717,7 +738,7 @@ function plateAdd(el, fade) {
   GL.plates.set(el, p);
   GL.moved.observe(el, { attributes: true, attributeFilter: ['style', 'class'] });
   plateSync();
-  if (fade && fx.motion() && p.animate) p.animate([{ opacity: 0 }, { opacity: plateOpacity() }], { duration: PANEL_MS, easing: 'ease' });
+  if (fade && p.animate) p.animate([{ opacity: 0 }, { opacity: plateOpacity() }], { duration: PANEL_MS, easing: 'ease' });
 }
 function dimSync() {
   var on = [].some.call(document.querySelectorAll(DIMMED), function(e) { return e.getClientRects().length > 0; });
@@ -751,7 +772,7 @@ function glassStart() {
       if (r.type === 'attributes') { if (r.target.matches && r.target.matches(DIMMED)) look = true; return; }
       r.addedNodes.forEach(function(n) {
         if (n.nodeType !== 1) return;
-        glassCame(n, fx.motion());
+        glassCame(n, !still());
         if (n.matches(DIMMED) || n.querySelector(DIMMED)) look = true;
       });
       r.removedNodes.forEach(function(n) {
@@ -798,16 +819,16 @@ function glassStop() {
      glides down into the tile and goes out, the hall's lamp comes up, the
      tiles fade in and the icon flies home;
    - any other page: the same as opening, from the header's icon.
-   Then the shapes you can press show themselves once (the glimmer). A lamp
-   that doesn't move (a slow computer shown it anyway, the lamp Still or Off)
-   and Reduce motion skip it all: the page just changes. */
+   Then the shapes you can press show themselves once (the glimmer). When
+   Half-Light holds still (still(), above) it all stays out: the page just
+   changes. */
 var PASS_KEY = 'nb-hl-pass', PASS_T = 720, PASS_WAIT = 900;
 var EASE = {
   out: function(t) { return 1 - Math.pow(1 - t, 3.2); },
   io: function(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; },
   soft: ease
 };
-var PS = { room: null, x: [], undo: [], lag: 0, lag0: 0, rv: null };
+var PS = { room: null, x: [], undo: [], lag: 0, lag0: 0, rv: null, vt: null };
 
 /* the lamps of a passage (the mockup's light()): each goes from what it is
    to what it's given, only the values given change */
@@ -998,7 +1019,7 @@ function faceHide(ic) {
 function passLeave(e) {
   var vt = e.viewTransition;
   if (!vt) return;
-  if (L.mode !== 'moving' || !L.g || !fx.motion()) { vt.skipTransition(); return; }
+  if (still() || !L.g) { vt.skipTransition(); return; }
   var to = null;
   try { to = new URL(e.activation.entry.url, location.href); } catch (x) {}
   if (!to || to.origin !== location.origin) return;
@@ -1025,12 +1046,15 @@ function passLeave(e) {
 
 /* arriving: hold on to the old picture until the page has what the passage needs */
 function passArrive(vt) {
+  vt = vt || document.activeViewTransition;
+  /* already on it: this script started before the browser's pagereveal */
+  if (vt && vt === PS.vt) return true;
   var d = null;
   try { d = JSON.parse(sessionStorage.getItem(PASS_KEY)); sessionStorage.removeItem(PASS_KEY); } catch (x) {}
-  vt = vt || document.activeViewTransition;
   if (!vt) return false;
+  PS.vt = vt;
   var ok = d && d.to === location.pathname && performance.timeOrigin + performance.now() - d.t < 5000 && d.W === innerWidth && d.H === innerHeight;
-  if (!ok || L.mode !== 'moving' || !L.g || !fx.motion()) { vt.skipTransition(); return false; }
+  if (!ok || still() || !L.g) { vt.skipTransition(); return false; }
   var t0 = performance.now(), seen = 0;
   (function wait() {
     if (!fx.live() || (document.activeViewTransition && document.activeViewTransition !== vt)) return;
@@ -1216,8 +1240,8 @@ function passPlay(d) {
    do on a touch screen, which can't point: the stylesheet's own touch rules
    (its (hover: none) and (any-hover: none) blocks), copied here under
    data-nb-shown, so one set of rules says what "shown" looks like. Not on a
-   touch screen (it shows them always), nor with Reduce motion or a lamp
-   that doesn't move (as the passage). */
+   touch screen (it shows them always), nor while Half-Light holds still
+   (still(), above). */
 var GLIM = { on: false, sheet: null, t: 0, key: 'nb-hl-seen' };
 function glimmerSheet() {
   if (GLIM.sheet) return;
@@ -1239,7 +1263,7 @@ function glimmerSheet() {
   GLIM.sheet = st;
 }
 function glimmer(wait) {
-  if (!fx.motion() || L.mode !== 'moving' || touch.matches || window.matchMedia('(any-hover: none)').matches) return;
+  if (still() || touch.matches || window.matchMedia('(any-hover: none)').matches) return;
   var seen = {};
   try { seen = JSON.parse(sessionStorage.getItem(GLIM.key) || '{}') || {}; } catch (e) {}
   var k = location.pathname;
@@ -1273,7 +1297,9 @@ return {
     fx.on(document, 'nb-ui-ready', function() { kick(); });
     /* the header may draw after this starts: the lamp moves to its corner */
     fx.later(function() { kick(); }, 400);
-    fx.on(window.matchMedia('(prefers-reduced-motion: reduce)'), 'change', function() { aim(0); kick(); });
+    fx.on(window.matchMedia('(prefers-reduced-motion: reduce)'), 'change', function() { stillSync(); aim(0); kick(); });
+    /* ⚙'s Motion (app.ui's ui.look), here or in another tab */
+    fx.on(document, 'nb-look', function() { stillSync(); aim(0); kick(); });
     fx.on(document, 'visibilitychange', function() { if (!document.hidden) { L.lastDraw = 0; kick(); } });
     /* the light under the pointer follows it across a button or the side list's search (HL-Design's glass) */
     fx.on(document, 'pointermove', function(e) {
@@ -1293,13 +1319,14 @@ return {
     tagOff();
     passUndo();
     R.removeAttribute('data-nb-shown'); GLIM.on = false; GLIM.sheet = null;
-    PS.room = null; PS.x = []; PS.lag = 0;
+    PS.room = null; PS.x = []; PS.lag = 0; PS.vt = null;
     R.removeAttribute('data-nb-passing');
     tileStop();
     flashStop();
     glassStop();
     doorStop();
     R.removeAttribute('data-nb-lamp');
+    R.removeAttribute('data-nb-moving');
     R.removeAttribute('data-nb-hall');
     R.style.removeProperty('--text-dim');
     L.cv = null; L.g = null; L.raf = 0;
