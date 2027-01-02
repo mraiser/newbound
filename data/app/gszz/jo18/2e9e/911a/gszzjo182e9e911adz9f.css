@@ -42,8 +42,8 @@
 .apps-top { display: flex; align-items: center; gap: var(--space-8); min-height: 32px; }
 .apps-top .apps-az { margin-left: auto; }
 .apps-ph { display: flex; align-items: center; gap: 6px; } /* design-ok: the ⓘ 6 px after the heading (§X.13) */
-.apps-ph h2 { margin: 0; font: inherit; }
-.apps-ph h2 .apps-fold { height: auto; min-height: 32px; font: 500 20px/24px var(--sans); color: var(--text); }
+.apps-ph h2 { margin: 0; } /* the kit's page heading font: 20/500, Half-Light's 26 px */
+.apps-ph h2 .apps-fold { height: auto; min-height: 32px; font: inherit; letter-spacing: inherit; color: var(--text); }
 .apps-ph h2 .apps-n { align-self: center; }
 .apps-sec[data-sec="mine"] { margin-top: 28px; } /* design-ok: HL-Design, 28 px from the heading to the tiles */
 
