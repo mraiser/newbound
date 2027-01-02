@@ -929,6 +929,29 @@ function youDrawRows() {
   list.innerHTML = youRows();
   if (had) { var c = list.querySelector('[aria-checked="true"]'); if (c) c.focus(); }
 }
+// An app's own buttons in the header (.nb-hdr-tool: Development's Git,
+// Deploy and Session) stay in the header on a computer. On phones, with
+// You there, the header hides them (app:header's css) and the You menu
+// lists them first, under the app's name: a row presses the button itself,
+// so the app writes nothing more, and shows its aria-pressed (Alex,
+// 2027-01-02). An older app.ui leaves them in the header.
+function youTools(btn) {
+  var hdr = me.phone.matches && btn.closest('.nb-hdr');
+  if (!hdr) return [];
+  return Array.prototype.filter.call(hdr.querySelectorAll('.nb-hdr-tool'), function(b) { return !b.hidden && !b.disabled; });
+}
+function youToolsHTML(tools, btn) {
+  if (!tools.length) return '';
+  var t = btn.closest('.nb-hdr').querySelector('.nb-hdr-title');
+  var name = (t && t.textContent.trim()) || 'This page';
+  return '<div class="nb-you-tools"><div class="nb-you-lbl"><span class="lbl" id="nb-you-tools">' + escHTML(name) + '</span></div>'
+    + '<div class="nb-you-list nb-you-tlist" role="group" aria-labelledby="nb-you-tools">'
+    + tools.map(function(b, i) {
+      return '<button type="button" class="nb-you-row nb-you-tool" data-tool="' + i + '" aria-pressed="' + (b.getAttribute('aria-pressed') === 'true') + '"'
+        + (b.title ? ' title="' + escHTML(b.title) + '"' : '') + '><span class="nb-you-t">' + escHTML(b.textContent.trim()) + '</span></button>';
+    }).join('')
+    + '</div></div>';
+}
 function youOpen(btn) {
   youClose(false);
   if (window.NBAlerts && NBAlerts.closePanel) try { NBAlerts.closePanel(); } catch (x) {}
@@ -938,6 +961,7 @@ function youOpen(btn) {
   if (typeof tableMenuClose == 'function') tableMenuClose(false);
   var w = YOU.who;
   YOU.rows = null;
+  var tools = youTools(btn);
   var m = document.createElement('div');
   m.className = 'nb-you-menu';
   m.setAttribute('role', 'dialog');
@@ -947,6 +971,7 @@ function youOpen(btn) {
     + '<small>' + (w.admin ? 'ADMIN' : 'USER') + '</small></div>'
     + '<button type="button" class="nb-you-x" aria-label="Close"><img src="' + YOU_ICONS + 'close.svg" alt=""></button></div>'
     + '<div class="nb-you-b">'
+    + youToolsHTML(tools, btn)
     + '<div class="nb-you-lbl"><span class="lbl" id="nb-you-theme">Theme</span>'
     + me.info({ name: 'Theme', text: 'Changes how Newbound looks for you: colors, light and the shared parts. Apps that draw their own screens keep their look.',
         details: [{ title: 'Saved as', value: 'runtime › theme_' + w.user }] })
@@ -971,7 +996,16 @@ function youOpen(btn) {
   btn.setAttribute('aria-expanded', 'true');
   btn.classList.add('nb-you-open');
   m.querySelector('.nb-you-x').addEventListener('click', function() { youClose(true); });
-  m.querySelector('.nb-you-list').addEventListener('click', function(e) {
+  var tlist = m.querySelector('.nb-you-tlist');
+  if (tlist) tlist.addEventListener('click', function(e) {
+    var r = e.target.closest('.nb-you-tool');
+    var b = r && tools[+r.getAttribute('data-tool')];
+    if (!b) return;
+    youClose(true);
+    if (b.isConnected) b.click();
+  });
+  var themes = m.querySelector('.nb-you-rows').parentNode;
+  themes.addEventListener('click', function(e) {
     var more = e.target.closest('.nb-you-more');
     if (more) {
       // already on Applications: only its address changes, so close the menu
@@ -981,7 +1015,7 @@ function youOpen(btn) {
     var r = e.target.closest('.nb-you-row[data-theme-id]');
     if (r) youPick(r.getAttribute('data-theme-id'));
   });
-  m.querySelector('.nb-you-list').addEventListener('keydown', function(e) {
+  themes.addEventListener('keydown', function(e) {
     var rows = Array.prototype.slice.call(m.querySelectorAll('.nb-you-row[data-theme-id]'));
     var i = rows.indexOf(document.activeElement);
     if (i < 0) return;

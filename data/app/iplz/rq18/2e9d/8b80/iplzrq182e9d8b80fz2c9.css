@@ -1126,6 +1126,11 @@ body.nb-details .nb-info { display: inline-grid; }
 .nb-you-more img { width: 16px; height: 16px; flex: none; opacity: .6; display: block; }
 .nb-you-more:hover img, .nb-you-more:focus-visible img { opacity: 1; }
 .nb-you-row:hover, .nb-you-row[aria-checked='true'] { background: var(--panel-2); }
+/* an app's own header buttons, here on phones (.nb-hdr-tool, Alex
+   2027-01-02): a list like the themes', first, under the app's name; the
+   one whose page or drawer is open has the header's amber line, at its left */
+.nb-you-tools { margin-bottom: var(--space-16); }
+.nb-you-tool[aria-pressed='true'] { background: var(--panel-2); box-shadow: inset 2px 0 0 var(--accent); }
 .nb-you-row:focus:not(:focus-visible) { outline: none; }
 .nb-you-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .nb-you-rd {
@@ -1977,10 +1982,12 @@ fieldset.nb-checks legend { padding: 0; margin: 0 0 var(--space-4); font: 400 13
 .nb-page {}
 
 /* a gallery card (kit 18): one thing in a gallery, opened with a click (Dev's
-   libraries). .nb-gallery lays them out across the page's width, at least
-   300 px each, one column on phones. The app draws what's inside; each
-   look paints the card: Graphite a panel with a line, Half-Light words
-   only, with glass in the room's color when you point (docs/kit.md). */
+   libraries). .nb-gallery lays them out, at least 300 px each, one column
+   on phones. The app draws what's inside; each look paints the card:
+   Graphite a panel with a line, Half-Light words only, with glass in the
+   room's color when you point (docs/kit.md). An app's own card rules
+   come after these, so in Graphite they win (Development keeps its own
+   centered cards); Half-Light's draw over them. */
 .nb-gallery {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));

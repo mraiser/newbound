@@ -81,7 +81,9 @@ async function init(host) {
   // ── Development's tools in the header (§X.2 item 7) ───────
   // Git and Deploy are pages, Session and Agent drawers; each is a quiet
   // button, highlighted (aria-pressed) while its page or drawer is open. They
-  // sit between Newbound search and Show details.
+  // sit between Newbound search and Show details. They are the kit's header
+  // tools (.nb-hdr-tool): on phones they are rows in the You menu, which
+  // presses them, so nothing here changes (Alex, 2027-01-02).
   const tools = {
     git: host.querySelector(".fr-git"),
     deploy: host.querySelector(".fr-deploy"),

@@ -8,9 +8,10 @@
 }
 .nb-libs [hidden] { display: none !important; }
 .nb-libs .libs-main {
-  /* the page's whole width, 24 px from each edge (16 on phones), as
-     HL-Design's Library: the cards use the width */
-  padding: var(--space-24) var(--space-24) var(--space-32);
+  width: var(--content-wide);   /* §X.5: a gallery, 1056 px, centered (Applications' column) */
+  max-width: calc(100% - var(--space-32));
+  margin: 0 auto;
+  padding: var(--space-24) 0 var(--space-32);
   box-sizing: border-box;
 }
 .nb-libs h1,
@@ -154,9 +155,33 @@
 .nb-libs .libs-projf { flex: none; max-width: 45%; }
 
 /* ── the gallery ─────────────────────────────────────────── */
-/* the grid and the card are the kit's (.nb-gallery, .nb-gallery-card): the look
-   paints them; here only what's inside, on the card's left edge */
-.nb-libs .libs-libcard { align-items: flex-start; }
+/* The kit's .nb-gallery of .nb-gallery-card (html, js). These are
+   Development's own centered cards in the 1056 px column, which Graphite
+   shows as they are; Half-Light's kit part draws its glass over them, the
+   words on the card's left edge (Alex's picks, 2027-01-02). */
+.nb-libs .libs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.nb-libs .libs-libcard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 92px;
+  padding: 16px 18px; /* design-ok: Development's card as it was, so Graphite is unchanged (Alex's pick 2027-01-02); 18 px as HL-Design's card */
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+.nb-libs .libs-libcard:hover { border-color: var(--text-dim); background: var(--panel-2); }
 .nb-libs .libs-libcard .s-name {
   display: flex;
   align-items: center;
@@ -169,7 +194,7 @@
 .nb-libs .libs-libcard:hover .s-name .libs-i { color: var(--accent); }
 .nb-libs .libs-libcard .s-meta {
   display: flex;
-  justify-content: flex-start;
+  justify-content: center;
   align-items: center;
   gap: 4px 12px;
   flex-wrap: wrap;
@@ -389,7 +414,7 @@
 /* control cards — a slot holds the card and its delete */
 .nb-libs .libs-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));   /* as many as fit the page's width */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
 .nb-libs .libs-slot { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -451,9 +476,12 @@
 
 /* ── narrower widths ─────────────────────────────────────── */
 @container (max-width: 760px) {
-  .nb-libs .libs-main { padding-inline: var(--space-16); }
+  .nb-libs .libs-grid,
+  .nb-libs .libs-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container (max-width: 560px) {
+  .nb-libs .libs-grid,
+  .nb-libs .libs-cards,
   .nb-libs .libs-form-grid { grid-template-columns: 1fr; }
   .nb-libs .libs-libcard { min-height: 76px; }
   .nb-libs .libs-tools { flex-wrap: wrap; }
