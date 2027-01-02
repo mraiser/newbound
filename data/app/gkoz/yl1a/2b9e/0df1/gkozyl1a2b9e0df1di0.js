@@ -782,6 +782,8 @@ return {
     /* the header may draw after this starts: the lamp moves to its corner */
     fx.later(function() { kick(); }, 400);
     fx.on(window.matchMedia('(prefers-reduced-motion: reduce)'), 'change', function() { aim(0); kick(); });
+    /* Motion (⚙ ▸ Look, ui.look) changed: what moves follows, as for Reduce motion */
+    fx.on(document, 'nb-look', function() { aim(0); kick(); doorScan(); flashScan(); });
     fx.on(document, 'visibilitychange', function() { if (!document.hidden) { L.lastDraw = 0; kick(); } });
     /* the light under the pointer follows it across a button or the side list's search (HL-Design's glass) */
     fx.on(document, 'pointermove', function(e) {

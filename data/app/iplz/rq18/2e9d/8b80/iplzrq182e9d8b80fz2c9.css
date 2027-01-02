@@ -1280,6 +1280,12 @@ body.nb-details .nb-info { display: inline-grid; }
 .nb-ib img { width: 18px; height: 18px; opacity: .6; display: block; }
 .nb-ib:hover { background: var(--panel-2); color: var(--text); }
 .nb-ib:hover img, .nb-ib:focus-visible img { opacity: 1; }
+/* Show edges (⚙ ▸ Look, ui.look): a quiet or icon button keeps its shape
+   when you don't point at it, so a row of actions no longer pulls its first
+   quiet button past the words' line. Half-Light draws its own edges */
+:root[data-nb-edges] .nb-btn.quiet { border-color: var(--line); }
+:root[data-nb-edges] :is(.nb-ib, .nb-hdr-ib, .nb-hdr-bell, .nb-hdr .nb-home, .nb-sysbar-home) { box-shadow: inset 0 0 0 1px var(--line); }
+:root[data-nb-edges] :is(.nb-state-acts .nb-btn.quiet:first-child, .nb-sys-acts .nb-btn.quiet:first-child, .nb-gmore) { margin-left: 0; }
 .nb-btn:focus:not(:focus-visible), .nb-ib:focus:not(:focus-visible) { outline: none; }
 .nb-btn:focus-visible, .nb-ib:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .nb-tag {} /* a bare icon's name tag; look-only (Half-Light's script shows it) */

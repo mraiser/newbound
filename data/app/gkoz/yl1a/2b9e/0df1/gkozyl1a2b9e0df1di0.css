@@ -2721,3 +2721,33 @@
     scale: none !important;
   }
 }
+
+/* ---- 14. Show edges (⚙ ▸ Look): a touch screen's edges with a mouse too ----
+   :root[data-nb-edges] (ui.look): at rest every button keeps the edge it has
+   on a touch screen (12), a field a line all round and an app's tile its
+   pane's edge (HL-Design's data-edges); pointing still lights them up. The
+   kit's base drops the pull of a first quiet button. */
+:root[data-theme="half-light"][data-nb-edges] :is(.nb-btn, .nb-ib, .nb-hdr-ib, .nb-hdr .nb-home, .nb-sysbar-home, .nb-hdr-bell, .nb-compact .nb-find, .nb-hdr-action, .nb-pagefind, .nb-info):not(:hover, :focus-visible, [aria-expanded="true"]) {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16); /* design-ok: Half-Light's edges, as on touch screens */
+}
+:root[data-theme="half-light"][data-nb-edges] .nb-input:not(:disabled, :hover, :focus, [aria-invalid="true"]) {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16); /* design-ok: a field's shape at rest, the buttons' edge */
+}
+:root[data-theme="half-light"][data-nb-edges] .nb-tile[data-nb-tile]:not(:hover, :has(:focus-visible)) .nb-tile-face {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--room, #c9bcae) 32%, transparent); /* design-ok: the pane's edge, as on touch screens */
+}
+
+/* ---- 15. Motion Off (⚙ ▸ Look): nothing moves ----
+   :root[data-nb-still] (ui.look): Motion Off, or Like your device while the
+   system asks for less motion. Like "Reduce motion" above, and no animation
+   either (HL-Design's data-still); the script's lamp, candle, door and
+   flashes read it as fx.motion() false. */
+:root[data-theme="half-light"][data-nb-still] *,
+:root[data-theme="half-light"][data-nb-still] *::before,
+:root[data-theme="half-light"][data-nb-still] *::after {
+  transition: none !important;
+  animation: none !important;
+}
+:root[data-theme="half-light"][data-nb-still] .nb-tile[data-nb-tile] {
+  scale: none !important;
+}

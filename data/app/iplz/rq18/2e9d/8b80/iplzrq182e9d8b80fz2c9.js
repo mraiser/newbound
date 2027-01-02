@@ -114,6 +114,62 @@ window.addEventListener('storage', function(e) {
   if (e.key === DETAILS_KEY || e.key === null) applyDetails(detailsSaved());
 });
 
+// --- Show edges and Motion (⚙ ▸ Look, Half-Light step 2) ---
+// Two settings of the person's, kept in this browser like the lamp
+// (localStorage 'nb-look', {edges, motion}), for every app and both looks.
+// Show edges (default off): buttons and fields keep their shape when you
+// don't point at them, :root[data-nb-edges]; each look draws it (Graphite:
+// a line round its quiet and icon buttons; Half-Light: its touch-screen
+// edges). Motion: 'auto' (default, like your device: still when the system
+// asks for less motion), 'on' or 'off'. When nothing is to move,
+// :root[data-nb-still] is set, the one flag a look reads (Half-Light's
+// lamp, candle, glimmer, passage, door and grow-in); a theme's script reads
+// it as fx.motion() false. ui.look: get(id), set(id, value) (null: back to
+// its default), still(), changed() (true while one isn't its default). The
+// document gets 'nb-look' {id, value, still} when one changes (here, in
+// another tab, or the system's setting while Motion is Like your device).
+var LOOK_KEY = 'nb-look', LOOK_DEF = { edges: false, motion: 'auto' };
+var LOOK_LESS = window.matchMedia('(prefers-reduced-motion: reduce)');
+function lookAll() {
+  var a = {};
+  try { a = JSON.parse(localStorage.getItem(LOOK_KEY) || '{}') || {}; } catch (x) {}
+  return {
+    edges: typeof a.edges == 'boolean' ? a.edges : LOOK_DEF.edges,
+    motion: ['auto', 'on', 'off'].indexOf(a.motion) > -1 ? a.motion : LOOK_DEF.motion
+  };
+}
+function lookStill(a) { a = a || lookAll(); return a.motion === 'off' || (a.motion === 'auto' && LOOK_LESS.matches); }
+function lookApply(id) {
+  var R = document.documentElement, a = lookAll(), still = lookStill(a);
+  var was = [R.hasAttribute('data-nb-edges'), R.hasAttribute('data-nb-still')];
+  R.toggleAttribute('data-nb-edges', a.edges);
+  R.toggleAttribute('data-nb-still', still);
+  if (id || was[0] !== a.edges || was[1] !== still) {
+    document.dispatchEvent(new CustomEvent('nb-look', { detail: { id: id || null, value: id ? a[id] : null, still: still } }));
+  }
+}
+me.look = {
+  get: function(id) { return lookAll()[id]; },
+  set: function(id, v) {
+    if (!(id in LOOK_DEF)) return false;
+    var a = lookAll();
+    if (v === null || v === undefined) v = LOOK_DEF[id];
+    if (id === 'edges' && typeof v != 'boolean') return false;
+    if (id === 'motion' && ['auto', 'on', 'off'].indexOf(v) < 0) return false;
+    a[id] = v;
+    var keep = {};
+    for (var k in a) if (a[k] !== LOOK_DEF[k]) keep[k] = a[k];
+    try { if (Object.keys(keep).length) localStorage.setItem(LOOK_KEY, JSON.stringify(keep)); else localStorage.removeItem(LOOK_KEY); } catch (x) {}
+    lookApply(id);
+    return true;
+  },
+  still: function() { return lookStill(); },
+  changed: function() { var a = lookAll(); return Object.keys(LOOK_DEF).some(function(k) { return a[k] !== LOOK_DEF[k]; }); }
+};
+lookApply(null);
+LOOK_LESS.addEventListener('change', function() { lookApply(null); });
+window.addEventListener('storage', function(e) { if (e.key === LOOK_KEY || e.key === null) lookApply(null); });
+
 // --- Themes (DESIGN.md §X.17) ---
 // A theme is a look, never behavior: a control whose css sets tokens under
 // :root[data-theme="<id>"]. Graphite (today's look, the tokens in app.tokens)
@@ -502,7 +558,9 @@ window.addEventListener('storage', function(e) {
 // fx gives it what app.ui takes back when it stops: on(target, type, fn,
 // opts) a listener, add(el) an element, frame(fn) an animation frame,
 // later(fn, ms) a timeout; and get(id) an effect's value, motion() false
-// when the person asked for less motion, live() false once stopped.
+// when nothing is to move (ui.look.still(): Motion Off, or Like your device
+// with the system's Reduce motion; 'nb-look' tells when it changes), live()
+// false once stopped.
 // Each effect's value is kept per browser (localStorage 'nb-theme-fx',
 // {theme: {effect: value}}), since what a device can draw is the device's.
 // ui.theme.effects() → the running theme's effects, each with its value now
@@ -559,7 +617,6 @@ function fxStart(id, js) {
   var base = me.theme.base(id);
   if (!js || !base || !themeOf(base) || base === THEME_DEFAULT || id !== themeNow()) return;
   var f = { id: id, js: js, on: true, api: null, offs: [], els: [], rafs: {}, timers: {} };
-  var less = window.matchMedia('(prefers-reduced-motion: reduce)');
   var fx = {
     theme: id,
     base: base,
@@ -578,7 +635,7 @@ function fxStart(id, js) {
       return k;
     },
     get: function(e) { return fxGet(f, e); },
-    motion: function() { return !less.matches; },
+    motion: function() { return !me.look.still(); },
     live: function() { return f.on; },
     // the script finds this computer too slow for it (kit 12): Graphite here
     // from now on, unless the person shows it here anyway or tries it in this
@@ -4887,22 +4944,33 @@ function gearLook(G) {
     a.addEventListener('click', function(e) { if (appIdHere() === 'app') { e.preventDefault(); popClose(false); me.go('#themes'); } });
     ts.appendChild(a);
   });
+  // Easier to read: Show edges, in every look (ui.look)
+  sec('Easier to read').appendChild(gearEffect({ id: 'edges', name: 'Show edges', type: 'switch', value: me.look.get('edges'),
+    help: 'Buttons and fields keep their shape, also when you don’t point at them.' }, me.look.set));
   var fx = me.theme.effects();
   if (!fx.length) {
     note(sec(gearFlat() ? 'Light and movement' : 'Effects'), gearFlat() ? 'Graphite is the flat look: no lamp, no glass and nothing that moves.' : 'This theme has nothing more to set.');
-    return;
+  } else {
+    var groups = {}, order = [];
+    fx.forEach(function(e) {
+      var g = e.group || 'Effects';
+      if (!groups[g]) { groups[g] = sec(g); order.push(g); }
+      var row = gearEffect(e);
+      if (e.detail) row.classList.add('nb-gdet');
+      groups[g].appendChild(row);
+    });
+    // Motion: first under Movement, in a look whose script moves things
+    // (HL-Design's Look page); a flat look has nothing that moves
+    var mv = groups.Movement || sec('Movement');
+    mv.insertBefore(gearEffect({ id: 'motion', name: 'Motion', type: 'choice', value: me.look.get('motion'),
+      options: [{ value: 'auto', name: 'Like your device' }, { value: 'on', name: 'On' }, { value: 'off', name: 'Off' }],
+      help: 'Off: nothing moves, the lamp and its flame, doors and panels opening. Like your device: the same when your system asks for less motion.' }, me.look.set),
+      mv.querySelector('.nb-gsec-h').nextSibling);
   }
-  var groups = {}, order = [];
-  fx.forEach(function(e) {
-    var g = e.group || 'Effects';
-    if (!groups[g]) { groups[g] = sec(g); order.push(g); }
-    var row = gearEffect(e);
-    if (e.detail) row.classList.add('nb-gdet');
-    groups[g].appendChild(row);
-  });
-  // Back to defaults: there while any effect isn't its default
+  // Back to defaults: there while any setting here isn't its default
   var back = kitButton('Back to defaults', 'secondary', function() {
     me.theme.effects().forEach(function(e) { me.theme.effect(e.id, null); });
+    Object.keys(LOOK_DEF).forEach(function(k) { me.look.set(k, null); });
     gearLook(G);
     var t = G.tabs.querySelector('[data-nb-gpage="look"]');
     if (t) t.focus();
@@ -4913,20 +4981,22 @@ function gearLook(G) {
 }
 function gearBack(G) {
   var b = G.pages.look.querySelector('.nb-gback');
-  if (b) b.hidden = !me.theme.effects().some(function(e) { return JSON.stringify(e.value) !== JSON.stringify(e['default']); });
+  if (b) b.hidden = !me.look.changed() && !me.theme.effects().some(function(e) { return JSON.stringify(e.value) !== JSON.stringify(e['default']); });
 }
-// one effect: a switch, a choice or a slider, with its help under it
-function gearEffect(e) {
+// one effect: a switch, a choice or a slider, with its help under it; set
+// (id, value) saves it (a theme's effect unless given: ui.look's)
+function gearEffect(e, set) {
+  set = set || me.theme.effect;
   var w = document.createElement('div');
   w.className = 'nb-gfx';
   if (e.type === 'switch') {
-    w.appendChild(me.sw({ row: true, label: e.name, on: !!e.value, onChange: function(on) { me.theme.effect(e.id, on); } }));
+    w.appendChild(me.sw({ row: true, label: e.name, on: !!e.value, onChange: function(on) { set(e.id, on); } }));
   } else if (e.type === 'choice') {
     var l = document.createElement('div');
     l.className = 'nb-gfx-l';
     l.textContent = e.name;
     w.appendChild(l);
-    w.appendChild(gearSeg(e.name, e.options || [], e.value, function(v) { me.theme.effect(e.id, v); }));
+    w.appendChild(gearSeg(e.name, e.options || [], e.value, function(v) { set(e.id, v); }));
   } else if (e.type === 'range') {
     var id = uid('fx');
     var top = document.createElement('div');
@@ -4949,7 +5019,7 @@ function gearEffect(e) {
       r.style.setProperty('--nb-range', hi > lo ? ((v - lo) / (hi - lo)) : 0);
     };
     show();
-    r.addEventListener('input', function() { show(); me.theme.effect(e.id, +r.value); });
+    r.addEventListener('input', function() { show(); set(e.id, +r.value); });
     w.appendChild(top);
     w.appendChild(r);
   }
@@ -4984,6 +5054,10 @@ function gearSeg(name, opts, value, pick) {
 // the Look page follows a theme picked elsewhere (the You menu, another tab)
 // and its script starting; not while you move one of its sliders
 document.addEventListener('nb-theme', function() { gearAll(function(G) { gearRoomSync(G); if (G.page === 'look') gearLook(G); }); });
+// Show edges and Motion (ui.look), here or in another tab
+document.addEventListener('nb-look', function() {
+  gearAll(function(G) { if (G.page === 'look') { if (G.pages.look.contains(document.activeElement)) gearBack(G); else gearLook(G); } });
+});
 document.addEventListener('nb-theme-fx', function(e) {
   if (e.detail && e.detail.id) { gearAll(function(G) { if (G.page === 'look') gearBack(G); }); return; }
   gearAll(function(G) { if (G.page === 'look' && !G.pages.look.contains(document.activeElement)) gearLook(G); });
