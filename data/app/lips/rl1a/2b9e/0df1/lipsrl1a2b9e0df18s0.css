@@ -103,7 +103,7 @@
   -webkit-mask-image: radial-gradient(circle at 18px 3px, transparent 10px, #000 10.5px);
   mask-image: radial-gradient(circle at 18px 3px, transparent 10px, #000 10.5px);
 }
-.nba-toast { border-radius: 8px; box-shadow: 0 12px 36px #000b; } /* design-ok: the pop-up's own corners and shadow, as before kit 15 */
+.nba-toast { border-radius: 8px; box-shadow: 0 12px 36px #000b; } /* design-ok: the pop-up's own corners and shadow, as before kit 16 */
 /* the panel: solid, a line round it and under its title and filter rows;
    13 px words, a 16 px title; quiet buttons and chips fill when pointed */
 .nba-pop { border-width: 1px; background: var(--panel); border-color: var(--line); }
