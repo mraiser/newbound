@@ -298,6 +298,10 @@
   overflow-wrap: anywhere;
 }
 .nb-libs .libs-plug-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+/* Remove's confirm (the kit's type-the-name box) goes under the name, and
+   Edit steps aside until it closes: one action at a time */
+.nb-libs .libs-plug-row:has(.nb-cdel) { grid-template-columns: minmax(0, 1fr); }
+.nb-libs .libs-plug-actions:has(.nb-cdel) > .nb-btn { display: none; }
 .nb-libs .libs-plugins-fields {
   margin-top: 6px;
   padding-top: 18px;

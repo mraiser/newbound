@@ -889,20 +889,20 @@ async function init(host, { openLib, openControl, toast }) {
       rm.className = "nb-btn quiet danger";
       rm.textContent = "Remove";
       rm.setAttribute("aria-label", `Remove ${n}`);
-      rm.addEventListener("click", async () => {
-        // two-click confirm, the fh-del idiom
-        if (rm.textContent !== "really remove?") {
-          rm.textContent = "really remove?";
-          setTimeout(() => { rm.textContent = "Remove"; }, 2500);
-          return;
-        }
-        const r = await removePlugin(n);
-        if (r.status !== "ok") {
-          plugNote.textContent = `remove failed: ${r.msg}`;
-          return;
-        }
-        toast.show(`remove_plugin → ${n} — applies on the next reload`);
-        await renderPlugins();
+      rm.addEventListener("click", () => {
+        // the kit's delete confirm: type the name to remove it, like the
+        // kit's other deletes (Alex's lists-remove call, 2027-01-02)
+        document.body.ui.confirmDelete(rm, {
+          name: n,
+          label: "Remove",
+          onDelete: async (done) => {
+            const r = await removePlugin(n);
+            if (r.status !== "ok") { done(`Couldn't remove it: ${r.msg}`); return; }
+            done();
+            toast.show(`remove_plugin → ${n} — applies on the next reload`);
+            await renderPlugins();
+          },
+        });
       });
       actions.append(edit, rm);
       row.append(label, actions);
