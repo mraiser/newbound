@@ -216,7 +216,7 @@ export const partsTasks = [
           // the space after a column's words (--nb-table-gap) and Started's room for its words (its 150 px less the kit's 16)
           ...(() => { const ths = [...document.querySelectorAll('.nb-table-t thead th')], st = ths.find((x) => /^Started/.test(x.textContent)), cs = getComputedStyle(st), i = ths.indexOf(st);
             const cells = [...document.querySelectorAll('.nb-table-t tbody tr')].map((tr) => tr.children[i]);
-            return { gap: cs.paddingRight, room: Math.round((r(st).width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) * 10) / 10, cut: cells.filter((c) => c.scrollWidth > c.clientWidth).length }; })() }; })()`);
+            return { gap: cs.paddingRight, vw: innerWidth, room: Math.round((r(st).width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) * 10) / 10, cut: cells.filter((c) => c.scrollWidth > c.clientWidth).length }; })() }; })()`);
       // a collapsed border shares its 1 px line: the header measures 32 to 33 px
       // Half-Light's heading is HL-Design's 26 px (20 px words, 6 px under them)
       if (HL_LOOK) t.expect(m.th === 26 && m.tr === 40, `Half-Light: header ${m.th} px, rows ${m.tr} px`);
@@ -224,8 +224,10 @@ export const partsTasks = [
       // Half-Light's table reaches 14 px past the content on each side (a lit row's shape), its words stay on the edge
       t.expect(near(m.first, m.edge) && m.right === (HL_LOOK ? 10 : 24), `not on the content's edges: ${JSON.stringify(m)}`);
       t.expect(m.sorted === 'Started↓ descending' && m.took === 'right', `sort or numbers: ${JSON.stringify(m)}`);
-      // Half-Light spaces columns as HL-Design's 28 px (Alex's lists-columns call); a column an app sized keeps its words' room
-      t.expect(m.gap === (HL_LOOK ? '28px' : '16px') && m.room === 134 && m.cut === 0, `the gap between columns or Started's room: ${JSON.stringify(m)}`);
+      // Half-Light spaces columns as HL-Design's 28 px (Alex's lists-columns call) from 1400 px wide, less on a narrower window
+      // (2vw, never under 16); a column an app sized keeps its words' room
+      const gap = HL_LOOK ? Math.min(28, Math.max(16, m.vw * 0.02)) : 16;
+      t.expect(Math.abs(parseFloat(m.gap) - gap) <= 0.05 && m.room === 134 && m.cut === 0, `the gap between columns (${gap} px) or Started's room: ${JSON.stringify(m)}`);
       await t.shot('table');
       // sort: ↑ then ↓, kept after a reload
       await t.click('button', 'Automation');
