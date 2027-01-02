@@ -73,7 +73,9 @@ me.phone = window.matchMedia('(max-width: ' + (me.PHONE - 1) + 'px)');
 // both looks share, Half-Light the full look on it, and Graphite the flat
 // look, app.graphite's css (its palette and a few rules), loaded after it
 // (the style element 'nb-flat-css').
-me.version = 16;
+// 17: Show edges and Motion, the person's own (⚙ ▸ Look): ui.look, and
+// :root[data-nb-edges] and :root[data-nb-still] for a look to draw.
+me.version = 17;
 
 // --- Show details and the ⓘ (DESIGN.md §X.13) ---
 // Show details is one setting for all of Newbound, saved per browser in
@@ -113,6 +115,62 @@ applyDetails(detailsSaved());
 window.addEventListener('storage', function(e) {
   if (e.key === DETAILS_KEY || e.key === null) applyDetails(detailsSaved());
 });
+
+// --- Show edges and Motion (⚙ ▸ Look, Half-Light step 2) ---
+// Two settings of the person's, kept in this browser like the lamp
+// (localStorage 'nb-look', {edges, motion}), for every app and both looks.
+// Show edges (default off): buttons and fields keep their shape when you
+// don't point at them, :root[data-nb-edges]; each look draws it (Graphite:
+// a line round its quiet and icon buttons; Half-Light: its touch-screen
+// edges). Motion: 'auto' (default, like your device: still when the system
+// asks for less motion), 'on' or 'off'. When nothing is to move,
+// :root[data-nb-still] is set, the one flag a look reads (Half-Light's
+// lamp, candle, glimmer, passage, door and grow-in); a theme's script reads
+// it as fx.motion() false. ui.look: get(id), set(id, value) (null: back to
+// its default), still(), changed() (true while one isn't its default). The
+// document gets 'nb-look' {id, value, still} when one changes (here, in
+// another tab, or the system's setting while Motion is Like your device).
+var LOOK_KEY = 'nb-look', LOOK_DEF = { edges: false, motion: 'auto' };
+var LOOK_LESS = window.matchMedia('(prefers-reduced-motion: reduce)');
+function lookAll() {
+  var a = {};
+  try { a = JSON.parse(localStorage.getItem(LOOK_KEY) || '{}') || {}; } catch (x) {}
+  return {
+    edges: typeof a.edges == 'boolean' ? a.edges : LOOK_DEF.edges,
+    motion: ['auto', 'on', 'off'].indexOf(a.motion) > -1 ? a.motion : LOOK_DEF.motion
+  };
+}
+function lookStill(a) { a = a || lookAll(); return a.motion === 'off' || (a.motion === 'auto' && LOOK_LESS.matches); }
+function lookApply(id) {
+  var R = document.documentElement, a = lookAll(), still = lookStill(a);
+  var was = [R.hasAttribute('data-nb-edges'), R.hasAttribute('data-nb-still')];
+  R.toggleAttribute('data-nb-edges', a.edges);
+  R.toggleAttribute('data-nb-still', still);
+  if (id || was[0] !== a.edges || was[1] !== still) {
+    document.dispatchEvent(new CustomEvent('nb-look', { detail: { id: id || null, value: id ? a[id] : null, still: still } }));
+  }
+}
+me.look = {
+  get: function(id) { return lookAll()[id]; },
+  set: function(id, v) {
+    if (!(id in LOOK_DEF)) return false;
+    var a = lookAll();
+    if (v === null || v === undefined) v = LOOK_DEF[id];
+    if (id === 'edges' && typeof v != 'boolean') return false;
+    if (id === 'motion' && ['auto', 'on', 'off'].indexOf(v) < 0) return false;
+    a[id] = v;
+    var keep = {};
+    for (var k in a) if (a[k] !== LOOK_DEF[k]) keep[k] = a[k];
+    try { if (Object.keys(keep).length) localStorage.setItem(LOOK_KEY, JSON.stringify(keep)); else localStorage.removeItem(LOOK_KEY); } catch (x) {}
+    lookApply(id);
+    return true;
+  },
+  still: function() { return lookStill(); },
+  changed: function() { var a = lookAll(); return Object.keys(LOOK_DEF).some(function(k) { return a[k] !== LOOK_DEF[k]; }); }
+};
+lookApply(null);
+LOOK_LESS.addEventListener('change', function() { lookApply(null); });
+window.addEventListener('storage', function(e) { if (e.key === LOOK_KEY || e.key === null) lookApply(null); });
 
 // --- Themes (DESIGN.md §X.17) ---
 // A theme is a look, never behavior: a control whose css sets tokens under
@@ -497,11 +555,14 @@ window.addEventListener('storage', function(e) {
 //   { start(), stop(), change(id, value),
 //     effects: [{ id, name, type: 'switch' | 'choice' | 'range', value (the
 //       default), options: [{ value, name }] (choice), min, max, step, unit
-//       (range), help }] }
+//       (range), help, group (the heading ⚙ ▸ Look shows it under), detail
+//       (true: shown there only with Show details) }] }
 // fx gives it what app.ui takes back when it stops: on(target, type, fn,
 // opts) a listener, add(el) an element, frame(fn) an animation frame,
 // later(fn, ms) a timeout; and get(id) an effect's value, motion() false
-// when the person asked for less motion, live() false once stopped.
+// when nothing is to move (ui.look.still(): Motion Off, or Like your device
+// with the system's Reduce motion; 'nb-look' tells when it changes), live()
+// false once stopped.
 // Each effect's value is kept per browser (localStorage 'nb-theme-fx',
 // {theme: {effect: value}}), since what a device can draw is the device's.
 // ui.theme.effects() → the running theme's effects, each with its value now
@@ -558,7 +619,6 @@ function fxStart(id, js) {
   var base = me.theme.base(id);
   if (!js || !base || !themeOf(base) || base === THEME_DEFAULT || id !== themeNow()) return;
   var f = { id: id, js: js, on: true, api: null, offs: [], els: [], rafs: {}, timers: {} };
-  var less = window.matchMedia('(prefers-reduced-motion: reduce)');
   var fx = {
     theme: id,
     base: base,
@@ -577,7 +637,7 @@ function fxStart(id, js) {
       return k;
     },
     get: function(e) { return fxGet(f, e); },
-    motion: function() { return !less.matches; },
+    motion: function() { return !me.look.still(); },
     live: function() { return f.on; },
     // the script finds this computer too slow for it (kit 12): Graphite here
     // from now on, unless the person shows it here anyway or tries it in this
@@ -3586,6 +3646,9 @@ function popOpen(kind, btn, o) {
   if (btn) { btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'true'); }
   el.querySelector('.' + pre + '-h .nb-ib').addEventListener('click', handle.close);
   popPlace();
+  // an app's settings (they end with This app) get ⚙'s pages, also when
+  // their body was in a drawer before
+  if (kind === 'drawer') setTimeout(function() { gearWith(el); }, 0);
   var f = focusables(body);
   (f[0] || el.querySelector('.' + pre + '-h .nb-ib')).focus();
   return handle;
@@ -4401,6 +4464,7 @@ me.thisApp = function(box, o) {
   var id = o.id || appIdHere();
   var sec = document.createElement('section');
   sec.className = 'nb-this';
+  sec.setAttribute('data-nb-app', id);
   var hid = uid('this');
   sec.setAttribute('aria-labelledby', hid);
   sec.innerHTML = '<h3 class="nb-mlabel" id="' + hid + '">This app</h3><p class="nb-help nb-this-wait">Loading…</p>';
@@ -4408,6 +4472,8 @@ me.thisApp = function(box, o) {
   me.appRecord(id, function(rec) {
     youWho(function(who) { thisAppDraw(sec, rec, o, id, !!(who && who.admin)); });
   });
+  // the drawer it ends gets ⚙'s pages (below), once it's in one
+  setTimeout(function() { gearWith(sec.closest('.nb-drawer, [role="dialog"]')); }, 0);
   return sec;
 };
 function thisAppDraw(sec, rec, o, id, admin) {
@@ -4658,6 +4724,354 @@ me.madeByOthers = function(o) {
   }
   return d;
 };
+// --- ⚙'s pages: Settings, Look, Design (DESIGN.md §X.12; Half-Light step 2) ---
+// Every app's settings drawer ends with This app (ui.thisApp), so the kit
+// finds the drawer by it and, with no change to any app, puts above the
+// app's own settings what HL-Design's ⚙ has:
+//   Settings | Look | Design   three buttons under the title. Settings is
+//                              the app's drawer as it was; Look and Design
+//                              are pages of the kit's, titled so.
+//   Room color                 first on Settings, in a look made from
+//                              Half-Light (Graphite has no rooms): Automatic
+//                              (the app's own: its kit.room or its icon's
+//                              ink) and ten ready-made colors, then Any
+//                              color, a hue slider (the light evens out how
+//                              bright a room is; no native color picker,
+//                              §X.11). The person's own pick, saved in their
+//                              home record (ui.home.save 'room', as
+//                              Applications' Room color…), so it follows them.
+//   Look                       the theme (the You menu's list) and the
+//                              running theme's effects (ui.theme.effects():
+//                              a switch, a choice or a slider each, under its
+//                              `group`; one with `detail` only with Show
+//                              details), and Back to defaults.
+//   Design                     where things go on the page (three parts):
+//                              it comes with the layout features, and says so.
+// The drawer is ui.drawer's (.nb-drawer) or the app's own dialog
+// ([role="dialog"], Peers'); its first child is its title row. Each drawer
+// opens on Settings. ui.room.colors() → the ready-made colors [{name, color}].
+var GEAR_COLORS = [['Blue', '#3f8cff'], ['Sky', '#35b8f0'], ['Teal', '#1fc4ae'], ['Green', '#3fbf4a'], ['Lime', '#a3cf1a'], ['Gold', '#e8c02e'], ['Rose', '#f0699c'], ['Violet', '#a06bff'], ['Indigo', '#6470ff'], ['Pearl', '#d9dde4']]; /* design-ok: HL-Design's room colors (no orange and no red: those mean something) */
+var GEAR_PAGES = [['set', 'Settings'], ['look', 'Look'], ['design', 'Design']];
+me.room.colors = function() { return GEAR_COLORS.map(function(c) { return { name: c[0], color: c[1] }; }); };
+function gearFlat() { return me.theme.base(themeNow()) === THEME_DEFAULT; }
+function gearWith(c) {
+  if (!c || !c.isConnected || c.nbGear) return;
+  var th = c.querySelector('.nb-this'), head = c.firstElementChild;
+  if (!th || !head) return;
+  var h2 = head.querySelector('h2');
+  var G = c.nbGear = { el: c, app: th.getAttribute('data-nb-app') || appIdHere(), h2: h2, title: h2 ? h2.textContent : '', page: 'set' };
+  head.classList.add('nb-ghead');
+  var tabs = G.tabs = document.createElement('div');
+  tabs.className = 'nb-gtabs';
+  tabs.setAttribute('role', 'group');
+  tabs.setAttribute('aria-label', 'Settings pages');
+  tabs.innerHTML = GEAR_PAGES.map(function(p) {
+    return '<button type="button" data-nb-gpage="' + p[0] + '" aria-pressed="' + (p[0] === 'set') + '">' + p[1] + '</button>';
+  }).join('');
+  head.insertAdjacentElement('afterend', tabs);
+  G.room = gearRoom(G);
+  tabs.insertAdjacentElement('afterend', G.room);
+  // Look and Design scroll as the drawer's body does
+  var body = c.querySelector(':scope > .nb-drawer-b');
+  G.pages = {};
+  ['look', 'design'].forEach(function(p) {
+    var d = document.createElement('div');
+    d.className = (body ? 'nb-drawer-b ' : '') + 'nb-gpage nb-gpage-' + p;
+    if (body) body.parentNode.insertBefore(d, c.querySelector(':scope > .nb-drawer-b ~ :not(.nb-gpage)'));
+    // This app ends the settings: in a dialog that holds it directly, the pages go before it
+    else c.insertBefore(d, th.parentNode === c ? th : null);
+    G.pages[p] = d;
+  });
+  c.setAttribute('data-nb-gpage', 'set');
+  tabs.addEventListener('click', function(e) {
+    var b = e.target.closest('[data-nb-gpage]');
+    if (b) gearPage(G, b.getAttribute('data-nb-gpage'));
+  });
+  tabs.addEventListener('keydown', function(e) {
+    var l = Array.prototype.slice.call(tabs.children), i = l.indexOf(document.activeElement);
+    var j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? l.length - 1 : null;
+    if (i < 0 || j === null) return;
+    e.preventDefault();
+    l[(j + l.length) % l.length].focus();
+  });
+}
+function gearPage(G, p) {
+  // a sheet on a phone is as tall as what it holds: it doesn't shrink while
+  // you page, so the tabs stay under your finger
+  if (G.el.classList.contains('nb-sheet')) G.el.style.minHeight = G.el.offsetHeight + 'px';
+  G.page = p;
+  G.el.setAttribute('data-nb-gpage', p);
+  Array.prototype.forEach.call(G.tabs.children, function(b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-nb-gpage') === p)); });
+  if (G.h2) G.h2.textContent = p === 'set' ? G.title : p === 'look' ? 'Look' : 'Design';
+  if (p === 'look') gearLook(G);
+  if (p === 'design') gearDesign(G);
+  var s = p === 'set' ? G.el.querySelector(':scope > .nb-drawer-b') : G.pages[p];
+  if (s) s.scrollTop = 0;
+}
+// the drawers open now, for a theme or effect that changed
+function gearAll(fn) {
+  document.querySelectorAll('[data-nb-gpage]').forEach(function(c) { if (c.nbGear) fn(c.nbGear); });
+}
+
+// Room color: Automatic, the ten, Any color (a radio group; arrows move and pick)
+function gearRoom(G) {
+  var r = document.createElement('div');
+  r.className = 'nb-groom';
+  var lid = uid('room');
+  r.innerHTML = '<span class="nb-groom-l" id="' + lid + '">Room color</span>'
+    + '<div class="nb-groom-c" role="radiogroup" aria-labelledby="' + lid + '">'
+    + '<button type="button" role="radio" class="nb-groom-a" data-nb-room="">Automatic</button>'
+    + GEAR_COLORS.map(function(c) { return '<button type="button" role="radio" data-nb-room="' + c[1] + '" aria-label="' + c[0] + '" title="' + c[0] + '" style="--nb-groom:' + c[1] + '"></button>'; }).join('')
+    + '<button type="button" class="nb-groom-any" aria-expanded="false" aria-label="Any color" title="Any color"></button></div>'
+    + '<div class="nb-groom-hue" hidden><input type="range" min="0" max="359" step="1" aria-label="Any color: its hue"></div>';
+  G.auto = '';
+  me.appRecord(G.app, function(rec) {
+    me.room.auto(rec, function(c) { G.auto = c || ''; gearRoomSync(G); });
+  });
+  var c = r.querySelector('.nb-groom-c'), any = r.querySelector('.nb-groom-any'), hue = r.querySelector('.nb-groom-hue'), hi = hue.querySelector('input');
+  c.addEventListener('click', function(e) {
+    var b = e.target.closest('[data-nb-room]');
+    if (b) gearRoomPick(G, b.getAttribute('data-nb-room'));
+  });
+  c.addEventListener('keydown', function(e) {
+    var b = e.target.closest('[data-nb-room]'), d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!b || !d) return;
+    e.preventDefault();
+    var l = Array.prototype.slice.call(c.querySelectorAll('[data-nb-room]')), n = l[(l.indexOf(b) + d + l.length) % l.length];
+    gearRoomPick(G, n.getAttribute('data-nb-room'));
+    n.focus();
+  });
+  // Any color: a hue slider opens under the colors; the room follows while
+  // you slide, and is saved once you let go
+  any.addEventListener('click', function() {
+    var open = hue.hidden;
+    hue.hidden = !open;
+    any.setAttribute('aria-expanded', String(open));
+    if (open) { hi.value = gearHue(String(HOME.rooms[G.app] || G.auto || '')); hi.focus(); }
+  });
+  hi.addEventListener('input', function() {
+    var h = gearHex(+hi.value);
+    any.style.setProperty('--nb-groom', h);
+    if (ROOM_APP === G.app) roomApply(h);
+  });
+  hi.addEventListener('change', function() { gearRoomPick(G, gearHex(+hi.value)); });
+  gearRoomSync(G, r);
+  return r;
+}
+function gearRoomSync(G, r) {
+  r = r || G.room;
+  if (!r) return;
+  r.hidden = gearFlat();
+  var u = String(HOME.rooms[G.app] || '').toLowerCase(), known = !u;
+  r.querySelectorAll('[data-nb-room]').forEach(function(b) {
+    var v = b.getAttribute('data-nb-room'), on = v === u;
+    if (on) known = true;
+    b.setAttribute('aria-checked', String(on));
+    b.tabIndex = on || (!u && !v) ? 0 : -1;
+  });
+  var a = r.querySelector('.nb-groom-a');
+  if (G.auto) a.style.setProperty('--nb-groom', G.auto); else a.style.removeProperty('--nb-groom');
+  var any = r.querySelector('.nb-groom-any');
+  any.classList.toggle('on', !known);
+  // a color of your own shows in Any color's dot; the group's stop for the
+  // keyboard stays Automatic
+  if (!known) { a.tabIndex = 0; any.style.setProperty('--nb-groom', u); } else any.style.removeProperty('--nb-groom');
+}
+// Any color's slider: a hue, at the brightness of the ready-made colors
+function gearHex(h) {
+  var s = .8, l = .6, k = function(n) { return (n + h / 30) % 12; }, a = s * Math.min(l, 1 - l);
+  var f = function(n) { var v = l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)); return ('0' + Math.round(v * 255).toString(16)).slice(-2); };
+  return '#' + f(0) + f(8) + f(4);
+}
+function gearHue(hex) {
+  if (!ROOM_HEX.test(hex)) return 210;
+  var c = [1, 3, 5].map(function(i) { return parseInt(hex.substr(i, 2), 16) / 255; });
+  var mx = Math.max.apply(null, c), mn = Math.min.apply(null, c), d = mx - mn;
+  if (!d) return 0;
+  var h = mx === c[0] ? ((c[1] - c[2]) / d) % 6 : mx === c[1] ? (c[2] - c[0]) / d + 2 : (c[0] - c[1]) / d + 4;
+  return Math.round((h * 60 + 360) % 360);
+}
+function gearRoomPick(G, color) {
+  color = color ? String(color).toLowerCase() : null;
+  var was = String(HOME.rooms[G.app] || '').toLowerCase() || null;
+  if (color === was) return;
+  // shown at once; put back if it can't be saved
+  var h = homeClean(HOME);
+  if (color) h.rooms[G.app] = color; else delete h.rooms[G.app];
+  homeSet(h);
+  me.home.save('room', { app: G.app, color: color }, function(r) {
+    if (r && r.status == 'ok') return;
+    var b = homeClean(HOME);
+    if (was) b.rooms[G.app] = was; else delete b.rooms[G.app];
+    homeSet(b);
+    me.toast('Couldn’t save the room color: ' + ((r && r.msg) || 'no answer from this device.'));
+  });
+}
+document.addEventListener('nb-home', function() { gearAll(function(G) { gearRoomSync(G); }); });
+
+// Look: the theme, then its effects
+function gearLook(G) {
+  var box = G.pages.look;
+  box.innerHTML = '';
+  var sec = function(name) {
+    var s = document.createElement('section');
+    s.className = 'nb-gsec';
+    var h = document.createElement('h3');
+    h.className = 'nb-gsec-h';
+    h.textContent = name;
+    s.appendChild(h);
+    box.appendChild(s);
+    return s;
+  };
+  var note = function(s, text) {
+    var p = document.createElement('p');
+    p.className = 'nb-help';
+    p.textContent = text;
+    s.appendChild(p);
+    return p;
+  };
+  // the theme: the You menu's list, picked the You menu's way
+  var ts = sec('Theme'), cur = me.theme.picked();
+  var list = me.theme.list();
+  if (!list.some(function(t) { return t.id === cur; })) list.push({ id: cur, name: cur });
+  ts.appendChild(gearSeg('Theme', list.map(function(t) { return { value: t.id, name: t.name }; }), cur, function(v) { youPick(v); }));
+  note(ts, themeNow() !== cur ? 'This computer shows Graphite: it has no graphics card for ' + ((themeOf(me.theme.base(cur)) || {}).name || cur) + '.'
+    : 'Applies at once, only for you, wherever you sign in to this Newbound.');
+  youWho(function(w) {
+    if (!w || !w.admin || !ts.isConnected) return;
+    var a = document.createElement('a');
+    a.className = 'nb-btn quiet nb-gmore';
+    a.href = '../app/index.html#themes';
+    a.textContent = 'Colors and your own themes…';
+    a.addEventListener('click', function(e) { if (appIdHere() === 'app') { e.preventDefault(); popClose(false); me.go('#themes'); } });
+    ts.appendChild(a);
+  });
+  // Easier to read: Show edges, in every look (ui.look)
+  sec('Easier to read').appendChild(gearEffect({ id: 'edges', name: 'Show edges', type: 'switch', value: me.look.get('edges'),
+    help: 'Buttons and fields keep their shape, also when you don’t point at them.' }, me.look.set));
+  var fx = me.theme.effects();
+  if (!fx.length) {
+    note(sec(gearFlat() ? 'Light and movement' : 'Effects'), gearFlat() ? 'Graphite is the flat look: no lamp, no glass and nothing that moves.' : 'This theme has nothing more to set.');
+  } else {
+    var groups = {}, order = [];
+    fx.forEach(function(e) {
+      var g = e.group || 'Effects';
+      if (!groups[g]) { groups[g] = sec(g); order.push(g); }
+      var row = gearEffect(e);
+      if (e.detail) row.classList.add('nb-gdet');
+      groups[g].appendChild(row);
+    });
+    // Motion: first under Movement, in a look whose script moves things
+    // (HL-Design's Look page); a flat look has nothing that moves
+    var mv = groups.Movement || sec('Movement');
+    mv.insertBefore(gearEffect({ id: 'motion', name: 'Motion', type: 'choice', value: me.look.get('motion'),
+      options: [{ value: 'auto', name: 'Like your device' }, { value: 'on', name: 'On' }, { value: 'off', name: 'Off' }],
+      help: 'Off: nothing moves, the lamp and its flame, doors and panels opening. Like your device: the same when your system asks for less motion.' }, me.look.set),
+      mv.querySelector('.nb-gsec-h').nextSibling);
+  }
+  // Back to defaults: there while any setting here isn't its default
+  var back = kitButton('Back to defaults', 'secondary', function() {
+    me.theme.effects().forEach(function(e) { me.theme.effect(e.id, null); });
+    Object.keys(LOOK_DEF).forEach(function(k) { me.look.set(k, null); });
+    gearLook(G);
+    var t = G.tabs.querySelector('[data-nb-gpage="look"]');
+    if (t) t.focus();
+  });
+  back.classList.add('nb-gback');
+  box.appendChild(back);
+  gearBack(G);
+}
+function gearBack(G) {
+  var b = G.pages.look.querySelector('.nb-gback');
+  if (b) b.hidden = !me.look.changed() && !me.theme.effects().some(function(e) { return JSON.stringify(e.value) !== JSON.stringify(e['default']); });
+}
+// one effect: a switch, a choice or a slider, with its help under it; set
+// (id, value) saves it (a theme's effect unless given: ui.look's)
+function gearEffect(e, set) {
+  set = set || me.theme.effect;
+  var w = document.createElement('div');
+  w.className = 'nb-gfx';
+  if (e.type === 'switch') {
+    w.appendChild(me.sw({ row: true, label: e.name, on: !!e.value, onChange: function(on) { set(e.id, on); } }));
+  } else if (e.type === 'choice') {
+    var l = document.createElement('div');
+    l.className = 'nb-gfx-l';
+    l.textContent = e.name;
+    w.appendChild(l);
+    w.appendChild(gearSeg(e.name, e.options || [], e.value, function(v) { set(e.id, v); }));
+  } else if (e.type === 'range') {
+    var id = uid('fx');
+    var top = document.createElement('div');
+    top.className = 'nb-gfx-l';
+    top.innerHTML = '<label for="' + id + '"></label><output></output>';
+    top.querySelector('label').textContent = e.name;
+    var out = top.querySelector('output');
+    var r = document.createElement('input');
+    r.type = 'range';
+    r.className = 'nb-grange';
+    r.id = id;
+    if (e.min != null) r.min = e.min;
+    if (e.max != null) r.max = e.max;
+    if (e.step != null) r.step = e.step;
+    r.value = e.value;
+    var show = function() {
+      var v = +r.value, lo = +r.min || 0, hi = +r.max || 100;
+      out.textContent = v + (e.unit ? (e.unit === '%' ? '%' : ' ' + e.unit) : '');
+      r.setAttribute('aria-valuetext', out.textContent);
+      r.style.setProperty('--nb-range', hi > lo ? ((v - lo) / (hi - lo)) : 0);
+    };
+    show();
+    r.addEventListener('input', function() { show(); set(e.id, +r.value); });
+    w.appendChild(top);
+    w.appendChild(r);
+  }
+  var help = [e.help, e.note].filter(function(x) { return x; }).join(' ');
+  if (help) {
+    var p = document.createElement('p');
+    p.className = 'nb-help';
+    p.textContent = help;
+    w.appendChild(p);
+  }
+  return w;
+}
+// a row of choices, one pressed (HL-Design's .tw-seg)
+function gearSeg(name, opts, value, pick) {
+  var s = document.createElement('div');
+  s.className = 'nb-gseg';
+  s.setAttribute('role', 'group');
+  s.setAttribute('aria-label', name);
+  opts.forEach(function(o) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = o.name;
+    b.setAttribute('aria-pressed', String(o.value === value));
+    b.addEventListener('click', function() {
+      Array.prototype.forEach.call(s.children, function(x) { x.setAttribute('aria-pressed', String(x === b)); });
+      pick(o.value);
+    });
+    s.appendChild(b);
+  });
+  return s;
+}
+// the Look page follows a theme picked elsewhere (the You menu, another tab)
+// and its script starting; not while you move one of its sliders
+document.addEventListener('nb-theme', function() { gearAll(function(G) { gearRoomSync(G); if (G.page === 'look') gearLook(G); }); });
+// Show edges and Motion (ui.look), here or in another tab
+document.addEventListener('nb-look', function() {
+  gearAll(function(G) { if (G.page === 'look') { if (G.pages.look.contains(document.activeElement)) gearBack(G); else gearLook(G); } });
+});
+document.addEventListener('nb-theme-fx', function(e) {
+  if (e.detail && e.detail.id) { gearAll(function(G) { if (G.page === 'look') gearBack(G); }); return; }
+  gearAll(function(G) { if (G.page === 'look' && !G.pages.look.contains(document.activeElement)) gearLook(G); });
+});
+
+// Design: where things go on the page, later
+function gearDesign(G) {
+  var box = G.pages.design;
+  if (box.firstChild) return;
+  box.innerHTML = '<section class="nb-gsec"><h3 class="nb-gsec-h">Three parts</h3>'
+    + '<p class="nb-help">A side on the left, the page and a side on the right, how wide each is, and where an app’s pages go. It comes in a later version of Newbound.</p></section>';
+}
 
 try { document.dispatchEvent(new CustomEvent('nb-ui-ready')); } catch (x) {}
 

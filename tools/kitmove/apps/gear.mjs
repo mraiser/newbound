@@ -11,6 +11,11 @@
 //   gear-dev           This app for Development has no Edit in Development
 //   gear-apps-settings Applications' own settings end with This app, without Turn off
 //   gear-looks         pictures: the kit's drawer in both looks at 1440, 1023, 390 and 375 px
+//   gear-look-edges    ⚙ ▸ Look's Show edges (Alex, 2027-01-02), both looks: off at first; on, the page's quiet and
+//                      icon buttons and fields all keep an edge at rest; kept after a reload; Back to defaults turns it off
+//   gear-look-motion   ⚙ ▸ Look's Motion, Half-Light only (Graphite has nothing that moves): Like your device, On,
+//                      Off; Off (or Like your device with Reduce motion) sets :root[data-nb-still] and stops
+//                      every transition; On moves even with Reduce motion
 
 const CORE = ['app', 'dev', 'security'];
 export const gearGroups = {
@@ -241,4 +246,116 @@ export const gearTasks = [
       t.expect(!bad.length, bad.join(' | '));
     },
   },
+  {
+    id: 'gear-look-edges', group: 'gear', features: [], timeout: 300,
+    title: '⚙ ▸ Look: Show edges in both looks, off at first; on, the quiet and icon buttons keep an edge at rest; it stays after a reload; Back to defaults turns it off',
+    run: async (t) => {
+      const bad = [];
+      try {
+        for (const look of ['graphite', 'half-light']) {
+          await open(t, '/security/index.html');
+          await theme(t, look);
+          await open(t, '/security/index.html');
+          const r = {};
+          r.off = await lookEdges(t);
+          if (!r.off.sw) { bad.push(`${look}: no Show edges on the Look page: ${JSON.stringify(r.off)}`); continue; }
+          await t.click('switch', 'Show edges');
+          await t.sleep(400);
+          r.on = await t.eval(EDGES);
+          await t.shot(`look-edges-${look}`);
+          await t.press('Escape');
+          await open(t, '/security/index.html');
+          r.kept = await lookEdges(t);
+          await t.click('button', 'Back to defaults');
+          await t.sleep(400);
+          r.back = await t.eval(EDGES);
+          await t.press('Escape');
+          // headless Chrome has no mouse (any-hover: none), so Half-Light already shows its touch
+          // screens' edges on buttons there: what Show edges adds is the rest (a field's line all round)
+          const ok = !r.off.flag && !r.off.on && r.off.edged.length < r.off.seen
+            && r.on.flag && r.on.edged.length === r.on.seen && r.on.seen >= 3
+            && r.kept.flag && r.kept.on && !r.back.flag && !r.back.on && JSON.stringify(r.back.edged) === JSON.stringify(r.off.edged);
+          if (!ok) bad.push(`${look}: ${JSON.stringify(r)}`);
+        }
+      } finally {
+        await t.eval(`document.body.ui.look && document.body.ui.look.set('edges', null)`);
+        await theme(t, 'graphite');
+      }
+      t.expect(!bad.length, bad.join(' | '));
+    },
+  },
+  {
+    id: 'gear-look-motion', group: 'gear', features: [], timeout: 300,
+    title: '⚙ ▸ Look: Motion in Half-Light (Like your device, On, Off), none in Graphite; Off and Like your device with Reduce motion stop every transition; On moves even with Reduce motion',
+    run: async (t) => {
+      const bad = [];
+      try {
+        await open(t, '/security/index.html');
+        await theme(t, 'graphite');
+        await open(t, '/security/index.html');
+        const g = await lookMotion(t);
+        if (g.choices) bad.push('Graphite shows Motion: ' + JSON.stringify(g));
+        await t.press('Escape');
+        await theme(t, 'half-light');
+        await open(t, '/security/index.html');
+        const h = await lookMotion(t);
+        if (JSON.stringify(h.choices) !== '["Like your device","On","Off"]' || h.pressed !== 'Like your device' || h.section !== 'Movement' || h.first !== 'Motion')
+          bad.push('Half-Light\'s Motion (first under Movement, three choices, Like your device): ' + JSON.stringify(h));
+        if (!h.choices) { t.expect(false, bad.join(' | ')); return; }
+        const moving = await t.eval(STILL);
+        // Motion's Off (the ceiling lamp has an Off too)
+        await t.eval(`[...document.querySelectorAll('.nb-gseg[aria-label="Motion"] button')].find((b) => b.textContent === 'Off').click()`);
+        await t.sleep(400);
+        const off = await t.eval(STILL);
+        await t.shot('look-motion-off');
+        await t.press('Escape');
+        await open(t, '/security/index.html');
+        const kept = await t.eval(STILL);
+        // Like your device: still while the system asks for less motion; On: moving anyway
+        await t.eval(`document.body.ui.look.set('motion', 'auto')`);
+        await t.media([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+        await t.sleep(300);
+        const auto = await t.eval(STILL);
+        await t.eval(`document.body.ui.look.set('motion', 'on')`);
+        await t.sleep(300);
+        const on = await t.eval(STILL);
+        await t.media([]);
+        const r = { moving, off, kept, auto, on };
+        if (moving.flag || !moving.moves || !off.flag || off.moves || !kept.flag || kept.moves || !auto.flag || on.flag)
+          bad.push('Motion: ' + JSON.stringify(r));
+      } finally {
+        await t.media([]);
+        await t.eval(`document.body.ui.look && document.body.ui.look.set('motion', null)`);
+        await theme(t, 'graphite');
+      }
+      t.expect(!bad.length, bad.join(' | '));
+    },
+  },
 ];
+
+// ⚙ ▸ Look, opened; then whether Show edges is there and on, and the edges
+const lookOpen = async (t) => {
+  await t.click('button', 'Settings', { settle: 800 });
+  await t.eval(`document.querySelector('.nb-gtabs [data-nb-gpage="look"]').click()`);
+  await t.sleep(500);
+};
+// the page's quiet and icon buttons at rest (not the open ⚙, not pointed at): an edge is an inset
+// box-shadow or a border that shows
+const EDGES = `(() => { const R = document.documentElement, sw = [...document.querySelectorAll('[role=switch]')].find((s) => /Show edges/.test((s.closest('.nb-setrow') || s).textContent));
+  const alpha = (c) => { const m = c.match(/[\\d.]+/g) || []; return c.startsWith('rgba') || c.includes('/') ? +m[3] : m.length ? 1 : 0; };
+  const els = [...document.querySelectorAll('.nb-btn.quiet, .nb-ib, .nb-hdr-ib, .nb-hdr-bell, .nb-input')].filter((e) => e.getClientRects().length && e.getAttribute('aria-expanded') !== 'true' && !e.matches(':hover, :focus-visible') && !e.closest('[hidden]'));
+  const edged = els.filter((e) => { const s = getComputedStyle(e); return /inset/.test(s.boxShadow) || (parseFloat(s.borderTopWidth) > 0 && alpha(s.borderTopColor) > 0); });
+  return { sw: !!sw, on: !!sw && sw.getAttribute('aria-checked') === 'true', flag: R.hasAttribute('data-nb-edges'), seen: els.length, edged: edged.map((e) => e.getAttribute('aria-label') || e.textContent.trim()).slice(0, 12) }; })()`;
+async function lookEdges(t) { await lookOpen(t); return t.eval(EDGES); }
+// Motion on the Look page: its section, whether it's first there, its choices and the pressed one
+async function lookMotion(t) {
+  await lookOpen(t);
+  return t.eval(`(() => { const l = [...document.querySelectorAll('.nb-gfx-l')].find((e) => e.textContent.trim() === 'Motion'); if (!l) return { choices: null };
+    const row = l.closest('.nb-gfx'), sec = row.closest('section'), seg = row.querySelector('.nb-gseg');
+    return { section: sec.querySelector('.nb-gsec-h').textContent, first: sec.querySelector('.nb-gfx .nb-gfx-l, .nb-gfx [role=switch]').textContent.trim(),
+      choices: [...seg.children].map((b) => b.textContent), pressed: (seg.querySelector('[aria-pressed=true]') || {}).textContent }; })()`);
+}
+// whether things move: the flag, and a button's transition (Half-Light's buttons fade their glass in)
+const STILL = `(() => { const b = document.querySelector('.nb-btn, .nb-ib'), d = b ? getComputedStyle(b).transitionDuration : '';
+  return { flag: document.documentElement.hasAttribute('data-nb-still'), still: document.body.ui.look ? document.body.ui.look.still() : null, moves: d.split(',').some((x) => parseFloat(x) > 0) }; })()`;
+

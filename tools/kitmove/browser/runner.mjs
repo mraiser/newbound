@@ -197,6 +197,8 @@ function T(browser, page, task, ctx) {
     // Task rules come first, so a task may answer a blocked command itself.
     intercept: (rules) => page.intercept([...(rules || []), ...SAFETY]),
     viewport: (w, h, mobile) => page.setViewport(w, h, mobile),
+    // the system's settings the page reads (prefers-reduced-motion…): [{ name, value }], [] for none
+    media: (features) => page.send('Emulation.setEmulatedMedia', { features }),
     onDialog(fn) { page.dialogAnswer = fn; },
     dialogs() { return page.events.filter((e) => e.kind === 'dialog'); },
     // A picture of the current state, what's on screen, and the look checks.
