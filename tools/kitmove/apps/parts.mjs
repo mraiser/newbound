@@ -352,7 +352,7 @@ export const partsTasks = [
     run: async (t) => {
       await open(t, 'part=state&kind=empty');
       const p = await t.eval(`(() => { const r = (e) => e.getBoundingClientRect(); const f = document.querySelector('.nb-pagefind'); const h = document.querySelector('.km-page .nb-ph h2'); return { w: r(f).width, top: r(f).top - r(h).top, right: innerWidth - r(f).right }; })()`);
-      // Half-Light (kit 15 step 2): HL-Design's page search is 220 px
+      // Half-Light (step 2): HL-Design's page search is 220 px
       t.expect(p.w === (HL_LOOK ? 220 : 240) && p.right === 24 && Math.abs(p.top) <= 1, 'where it sits: ' + JSON.stringify(p));
       await t.page.key('/', { text: '/' });
       t.expect(await t.eval('__km.name(document.activeElement)') === 'Search automations', '/ doesn\'t go to the page search');
@@ -1068,7 +1068,7 @@ export const partsTasks = [
           more: getComputedStyle(rows[1].querySelector('.nb-row-more')).display, time: getComputedStyle(rows[1].querySelector('.nb-row-tm')).display, line: getComputedStyle(nav).borderRightColor }; })()`);
       t.expect(m.w === 280 && m.h.every((x) => x === 40), 'width or rows: ' + JSON.stringify(m));
       // Graphite: labels and words 16 px in, the picked row --panel-2 with a 2 px amber bar;
-      // Half-Light (kit 15 step 2): rows 8 px in, labels and words 22 px in (8 + 14), the picked row no shape at rest
+      // Half-Light (step 2): rows 8 px in, labels and words 22 px in (8 + 14), the picked row no shape at rest
       const edge = HL_LOOK ? 22 : 16;
       t.expect(m.label === edge, 'section labels don\'t start ' + edge + ' px in: ' + JSON.stringify(m));
       t.expect(m.picked === 'true' && (HL_LOOK ? m.bg === 'rgba(0, 0, 0, 0)' : m.bar === 'rgb(240, 166, 60)'), 'the picked row: ' + JSON.stringify(m));
