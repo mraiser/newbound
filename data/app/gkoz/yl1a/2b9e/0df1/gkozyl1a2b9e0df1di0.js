@@ -507,6 +507,102 @@ function flashStop() {
   FL.m.clear();
 }
 
+/* ---------- loading: the light behind the door breathes ----------
+   HL-Design's loading door (.hl-door.wait): the light in the doorway goes
+   from dim to bright and back, 2.2 s each way. The stylesheet draws the door
+   (a state's ::before, its glow on the same box); only the doorway's light
+   breathes, so the glow's strength is kept as the light dims. "Reduce
+   motion": the door stands still, lit. */
+var DR = { m: new Map(), mo: null, timer: 0 };
+function doorScan() {
+  DR.timer = 0;
+  var want = new Set();
+  if (fx.motion()) document.querySelectorAll('.nb-state:not(.nb-state-in-list)').forEach(function(el) {
+    if (el.querySelector(':scope > .nb-state-ln > .nb-dot.wait')) want.add(el);
+  });
+  DR.m.forEach(function(a, el) { if (!want.has(el) || !el.isConnected) { a.cancel(); DR.m.delete(el); } });
+  want.forEach(function(el) {
+    if (DR.m.has(el) || !el.animate) return;
+    var edge = '0 0 0 1.2px color-mix(in srgb, color-mix(in srgb, var(--accent) 40%, #fff) 70%, transparent), 0 0 34px 2px color-mix(in srgb, var(--accent) ';
+    try {
+      DR.m.set(el, el.animate([
+        { filter: 'brightness(.55)', boxShadow: edge + '82%, transparent)' },
+        { filter: 'brightness(1.1)', boxShadow: edge + '41%, transparent)' }
+      ], { duration: 2200, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out', pseudoElement: '::before' }));
+    } catch (x) {}
+  });
+}
+function doorSoon() { if (!DR.timer) DR.timer = fx.later(doorScan, 40); }
+function doorStart() {
+  DR.mo = new MutationObserver(function() { doorSoon(); });
+  DR.mo.observe(document.body || R, { childList: true, subtree: true });
+  fx.on(window.matchMedia('(prefers-reduced-motion: reduce)'), 'change', doorScan);
+  doorScan();
+}
+function doorStop() {
+  if (DR.mo) DR.mo.disconnect();
+  DR.m.forEach(function(a) { a.cancel(); });
+  DR.m.clear();
+}
+
+/* ---------- name tags: a bare icon says its name ----------
+   HL-Design's name tags (HALF-LIGHT.md, Name tags): when you point at a
+   kit icon button, reach it with the keyboard or hold a finger on it, its
+   name (its aria-label) shows in a small tag under it, over it in a table.
+   Not while its menu is open. The mockup's timing: 420 ms, at once when
+   another tag was just showing; a finger holds 480 ms and the tag stays
+   1.6 s. */
+var TG = { el: null, on: null, t: 0 };
+function tagOf(t) {
+  var b = t && t.closest && t.closest('.nb-ib');
+  if (!b || (b.textContent || '').trim().length > 2) return null;
+  return b;
+}
+function tagOff() {
+  if (TG.t) { clearTimeout(TG.t); TG.t = 0; }
+  if (TG.el) { TG.el.remove(); TG.el = null; }
+  TG.on = null;
+}
+function tagShow(b) {
+  tagOff();
+  var w = b.getAttribute('aria-label') || '';
+  if (!w || !b.isConnected || b.getAttribute('aria-expanded') === 'true') return;
+  var el = fx.add(document.createElement('div'));
+  el.className = 'nb-tag';
+  el.setAttribute('aria-hidden', 'true');
+  el.textContent = w;
+  document.body.appendChild(el);
+  TG.el = el; TG.on = b;
+  var r = b.getBoundingClientRect(), W = el.offsetWidth, H = el.offsetHeight;
+  var x = Math.max(8, Math.min(innerWidth - W - 8, r.left + r.width / 2 - W / 2)), y = r.bottom + 6;
+  if (y + H > innerHeight - 8 || b.closest('.nb-table-t')) y = r.top - H - 6;
+  if (y < 8) y = r.bottom + 6;
+  el.style.left = Math.round(x) + 'px';
+  el.style.top = Math.round(y) + 'px';
+  if (fx.motion()) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120 });
+}
+function tagStart() {
+  fx.on(document, 'pointerover', function(e) {
+    if (e.pointerType !== 'mouse') return;
+    var b = tagOf(e.target);
+    if (b === TG.on) return;
+    var was = !!TG.el;
+    tagOff();
+    if (b) TG.t = fx.later(function() { tagShow(b); }, was ? 0 : 420);
+  });
+  fx.on(document, 'pointerdown', function(e) {
+    tagOff();
+    if (e.pointerType !== 'touch') return;
+    var b = tagOf(e.target);
+    if (b) TG.t = fx.later(function() { tagShow(b); TG.t = fx.later(tagOff, 1600); }, 480);
+  }, true);
+  fx.on(document, 'pointerup', function(e) { if (e.pointerType === 'touch' && !TG.el && TG.t) { clearTimeout(TG.t); TG.t = 0; } }, true);
+  fx.on(document, 'focusin', function(e) { var b = tagOf(e.target); if (b && b.matches(':focus-visible')) tagShow(b); else tagOff(); });
+  fx.on(document, 'focusout', tagOff);
+  fx.on(document, 'keydown', function(e) { if (e.key === 'Escape') tagOff(); }, true);
+  fx.on(document, 'scroll', tagOff, true);
+}
+
 /* ---------- quiet words stay readable under a brighter lamp ----------
    Brighter than the start (50%), the wall right under the lamp gets light
    enough that quiet words (--text-dim, 4.5:1 at 50%) would drop under 4.5:1
@@ -676,6 +772,8 @@ return {
     tileStart();
     flashStart();
     glassStart();
+    doorStart();
+    tagStart();
     fx.on(window, 'resize', function() { kick(); });
     fx.on(document, 'nb-room', function() { recolor(400); });
     fx.on(document, 'nb-ui-ready', function() { kick(); });
@@ -683,11 +781,21 @@ return {
     fx.later(function() { kick(); }, 400);
     fx.on(window.matchMedia('(prefers-reduced-motion: reduce)'), 'change', function() { aim(0); kick(); });
     fx.on(document, 'visibilitychange', function() { if (!document.hidden) { L.lastDraw = 0; kick(); } });
+    /* the light under the pointer follows it across a button or the side list's search (HL-Design's glass) */
+    fx.on(document, 'pointermove', function(e) {
+      var b = e.pointerType !== 'touch' && e.target && e.target.closest && e.target.closest('.nb-btn, .nb-ib, .nb-side-find .nb-pagefind');
+      if (!b) return;
+      var r = b.getBoundingClientRect();
+      b.style.setProperty('--nb-px', Math.round(e.clientX - r.left) + 'px');
+      b.style.setProperty('--nb-py', Math.round(e.clientY - r.top) + 'px');
+    }, { passive: true });
   },
   stop: function() {
+    tagOff();
     tileStop();
     flashStop();
     glassStop();
+    doorStop();
     R.removeAttribute('data-nb-lamp');
     R.removeAttribute('data-nb-hall');
     R.style.removeProperty('--text-dim');

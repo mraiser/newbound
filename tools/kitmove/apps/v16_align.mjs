@@ -22,7 +22,7 @@ const CONFIRM = (sel) => `(() => { ${H}
   const p = document.querySelector('${sel}'), b = p.querySelector('.nb-pop-b, .nb-drawer-b'), c = p.querySelector('.nb-cdel');
   const row = c.querySelector('.nb-cdel-row'), i = row.querySelector('.nb-input'), bs = [...row.querySelectorAll('.nb-btn')];
   const pad = parseFloat(getComputedStyle(b).paddingLeft), lbl = c.querySelector('.nb-cdel-l'), bB = parseFloat(getComputedStyle(p).borderBottomWidth);
-  return { buttons: Math.max(...bs.map((x) => d(mid(R(x)) - mid(R(i))))), labelEdge: d(W(lbl).left - (R(b).left + pad)), fieldEdge: d(R(i).left - (R(b).left + pad)),
+  return { buttons: Math.max(...bs.map((x) => d(mid(R(x)) - mid(R(i))))), labelEdge: d(W(lbl).left - (R(b).left + pad)), fieldEdge: Math.min(d(R(i).left - (R(b).left + pad)), d(R(i).left + parseFloat(getComputedStyle(i).paddingLeft) + parseFloat(getComputedStyle(i).borderLeftWidth) - (R(b).left + pad))), // the field's box on the edge, or its words (Half-Light: the shape reaches past)
     rowEnd: R(row).right > R(b).right - pad + 0.5 ? d(R(row).right - (R(b).right - pad)) : 0,
     bodyToBottom: d(R(p).bottom - bB - R(b).bottom), noFoot: p.querySelector(':scope > .nb-foot').getClientRects().length ? 9 : 0 }; })()`;
 // the footer back: its buttons on one line, 16 px from the panel's right edge

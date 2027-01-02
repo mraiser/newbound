@@ -210,7 +210,7 @@ export const gapsTasks = [
       const I = `(() => { const r = (e) => e.getBoundingClientRect(); const rows = [...document.querySelectorAll('.nb-table-t tbody tr')], th = document.querySelector('.nb-table-t th');
         const g = (e) => { const x = document.createRange(); x.selectNodeContents(e); return x.getClientRects()[0]; };
         return rows.map((x) => { const td = x.querySelector('td'), im = td.querySelector('img.nb-cell-ic'), t = td.querySelector('.nb-cell-t'); const ir = r(im), tr = g(t), rr = r(x);
-          return { h: Math.round(rr.height), w: Math.round(ir.width), left: Math.round((ir.left - r(th).left) * 10) / 10, gap: Math.round((tr.left - ir.right) * 10) / 10,
+          return { h: Math.round(rr.height), w: Math.round(ir.width), left: Math.round((ir.left - r(th).left - parseFloat(getComputedStyle(th).paddingLeft)) * 10) / 10, gap: Math.round((tr.left - ir.right) * 10) / 10,
             mid: Math.round(((ir.top + ir.height / 2) - (rr.top + (rr.height - 1) / 2)) * 10) / 10, tmid: Math.round(((tr.top + tr.height / 2) - (ir.top + ir.height / 2)) * 10) / 10,
             alt: im.getAttribute('alt'), name: t.textContent, size: x.querySelectorAll('td')[1].textContent }; }); })()`;
       const rows = await t.eval(I);

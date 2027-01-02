@@ -58,6 +58,15 @@
   --radius-control: 16px;
   --radius-card: 20px;
   --radius-tile: 44px;
+  /* its quiet button: 14 px sides and no border, so its words are 14 px in
+     (0 where its edge shows at rest: touch screens, More contrast) */
+  --nb-quiet-side: 14px;
+  /* HL-Design's tables: 28 px between columns. A column an app sized keeps
+     its words' room: the kit adds the difference to its width. The gap
+     grows with the window, so the unsized columns never have less room than
+     with the kit's 16 px at 1024 px wide: 16 px there and below, 28 px from
+     1400 (the mockup's 1440) */
+  --nb-table-gap: clamp(16px, calc(16px + (100vw - 1024px) * 0.032), 28px);
   /* depth comes from light, not shadows */
   --shadow-popover: none;
   --shadow-drawer: none;
@@ -140,9 +149,18 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent), 0 0 14px -2px color-mix(in srgb, var(--accent) 60%, transparent); /* design-ok: Half-Light's glow around your picture */
 }
 
-/* ---- 5. Buttons: words at rest ---- */
+/* ---- 5. Buttons: words at rest, glass when you point (HL-Design's Buttons) ----
+   The mockup's shape: 14 px words, 16 px sides (quiet 14), fully round, no
+   border. Its glass is a dark pane with a lit rim (::before, the mockup's
+   drawn rim as a gradient), the light under the pointer (::after) and, on
+   the secondary and icon buttons, the room's edge. */
+:root[data-theme="half-light"] :is(.nb-btn, .nb-ib) {
+  scale: 1; /* holds the glass's ::before and ::after (a containing block and a stacking context) without moving the button: an app may place it itself (Applications' tile ⋯) */
+}
 :root[data-theme="half-light"] .nb-btn {
-  border-color: transparent;
+  padding: 0 16px; /* design-ok: Half-Light's 16 px sides */
+  border: 0;
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px (HALF-LIGHT.md, Numbers) */
 }
 /* the main button: words in the room's color; it fills when you point */
 :root[data-theme="half-light"] :is(.nb-btn.main, .nb-hdr-action) {
@@ -162,6 +180,13 @@
 :root[data-theme="half-light"] :is(.nb-btn.main, .nb-hdr-action) img {
   filter: grayscale(1) brightness(1.7); /* design-ok: an amber icon follows the room's words until it's drawn with currentColor */
 }
+:root[data-theme="half-light"] .nb-btn.quiet {
+  padding: 0 14px; /* design-ok: Half-Light's quiet button keeps 14 px sides */
+}
+/* Color on every action (HALF-LIGHT.md, Easier to use): every button's words take the room's color, the main one the strongest */
+:root[data-theme="half-light"] :is(.nb-btn.secondary, .nb-btn.quiet) {
+  color: color-mix(in srgb, var(--accent) 58%, #fff); /* design-ok: Half-Light's words on an action */
+}
 :root[data-theme="half-light"] .nb-btn.secondary {
   background: transparent;
   border-color: transparent;
@@ -169,14 +194,93 @@
 :root[data-theme="half-light"] .nb-btn.secondary[disabled] {
   background: transparent;
 }
+:root[data-theme="half-light"] .nb-btn[disabled] {
+  background: transparent;
+  color: var(--text-dim);
+  opacity: .45;
+}
+:root[data-theme="half-light"] .nb-ib img {
+  opacity: .85;
+}
+/* the rim and the light under the pointer, shown with the glass */
+:root[data-theme="half-light"] :is(.nb-btn, .nb-ib)::before,
+:root[data-theme="half-light"] :is(.nb-btn, .nb-ib)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s;
+}
+:root[data-theme="half-light"] :is(.nb-btn, .nb-ib)::before {
+  padding: 1px; /* design-ok: the rim is one pixel wide */
+  background: linear-gradient(86deg, rgb(255 255 255 / .62), rgb(255 255 255 / .2) min(17.6px, 42%), rgb(255 255 255 / .15) max(calc(100% - 17.6px), 58%), rgb(255 255 255 / .56)); /* design-ok: Half-Light's glass rim, the mockup's drawn rim */
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+:root[data-theme="half-light"] :is(.nb-btn, .nb-ib)::after {
+  background: radial-gradient(circle 72px at var(--nb-px, 50%) var(--nb-py, 50%), rgb(255 255 255 / .2), transparent); /* design-ok: Half-Light's light under the pointer */
+  transition-duration: .22s;
+}
+:root[data-theme="half-light"] :is(.nb-btn, .nb-ib):not([disabled]):is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: rgb(0 0 0 / .24); /* design-ok: Half-Light's glass, 24% dark */
+  box-shadow: none;
+  color: var(--text);
+  -webkit-backdrop-filter: brightness(1.08) saturate(1.2);
+  backdrop-filter: brightness(1.08) saturate(1.2);
+}
+:root[data-theme="half-light"] :is(.nb-btn, .nb-ib):not([disabled], .nb-toast *):is(:hover, :focus-visible, [aria-expanded="true"]) :is(img) {
+  opacity: 1;
+}
+/* (not in a toast: panels draws its buttons' own glass there) */
+:root[data-theme="half-light"] :is(.nb-btn, .nb-ib):not([disabled], .nb-toast *):is(:hover, :focus-visible, [aria-expanded="true"])::before,
+:root[data-theme="half-light"] :is(.nb-btn, .nb-ib):not([disabled], .nb-toast *):is(:hover, :focus-visible)::after {
+  opacity: 1;
+}
+/* a bare icon says its name (HL-Design's name tags): a small dark pill
+   under it (over it in a table), drawn by the script */
+:root[data-theme="half-light"] .nb-tag {
+  position: fixed;
+  z-index: 120;
+  padding: 4px 10px; /* design-ok: HL-Design's name tag */
+  border-radius: var(--radius-round);
+  background: rgb(18 18 20 / .94); /* design-ok: HL-Design's name tag */
+  box-shadow: 0 0 0 1px rgb(255 255 255 / .16); /* design-ok: its thin edge */
+  color: var(--text);
+  font: 400 14px/18px var(--sans); /* design-ok: HL-Design's name tag, 14 px words */
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* the secondary and icon buttons light their edge in the room's color (not in a toast) */
+:root[data-theme="half-light"] :is(.nb-btn.secondary, .nb-ib):not([disabled], .nb-toast *):is(:hover, :focus-visible, [aria-expanded="true"]) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), inset 0 0 20px -5px color-mix(in srgb, var(--accent) 62%, transparent); /* design-ok: Half-Light's lit edge */
+}
+:root[data-theme="half-light"] .nb-ib:not([disabled])[aria-expanded="true"] {
+  background: rgb(255 255 255 / .14); /* design-ok: Half-Light's open menu button */
+}
+/* the main button fills with the room's color, a little gloss on it */
+:root[data-theme="half-light"] .nb-btn.main:not([disabled]):is(:hover, :focus-visible) {
+  background: linear-gradient(rgb(255 255 255 / .16), transparent 46%, rgb(255 255 255 / .06)), var(--accent); /* design-ok: Half-Light's filled main button */
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--accent) 22%, transparent); /* design-ok: its glow */
+  color: var(--on-accent);
+}
 /* Delete: red words; red glass when you point */
 :root[data-theme="half-light"] .nb-btn.danger {
   border-color: transparent;
+  color: var(--danger-text);
 }
 :root[data-theme="half-light"] .nb-btn.danger:not([disabled]):is(:hover, :focus-visible) {
-  background: color-mix(in srgb, var(--danger) 30%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger-text) 70%, transparent), inset 0 0 18px -4px color-mix(in srgb, var(--danger) 80%, transparent); /* design-ok: Half-Light's red glass */
+  background: rgb(196 87 77 / .34); /* design-ok: Half-Light's red glass */
+  box-shadow: inset 0 0 0 1px rgb(255 138 126 / .7), inset 0 0 18px -4px rgb(255 100 86 / .7); /* design-ok: its red edge */
   color: var(--danger-text);
+}
+:root[data-theme="half-light"] :is(.nb-btn, .nb-ib):active:not([disabled]) {
+  scale: .96;
+}
+:root[data-theme="half-light"] :is(.nb-btn, .nb-ib) {
+  transition: background-color .18s, box-shadow .18s, color .18s, scale .12s;
 }
 :root[data-theme="half-light"] :is(.nb-btn[disabled], .nb-sw[aria-disabled="true"]):hover {
   background: transparent;
@@ -186,15 +290,11 @@
 /* ---- 6. Fields: a thin line under them at rest; glass while you type ----
    The kit's fields (.nb-input: text, select, text area, the delete confirm),
    the search boxes and the old .textinput. */
-:root[data-theme="half-light"] :is(.nb-pagefind, .nb-hdr .nb-find, .nb-sysbar .nb-find, .nb-input, .textinput) {
+:root[data-theme="half-light"] :is(.nb-hdr .nb-find, .nb-sysbar .nb-find) {
   border-color: transparent;
   background: linear-gradient(color-mix(in srgb, var(--text) 45%, transparent), color-mix(in srgb, var(--text) 45%, transparent)) 10px 100% / calc(100% - 20px) 1px no-repeat; /* design-ok: Half-Light's field at rest, a thin line under it (3:1), from the words' edge */
 }
-:root[data-theme="half-light"] .textinput {
-  background-position: 12px 100%;
-  background-size: calc(100% - 24px) 1px;
-}
-:root[data-theme="half-light"] :is(.nb-pagefind:focus-within, .nb-hdr .nb-find:is(:hover, :focus-visible), .nb-sysbar .nb-find:is(:hover, :focus-visible), .nb-input:focus, .textinput:focus) {
+:root[data-theme="half-light"] :is(.nb-hdr .nb-find:is(:hover, :focus-visible), .nb-sysbar .nb-find:is(:hover, :focus-visible)) {
   border-color: transparent;
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent), inset 0 0 18px -6px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 22px -8px color-mix(in srgb, var(--accent) 60%, transparent); /* design-ok: Half-Light's glass */
@@ -206,13 +306,142 @@
 :root[data-theme="half-light"] .nb-compact .nb-find:is(:hover, :focus-visible) {
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
-/* a field with a mistake glows red, with its message under it */
-:root[data-theme="half-light"] :is(.nb-input, .textinput)[aria-invalid="true"] {
+/* the page's own search (HL-Design's page search): a dark pill with a thin
+   edge, 14 px words; the side list's is drawn under 7b */
+:root[data-theme="half-light"] .nb-pagefind {
+  border: 1px solid rgb(255 255 255 / .1); /* design-ok: HL-Design's search edge */
+  border-radius: var(--radius-round);
+  background: rgb(0 0 0 / .3); /* design-ok: HL-Design's search, 30% dark */
+  color: color-mix(in srgb, var(--text) 95%, transparent);
+}
+:root[data-theme="half-light"] .nb-pagefind img {
+  opacity: .6;
+}
+:root[data-theme="half-light"] .nb-pagefind input {
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+  line-height: 20px;
+}
+:root[data-theme="half-light"] .nb-pagefind input::placeholder {
+  color: color-mix(in srgb, var(--text) 95%, transparent);
+}
+:root[data-theme="half-light"] .nb-pagefind kbd {
+  padding: 3px 7px; /* design-ok: HL-Design's key */
+  border: 0;
+  border-radius: var(--radius-round);
+  color: color-mix(in srgb, var(--text) 95%, transparent);
+  font: 400 11px/11px var(--mono); /* design-ok: HL-Design's key */
+}
+:root[data-theme="half-light"] .nb-pagefind:hover kbd {
+  background: rgb(255 255 255 / .1); /* design-ok: the key shows its shape when you point */
+}
+:root[data-theme="half-light"] .nb-pagetop .nb-pagefind {
+  width: 220px; /* design-ok: HL-Design's page search */
+}
+@media (max-width: 759px) {
+  :root[data-theme="half-light"] .nb-pagetop .nb-pagefind { width: 100%; }
+}
+/* The kit's fields as HL-Design draws them: 14 px words, the label 10 px
+   above, the rule 10 px under; the field is 36 px and fully round, its words
+   on the page's edge and its line and glass reaching 14 px past them. */
+:root[data-theme="half-light"] .nb-field {
+  margin-bottom: 18px; /* design-ok: Half-Light's air under a field */
+}
+:root[data-theme="half-light"] :is(.nb-label, .nb-help, .nb-field-err, fieldset.nb-checks > legend) {
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+  line-height: 20px;
+}
+:root[data-theme="half-light"] .nb-label {
+  margin-bottom: 6px; /* design-ok: Half-Light's 10 px from label to field, with the grid's 4 */
+}
+:root[data-theme="half-light"] .nb-field :is(.nb-help, .nb-field-err) {
+  margin-top: 6px; /* design-ok: Half-Light's 10 px from field to rule, with the grid's 4 */
+}
+:root[data-theme="half-light"] .nb-input {
+  height: 36px; /* design-ok: Half-Light's field is 36 px */
+  padding: 0 14px; /* design-ok: the words 14 px in, on the page's edge */
+  border: 0 solid transparent; /* no box: no width, and no color either (kit-looks reads the edge) */
+  border-radius: var(--radius-round);
+  background: linear-gradient(rgb(255 255 255 / .4), rgb(255 255 255 / .4)) 50% 100% / calc(100% - 28px) 1px no-repeat; /* design-ok: Half-Light's field at rest, a thin line under the words */
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+}
+:root[data-theme="half-light"] .nb-field > .nb-input {
+  width: calc(100% + 28px);
+  margin: 0 -14px; /* design-ok: the shape reaches 14 px past the words (HALF-LIGHT.md, Details) */
+}
+/* in a glass panel (a popover or drawer) a field is HL-Design's .gp field:
+   a little darker, its shape 10 px past the words */
+:root[data-theme="half-light"] :is(.nb-pop, .nb-drawer) .nb-field > .nb-input {
+  width: calc(100% + 20px);
+  margin: 0 -10px; /* design-ok: HL-Design's field in a panel, 10 px past the words */
+  padding: 0 10px; /* design-ok: its words 10 px in */
+  background-color: rgb(0 0 0 / .26); /* design-ok: HL-Design's field in a panel */
+  background-size: calc(100% - 20px) 1px;
+}
+:root[data-theme="half-light"] :is(.nb-pop, .nb-drawer) .nb-field > select.nb-input {
+  padding-right: 30px; /* design-ok: room for the chevron */
+  background-position: right 15.25px center, right 11.75px center, 50% 100%;
+  background-size: 5px 5px, 5px 5px, calc(100% - 20px) 1px;
+}
+:root[data-theme="half-light"] textarea.nb-input {
+  height: auto;
+  padding-block: 8px; /* design-ok: a one-line text area is the field's 36 px */
+  border-radius: 14px; /* design-ok: Half-Light's text area corners */
+}
+:root[data-theme="half-light"] select.nb-input {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 34px; /* design-ok: room for the chevron */
+  background:
+    linear-gradient(to top right, transparent 37%, #d8d8da 37% 63%, transparent 63%) right 19.25px center / 5px 5px no-repeat,
+    linear-gradient(to bottom right, transparent 37%, #d8d8da 37% 63%, transparent 63%) right 15.75px center / 5px 5px no-repeat,
+    linear-gradient(rgb(255 255 255 / .4), rgb(255 255 255 / .4)) 50% 100% / calc(100% - 28px) 1px no-repeat; /* design-ok: HL-Design's chevron (its 12 px, 1.8 px stroke, 14 px from the edge) and line, drawn without a picture */
+  text-overflow: ellipsis;
+}
+/* the old .textinput, until the last app has moved: the line and the glass, its own size */
+:root[data-theme="half-light"] .textinput {
   border-color: transparent;
-  box-shadow: inset 0 0 0 1px var(--danger-text), inset 0 0 16px -4px color-mix(in srgb, var(--danger) 80%, transparent), 0 0 18px -4px color-mix(in srgb, var(--danger) 50%, transparent); /* design-ok: Half-Light's field error, a red glow (part B) */
+  background: linear-gradient(color-mix(in srgb, var(--text) 45%, transparent), color-mix(in srgb, var(--text) 45%, transparent)) 12px 100% / calc(100% - 24px) 1px no-repeat; /* design-ok: Half-Light's field at rest, a thin line under it */
+}
+:root[data-theme="half-light"] :is(.nb-input:not(:disabled):is(:hover, :focus), .textinput:focus) {
+  background-color: rgb(0 0 0 / .3); /* design-ok: Half-Light's field glass */
+  background-size: 0 0;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), inset 0 0 20px -5px color-mix(in srgb, var(--accent) 62%, transparent); /* design-ok: its lit edge */
+}
+:root[data-theme="half-light"] select.nb-input:not(:disabled):is(:hover, :focus) {
+  background-size: 5px 5px, 5px 5px, 0 0;
+}
+:root[data-theme="half-light"] .nb-input:focus {
+  outline-offset: 0;
+}
+/* a field with a mistake glows red, with its message under it */
+:root[data-theme="half-light"] :is(.nb-input, .textinput)[aria-invalid="true"]:is(*, :hover, :focus) {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px #ff7f72, inset 0 0 16px -4px rgb(255 100 86 / .8), 0 0 18px -4px rgb(255 100 86 / .5); /* design-ok: Half-Light's field error, the mockup's red glow */
+}
+:root[data-theme="half-light"] :is(.nb-input, .textinput)[aria-invalid="true"]:not(select) {
+  background-size: 0 0;
+}
+:root[data-theme="half-light"] select.nb-input[aria-invalid="true"] {
+  background-size: 5px 5px, 5px 5px, 0 0;
+}
+/* the delete confirm (HL-Design's Delete): 14 px words, 8 px under its
+   line, the field 36 px with its words on the page's edge */
+:root[data-theme="half-light"] .nb-cdel {
+  gap: var(--space-8);
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+}
+:root[data-theme="half-light"] .nb-cdel-row .nb-input {
+  margin-left: -14px; /* design-ok: the shape reaches 14 px past the words */
+}
+:root[data-theme="half-light"] :is(.nb-pop, .nb-drawer) .nb-cdel-row .nb-input {
+  margin-left: -10px; /* design-ok: in a glass panel, 10 px past the words, as its fields */
+  padding-left: 10px; /* design-ok: the words 10 px in */
 }
 
-/* ---- 6b. Choices (the kit's .nb-choices, kit 13): words with a dot ----
+/* ---- 6b. Choices (the kit
+
+'s .nb-choices, kit 13): words with a dot ----
    No box at rest: the dot, the words and the address, the words lined up
    with the label above (14 px in, as HL-Design's settings). A row turns to
    glass when you point; the picked one's dot is lit in the room's color. */
@@ -250,6 +479,15 @@
    so the lamp on the wall behind it shows, as on every HL-Design page ---- */
 :root[data-theme="half-light"] .nb-page {
   background: transparent;
+}
+/* a page's heading is HL-Design's big one: 26 px, a little tighter
+   (half-light.html's .hl-ph .page-heading, measured on Files, Automations,
+   Development, Nebula and Calls at 1440 and 390). A state or system page
+   keeps the kit's heading: HL-Design draws those smaller, under their door */
+:root[data-theme="half-light"] .nb-ph:not(.nb-state, .nb-syscol) h2 {
+  font-size: 26px; /* design-ok: HL-Design's page heading (--big) */
+  line-height: 1.2;
+  letter-spacing: -.02em;
 }
 
 /* ---- 7. What floats is glass: menus, popovers, drawers, toasts, the search panel ---- */
@@ -450,29 +688,123 @@
 }
 
 /* ---- 7b. Side lists: no panel and no line; a row turns to glass ----
-   Rows are round, 8 px in from the list's sides, the words where they were
-   (16 px in); the picked one stays lightly tinted, with no amber edge. */
+   HL-Design's left part: rows 8 px in from the list's sides, fully round,
+   their words 14 px in (22 from the list's edge, as the labels); 14 px
+   words. The picked row has no shape at rest: its words take the room's
+   light. The row you point at turns to glass with the room's edge. */
 :root[data-theme="half-light"] .nb-side {
   background: transparent;
   border-right-color: transparent;
 }
+:root[data-theme="half-light"] .nb-side .nb-mlabel {
+  padding: 18px 22px 6px; /* design-ok: HL-Design's group label, on the rows' words */
+}
+/* a list with no search on top: its first label sits close to the top, a little brighter */
+:root[data-theme="half-light"] .nb-side:not(:has(.nb-side-find)) .nb-side-list > .nb-mlabel:first-child {
+  padding-top: 14px; /* design-ok: HL-Design's first label, 8 + 6 px from the list's top */
+  color: color-mix(in srgb, var(--text) 95%, transparent);
+}
+/* the list's own search: 8 px in, 36 px, a line under its words at rest;
+   glass when you point or type (HL-Design's side search) */
+:root[data-theme="half-light"] .nb-side-find {
+  padding: var(--space-8);
+}
+:root[data-theme="half-light"] .nb-side-find .nb-pagefind {
+  scale: 1; /* holds the glass's ::before and ::after */
+  height: 36px; /* design-ok: HL-Design's side search is 36 px */
+  padding: 0 12px; /* design-ok: HL-Design's 12 px search sides */
+  border: 0;
+  background: linear-gradient(rgb(255 255 255 / .4), rgb(255 255 255 / .4)) 50% 100% / calc(100% - 24px) 1px no-repeat; /* design-ok: HL-Design's line under a field */
+  box-shadow: none;
+  transition: background-color .25s, box-shadow .25s;
+}
+:root[data-theme="half-light"] .nb-side-find .nb-pagefind:is(:hover, :focus-within) {
+  background: rgb(0 0 0 / .24); /* design-ok: Half-Light's glass, 24% dark */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), inset 0 0 20px -5px color-mix(in srgb, var(--accent) 62%, transparent); /* design-ok: Half-Light's lit edge */
+}
+:root[data-theme="half-light"] .nb-side-find .nb-pagefind:focus-within {
+  outline-offset: 0;
+}
+:root[data-theme="half-light"] .nb-side-find .nb-pagefind::before,
+:root[data-theme="half-light"] .nb-side-find .nb-pagefind::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s;
+}
+:root[data-theme="half-light"] .nb-side-find .nb-pagefind::before {
+  padding: 1px; /* design-ok: the rim is one pixel wide */
+  background: linear-gradient(90deg, rgb(255 255 255 / .62), rgb(255 255 255 / .2) 19.8px, rgb(255 255 255 / .15) calc(100% - 19.8px), rgb(255 255 255 / .56)); /* design-ok: Half-Light's glass rim, the mockup's drawn rim */
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+:root[data-theme="half-light"] .nb-side-find .nb-pagefind::after {
+  background: radial-gradient(circle 72px at var(--nb-px, 50%) var(--nb-py, 50%), rgb(255 255 255 / .2), transparent); /* design-ok: Half-Light's light under the pointer */
+}
+:root[data-theme="half-light"] .nb-side-find .nb-pagefind:is(:hover, :focus-within)::before,
+:root[data-theme="half-light"] .nb-side-find .nb-pagefind:hover::after {
+  opacity: 1;
+}
 :root[data-theme="half-light"] .nb-row {
-  margin: 0 var(--space-8);
-  padding-right: 6px; /* design-ok: the time and ⋯ stay where they were (8 + 6 = the rows' 14 px side) */
-  border-left-color: transparent;
-  border-radius: var(--radius-control);
-  transition: background-color .18s, box-shadow .18s;
+  margin: 0 var(--space-8); /* the rows stand 8 px in from the list's sides */
+  padding-right: 14px; /* design-ok: HL-Design's 14 px row sides */
+  border-left: 0;
+  border-radius: var(--radius-round);
+  transition: background-color .14s;
 }
 :root[data-theme="half-light"] .nb-row-b {
-  padding-left: 6px; /* design-ok: 8 px in, so the words stay 16 px in (8 + the 2 px edge + 6) */
+  padding-left: 14px; /* design-ok: HL-Design's 14 px row sides */
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+  cursor: pointer;
 }
 :root[data-theme="half-light"] .nb-row.on {
-  background: var(--accent-tint);
+  isolation: isolate; /* its rim (::before) sits on the row's glass */
+  background: transparent;
   border-left-color: transparent;
+  transition: background-color .25s, box-shadow .25s;
+}
+/* the picked row: its words in the room's light, glowing */
+:root[data-theme="half-light"] .nb-row.on .nb-row-t {
+  color: color-mix(in srgb, var(--accent) 42%, #fff); /* design-ok: HL-Design's picked row, its words in the room's light */
+  text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 90%, transparent); /* design-ok: and their glow */
 }
 :root[data-theme="half-light"] .nb-row:is(:hover, :focus-within) {
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent), inset 0 0 18px -6px color-mix(in srgb, var(--accent) 55%, transparent); /* design-ok: Half-Light's glass row */
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), inset 0 0 20px -5px color-mix(in srgb, var(--accent) 62%, transparent); /* design-ok: Half-Light's glass row */
+}
+/* pointing at the picked row shows its glass whole: the rim and a little blur */
+:root[data-theme="half-light"] .nb-row.on:is(:hover, :focus-within) {
+  -webkit-backdrop-filter: blur(3px) saturate(1.3);
+  backdrop-filter: blur(3px) saturate(1.3);
+}
+:root[data-theme="half-light"] .nb-row.on::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1px; /* design-ok: the rim is one pixel wide */
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgb(255 255 255 / .465), rgb(255 255 255 / .15) 22px, rgb(255 255 255 / .113) calc(100% - 22px), rgb(255 255 255 / .42)); /* design-ok: HL-Design's row rim */
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s;
+}
+:root[data-theme="half-light"] .nb-row.on:is(:hover, :focus-within)::before {
+  opacity: 1;
+}
+:root[data-theme="half-light"] .nb-row:is(.on, :hover, :focus-within) .nb-row-tm {
+  color: color-mix(in srgb, var(--text) 95%, transparent);
+}
+/* a row's ⋯ is 28 px, its icon's edge where it was */
+:root[data-theme="half-light"] .nb-row-more {
+  width: 28px; /* design-ok: HL-Design's row ⋯ */
+  height: 28px;
 }
 
 /* ---- 8. Banners: one quiet line across the page (the kit's and the bell's) ---- */
@@ -543,22 +875,65 @@
 }
 
 /* ---- 9. Tables: no lines; the row you point at turns to glass ----
-   The shape reaches 14 px past the words, which stay on the content's edge:
-   the first and last cells throw their color 14 px out, with round ends. */
+   HL-Design's Table: 14 px words, 28 px between columns, rows 40 px. The
+   table reaches 14 px past the words on both sides (its first and last words
+   stay on the content's edge), so a lit row's shape does too, round at its
+   ends, with the room's edge. A failed row has a red edge (kit 12). */
 :root[data-theme="half-light"] .nb-table-t {
+  width: calc(100% + 28px);
+  margin: 0 -14px; /* design-ok: the row's shape reaches 14 px past its words (HALF-LIGHT.md, Details) */
   border-collapse: separate;
   border-spacing: 0;
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+  line-height: 20px;
+}
+:root[data-theme="half-light"] .nb-table-t :is(th, td):first-child:not(.nb-table-ck) {
+  padding-left: 14px; /* design-ok: the first words stay on the content's edge, the table 14 px past it */
+}
+:root[data-theme="half-light"] .nb-table-t :is(th, td):last-child:not(.nb-table-act) {
+  padding-right: 14px; /* design-ok: the last words end 14 px before the row's round end */
+}
+:root[data-theme="half-light"] .nb-table-t :is(th, td).nb-table-ck {
+  padding-left: 14px; /* design-ok: the checkbox's column starts where the words would */
+  width: 46px;
+}
+:root[data-theme="half-light"] .nb-table-t td.nb-table-act .nb-ib {
+  margin-right: 6px; /* design-ok: a button at a lit row's end keeps 6 px of air (HALF-LIGHT.md, Details) */
+  visibility: visible; /* HL-Design's row menu shows at rest */
+}
+:root[data-theme="half-light"] .nb-table-t th {
+  height: 26px; /* design-ok: HL-Design's table heading, its words 6 px over the first row */
+  text-overflow: clip;
+}
+/* the heading's words sit at its top, 6 px over the first row, as HL-Design's */
+:root[data-theme="half-light"] .nb-table-t th:not(.nb-table-ck, .nb-table-act) {
+  padding-bottom: 5px; /* design-ok: with its 1 px (unseen) line: HL-Design's 6 px under the heading */
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+  line-height: 20px;
+  vertical-align: top;
+}
+/* a sort button keeps a 24 px target (WCAG 2.2) with its words where a plain heading's are */
+:root[data-theme="half-light"] .nb-table-t th:not(.nb-table-ck, .nb-table-act):has(> button) {
+  padding-bottom: 1px; /* design-ok: 24 + 1 + its 1 px line: the heading stays 26 px */
+}
+:root[data-theme="half-light"] .nb-table-t th button {
+  height: 24px; /* design-ok: a 24 px target */
+  align-items: baseline;
 }
 :root[data-theme="half-light"] .nb-table-t :is(th, td),
 :root[data-theme="half-light"] :is(.nb-table-li, .nb-table-sortrow) {
   border-bottom-color: transparent;
+}
+:root[data-theme="half-light"] .nb-table-t tbody tr {
+  border-radius: var(--radius-card);
+  transition: box-shadow .25s;
 }
 :root[data-theme="half-light"] .nb-table-t tbody tr,
 :root[data-theme="half-light"] .nb-table-t tbody tr:is(:hover, .nb-table-sel) {
   background: transparent;
 }
 :root[data-theme="half-light"] .nb-table-t tbody td {
-  transition: background-color .18s, box-shadow .18s;
+  transition: background-color .25s;
 }
 :root[data-theme="half-light"] .nb-table-t tbody td:first-child {
   border-radius: var(--radius-card) 0 0 var(--radius-card);
@@ -566,23 +941,29 @@
 :root[data-theme="half-light"] .nb-table-t tbody td:last-child {
   border-radius: 0 var(--radius-card) var(--radius-card) 0;
 }
-:root[data-theme="half-light"] .nb-table-t tbody tr.nb-table-sel td {
-  background: var(--accent-tint);
+:root[data-theme="half-light"] .nb-table-t tbody tr:is(:hover, :focus-visible, :focus-within, .nb-table-sel) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), inset 0 0 20px -5px color-mix(in srgb, var(--accent) 62%, transparent); /* design-ok: Half-Light's lit row edge */
 }
-:root[data-theme="half-light"] .nb-table-t tbody tr.nb-table-sel td:first-child {
-  box-shadow: -14px 0 0 var(--accent-tint); /* design-ok: the row's shape reaches 14 px past its words */
+:root[data-theme="half-light"] .nb-table-t tbody tr:is(:hover, :focus-visible, :focus-within, .nb-table-sel) td {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
-:root[data-theme="half-light"] .nb-table-t tbody tr.nb-table-sel td:last-child {
-  box-shadow: 14px 0 0 var(--accent-tint); /* design-ok: the row's shape reaches 14 px past its end */
+/* a failed row: a red edge round the whole row (HL-Design's data-bad edge) */
+:root[data-theme="half-light"] .nb-table-t tr[data-nb-fail]:not([data-nb-past]) {
+  position: relative;
 }
-:root[data-theme="half-light"] .nb-table-t tbody tr:is(:hover, :focus-visible, :focus-within) td {
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
+:root[data-theme="half-light"] .nb-table-t tr[data-nb-fail]:not([data-nb-past]) > td:first-child {
+  box-shadow: none;
 }
-:root[data-theme="half-light"] .nb-table-t tbody tr:is(:hover, :focus-visible, :focus-within) td:first-child {
-  box-shadow: -14px 0 0 color-mix(in srgb, var(--accent) 16%, transparent); /* design-ok: the row's shape reaches 14 px past its words */
+:root[data-theme="half-light"] .nb-table-t tr[data-nb-fail]:not([data-nb-past]) > td:first-child::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1.5px rgb(255 106 92 / .9), inset 0 0 22px -5px rgb(255 90 76 / .85); /* design-ok: Half-Light's red edge on a failure, the mockup's */
 }
-:root[data-theme="half-light"] .nb-table-t tbody tr:is(:hover, :focus-visible, :focus-within) td:last-child {
-  box-shadow: 14px 0 0 color-mix(in srgb, var(--accent) 16%, transparent); /* design-ok: the row's shape reaches 14 px past its end */
+:root[data-theme="half-light"] .nb-table-t tr[data-nb-fail]:not([data-nb-past]):is(:hover, :focus-within, .nb-table-sel) {
+  box-shadow: none;
 }
 :root[data-theme="half-light"] .nb-table-li:is(:hover, :focus-within, .nb-table-sel) {
   background: var(--accent-tint);
@@ -643,30 +1024,172 @@
   text-transform: uppercase;
 }
 
-/* ---- 10. Status dots: OK and Failed glow softly; none ever blinks ---- */
+/* ---- 9d. States inside a page (ui.state): the door tells you ----
+   HL-Design's Empty, loading, went wrong: centered, a door above the line,
+   the line in 14/500, the help quiet under it, one button. Shut and dim:
+   empty, no matches, no access. Shut under a small red lamp: something went
+   wrong. Ajar, light behind it: loading. Not in a side list, where a state
+   is one line. */
+:root[data-theme="half-light"] .nb-state:not(.nb-state-in-list) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: none;
+  padding: 48px 16px; /* design-ok: HL-Design's state */
+  text-align: center;
+}
+:root[data-theme="half-light"] .nb-state:not(.nb-state-in-list) .nb-state-ln {
+  justify-content: center;
+  font-weight: 500;
+  color: var(--text);
+}
+:root[data-theme="half-light"] .nb-state:not(.nb-state-in-list) .nb-state-ln > .nb-dot {
+  display: none;
+}
+:root[data-theme="half-light"] .nb-state:not(.nb-state-in-list) .nb-state-help {
+  max-width: 380px;
+  margin: 0;
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+}
+:root[data-theme="half-light"] .nb-state:not(.nb-state-in-list) .nb-state-acts {
+  justify-content: center;
+  margin-top: var(--space-8);
+}
+:root[data-theme="half-light"] .nb-state:not(.nb-state-in-list) .nb-state-acts .nb-btn.quiet:first-child {
+  margin-left: 0;
+}
+/* the door: shut, its leaf in the room's color with a white knob */
+:root[data-theme="half-light"] :is(.nb-state:not(.nb-state-in-list), .nb-syscol)::before {
+  content: "";
+  flex: none;
+  width: 46px; /* design-ok: HL-Design's door, 74 px high, .62 wide */
+  height: 74px; /* design-ok: HL-Design's door */
+  margin: 14px 0 10px; /* design-ok: HL-Design's door, 14 px over it, 10 px under */
+  border-radius: 23px 23px 0 0; /* design-ok: the door's round top */
+  background:
+    radial-gradient(circle 2.2px at 37.3px 42.2px, #fff 90%, transparent),
+    linear-gradient(100deg, color-mix(in srgb, var(--accent) 30%, #101012), color-mix(in srgb, var(--accent) 13%, #0b0b0d)); /* design-ok: the door's leaf and knob (HALF-LIGHT.md, The door) */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, color-mix(in srgb, var(--accent) 45%, #fff) 36%, transparent), 0 0 0 1.2px color-mix(in srgb, color-mix(in srgb, var(--accent) 40%, #fff) 70%, transparent); /* design-ok: its edges */
+  opacity: .62;
+}
+/* went wrong: the shut door, not dim, under a small red lamp */
+:root[data-theme="half-light"] .nb-state:has(> .nb-state-ln.nb-state-err):not(.nb-state-in-list)::before,
+:root[data-theme="half-light"] .nb-syscol.nb-sys-error::before {
+  opacity: 1;
+}
+:root[data-theme="half-light"] .nb-state:has(> .nb-state-ln.nb-state-err):not(.nb-state-in-list)::after,
+:root[data-theme="half-light"] .nb-syscol.nb-sys-error::after {
+  content: "";
+  order: -1;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-bottom: -12px; /* design-ok: the lamp hangs 6 px over the door and takes no room */
+  border-radius: 50%;
+  background: #ff6a5c; /* design-ok: HL-Design's red lamp */
+  box-shadow: 0 0 18px 5px rgb(255 90 76 / .6); /* design-ok: its light */
+}
+:root[data-theme="half-light"] .nb-state:not(.nb-state-in-list) > .nb-state-ln.nb-state-err {
+  color: var(--text);
+}
+/* the system pages (app.system: not found, turned off, went wrong) are
+   states too: the same door, centered over their words */
+:root[data-theme="half-light"] .nb-syscol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding-top: 48px; /* design-ok: HL-Design's state */
+  text-align: center;
+}
+:root[data-theme="half-light"] .nb-syscol p {
+  max-width: 380px;
+}
+:root[data-theme="half-light"] .nb-sys-acts {
+  justify-content: center;
+}
+:root[data-theme="half-light"] .nb-sys-acts .nb-btn.quiet:first-child {
+  margin-left: 0;
+}
+:root[data-theme="half-light"] .nb-syscol .nb-state::before,
+:root[data-theme="half-light"] .nb-syscol .nb-state::after {
+  content: none;
+}
+/* loading: the door stands ajar, light behind it */
+:root[data-theme="half-light"] .nb-state:has(> .nb-state-ln > .nb-dot.wait):not(.nb-state-in-list)::before {
+  background: linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--accent) 40%, #fff) 92%, transparent), color-mix(in srgb, color-mix(in srgb, var(--accent) 80%, #fff) 88%, transparent)); /* design-ok: the light behind the door */
+  box-shadow: 0 0 0 1.2px color-mix(in srgb, color-mix(in srgb, var(--accent) 40%, #fff) 70%, transparent), 0 0 34px 2px color-mix(in srgb, var(--accent) 45%, transparent); /* design-ok: its glow */
+  opacity: 1;
+}
+:root[data-theme="half-light"] .nb-state:has(> .nb-state-ln > .nb-dot.wait):not(.nb-state-in-list)::after {
+  content: "";
+  position: absolute;
+  top: 62px; /* design-ok: on the door: 48 + 14 */
+  left: calc(50% - 23px);
+  width: 46px; /* design-ok: HL-Design's door */
+  height: 74px; /* design-ok: HL-Design's door */
+  border-radius: 23px 23px 0 0; /* design-ok: the door's round top */
+  background:
+    radial-gradient(circle 2.2px at 37.3px 42.2px, #fff 90%, transparent),
+    linear-gradient(100deg, color-mix(in srgb, var(--accent) 30%, #101012), color-mix(in srgb, var(--accent) 13%, #0b0b0d)); /* design-ok: the door's leaf and knob */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, color-mix(in srgb, var(--accent) 45%, #fff) 36%, transparent); /* design-ok: its edge */
+  transform: perspective(252px) rotateY(-34deg); /* design-ok: ajar, 34 degrees */
+  transform-origin: 0 50%;
+}
+
+/* ---- 10. Status dots
+: OK and Failed glow softly; none ever blinks ----
+   HL-Design's five: green, red #ff6a5c, grey #8f979f; Running and Queued
+   are rings. OK, Running and Failed glow. */
 :root[data-theme="half-light"] .nb-dot:not(.bad, .off, .run, .wait) {
   box-shadow: 0 0 9px 1px color-mix(in srgb, var(--good) 75%, transparent); /* design-ok: Half-Light's lit status dot (part B) */
 }
 :root[data-theme="half-light"] .nb-dot.bad {
-  box-shadow: 0 0 9px 1px color-mix(in srgb, var(--danger) 75%, transparent); /* design-ok: Half-Light's lit status dot (part B) */
+  background: #ff6a5c; /* design-ok: HL-Design's Failed dot */
+  box-shadow: 0 0 9px 1px rgb(255 106 92 / .75); /* design-ok: Half-Light's lit status dot (part B) */
+}
+:root[data-theme="half-light"] .nb-dot.off {
+  background: #8f979f; /* design-ok: HL-Design's grey dot */
 }
 :root[data-theme="half-light"] .nb-dot.run {
   box-shadow: inset 0 0 0 2px var(--good), 0 0 9px 1px color-mix(in srgb, var(--good) 60%, transparent); /* design-ok: Half-Light's lit status dot (part B) */
 }
+:root[data-theme="half-light"] .nb-dot.wait {
+  box-shadow: inset 0 0 0 2px #8f979f; /* design-ok: HL-Design's grey ring */
+}
 
 /* ---- 11. Pills, counts, the switch and the checkbox ---- */
+/* a pill is just the dot and the word, 7 px apart; a Failed one's word is a little red */
 :root[data-theme="half-light"] .nb-pill {
+  height: 20px; /* design-ok: HL-Design's status is its words' line */
+  gap: 7px; /* design-ok: HL-Design's dot and word, 7 px apart */
   padding: 0;
-  border-color: transparent;
+  border: 0;
   background: transparent;
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+  line-height: 20px;
 }
-/* a count is a thin ring round its number; a red one glows, like a Failed dot */
+:root[data-theme="half-light"] .nb-pill:has(> .nb-dot.bad) {
+  color: #ffd3cc; /* design-ok: HL-Design's Failed word */
+}
+/* a count is a small lit number (HL-Design's People and unread): no ring,
+   the number in the room's light; the red one, what needs you, in orange light */
 :root[data-theme="half-light"] .nb-count {
+  min-width: 0;
+  padding: 0;
+  border: 0;
   background: transparent;
+  color: color-mix(in srgb, var(--accent) 45%, #fff); /* design-ok: HL-Design's lit number */
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+  line-height: 20px;
+  text-shadow: 0 0 10px var(--accent);
 }
 :root[data-theme="half-light"] .nb-count.red {
   background: transparent;
-  box-shadow: 0 0 9px 1px color-mix(in srgb, var(--danger) 60%, transparent); /* design-ok: Half-Light's lit red count, like the Failed dot (part B) */
+  color: #ffc59a; /* design-ok: HL-Design's "needs you" number */
+  text-shadow: 0 0 12px rgb(251 126 20 / .75); /* design-ok: in the orange of "needs you" */
 }
 :root[data-theme="half-light"] :is(.nb-hdr-sw, .nb-you-sw2, .nb-sw)[aria-checked="true"] i {
   box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 50%, transparent); /* design-ok: Half-Light's switch, lit when on */
@@ -687,7 +1210,92 @@
 }
 :root[data-theme="half-light"] .nb-check:is(:checked, :indeterminate) {
   background: var(--accent);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 50%, transparent); /* design-ok: Half-Light's checkbox, lit when checked */
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 45%, transparent); /* design-ok: Half-Light's checkbox, lit when checked */
+}
+:root[data-theme="half-light"] :is(.nb-check-l, .nb-sw, .nb-sw-err) {
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+  line-height: 20px;
+}
+/* the kit's switch as HL-Design draws it: a 34 x 20 glass track with a
+   pill knob; off at rest it's an empty ring with a grey knob, on it fills
+   with the room's color; it gives a little when you press */
+:root[data-theme="half-light"] .nb-sw {
+  border-radius: 10px; /* design-ok: HL-Design's switch button corners */
+}
+:root[data-theme="half-light"] .nb-sw:not([aria-disabled="true"]):is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  box-shadow: none;
+  color: var(--text);
+}
+:root[data-theme="half-light"] .nb-sw i {
+  width: 34px;
+  height: 20px;
+  border: 0;
+  border-radius: 10px; /* design-ok: HL-Design's track */
+  background: rgb(0 0 0 / .36); /* design-ok: the track's glass */
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .24); /* design-ok: its rim */
+  transition: background-color .22s, box-shadow .22s;
+}
+:root[data-theme="half-light"] .nb-sw i::after {
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 14px;
+  border-radius: 7px; /* design-ok: HL-Design's pill knob */
+  background: linear-gradient(rgb(255 255 255 / .92), rgb(255 255 255 / .62)); /* design-ok: the knob's light */
+  box-shadow: inset 0 1px 1px #fff, inset 0 -1px 1px rgb(0 0 0 / .12); /* design-ok: its edge */
+  transition: left .34s cubic-bezier(.3, 1.5, .5, 1), width .2s;
+}
+:root[data-theme="half-light"] .nb-sw:not([aria-checked="true"]):not(:hover, :focus-visible) i {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .42); /* design-ok: off at rest, an empty ring (3:1) */
+}
+:root[data-theme="half-light"] .nb-sw:not([aria-checked="true"]):not(:hover, :focus-visible) i::after {
+  background: #8b8b90; /* design-ok: HL-Design's grey knob */
+  box-shadow: none;
+}
+:root[data-theme="half-light"] .nb-sw[aria-checked="true"] i {
+  background: color-mix(in srgb, var(--accent) 88%, transparent);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .26), inset 0 1px 0 rgb(255 255 255 / .25); /* design-ok: HL-Design's lit track */
+}
+:root[data-theme="half-light"] .nb-sw[aria-checked="true"] i::after {
+  left: 13px;
+  background: linear-gradient(#fff, rgb(255 255 255 / .86)); /* design-ok: the knob's light */
+}
+:root[data-theme="half-light"] .nb-sw:not([aria-disabled="true"]):active i::after {
+  width: 23px;
+}
+:root[data-theme="half-light"] .nb-sw[aria-checked="true"]:not([aria-disabled="true"]):active i::after {
+  left: 8px;
+}
+/* a settings row (HL-Design's .hl-line): no line under it; 44 px, reaching
+   14 px past its words, fully round, glass when you point; the switch at its
+   end keeps 6 px of air to the row's edge (HALF-LIGHT.md, Details) */
+:root[data-theme="half-light"] .nb-setrow {
+  height: auto;
+  min-height: 44px; /* design-ok: HL-Design's 44 px settings row */
+  margin: 0 -14px; /* design-ok: the shape reaches 14 px past the words */
+  padding: 0 6px 0 14px; /* design-ok: HL-Design's .hl-line, the words 14 px in */
+  border-bottom-color: transparent;
+  border-radius: 22px; /* design-ok: HL-Design's round row */
+  transition: background-color .25s, box-shadow .25s;
+}
+:root[data-theme="half-light"] .nb-setrow:is(:hover, :focus-within) {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), inset 0 0 20px -5px color-mix(in srgb, var(--accent) 62%, transparent); /* design-ok: Half-Light's glass row */
+}
+:root[data-theme="half-light"] :is(.nb-pop, .nb-drawer) .nb-setrow {
+  margin: 0 -10px; /* design-ok: in a glass panel, 10 px past the words, as its fields */
+  padding-left: 10px; /* design-ok: the words 10 px in */
+}
+:root[data-theme="half-light"] .nb-setrow .nb-sw {
+  margin-right: 2px; /* design-ok: HL-Design's switch at a row's end: its track 14 px in, like the words */
+}
+:root[data-theme="half-light"] .nb-setrow-t {
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
+}
+:root[data-theme="half-light"] .nb-choices .nb-choice-t {
+  font-size: 14px; /* design-ok: Half-Light's small text is 14 px */
 }
 
 /* ---- 11b. Help (ui.version 6): the mockup's help over the page (HL-Design
@@ -2039,6 +2647,9 @@
 
 /* ---- 12. Touch screens: a finger can't point, so the edges stay ---- */
 @media (any-hover: none) {
+  :root[data-theme="half-light"] {
+    --nb-quiet-side: 0; /* a quiet button shows its edge: it isn't pulled past the words' line */
+  }
   :root[data-theme="half-light"] :is(.nb-btn, .nb-ib, .nb-hdr-ib, .nb-hdr .nb-home, .nb-sysbar-home, .nb-hdr-bell, .nb-compact .nb-find, .nb-hdr-action, .nb-pagefind, .nb-info) {
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16); /* design-ok: Half-Light's edges on touch screens */
   }
@@ -2048,6 +2659,7 @@
   :root[data-theme="half-light"] {
     --line: rgb(255 255 255 / .5);
     --text-dim: #d6d6d8;
+    --nb-quiet-side: 0; /* a quiet button shows its edge: it isn't pulled past the words' line */
   }
   :root[data-theme="half-light"] :is(.nb-btn, .nb-ib, .nb-hdr-ib, .nb-hdr-action, .nb-pagefind, .nb-hdr .nb-find, .nb-input) {
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5); /* design-ok: Half-Light's Show edges, on with More contrast */

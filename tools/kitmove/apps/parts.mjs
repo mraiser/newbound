@@ -62,8 +62,16 @@ const EDGES = `(() => {
     btn: b && (b.classList.contains('quiet') ? words(b) : Math.round(r(b).left * 10) / 10),
     dot: dot && ln ? Math.abs((r(dot).top + r(dot).height / 2) - (r(ln).top + r(ln).height / 2)) : 0,
     dotLeft: dot ? Math.round(r(dot).left * 10) / 10 : null,
-    role: st && st.getAttribute('role'), text: st && st.textContent };
+    role: st && st.getAttribute('role'), text: st && st.textContent,
+    // Half-Light centers a state under its door (HL-Design's Empty, loading, went wrong)
+    mid: st && Math.round((r(st).left + r(st).width / 2) * 10) / 10,
+    mids: st ? [st.querySelector('.nb-state-ln > span:not(.nb-dot)') || st.querySelector('h2'), st.querySelector('.nb-state-help'), b].filter(Boolean)
+      .map((x) => { const g = document.createRange(); g.selectNodeContents(x); const q = g.getBoundingClientRect(); return Math.round((q.left + q.width / 2) * 10) / 10; }) : [] };
 })()`;
+// A Half-Light run (KITMOVE_LOOK=half-light) draws page states centered, the
+// door above the line: their words are on the state's center, not the edge.
+const HL_LOOK = process.env.KITMOVE_LOOK === 'half-light';
+const centered = (e) => e.mids.every((m) => Math.abs(m - e.mid) <= 1.5);
 // The header's right side: each control's center against the bar's, and the edge.
 const HEADER = `(() => {
   const r = (e) => e.getBoundingClientRect();
@@ -141,10 +149,13 @@ export const partsTasks = [
         const e = await t.eval(EDGES);
         t.expect(e.text && e.text.includes(want[k][0]), `${k}: the words are “${e.text}”`);
         t.expect(e.role === want[k][1], `${k}: role ${e.role}, not ${want[k][1]}`);
-        // the line starts on the content's edge (its ring dot, when it has one)
-        t.expect(near(e.dotLeft != null ? e.dotLeft : e.line, e.edge) && (e.help == null || near(e.help, e.edge)), `${k}: not on the content's edge: ${JSON.stringify(e)}`);
-        t.expect(e.btn == null || near(e.btn, e.edge), `${k}: the button is off the edge: ${JSON.stringify(e)}`);
-        t.expect(e.dot <= 0.5, `${k}: the dot isn't centered on the words (${e.dot} px)`);
+        if (HL_LOOK) t.expect(centered(e), `${k}: Half-Light's state isn't centered: ${JSON.stringify(e)}`);
+        else {
+          // the line starts on the content's edge (its ring dot, when it has one)
+          t.expect(near(e.dotLeft != null ? e.dotLeft : e.line, e.edge) && (e.help == null || near(e.help, e.edge)), `${k}: not on the content's edge: ${JSON.stringify(e)}`);
+          t.expect(e.btn == null || near(e.btn, e.edge), `${k}: the button is off the edge: ${JSON.stringify(e)}`);
+          t.expect(e.dot <= 0.5, `${k}: the dot isn't centered on the words (${e.dot} px)`);
+        }
         await t.shot('state-' + k);
       }
       // Try again (slow and error) and Clear search (no matches) are there
@@ -169,7 +180,8 @@ export const partsTasks = [
       for (const k of ['error', 'empty', 'noaccess']) {
         await show(t, 'part=state&kind=' + k);
         const e = await t.eval(EDGES);
-        t.expect(near(e.dotLeft != null ? e.dotLeft : e.line, 16) && near(e.edge, 16), `${k} on a phone: not on the 16 px edge: ${JSON.stringify(e)}`);
+        if (HL_LOOK) t.expect(near(e.edge, 16) && centered(e), `${k} on a phone: Half-Light's state isn't centered: ${JSON.stringify(e)}`);
+        else t.expect(near(e.dotLeft != null ? e.dotLeft : e.line, 16) && near(e.edge, 16), `${k} on a phone: not on the 16 px edge: ${JSON.stringify(e)}`);
         await t.shot('state-' + k + '-390');
       }
       await t.viewport(1440, 900, false);
@@ -200,11 +212,22 @@ export const partsTasks = [
         return { th: r(document.querySelector('.nb-table-t th')).height, tr: r(document.querySelector('.nb-table-t tbody tr')).height, first: g.getClientRects()[0].left,
           edge: r(document.querySelector('.km-page .nb-ph h2')).left, right: innerWidth - r(document.querySelector('.nb-table-t')).right,
           sorted: document.querySelector('th[aria-sort]').textContent + ' ' + document.querySelector('th[aria-sort]').getAttribute('aria-sort'),
-          took: getComputedStyle(document.querySelectorAll('.nb-table-t tbody td')[3]).textAlign }; })()`);
+          took: getComputedStyle(document.querySelectorAll('.nb-table-t tbody td')[3]).textAlign,
+          // the space after a column's words (--nb-table-gap) and Started's room for its words (its 150 px less the kit's 16)
+          ...(() => { const ths = [...document.querySelectorAll('.nb-table-t thead th')], st = ths.find((x) => /^Started/.test(x.textContent)), cs = getComputedStyle(st), i = ths.indexOf(st);
+            const cells = [...document.querySelectorAll('.nb-table-t tbody tr')].map((tr) => tr.children[i]);
+            return { gap: cs.paddingRight, vw: innerWidth, room: Math.round((r(st).width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) * 10) / 10, cut: cells.filter((c) => c.scrollWidth > c.clientWidth).length }; })() }; })()`);
       // a collapsed border shares its 1 px line: the header measures 32 to 33 px
-      t.expect(m.th >= 32 && m.th <= 33 && m.tr === 40, `header ${m.th} px, rows ${m.tr} px`);
-      t.expect(near(m.first, m.edge) && m.right === 24, `not on the content's edges: ${JSON.stringify(m)}`);
+      // Half-Light's heading is HL-Design's 26 px (20 px words, 6 px under them)
+      if (HL_LOOK) t.expect(m.th === 26 && m.tr === 40, `Half-Light: header ${m.th} px, rows ${m.tr} px`);
+      else t.expect(m.th >= 32 && m.th <= 33 && m.tr === 40, `header ${m.th} px, rows ${m.tr} px`);
+      // Half-Light's table reaches 14 px past the content on each side (a lit row's shape), its words stay on the edge
+      t.expect(near(m.first, m.edge) && m.right === (HL_LOOK ? 10 : 24), `not on the content's edges: ${JSON.stringify(m)}`);
       t.expect(m.sorted === 'Started↓ descending' && m.took === 'right', `sort or numbers: ${JSON.stringify(m)}`);
+      // Half-Light spaces columns as HL-Design's 28 px (Alex's lists-columns call) from 1400 px wide, the kit's 16 px up to 1024
+      // and in between on the way; a column an app sized keeps its words' room
+      const gap = HL_LOOK ? Math.min(28, Math.max(16, 16 + (m.vw - 1024) * 0.032)) : 16;
+      t.expect(Math.abs(parseFloat(m.gap) - gap) <= 0.05 && m.room === 134 && m.cut === 0, `the gap between columns (${gap} px) or Started's room: ${JSON.stringify(m)}`);
       await t.shot('table');
       // sort: ↑ then ↓, kept after a reload
       await t.click('button', 'Automation');
@@ -337,7 +360,8 @@ export const partsTasks = [
     run: async (t) => {
       await open(t, 'part=state&kind=empty');
       const p = await t.eval(`(() => { const r = (e) => e.getBoundingClientRect(); const f = document.querySelector('.nb-pagefind'); const h = document.querySelector('.km-page .nb-ph h2'); return { w: r(f).width, top: r(f).top - r(h).top, right: innerWidth - r(f).right }; })()`);
-      t.expect(p.w === 240 && p.right === 24 && Math.abs(p.top) <= 1, 'where it sits: ' + JSON.stringify(p));
+      // Half-Light (step 2): HL-Design's page search is 220 px
+      t.expect(p.w === (HL_LOOK ? 220 : 240) && p.right === 24 && Math.abs(p.top) <= 1, 'where it sits: ' + JSON.stringify(p));
       await t.page.key('/', { text: '/' });
       t.expect(await t.eval('__km.name(document.activeElement)') === 'Search automations', '/ doesn\'t go to the page search');
       await t.page.type('backup');
@@ -897,11 +921,18 @@ export const partsTasks = [
           errAfterRule: !!err && err.previousElementSibling && err.previousElementSibling.classList.contains('nb-help'),
           sel: f[2].querySelector('select.nb-input') && r(f[2].querySelector('select')).height, ta: r(f[3].querySelector('textarea')).height,
           dis: f[4].querySelector('.nb-input').disabled, ph: getComputedStyle(f[1].querySelector('.nb-input'), '::placeholder').color }; })()`);
-      t.expect(m.h === 32 && m.sel === 32, 'fields aren\'t 32 px: ' + JSON.stringify(m));
-      t.expect(m.gap1 === 4 && m.gap2 === 4, 'label, field and rule aren\'t 4 px apart: ' + JSON.stringify(m));
+      // Half-Light: HL-Design's fields, 36 px, 10 px from the label and to the rule, the words on the label's edge and the shape 14 px past
+      if (HL_LOOK) {
+        t.expect(m.h === 36 && m.sel === 36, 'Half-Light: fields aren\'t 36 px: ' + JSON.stringify(m));
+        t.expect(m.gap1 === 10 && m.gap2 === 10, 'Half-Light: label, field and rule aren\'t 10 px apart: ' + JSON.stringify(m));
+      } else {
+        t.expect(m.h === 32 && m.sel === 32, 'fields aren\'t 32 px: ' + JSON.stringify(m));
+        t.expect(m.gap1 === 4 && m.gap2 === 4, 'label, field and rule aren\'t 4 px apart: ' + JSON.stringify(m));
+      }
       t.expect(m.forOk && m.described, 'the label or the rule isn\'t linked to the field: ' + JSON.stringify(m));
-      t.expect(m.labelLeft === m.inLeft, 'the label and the field don\'t share a left edge: ' + JSON.stringify(m));
-      t.expect(m.err === 'rgb(193, 90, 90)', 'the error isn\'t linked or red-edged: ' + JSON.stringify(m));
+      t.expect(m.labelLeft === m.inLeft + (HL_LOOK ? 14 : 0), 'the label and the field don\'t share a left edge: ' + JSON.stringify(m));
+      // Half-Light's mistake is a red glow, not an edge
+      t.expect(HL_LOOK ? !!m.err : m.err === 'rgb(193, 90, 90)', 'the error isn\'t linked or red-edged: ' + JSON.stringify(m));
       t.expect(m.errAfterRule, 'the error isn\'t under the field\'s rule');
       t.expect(m.ta >= 32 && m.dis, 'text area or disabled field: ' + JSON.stringify(m));
       // a field you can't change (Alex, Q2): the label and the field at 45%, like buttons, checkboxes and switches; its reason stays readable
@@ -911,7 +942,7 @@ export const partsTasks = [
       // a one-line text area is a field's 32 px, its 1 px edges included (Alex, Q5: 5 + 20 + 5)
       const ta1 = await t.eval(`(() => { const f = document.body.ui.field({ label: 'One line', type: 'textarea', rows: 1 }); document.querySelector('.km-col').appendChild(f);
         const h = f.input.getBoundingClientRect().height; f.remove(); return h; })()`);
-      t.expect(ta1 === 32, 'a one-line text area is ' + ta1 + ' px, not a field\'s 32');
+      t.expect(ta1 === (HL_LOOK ? 36 : 32), 'a one-line text area is ' + ta1 + ' px, not a field\'s ' + (HL_LOOK ? 36 : 32));
       // a click on the words puts the cursor in the field, with the ring (fields keep it on click)
       await t.clickText('Short name', { exact: true });
       const r1 = await t.eval(RING);
@@ -1044,8 +1075,11 @@ export const partsTasks = [
           bar: getComputedStyle(rows[0]).borderLeftColor, picked: rows[0].querySelector('.nb-row-b').getAttribute('aria-current'), bg: getComputedStyle(rows[0]).backgroundColor,
           more: getComputedStyle(rows[1].querySelector('.nb-row-more')).display, time: getComputedStyle(rows[1].querySelector('.nb-row-tm')).display, line: getComputedStyle(nav).borderRightColor }; })()`);
       t.expect(m.w === 280 && m.h.every((x) => x === 40), 'width or rows: ' + JSON.stringify(m));
-      t.expect(m.label === 16, 'section labels don\'t start 16 px in: ' + JSON.stringify(m));
-      t.expect(m.bar === 'rgb(240, 166, 60)' && m.picked === 'true', 'the picked row has no amber bar: ' + JSON.stringify(m));
+      // Graphite: labels and words 16 px in, the picked row --panel-2 with a 2 px amber bar;
+      // Half-Light (step 2): rows 8 px in, labels and words 22 px in (8 + 14), the picked row no shape at rest
+      const edge = HL_LOOK ? 22 : 16;
+      t.expect(m.label === edge, 'section labels don\'t start ' + edge + ' px in: ' + JSON.stringify(m));
+      t.expect(m.picked === 'true' && (HL_LOOK ? m.bg === 'rgba(0, 0, 0, 0)' : m.bar === 'rgb(240, 166, 60)'), 'the picked row: ' + JSON.stringify(m));
       // a screen you can't point with (this headless browser says (hover: none)) always shows ⋯; one you can shows the time until you point
       const touchy = await t.eval(`matchMedia('(hover: none), (any-pointer: coarse)').matches`);
       // on a touch screen both stay, the time then ⋯ (Alex, Q4)
@@ -1055,7 +1089,7 @@ export const partsTasks = [
       // a row's words start 16 px in, under the section label (the dot comes first when there is one)
       const nodot = await t.eval(`(() => { const nav = document.querySelector('.nb-side'); const r = [...nav.querySelectorAll('.nb-row')].find((x) => !x.querySelector('.nb-dot'));
         const g = document.createRange(); g.selectNodeContents(r.querySelector('.nb-row-t')); return Math.round(g.getClientRects()[0].left - nav.getBoundingClientRect().left); })()`);
-      t.expect(nodot === 16, 'a row\'s words start ' + nodot + ' px in, not 16');
+      t.expect(nodot === edge, 'a row\'s words start ' + nodot + ' px in, not ' + edge);
       // pointing: ⋯ replaces the time
       const hp = await t.eval(`__km.point(document.querySelectorAll('.nb-row-b')[1])`);
       await t.page.hover(hp.x, hp.y);
@@ -1204,7 +1238,8 @@ export const partsTasks = [
     run: async (t) => {
       await fresh(t, 'part=count');
       const c = await t.eval(`[...document.querySelectorAll('.nb-count')].map((e) => { const b = e.getBoundingClientRect(), s = getComputedStyle(e); return { h: Math.round(b.height), w: Math.round(b.width), f: s.fontSize + ' ' + s.fontWeight, num: s.fontVariantNumeric, color: s.color, edge: s.borderTopColor }; })`);
-      t.expect(c.length === 3 && c.every((x) => x.h === 18 && x.w >= 18 && x.f === '11px 500' && x.num === 'tabular-nums'), 'counts: ' + JSON.stringify(c));
+      // Half-Light: a small lit number, 14 px, no ring
+      t.expect(c.length === 3 && c.every((x) => x.h === 18 && (HL_LOOK ? x.f === '14px 500' : x.w >= 18 && x.f === '11px 500') && x.num === 'tabular-nums'), 'counts: ' + JSON.stringify(c));
       t.expect(c[2].color === 'rgb(224, 133, 133)' && c[2].edge !== c[0].edge, 'the red count: ' + JSON.stringify(c[2]));
       for (const [w, h, mobile] of [[1440, 900, false], [1023, 900, false], [390, 844, true]]) {
         await t.viewport(w, h, mobile);
@@ -1291,7 +1326,7 @@ export const partsTasks = [
             if (m) m.field = await t.eval(`(() => { const i = document.querySelector('.nb-field .nb-input'), c = getComputedStyle(i); return { edge: c.borderTopColor, line: c.backgroundImage.startsWith('linear-gradient'), theme: document.documentElement.getAttribute('data-theme') }; })()`);
             await fresh(t, 'part=sw');
             await t.shot('looks-switch-' + tag);
-            if (m) m.sw = await t.eval(`(() => { const i = __km.one('switch', 'Active').querySelector('i'); return { glow: getComputedStyle(i).boxShadow !== 'none', knob: getComputedStyle(i, '::after').backgroundColor }; })()`);
+            if (m) m.sw = await t.eval(`(() => { const i = __km.one('switch', 'Active').querySelector('i'); const k = getComputedStyle(i, '::after'); return { glow: getComputedStyle(i).boxShadow !== 'none', knob: k.backgroundColor, light: k.backgroundImage }; })()`);
             await fresh(t, 'part=sidelist');
             await t.shot('looks-side-' + tag);
             if (m) m.side = await t.eval(`(() => { const nav = document.querySelector('.nb-side'), on = nav.querySelector('.nb-row.on'), t0 = nav.querySelectorAll('.nb-row-t')[1];
@@ -1319,7 +1354,7 @@ export const partsTasks = [
               return { top: Math.round(r(d).top - r(h).bottom), right: Math.round(innerWidth - r(d).right), bottom: Math.round(innerHeight - r(d).bottom), blur: getComputedStyle(d).backdropFilter }; })()`);
             await fresh(t, 'part=count');
             await t.shot('looks-counts-' + tag);
-            if (m) m.count = await t.eval(`(() => { const c = document.querySelectorAll('.nb-count'); return { bg: getComputedStyle(c[0]).backgroundColor, red: getComputedStyle(c[2]).boxShadow !== 'none' }; })()`);
+            if (m) m.count = await t.eval(`(() => { const c = document.querySelectorAll('.nb-count'); const s = (e) => getComputedStyle(e); return { bg: s(c[0]).backgroundColor, ring: s(c[0]).borderTopWidth, red: s(c[2]).boxShadow !== 'none' || s(c[2]).textShadow !== 'none' }; })()`);
           }
         }
       } finally {
@@ -1334,12 +1369,15 @@ export const partsTasks = [
       t.expect(gr.drawer && gr.drawer.top === 0 && gr.drawer.right === 0 && gr.drawer.bottom === 0, 'Graphite drawer: ' + JSON.stringify(gr.drawer));
       // Half-Light: its look on the new parts
       t.expect(hl.field && hl.field.theme === 'half-light' && hl.field.edge === clear && hl.field.line, 'Half-Light fields (no box, a line under): ' + JSON.stringify(hl.field));
-      t.expect(hl.sw && hl.sw.glow && hl.sw.knob === 'rgb(240, 240, 240)', 'Half-Light switch (lit when on, its light knob): ' + JSON.stringify(hl.sw));
-      t.expect(hl.side && hl.side.bg === clear && hl.side.line === clear && hl.side.bar === clear && gr.side && hl.side.words === gr.side.words, 'Half-Light side list (no panel, no line, no amber bar, the words where Graphite has them): ' + JSON.stringify([hl.side, gr.side && gr.side.words]));
+      // HL-Design's knob is light itself, a white gradient (half-light.html's switch)
+      t.expect(hl.sw && hl.sw.glow && /^linear-gradient\(rgb\(255, 255, 255\)/.test(hl.sw.light || ''), 'Half-Light switch (lit when on, its light knob): ' + JSON.stringify(hl.sw));
+      // HL-Design's left part: rows 8 px in from the list's sides, their words 14 px in: 22 from its edge,
+      // 6 px further in than Graphite's 16 (both before the row's icon)
+      t.expect(hl.side && hl.side.bg === clear && hl.side.line === clear && hl.side.bar === clear && gr.side && hl.side.words === gr.side.words + 6, 'Half-Light side list (no panel, no line, no amber bar, the words 6 px further in than Graphite\'s, as HL-Design has them): ' + JSON.stringify([hl.side, gr.side && gr.side.words]));
       t.expect(hl.pop && hl.pop.w === 344 && hl.pop.blur === 'blur(14px) saturate(1.6)', 'Half-Light popover (glass): ' + JSON.stringify(hl.pop));
       // the mockup's drawer: 4 px under the header, 12 px from the side and bottom (HL-Design .gp.nb-drawer)
       t.expect(hl.drawer && hl.drawer.top === 4 && hl.drawer.right === 12 && hl.drawer.bottom === 12 && hl.drawer.blur === 'blur(14px) saturate(1.6)', 'Half-Light drawer (glass, 4 px under the header, 12 px in): ' + JSON.stringify(hl.drawer));
-      t.expect(hl.count && hl.count.bg === clear && hl.count.red, 'Half-Light counts (a ring; the red one glows): ' + JSON.stringify(hl.count));
+      t.expect(hl.count && hl.count.bg === clear && hl.count.ring === '0px' && hl.count.red, 'Half-Light counts (a lit number, no ring; the red one glows): ' + JSON.stringify(hl.count));
     },
   },
   {
