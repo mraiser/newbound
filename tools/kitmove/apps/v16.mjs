@@ -146,7 +146,7 @@ export const v16Tasks = [
           // A (waits for Alex): ‹ in ⌂'s place, named for the step before
           const ok = l.shown.length === 2 && l.shown[0] === '‹' && (want ? l.shown[1] === want && !l.cut : l.cut)
             && l.back === (kind === 'two' ? 'Back to My share' : 'Back to Automations') && l.firstLeft === 8
-            && l.lastRight <= l.rightStart - 8 && l.lastLeft === l.firstRight + 8 && l.titleTab === -1 && /^H1:/.test(l.h1)
+            && l.lastRight <= l.rightStart - 8 && l.lastLeft === l.firstRight + 4 && l.titleTab === -1 && /^H1:/.test(l.h1)
             && Math.abs(l.lastMid - l.hdrMid) <= 1 && Math.abs(l.backMid - l.hdrMid) <= 1;
           if (!ok) bad.push(w + ' ' + kind + ': ' + JSON.stringify(l));
           await t.shot('path-' + kind + '-' + w);

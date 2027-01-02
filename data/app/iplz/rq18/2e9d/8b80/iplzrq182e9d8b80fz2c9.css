@@ -1712,7 +1712,11 @@ body.nb-details .nb-find-code { display: block; }
   color: var(--text);
   font-family: var(--sans);
 }
-@media (max-width: 759px) { .nb-sysbar { padding: 0 var(--space-8); } }
+/* phones: 8 px edges, and ⌂ 4 px from the title, as the header (v1.23) */
+@media (max-width: 759px) {
+  .nb-sysbar { padding: 0 var(--space-8); }
+  .nb-sysbar-home { margin-right: calc(-1 * var(--space-4)); }
+}
 .nb-sysbar-home {
   width: 32px;
   height: 32px;

@@ -32,7 +32,7 @@ const FOOT = (sel) => `(() => { ${H}
   return { buttons: Math.max(...bs.map((x) => d(mid(R(x)) - mid(R(f)) - 0.5))), edge: d(R(p).right - parseFloat(cs.borderRightWidth) - R(bs[bs.length - 1]).right - 16),
     atBottom: d(R(p).bottom - parseFloat(cs.borderBottomWidth) - R(f).bottom) }; })()`;
 // the header with a path: everything on the center line, the first button
-// 24 px in (8 px on phones), the step 8 px after it (phones), the same right edge
+// 24 px in (8 px on phones), the step 4 px after it (phones, v1.23), the same right edge
 const PATH = `(() => { ${H}
   const h = document.querySelector('.nb-hdr'), m = mid(R(h)) - 0.5;
   const vis = (e) => e.getClientRects().length && R(e).width > 2;
@@ -43,7 +43,7 @@ const PATH = `(() => { ${H}
     edge: d(innerWidth - Math.max(...items.map((e) => R(e).right)) - (innerWidth < 760 ? 8 : 24)),
     words: Math.max(...text.map((e) => d(mid(W(e)) - mid(W(text[text.length - 1])))), ...[h.querySelector('.nb-hdr-title')].filter(vis).map((e) => d(mid(W(e)) - mid(W(text[0]))))) };
   const img = first.querySelector('img'); if (img) o.icon = d(mid(R(img)) - mid(R(first))) + d((R(img).left + R(img).width / 2) - (R(first).left + R(first).width / 2));
-  if (items.length && !h.querySelector('.nb-hdr-title').getClientRects().length || R(h.querySelector('.nb-hdr-title')).width <= 2) o.gap = d(R(text[0]).left - R(first).right - 8);
+  if (items.length && !h.querySelector('.nb-hdr-title').getClientRects().length || R(h.querySelector('.nb-hdr-title')).width <= 2) o.gap = d(R(text[0]).left - R(first).right - 4);
   return o; })()`;
 
 export const v16AlignTasks = [

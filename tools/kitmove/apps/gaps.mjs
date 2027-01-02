@@ -401,7 +401,9 @@ export const gapsTasks = [
         return { cut: tl.scrollWidth > tl.clientWidth || h.scrollWidth > h.clientWidth, titleW: Math.round(R(tl).width), own: !row.hidden && row.querySelectorAll('.nb-hdr-tab').length === 4,
           inHeader: document.querySelectorAll('.nb-hdr .nb-hdr-tab').length, actInRow: !!a.closest('.nb-hdr-tabrow'), actW: Math.round(R(a).width), actRight: Math.round(innerWidth - R(a).right),
           compact: !!document.querySelector('.nb-compact .nb-hdr'), rowOver: row.hidden ? 0 : row.scrollWidth - row.clientWidth,
-          rowBg: getComputedStyle(row).backgroundColor, theme: document.documentElement.getAttribute('data-theme') }; })()`;
+          rowBg: getComputedStyle(row).backgroundColor, theme: document.documentElement.getAttribute('data-theme'),
+          // v1.23: in the header the first tab starts 20 px after ▸
+          sepTab: (() => { const sep = h.querySelector('.nb-hdr-path > .nb-hdr-sep'), t0 = h.querySelector('.nb-hdr-tabs .nb-hdr-tab'); return sep && t0 && sep.getClientRects().length && t0.getClientRects().length ? Math.round((R(t0).left - R(sep).right) * 10) / 10 : null; })() }; })()`;
       const bad = [], seen = [];
       const at = async (w) => { await t.viewport(w, 900, false); await t.sleep(350); const x = await t.eval(M); await t.sleep(250); const y = await t.eval(M);
         seen.push(w + (x.own ? ' row' : ' hdr') + (x.cut ? ' CUT' : ''));
@@ -421,6 +423,7 @@ export const gapsTasks = [
             if (x.cut) bad.push(look + ' ' + w + ': the title is cut ' + JSON.stringify(x));
             if (x.own && !(x.actInRow && x.actW === 32 && x.actRight === 24 && x.compact && x.inHeader === 0 && x.rowOver <= 0)) bad.push(look + ' ' + w + ': the row isn\'t laid out as on phones ' + JSON.stringify(x));
             if (w >= 900 && x.own) bad.push(look + ' ' + w + ': the tabs left the header though the compact header fits');
+            if (!x.own && !(x.sepTab !== null && Math.abs(x.sepTab - 20) <= 0.5)) bad.push(look + ' ' + w + ': the first tab isn\'t 20 px after ▸ (v1.23) ' + JSON.stringify(x));
           }
           // loaded straight at 800, 760 and 780 (the bell, You and the search box arrive after the first look): the row
           let x;

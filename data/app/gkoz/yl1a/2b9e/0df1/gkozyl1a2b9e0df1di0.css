@@ -103,6 +103,12 @@
   margin-right: -4px; /* design-ok: HL-Design's header: the icon's 34 px box, 4 px of it under the gap */
   background: var(--nb-app-glyph) center / 40px no-repeat; /* design-ok: the glyph fills the middle half of its 64 px tile (icons.md), so 40 px draws it 20 px, as HL-Design's header */
 }
+/* on phones the path's gap is 4 px (v1.23), so the icon's box doesn't
+   reach under it: ⌂, the icon and the title stay 4 px apart, as HL-Design's
+   phone header */
+@media (max-width: 759px) {
+  :root[data-theme="half-light"][data-nb-app] .nb-hdr-path::before { margin-right: 0; }
+}
 /* beside ‹ on a phone the title is hidden, so its icon goes too */
 :root[data-theme="half-light"][data-nb-app] .nb-hdr-last .nb-hdr-path::before {
   display: none;

@@ -3,7 +3,8 @@
    page's h1), then ▸ and the tabs or an opened item's path. Right, from the
    edge in: You · the bell · a line · ? · ⚙ · Show details · Newbound search
    (app.ui's .nb-find) · the one page action. Nothing in the center. Gaps: 8 px on the left, 4 px on the right, 6 px either side of
-   the line; 24 px edges, 8 px on phones (v1.22). */
+   the line; 24 px edges, 8 px on phones (v1.22). Tabs start 20 px after ▸;
+   on phones the left side's gaps are 4 px (v1.23). */
 /* Sizes include borders, whether or not the page loads app.tokens. The bar
    itself is 52 px plus its 1 px line, so 32 px controls sit on whole pixels
    (10 px above and below). */
@@ -109,6 +110,9 @@
    amber line on the header's bottom edge */
 .nb-hdr-tabs, .nb-hdr-tabrow { display: flex; align-self: stretch; gap: var(--space-4); }
 .nb-hdr-tabs[hidden], .nb-hdr-tabrow[hidden] { display: none; }
+/* in the header the first tab starts 20 px after ▸: the path's 8 px gap
+   and 12 more (v1.23, HL-Design's header); the tab row keeps its edge */
+.nb-hdr-path > .nb-hdr-tabs { margin-left: var(--space-12); }
 .nb-hdr-tab {
   display: flex;
   align-items: center;
@@ -314,6 +318,12 @@
 @media (max-width: 759px) {
   /* phones: 8 px edges, the tab row's too (v1.22) */
   .nb-hdr, .nb-hdr-tabrow { padding: 0 var(--space-8); }
+  /* and the left side's gaps are 4 px: ⌂ (or ‹), the title, ▸ and the
+   steps (v1.23, HL-Design's phone header). The left side still ends 8 px
+   before the right one. Only where ⌂ and ‹ sit in the header itself: an
+   app that gathers them into a plate of its own (Peers) spaces them there */
+  .nb-hdr-path { gap: var(--space-4); }
+  .nb-hdr > .data-control > .nb-home, .nb-hdr > .nb-hdr-back { margin-right: calc(-1 * var(--space-4)); }
   /* with You, Show details is in its menu instead (§X.2, §X.17) */
   .nb-hdr.nb-hdr-has-you .nb-hdr-sw { display: none; }
 }
