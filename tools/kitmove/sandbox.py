@@ -173,7 +173,9 @@ class Instance:
         # Other people's libraries (their repo's data/<lib>), with their app bundles.
         for p in self.extra_libs:
             _copy_tree(p, self.dir / "data" / p.name)
-            for bundle in (p / "_APPS").glob("*") if (p / "_APPS").is_dir() else []:
+            # an app bundle is a folder; a stray file there (e.g. an untracked
+            # _APPS/app.properties left by a local install) isn't one
+            for bundle in sorted(b for b in (p / "_APPS").glob("*") if b.is_dir()) if (p / "_APPS").is_dir() else []:
                 _copy_tree(bundle, self.dir / "runtime" / bundle.name)
                 self.apps.append(bundle.name) if bundle.name not in self.apps else None
             if p.name not in self.apps:
