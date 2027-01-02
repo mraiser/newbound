@@ -163,7 +163,7 @@ The grid
 - `APPS-57` **Change icon**: another app's icon, a stock icon or your own picture, saved for you alone with **Undo**; **Back to the original**. It shows in Applications, Newbound search and Alerts.
 - `APPS-58` **Room color…** (Half-Light): twelve colors or **Automatic**, for you alone; the app's pages light up in it.
 - `APPS-59` On Applications, ⚙, `?`, the bell and Details open over the apps and never move them.
-- `APPS-61` A pill under a tile in **Your apps**: the app's unread error alerts (one says what it is, several how many), or "Recording" with a red dot while the app's own status on this device says it records.
+- `APPS-62` A pill under a tile in **Your apps**: the app's unread error alerts (one says what it is, several how many), or "Recording" with a red dot while the app's own status on this device says it records.
 - `APPS-36` Without a session, Applications sends you to the sign-in page.
 - `APPS-37` ⌂ in an app's header goes back to Applications.
 - `APPS-45` `?` opens this guide on the right, over the apps, and closes it. The address `#help` opens it too.

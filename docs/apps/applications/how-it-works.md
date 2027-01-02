@@ -150,7 +150,7 @@ Setup for every check unless it says otherwise: a Newbound instance, A, signed i
 | `APPS-43` | Open Device settings; press ⚙ again | Device settings closes | K `settings-open-close` |
 | `APPS-44` | **Uninstall…**: type a wrong ID and press Enter; type the right one; press Escape | Nothing happens with the wrong ID; the button turns on with the right one; Escape closes | K `uninstall` |
 | `APPS-55` | Drag a tile to the start of Your apps (a real mouse drag); reload; press Alt+→ on it; press Escape mid-drag; **Sort A to Z** | The order holds after the reload; Alt+→ moves it one place; Escape puts it back; A to Z sorts it | K `home-arrange` |
-| `APPS-61` | Raise two unread error alerts for Peers; make Camera's moon say it records | "2 alerts" in the alerts color under Peers; "Recording" with a red dot under Camera; gone when the alerts are read | K `home-rows-pills` |
+| `APPS-62` | Raise two unread error alerts for Peers; make Camera's moon say it records | "2 alerts" in the alerts color under Peers; "Recording" with a red dot under Camera; gone when the alerts are read | K `home-rows-pills` |
 | `APPS-56` | Open a tile's menu with ⋯, a right-click and Shift+F10 | The same menu each time, its items in order, Turn off / Turn on / Install as fits | K `home-menu` |
 | `APPS-57` | **Change icon…**: pick a stock icon, Save; Undo; pick again; open Newbound search | The tile, Details and the search row show it; Undo puts it back; others see Newbound's | K `home-icon` |
 | `APPS-58` | In Half-Light, **Room color…**: pick one; open the app | The app's page has that `--room`; in Graphite the item isn't there | K `home-room` |

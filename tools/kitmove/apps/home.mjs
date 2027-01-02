@@ -12,7 +12,7 @@
 //   home-room          Half-Light: Room color… sets the app's --room on its own pages; Automatic gives it back
 //   home-touch         touch: a long press opens the menu; hold, then drag, moves the tile
 //   home-panels-over   ?, ⚙ and Details open over the apps: no tile moves
-//   home-rows-pills    (kit 16, HL-Design's home) the heading is Your apps; 6 tiles a row at 1440 px; Not active as
+//   home-rows-pills    (kit 17, HL-Design's home) the heading is Your apps; 6 tiles a row at 1440 px; Not active as
 //                      rows with Turn on; a tile's pill from its unread error alerts and from its moon ("Recording")
 //   home-looks-*       pictures: the sections, the menu and Change icon in both looks at 1440, 1023 and 390 px
 
@@ -298,12 +298,12 @@ export const homeTasks = [
     },
   },
   {
-    id: 'home-rows-pills', group: 'homepill', features: ['APPS-01', 'APPS-03', 'APPS-61'], timeout: 240,
-    title: 'HL-Design\'s home (kit 16): the heading is Your apps; tiles 200 px tall, 6 a row at 1440 px; Not active as rows with Turn on; a tile\'s pill from its unread error alerts and from its own moon',
+    id: 'home-rows-pills', group: 'homepill', features: ['APPS-01', 'APPS-03', 'APPS-62'], timeout: 240,
+    title: 'HL-Design\'s home (kit 17): the heading is Your apps; tiles 200 px tall, 6 a row at 1440 px; Not active as rows with Turn on; a tile\'s pill from its unread error alerts and from its own moon',
     run: async (t) => {
       await t.viewport(1440, 900, false);
       await open(t);
-      if (!(await t.has('heading', /^Your apps/))) throw new Error('no Your apps heading: Applications home before kit 16');
+      if (!(await t.has('heading', /^Your apps/))) throw new Error('no Your apps heading: Applications home before kit 17');
       t.expect(!(await t.has('heading', 'On this device')), 'the old heading is still there');
       const g = await t.eval(`(() => { const w = [...document.querySelectorAll('#apps-list-mine > .appcard-wrap')].map((e) => e.getBoundingClientRect()); const m = document.querySelector('#apps-list-mine').getBoundingClientRect(); return { n: w.length, h: Math.round(w[0].height), w: Math.round(w[0].width), gap: Math.round(w[1].left - w[0].right), cols: Math.round((m.width + 12) / (w[0].width + 12)) }; })()`);
       t.expect(g.h === 200 && g.gap === 12 && g.cols === 6 && g.w >= 200, 'the tiles aren\'t 200 px tall, 12 px apart, 6 a row: ' + JSON.stringify(g));

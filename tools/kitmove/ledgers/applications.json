@@ -57,7 +57,7 @@
   },
   {
    "id": "APPS-03",
-   "text": "**Not active** shows the installed apps that are turned off, in gray. The color comes back when you hold the mouse over one.",
+   "text": "**Not active** shows the installed apps that are turned off, as rows with the icon in gray (in color when you hold the mouse over one) and **Turn on**.",
    "sources": [
     "docs",
     "parity"
@@ -71,7 +71,9 @@
     "note": "*none*"
    },
    "code": [
-    "app.app element button#apps-sec-off “Not active”"
+    "app.app element button#apps-sec-off “Not active”",
+    "app.app handler apps-tile-act (ME)",
+    "app.appcard handler click (act)"
    ],
    "parity": [
     "Show inactive, Show available"
@@ -79,7 +81,7 @@
   },
   {
    "id": "APPS-04",
-   "text": "**Offered by your peers** shows the apps that a connected peer has and this device doesn't, with a dashed ring and a download badge.",
+   "text": "**Offered by your peers** shows the apps that a connected peer has and this device doesn't, as rows with a dashed edge, which peer offers each, and **Install**.",
    "sources": [
     "docs",
     "parity"
@@ -95,7 +97,9 @@
    },
    "code": [
     "app.app command peer.peers()",
-    "app.app element button#apps-sec-peers “Offered by your peers”"
+    "app.app element button#apps-sec-peers “Offered by your peers”",
+    "app.app handler apps-tile-act (ME)",
+    "app.appcard handler click (act)"
    ],
    "parity": [
     "Show inactive, Show available"
@@ -117,6 +121,7 @@
     "note": "*none*"
    },
    "code": [
+    "app.app command app.read(lib,id)",
     "app.app element button#apps-sec-mine “Your apps”",
     "app.app element button#apps-sec-off “Not active”",
     "app.app element button#apps-sec-peers “Offered by your peers”",
@@ -1467,6 +1472,27 @@
     "app.app kit_api ui.noticesAll"
    ],
    "parity": []
+  },
+  {
+   "id": "APPS-62",
+   "text": "A pill under a tile in **Your apps**: the app's unread error alerts (one says what it is, several how many), or \"Recording\" with a red dot while the app's own status on this device says it records.",
+   "sources": [
+    "docs",
+    "code"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: apps/home.mjs › home-rows-pills"
+    ],
+    "note": ""
+   },
+   "code": [
+    "app.app command app.exec(lib,id,args)",
+    "app.app handler visibilitychange (document)",
+    "app.app timer setTimeout 30000 in drawPill"
+   ],
+   "parity": []
   }
  ],
  "parity_rows": [
@@ -2233,7 +2259,6 @@
   ],
   "app.app handler nb-refresh (document)": "kit: the connection bar's \"Back online.\" (ui.connbar, §X.19): the page loads again for what it missed",
   "app.app kit_api ui.fit": "kit: the title bar goes compact when the full title bar doesn't fit (ui.fit, §X.2 v1.14): Newbound search becomes its icon",
-  "app.app handler change (ui.phone)": "kit: the page heading's line says Tap on a phone, Click elsewhere (ui.phone, the one 760 px breakpoint)",
   "app.app handler nb-header-settings (ME)": [
    "APPS-16",
    "APPS-43"
@@ -2716,6 +2741,24 @@
   ],
   "app.app handler click .ss-mbo-open": [
    "APPS-61"
+  ],
+  "app.app command app.exec(lib,id,args)": [
+   "APPS-62"
+  ],
+  "app.app handler apps-tile-act (ME)": [
+   "APPS-03",
+   "APPS-04"
+  ],
+  "app.app handler visibilitychange (document)": [
+   "APPS-62"
+  ],
+  "app.app timer setTimeout 30000 in drawPill": [
+   "APPS-62"
+  ],
+  "app.app element button.nb-info “About Your apps”": "kit: the page heading's ⓘ (Show details), the words the heading's line used to say",
+  "app.appcard handler click (act)": [
+   "APPS-03",
+   "APPS-04"
   ]
  },
  "contracts": [

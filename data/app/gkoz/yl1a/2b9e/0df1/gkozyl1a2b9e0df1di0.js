@@ -279,7 +279,7 @@ function draw(now) {
    mockup), so the page doesn't fill with every app's color at once. An app
    that's off or offered lights up too; its door stays shut (the
    stylesheet's). An icon that keeps its box doesn't grow or breathe. A tile
-   drawn as a row (.nb-tile-row, kit 16: Applications' Not active and Offered
+   drawn as a row (.nb-tile-row, kit 17: Applications' Not active and Offered
    by your peers) gets its color and its icon without the outline, but no
    lamp: it doesn't light up when you point at it. */
 var touch = window.matchMedia('(hover: none)');

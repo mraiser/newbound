@@ -1222,7 +1222,7 @@ body.nb-details .nb-info { display: inline-grid; }
    (data-nb-app = the app's id; data-nb-tile = on, off or offered), its face
    .nb-tile-face carries the app's icon, .nb-tile-name its name, .nb-tile-more
    its ⋯ and .nb-tile-badge its badge. Applications' gallery uses them.
-   Kit 16: .nb-tile-row is a tile drawn as a row (Applications' Not active
+   Kit 17: .nb-tile-row is a tile drawn as a row (Applications' Not active
    and Offered by your peers), with .nb-tile-sub (its second line) and
    .nb-tile-act (its Turn on or Install); .nb-tile-pill is the status pill
    under a tile (data-nb-pill = warn: it needs you; live: it's doing

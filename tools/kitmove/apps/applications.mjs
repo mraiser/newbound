@@ -269,7 +269,7 @@ export const tasks = [
       await showInactive(t);
       await t.find('button', 'Security, inactive');
       await t.shot('inactive-on');
-      // a tile grays whole; since kit 16 a Not active row grays its icon (the face's ::before) and keeps its name and Turn on
+      // a tile grays whole; since kit 17 a Not active row grays its icon (the face's ::before) and keeps its name and Turn on
       const gray = await t.eval(`(()=>{const b=__km.one('button','Security, inactive'); const card=b.closest('[class*=appcard]')||b; const c=card.closest('.appcard')||card; const f=getComputedStyle(c).filter; return f && f !== 'none' ? f : getComputedStyle(c,'::before').filter;})()`);
       t.expect(/grayscale|saturate/.test(gray || ''), 'an inactive tile is not gray (filter: ' + gray + ')');
       await t.click('button', 'Security, inactive');
