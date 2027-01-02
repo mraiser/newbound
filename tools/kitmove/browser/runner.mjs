@@ -34,6 +34,7 @@ const OUT = resolve(args.out);
 const only = args.only ? String(args.only).split(',') : null;
 const themeCss = args['theme-css'] && existsSync(args['theme-css']) ? readFileSync(args['theme-css'], 'utf8') : null;
 // e.g. "data-theme=half-light;data-hl=colors": attributes the theme needs on <html>
+const LOOK = process.env.KITMOVE_LOOK || '';
 const themeAttrs = String(args['theme-attrs'] || process.env.KITMOVE_THEME_ATTRS || '').split(';').filter(Boolean).map((kv) => kv.split('='));
 mkdirSync(join(OUT, 'calls'), { recursive: true });
 mkdirSync(join(OUT, 'shots'), { recursive: true });
@@ -48,6 +49,11 @@ function T(browser, page, task, ctx) {
     if (!i) throw new Fail(`this task needs instance ${k}, which isn't running`);
     return i;
   };
+  // KITMOVE_LOOK: the people this task has already put in that look ("A:admin");
+  // after that a task's own theme.set stands (kit-room-first-frame, themes-try).
+  // Kept per task, not per browser: the same person in a second browser
+  // (t.profile(), 'admin#fresh') must find the look they picked, not LOOK again.
+  const looked = ctx.looked || (ctx.looked = new Set());
   const t = {
     page, env: state, otherAddress: state.other_address, ctx, task: task.id,
     instance: inst,
@@ -63,6 +69,25 @@ function T(browser, page, task, ctx) {
         await page.setCookie(i.url, sessionCookie(i.url), sid);
       }
       await page.goto(i.url + path, { settle });
+      // KITMOVE_LOOK: every page in that look, the way a person gets it (their
+      // theme record, then this browser's copy in the head lines): picked
+      // here through the kit when the page shows another, then loaded again.
+      // Once per person per task: a task that picks a look itself keeps it.
+      // A published page (KM Parts) starts its kit late: wait for it, or a look
+      // a failed task left behind would stay on the page.
+      const who = on + ':' + String(as || '').split('#')[0];
+      if (LOOK && !looked.has(who)) {
+        looked.add(who);
+        const ready = `!!(document.body && document.body.ui && document.body.ui.theme)`;
+        for (let end = Date.now() + 5000; Date.now() < end && !(await page.eval(ready)); ) await sleep(100);
+        if (await page.eval(`${ready} && document.body.ui.theme.picked() !== ${JSON.stringify(LOOK)}`)) {
+          await page.eval(`new Promise((ok) => document.body.ui.theme.set(${JSON.stringify(LOOK)}, ok))`);
+          // load again the address the task opened: a page may have tidied it
+          // once read (Peers drops #peer=<id> so a reload shows the whole view)
+          await page.eval(`history.replaceState(history.state, '', ${JSON.stringify(i.url + path)})`);
+          await page.reload({ settle });
+        }
+      }
       if (themeCss) {
         await page.eval(`(()=>{const s=document.createElement('style');s.id='kitmove-theme';s.textContent=${JSON.stringify(themeCss)};document.head.appendChild(s);
           for (const [k, v] of ${JSON.stringify(themeAttrs)}) document.documentElement.setAttribute(k, v);})()`);

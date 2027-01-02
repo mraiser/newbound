@@ -141,12 +141,17 @@ class TokenFiles(unittest.TestCase):  # where the tokens are defined isn't check
         self.assertEqual(rules(css, "data/calls/x/x.js"), rules(css.replace("[data-theme=\"half-light\"]", ""), "data/calls/x/x.js"))
 
     def test_real_files_have_no_token_issues(self):
+        # what each defines (kit 16: the look's tokens, --ground among them, are
+        # app.graphite's; app.ui keeps the shared ones and the fonts)
+        has = {dc.TOKENS_CONTROL + ".css": ("--ground:", "@font-face"), dc.UI_CONTROL + ".css": ("--space-8:", "@font-face"),
+               dc.GRAPHITE_CONTROL + ".css": ("--ground:",)}
+        self.assertEqual(set(has), set(dc.TOKEN_FILES))
         for path in dc.TOKEN_FILES:
             text = Path(path).read_text(encoding="utf-8")
             skip = dc.Scanner.token_lines(text)
             raw = text.split("\n")
-            self.assertTrue(any("--ground:" in raw[n - 1] for n in skip), path)
-            self.assertTrue(any("@font-face" in raw[n - 1] for n in skip), path)
+            for want in has[path]:
+                self.assertTrue(any(want in raw[n - 1] for n in skip), (path, want))
             found, _ = dc.Scanner(STD).scan(path, text)
             self.assertEqual([i for i in found if i.line in skip], [], path)
 

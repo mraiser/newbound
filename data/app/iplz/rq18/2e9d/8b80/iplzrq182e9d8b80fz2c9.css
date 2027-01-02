@@ -1,13 +1,10 @@
-/* --- Newbound UI Kit — graphite -------------------------------------
-   The legacy kit's class vocabulary (.titlebar, .card, .textinput, …)
-   restyled onto the bench's graphite palette. Custom-property VALUES
-   here are synced from app.tokens (kit contract v1: the token NAMES
-   are frozen there; this sheet bridges the legacy names onto them).
-   app.tokens is the one source: every token it declares is repeated
-   below with the same value, and tests/tokens.rs fails if they drift.
-   One theme: graphite. body.dark is inert and the dark-mode toggle is
-   retired (ui doctrine, 2026-09). Flat panels and 1px lines; only what
-   floats (popovers, menus, drawers) gets a shadow (DESIGN.md §X.14). */
+/* --- Newbound UI Kit: the base --------------------------------------
+   The parts' shape and all that every look shares (DESIGN.md §X.17, kit
+   16). A look adds its own: Graphite (app.graphite: its palette and a few
+   flat rules, loaded after this sheet) or Half-Light (app.half_light).
+   Token VALUES are app.tokens'; this sheet and app.graphite repeat every
+   one (tests/tokens.rs). Also the legacy class names (.titlebar, .card,
+   …) on the tokens. body.dark is inert (ui doctrine, 2026-09). */
 
 /* Newbound Sans and Newbound Mono: our own fonts, served from the store so
    every OS shows the same letters. Newbound Sans (400, 500, 700) is the UI's
@@ -38,23 +35,6 @@
 }
 
 :root {
-  /* One theme, graphite: tell the browser so its native controls (number
-     spinners, select popups, scrollbars, date pickers) render dark too. */
-  color-scheme: dark;
-  /* graphite palette — value-synced with app.tokens */
-  --ground: #171a1e;
-  --panel: #1f242a;
-  --panel-2: #262c33;
-  --panel-3: #2d343c;
-  --line: #333b44;
-  --line-soft: #2a313a;
-  --text: #d8dee6;
-  --text-dim: #8a94a0;
-  --text-faint: #5c6672;
-  --accent: #f0a63c;
-  --accent-dim: #a9762e;
-  --good: #4fae6e;
-  --danger: #c15a5a;
   /* facet identity hues: same values as app.tokens (app tiles and icons use them) */
   --f-html: #e2725b;
   --f-css: #56a3d9;
@@ -67,14 +47,6 @@
   --paper-edge: #d9d2c4;
   --ink: #2a2620;
   --ink-dim: #7a7264;
-  /* DESIGN.md v1.1 (§X.7): same values as app.tokens */
-  --danger-text: #E08585;
-  --danger-tint: rgba(193,90,90,.12);
-  --accent-tint: rgba(240,166,60,.10);
-  --on-accent: #1A1408;
-  --glass: rgba(31,36,42,.62);
-  --glass-edge: rgba(255,255,255,.07);
-  --scrim: rgba(23,26,30,.7);
   --room: #d8dee6;
   --avatar-1: #3C4C5D;
   --avatar-1-text: #90B2D5;
@@ -99,23 +71,11 @@
   --canvas-3d: #000000;
   --grid-3d: #4B8C2A;
   --this-device: #83BC00;
-  --moon-alerts: #E2725B;
   --moon-alerts-gold: #F4C430;
   --moon-chats: #56A3D9;
   --moon-camera: #56A3D9;
   --moon-fillmore: #38EF7D;
   --moon-files: #56A3D9;
-
-  /* depth (§X.14): graphite panels have a 1 px line and no shadow; only what
-     floats gets one */
-  --shadow-popover: 0 12px 32px rgba(0,0,0,.6);
-  --shadow-drawer: -18px 0 40px rgba(0,0,0,.55);
-  --shadow-paper: 0 6px 22px rgba(0,0,0,.45);
-
-  /* shape (§X.14) */
-  --radius-control: 8px;   /* buttons, fields, tags, icon buttons */
-  --radius-card: 10px;     /* cards, panels, popovers, dialogs */
-  --radius-tile: 25%;      /* app tiles (the icon system) */
   --radius-round: 999px;   /* dots, avatars, counts, pills, banners */
 
   /* sizes (§X.2–§X.5, §X.10–§X.14) */
@@ -1295,15 +1255,14 @@ body.nb-details .nb-info { display: inline-grid; }
 .nb-btn.main { border-color: var(--accent); color: var(--accent); }
 .nb-btn.main:hover { background: var(--accent-tint); }
 .nb-btn.main:focus-visible { background: var(--accent); color: var(--on-accent); }
-.nb-btn.secondary { border-color: var(--line); background: var(--panel-2); color: var(--text); }
+.nb-btn.secondary { color: var(--text); }
 .nb-btn.secondary:hover { background: var(--panel-3); }
 .nb-btn.quiet { color: var(--text-dim); }
 .nb-btn.quiet:hover { color: var(--text); background: var(--panel-2); }
-.nb-btn.danger { border-color: var(--danger); color: var(--danger-text); }
+.nb-btn.danger { color: var(--danger-text); }
 .nb-btn.danger:hover { background: var(--danger-tint); }
 .nb-btn[disabled] { opacity: .45; cursor: default; }
 .nb-btn.main[disabled], .nb-btn.quiet[disabled], .nb-btn.danger[disabled] { background: transparent; }
-.nb-btn.secondary[disabled] { background: var(--panel-2); }
 .nb-ib {
   width: 32px;
   height: 32px;
@@ -1336,10 +1295,8 @@ body.nb-details .nb-info { display: inline-grid; }
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);
-  padding: 0 var(--space-8);
   border: 1px solid var(--line);
   border-radius: var(--radius-round);
-  background: var(--panel-2);
   color: var(--text);
   font: 400 13px/16px var(--sans);
   white-space: nowrap;
@@ -1370,7 +1327,6 @@ body.nb-details .nb-info { display: inline-grid; }
   vertical-align: middle;
   border: 1px solid var(--text-dim);
   border-radius: 4px; /* design-ok: §X.14, the checkbox's box */
-  background: var(--ground);
   cursor: pointer;
 }
 .nb-check:hover { border-color: var(--text); }
@@ -1470,7 +1426,7 @@ body.nb-details .nb-info { display: inline-grid; }
 
 /* tables (§X.22): 32 px header, 40 px rows, the first column on the content's edge */
 .nb-table { width: 100%; font: 400 13px/16px var(--sans); color: var(--text); }
-.nb-table-t { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.nb-table-t { width: 100%; table-layout: fixed; }
 .nb-table-t th {
   height: 32px;
   padding: 0 var(--space-16) 0 0;
@@ -1517,9 +1473,9 @@ body.nb-details .nb-info { display: inline-grid; }
 .nb-cell { display: flex; align-items: center; gap: var(--space-12); min-width: 0; }
 .nb-cell-w { flex: 1; min-width: 0; }
 .nb-cell-t, .nb-cell-s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nb-cell-s { font: 400 12px/16px var(--sans); color: var(--text-dim); } /* design-ok: §X.13, 12 px for a technical detail under its name, as the ⓘ's details */
+.nb-cell-s { font: 400 12px/16px var(--sans); } /* design-ok: §X.13, 12 px for a technical detail under its name, as the ⓘ's details */
 .nb-cell-s.nb-cell-mono { font-family: var(--mono); }
-.nb-cell-ic { width: 16px; height: 16px; flex: none; display: block; opacity: .8; }
+.nb-cell-ic { width: 16px; height: 16px; flex: none; display: block; }
 .nb-table-t th .nb-table-subsep { padding: 0 var(--space-4); }
 .nb-table-li > .nb-cell-ic { align-self: center; }
 .nb-table-t tbody tr:hover { background: var(--panel-2); }
@@ -1581,20 +1537,14 @@ body.nb-details .nb-info { display: inline-grid; }
   position: fixed;
   z-index: 9996;
   width: 200px;
-  padding: var(--space-4);
-  background: var(--panel-2); /* the Design System page's Menu card: --panel-2, --panel-3 under the pointer */
   border: 1px solid var(--line);
-  border-radius: var(--radius-card);
   box-shadow: var(--shadow-popover);
 }
 .nb-tmenu-i {
   display: flex;
   align-items: center;
   width: 100%;
-  height: 32px;
-  padding: 0 10px; /* design-ok: §X.14, menu items' 10 px sides */
   border: 0;
-  border-radius: 6px; /* design-ok: §X.14, menu items' 6 px corners */
   background: transparent;
   color: var(--text);
   font: 400 13px/16px var(--sans);
@@ -1607,8 +1557,7 @@ body.nb-details .nb-info { display: inline-grid; }
 .nb-tmenu-danger { color: var(--danger-text); }
 .nb-tmenu-scrim { position: fixed; inset: 0; z-index: 9995; background: var(--scrim); }
 @media (max-width: 759px) {
-  .nb-tmenu { left: 0; right: 0; bottom: 0; width: auto; border-bottom: 0; border-radius: var(--radius-card) var(--radius-card) 0 0; padding-bottom: env(safe-area-inset-bottom); }
-  .nb-tmenu-i { height: 40px; }
+  .nb-tmenu { left: 0; right: 0; bottom: 0; width: auto; border-bottom: 0; }
 }
 
 /* the page's own search (§X.4, §X.5) */
@@ -1676,7 +1625,7 @@ body.nb-details .nb-info { display: inline-grid; }
 .nb-find:hover img { opacity: 1; }
 .nb-find:focus:not(:focus-visible) { outline: none; }
 .nb-find:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.nb-compact .nb-find { width: 32px; padding: 0; justify-content: center; border-color: transparent; background: transparent; }
+.nb-compact .nb-find { width: 32px; padding: 0; justify-content: center; border-color: transparent; }
 .nb-compact .nb-find:hover { background: var(--panel-2); border-color: transparent; }
 .nb-compact .nb-find img { width: 18px; height: 18px; }
 .nb-compact .nb-find .nb-find-label, .nb-compact .nb-find kbd { display: none; }
@@ -1726,7 +1675,7 @@ body.nb-details .nb-info { display: inline-grid; }
   color: var(--text);
   cursor: pointer;
 }
-.nb-find-it.nb-find-sel { background: var(--panel-2); border-left-color: var(--accent); }
+.nb-find-it.nb-find-sel {} /* each look marks the picked one */
 .nb-find-ic { width: 28px; height: 28px; flex: none; display: grid; place-items: center; }
 .nb-find-ic img { width: 28px; height: 28px; display: block; }
 .nb-find-ic.nb-find-ui img { width: 16px; height: 16px; opacity: .85; }
@@ -1918,19 +1867,16 @@ fieldset.nb-checks legend { padding: 0; margin: 0 0 var(--space-4); font: 400 13
          <span><span class="nb-choice-t">Title</span><span class="nb-choice-d">A line about it</span></span>
          <span class="nb-choice-code">127.0.0.1</span></span></label>
    </div> */
-.nb-choices { display: grid; gap: var(--space-4); }
+.nb-choices { display: grid; }
 .nb-choices .nb-choice { position: relative; display: block; cursor: pointer; }
 .nb-choices .nb-choice input { position: absolute; opacity: 0; pointer-events: none; }
 .nb-choices .nb-choice-box {
-  display: grid; grid-template-columns: 16px 1fr auto; gap: var(--space-8); align-items: start;
-  padding: var(--space-8) var(--space-12); border: 1px solid var(--line); border-radius: var(--radius-control);
-  background: var(--ground);
+  display: grid; grid-template-columns: 16px 1fr auto; gap: var(--space-8); align-items: start; border: 1px solid var(--line);
 }
 .nb-choices .nb-choice-dot {
   width: 16px; height: 16px; border-radius: var(--radius-round); border: 1px solid var(--text-dim); margin-top: 2px; /* design-ok: the 16 px circle centered on the 20 px first line */
   display: flex; align-items: center; justify-content: center;
 }
-.nb-choices .nb-choice input:checked + .nb-choice-box { border-color: var(--accent); }
 .nb-choices .nb-choice input:checked + .nb-choice-box .nb-choice-dot { border-color: var(--accent); }
 .nb-choices .nb-choice input:checked + .nb-choice-box .nb-choice-dot::after { content: ""; width: 8px; height: 8px; border-radius: var(--radius-round); background: var(--accent); }
 .nb-choices .nb-choice input:focus-visible + .nb-choice-box { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -1938,12 +1884,10 @@ fieldset.nb-checks legend { padding: 0; margin: 0 0 var(--space-4); font: 400 13
 .nb-choices .nb-choice-d { display: block; font: 400 13px/20px var(--sans); color: var(--text-dim); }
 .nb-choices .nb-choice-code { font: 400 13px/20px var(--mono); color: var(--text-dim); }
 
-/* an app's whole page (kit 13): the wrapper that fills the window under the
-   header, on the wall. Graphite paints it --ground, as the apps do today; a
-   theme with light on the wall (Half-Light) makes it see-through, so the
-   lamp behind the page shows. An app puts the class on its own wrapper
-   (docs/kit.md); its own background, if it keeps one, loses to a theme's. */
-.nb-page { background: var(--ground); }
+/* an app's whole page (kit 13), under the header, on the wall: each look
+   paints it (Graphite --ground; Half-Light see-through, for the lamp). An
+   app puts it on its own wrapper (docs/kit.md). */
+.nb-page {}
 
 /* switch (§X.11): a 28 × 16 track with a 10 px knob, in a 32 px button */
 .nb-sw {
@@ -1991,7 +1935,6 @@ fieldset.nb-checks legend { padding: 0; margin: 0 0 var(--space-4); font: 400 13
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
-  background: var(--panel);
   border-right: 1px solid var(--line);
   color: var(--text);
   text-align: left;
@@ -2000,7 +1943,7 @@ fieldset.nb-checks legend { padding: 0; margin: 0 0 var(--space-4); font: 400 13
 .nb-side-list { flex: 1; min-height: 0; overflow-y: auto; }
 .nb-side-rows { margin: 0; padding: 0; list-style: none; }
 /* small UPPERCASE mono labels (§X.9) */
-.nb-mlabel { margin: 0; font: 400 11px/16px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--text-dim); }
+.nb-mlabel { margin: 0; color: var(--text-dim); }
 .nb-side .nb-mlabel { padding: 14px var(--space-16) 6px; } /* design-ok: §X.14, the side list's section label (14 px above, 6 px below) */
 .nb-row {
   position: relative;
@@ -2013,7 +1956,6 @@ fieldset.nb-checks legend { padding: 0; margin: 0 0 var(--space-4); font: 400 13
   color: var(--text);
 }
 .nb-row:hover { background: var(--panel-2); }
-.nb-row.on { background: var(--panel-2); border-left-color: var(--accent); }
 /* the row's button: its words start 16 px in (2 + 14), on the list's one left line */
 .nb-row-b {
   flex: 1;
@@ -2063,7 +2005,7 @@ fieldset.nb-checks legend { padding: 0; margin: 0 0 var(--space-4); font: 400 13
 }
 /* 344 px, like the ⓘ popover and the You menu */
 .nb-pop { width: 344px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); border-radius: var(--radius-card); box-shadow: var(--shadow-popover); }
-.nb-drawer { right: 0; bottom: 0; width: var(--drawer-width); max-width: 100vw; border-width: 0 0 0 1px; box-shadow: var(--shadow-drawer); }
+.nb-drawer { right: 0; bottom: 0; width: var(--drawer-width); max-width: 100vw; box-shadow: var(--shadow-drawer); }
 .nb-pop-h, .nb-drawer-h {
   flex: none;
   display: flex;
@@ -2098,13 +2040,12 @@ fieldset.nb-checks legend { padding: 0; margin: 0 0 var(--space-4); font: 400 13
   padding: 0 var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-round);
-  background: var(--panel-3);
   color: var(--text);
   font: 500 11px/1 var(--sans);
   font-variant-numeric: tabular-nums;
   vertical-align: middle;
 }
-.nb-count.red { border-color: var(--danger); background: var(--danger-tint); color: var(--danger-text); }
+.nb-count.red { border-color: var(--danger); color: var(--danger-text); }
 
 /* help (§X.13, ui.version 6): the kit's drawer with the app's guide. The
    search and the tabs stay put at the top, the section scrolls, a footer
@@ -2120,7 +2061,6 @@ html.nb-beside :is(.nb-frame > [data-region], .nb-slot, .nb-connbar) { margin-ri
   padding: 0 10px; /* design-ok: §X.14, fields' 10 px sides */
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
-  background: var(--ground);
   color: var(--text-dim);
 }
 .nb-help-find:focus-within { border-color: var(--accent); }
@@ -2133,10 +2073,6 @@ html.nb-beside :is(.nb-frame > [data-region], .nb-slot, .nb-connbar) { margin-ri
 .nb-help-tab {
   display: flex;
   align-items: center;
-  padding: 0 var(--space-12);
-  margin: 0 0 -1px; /* design-ok: the chosen tab's 2 px line sits on the row's 1 px line, as the header's tabs do */
-  border: 0;
-  border-bottom: 2px solid transparent;
   background: none;
   color: var(--text-dim);
   font: 500 14px/20px var(--sans);
@@ -2156,18 +2092,16 @@ html.nb-beside :is(.nb-frame > [data-region], .nb-slot, .nb-connbar) { margin-ri
   display: flex;
   align-items: center;
   min-height: 32px;
-  padding: 0 var(--space-16);
   border: 0;
-  border-left: 2px solid transparent;
   background: none;
   color: var(--text-dim);
   font: 400 13px/20px var(--sans);
   text-align: left;
   cursor: pointer;
 }
-.nb-help-tocrow.sub { padding-left: var(--space-32); }
+.nb-help-tocrow.sub {} /* each look indents it */
 .nb-help-tocrow:hover { color: var(--text); }
-.nb-help-tocrow[aria-current="true"] { color: var(--text); border-left-color: var(--accent); background: var(--panel-2); }
+.nb-help-tocrow[aria-current="true"] { color: var(--text); border-left-color: var(--accent); }
 .nb-help-tocrow:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .nb-help-sec { color: var(--text); font: 400 14px/22px var(--sans); }
 .nb-help-sec h3 { margin: var(--space-8) 0; font: 500 16px/24px var(--sans); color: var(--text); }
@@ -2210,7 +2144,7 @@ body.nb-details .nb-help-fid { display: inline; font-size: 11px; color: var(--te
 /* Show me: after a step that names a control on the page */
 .nb-help-sec li > .nb-help-show { display: flex; margin-top: var(--space-8); }
 .nb-help-show[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
-.nb-help-ring { position: fixed; z-index: 9995; border: 2px solid var(--accent); border-radius: 10px; box-shadow: 0 0 0 4px var(--accent-tint); pointer-events: none; } /* design-ok: the ring's corners follow the control's 8 px with its 6 px gap, rounded down */
+.nb-help-ring { position: fixed; z-index: 9995; border: 2px solid var(--accent); border-radius: 10px; pointer-events: none; } /* design-ok: the ring's corners follow the control's 8 px with its 6 px gap, rounded down */
 .nb-help-tip { position: fixed; z-index: 9995; padding: 6px 10px; border: 1px solid var(--accent); border-radius: var(--radius-control); background: var(--panel); color: var(--text); font: 400 13px/20px var(--sans); white-space: nowrap; box-shadow: var(--shadow-popover); pointer-events: none; } /* design-ok: §X.14, a tooltip's 6 × 10 px */
 .nb-help-bar { position: fixed; z-index: 9996; left: var(--space-16); right: var(--space-16); bottom: var(--space-16); display: flex; align-items: center; gap: var(--space-8); min-height: 48px; padding: 0 var(--space-8) 0 var(--space-16); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--panel); box-shadow: var(--shadow-popover); color: var(--text); font: 400 13px/20px var(--sans); }
 .nb-help-bar .nb-btn { margin-left: auto; }
@@ -2265,9 +2199,11 @@ body.nb-details .nb-help-fid { display: inline; font-size: 11px; color: var(--te
     width: auto;
     max-width: none;
     max-height: 80vh;
-    border-width: 1px 1px 0;
-    border-radius: var(--radius-card) var(--radius-card) 0 0;
     box-shadow: var(--shadow-popover);
     padding-bottom: env(safe-area-inset-bottom);
+  }
+  .nb-pop {
+    border-width: 1px 1px 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
   }
 }
