@@ -805,8 +805,8 @@ Each item is linked to a feature, or says why it isn't one.
 | `dev.signature` | shortcut | alt+ctrl+meta+, | `DEV-L49` |
 | `dev.signature` | shortcut | alt+ctrl+meta+: | `DEV-L49` |
 | `dev.signature` | shortcut | alt+meta+Backspace | `DEV-L49` |
+| `dev.toast` | handler | nb-ui-ready (document) | internal: a message sent before app.ui is ready waits for it, then goes to the kit's toast (ui.toast), which hides itself; dev.toast's own 2.6 s timer went with its fallback strip (the strip's .nb-toast also restyled the kit's toast) |
 | `dev.toast` | kit_api | ui.toast | internal: the shared toast every control speaks through (dev.toast.show), now drawn by the kit (§X.21) |
-| `dev.toast` | timer | setTimeout 2600 in show | internal: hides the shared status toast 2.6 s after each message; the toast is the voice of many features (DEV-11, DEV-14, DEV-30…), not a feature of its own |
 
 ## Notes from the Half-Light parity list
 
