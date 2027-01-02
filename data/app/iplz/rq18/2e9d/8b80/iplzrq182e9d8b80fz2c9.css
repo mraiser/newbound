@@ -1907,7 +1907,7 @@ textarea.nb-input { height: auto; min-height: var(--control-height); padding: 5p
 .nb-gfx-l output { color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .nb-gfx .nb-setrow { border-bottom: 0; }
 .nb-grange { display: block; width: 100%; margin: 0; accent-color: var(--accent); }
-.nb-gmore { margin: var(--space-8) 0 0 -15px; } /* design-ok: a quiet button's words line up with the content's edge (14 px padding + 1 px border) */
+.nb-gmore { margin: var(--space-8) 0 0 calc(-1 * var(--nb-quiet-side)); } /* a quiet button's words line up with the content's edge (each look's --nb-quiet-side) */
 .nb-gback { margin-top: var(--space-24); }
 /* the finer effects only with Show details */
 body:not(.nb-details) .nb-gdet { display: none; }
