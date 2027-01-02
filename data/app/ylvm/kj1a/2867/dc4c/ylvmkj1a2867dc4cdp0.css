@@ -2,7 +2,9 @@
    52 px, --panel, 1 px --line under it. Left: ⌂ (app.home), the title (the
    page's h1), then ▸ and the tabs or an opened item's path. Right, from the
    edge in: You · the bell · a line · ? · ⚙ · Show details · Newbound search
-   (app.ui's .nb-find) · the one page action. Nothing in the center. Gaps: 12 px on the left, 8 px on the right; 16 px edges. */
+   (app.ui's .nb-find) · the one page action. Nothing in the center. Gaps: 8 px on the left, 4 px on the right, 6 px either side of
+   the line; 24 px edges, 8 px on phones (v1.22). Tabs start 20 px after ▸;
+   on phones the left side's gaps are 4 px (v1.23). */
 /* Sizes include borders, whether or not the page loads app.tokens. The bar
    itself is 52 px plus its 1 px line, so 32 px controls sit on whole pixels
    (10 px above and below). */
@@ -13,8 +15,8 @@
   height: var(--header-height);
   display: flex;
   align-items: center;
-  gap: var(--space-12);
-  padding: 0 var(--space-16);
+  gap: var(--space-8);
+  padding: 0 var(--space-24);
   background: var(--panel);
   border-bottom: 1px solid var(--line);
   color: var(--text);
@@ -47,7 +49,7 @@
   display: flex;
   align-items: stretch;
   align-self: stretch;
-  gap: var(--space-12);
+  gap: var(--space-8);
   min-width: 0;
 }
 .nb-hdr-title {
@@ -79,7 +81,7 @@
 .nb-hdr-steps {
   display: flex;
   align-items: center;
-  gap: var(--space-12);
+  gap: var(--space-8);
   min-width: 0;
   font: 500 16px/24px var(--disp);
   color: var(--text-dim);
@@ -108,6 +110,9 @@
    amber line on the header's bottom edge */
 .nb-hdr-tabs, .nb-hdr-tabrow { display: flex; align-self: stretch; gap: var(--space-4); }
 .nb-hdr-tabs[hidden], .nb-hdr-tabrow[hidden] { display: none; }
+/* in the header the first tab starts 20 px after ▸: the path's 8 px gap
+   and 12 more (v1.23, HL-Design's header); the tab row keeps its edge */
+.nb-hdr-path > .nb-hdr-tabs { margin-left: var(--space-12); }
 .nb-hdr-tab {
   display: flex;
   align-items: center;
@@ -131,7 +136,7 @@
    It only ever scrolls sideways. */
 .nb-hdr-tabrow {
   height: var(--row-height);
-  padding: 0 var(--space-16);
+  padding: 0 var(--space-24);
   background: var(--panel);
   box-shadow: inset 0 -1px 0 var(--line);
   overflow-x: auto;
@@ -142,7 +147,7 @@
 .nb-hdr-right {
   display: flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-4);
   margin-left: auto;
   flex: none;
 }
@@ -181,8 +186,11 @@
    the bell's and You's lines (after it) hide. The icon is the library's own
    svg as a mask, so it takes this look's colors; open, it is amber, as in
    the approved mockup. */
-.nb-hdr-addons { display: flex; align-items: center; gap: var(--space-8); flex: none; }
+.nb-hdr-addons { display: flex; align-items: center; gap: var(--space-4); flex: none; }
 .nb-hdr-addons-vsep { width: 1px; height: 20px; flex: none; background: var(--line); }
+/* every line in the header (before the bell and You, app.alerts' and app.ui's,
+   and the add-ons') has 6 px on either side, after the 4 px gap (v1.22) */
+.nb-hdr .nb-hdr-vsep, .nb-hdr .nb-you-vsep, .nb-hdr-addons-vsep { margin: 0 6px; } /* design-ok: §X.2, the line's 6 px on either side */
 .nb-hdr-addons:not([hidden]) ~ .nb-hdr-vsep,
 .nb-hdr-addons:not([hidden]) ~ .nb-you-vsep { display: none; }
 .nb-hdr-addon-ic {
@@ -293,7 +301,7 @@
    both keep their names as a tooltip and for screen readers. It goes by this
    header's own title, tabs and action, not by a width. Under 760 px the tabs
    get their own row, with the page action at its right end. ⌂, ?, ⚙, the
-   bell, You and the 16 px edges never move. */
+   bell, You and the 24 px edges (8 px on phones) never move. */
 .nb-compact .nb-hdr-action.nb-hdr-has-ic { width: var(--control-height); padding: 0; justify-content: center; }
 .nb-compact .nb-hdr-sw { padding: 0 6px; } /* design-ok: §X.11, the switch's 6 px sides: a 40 × 32 px target with no words */
 .nb-compact .nb-hdr-sw-label, .nb-compact .nb-hdr-action.nb-hdr-has-ic .nb-hdr-action-label {
@@ -308,6 +316,14 @@
   border: 0;
 }
 @media (max-width: 759px) {
+  /* phones: 8 px edges, the tab row's too (v1.22) */
+  .nb-hdr, .nb-hdr-tabrow { padding: 0 var(--space-8); }
+  /* and the left side's gaps are 4 px: ⌂ (or ‹), the title, ▸ and the
+   steps (v1.23, HL-Design's phone header). The left side still ends 8 px
+   before the right one. Only where ⌂ and ‹ sit in the header itself: an
+   app that gathers them into a plate of its own (Peers) spaces them there */
+  .nb-hdr-path { gap: var(--space-4); }
+  .nb-hdr > .data-control > .nb-home, .nb-hdr > .nb-hdr-back { margin-right: calc(-1 * var(--space-4)); }
   /* with You, Show details is in its menu instead (§X.2, §X.17) */
   .nb-hdr.nb-hdr-has-you .nb-hdr-sw { display: none; }
 }

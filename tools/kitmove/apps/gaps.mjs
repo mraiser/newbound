@@ -394,14 +394,16 @@ export const gapsTasks = [
   },
   {
     id: 'kit-tabs-row', group: 'parts', features: [], timeout: 300,
-    title: 'Alex\'s pick A: when even the compact header would cut the title (Automations\' four tabs, 760 to about 840 px), the tabs get their own row, as on phones, the action at its end as its icon; by fit, not by a width; back in the header as soon as it fits, with no flip-flop; Half-Light styles it',
+    title: 'Alex\'s pick A: when even the compact header would cut the title (Automations\' four tabs, 760 to about 820 px with v1.22\'s sizes), the tabs get their own row, as on phones, the action at its end as its icon; by fit, not by a width; back in the header as soon as it fits, with no flip-flop; Half-Light styles it',
     run: async (t) => {
       const M = `(() => { const tl = document.querySelector('.nb-hdr-title'), h = document.querySelector('.nb-hdr'), row = document.querySelector('.nb-hdr-tabrow'), a = document.querySelector('.nb-hdr-action');
         const R = (e) => e.getBoundingClientRect();
         return { cut: tl.scrollWidth > tl.clientWidth || h.scrollWidth > h.clientWidth, titleW: Math.round(R(tl).width), own: !row.hidden && row.querySelectorAll('.nb-hdr-tab').length === 4,
           inHeader: document.querySelectorAll('.nb-hdr .nb-hdr-tab').length, actInRow: !!a.closest('.nb-hdr-tabrow'), actW: Math.round(R(a).width), actRight: Math.round(innerWidth - R(a).right),
           compact: !!document.querySelector('.nb-compact .nb-hdr'), rowOver: row.hidden ? 0 : row.scrollWidth - row.clientWidth,
-          rowBg: getComputedStyle(row).backgroundColor, theme: document.documentElement.getAttribute('data-theme') }; })()`;
+          rowBg: getComputedStyle(row).backgroundColor, theme: document.documentElement.getAttribute('data-theme'),
+          // v1.23: in the header the first tab starts 20 px after ▸
+          sepTab: (() => { const sep = h.querySelector('.nb-hdr-path > .nb-hdr-sep'), t0 = h.querySelector('.nb-hdr-tabs .nb-hdr-tab'); return sep && t0 && sep.getClientRects().length && t0.getClientRects().length ? Math.round((R(t0).left - R(sep).right) * 10) / 10 : null; })() }; })()`;
       const bad = [], seen = [];
       const at = async (w) => { await t.viewport(w, 900, false); await t.sleep(350); const x = await t.eval(M); await t.sleep(250); const y = await t.eval(M);
         seen.push(w + (x.own ? ' row' : ' hdr') + (x.cut ? ' CUT' : ''));
@@ -419,12 +421,13 @@ export const gapsTasks = [
           for (const w of [1440, 1024, 900, 860, 840, 820, 800, 780, 760, 780, 800, 820, 840, 860, 900, 1024, 1440]) {
             const x = await at(w);
             if (x.cut) bad.push(look + ' ' + w + ': the title is cut ' + JSON.stringify(x));
-            if (x.own && !(x.actInRow && x.actW === 32 && x.actRight === 16 && x.compact && x.inHeader === 0 && x.rowOver <= 0)) bad.push(look + ' ' + w + ': the row isn\'t laid out as on phones ' + JSON.stringify(x));
+            if (x.own && !(x.actInRow && x.actW === 32 && x.actRight === 24 && x.compact && x.inHeader === 0 && x.rowOver <= 0)) bad.push(look + ' ' + w + ': the row isn\'t laid out as on phones ' + JSON.stringify(x));
             if (w >= 900 && x.own) bad.push(look + ' ' + w + ': the tabs left the header though the compact header fits');
+            if (!x.own && !(x.sepTab !== null && Math.abs(x.sepTab - 20) <= 0.5)) bad.push(look + ' ' + w + ': the first tab isn\'t 20 px after ▸ (v1.23) ' + JSON.stringify(x));
           }
-          // loaded straight at 820, 760 and 800 (the bell, You and the search box arrive after the first look): the row
+          // loaded straight at 800, 760 and 780 (the bell, You and the search box arrive after the first look): the row
           let x;
-          for (const w of [820, 760, 800]) {
+          for (const w of [800, 760, 780]) {
             await t.viewport(w, 900, false);
             await fresh(t, 'part=state&kind=empty');
             await automationsHeader(t);
@@ -505,7 +508,7 @@ export const gapsTasks = [
           const R = (e) => e.getBoundingClientRect();
           return { over: row.scrollWidth - row.clientWidth, right: Math.round(innerWidth - R(a).right), cut: tabs.filter((x) => x.scrollWidth > x.clientWidth || R(x).right > R(a).left).map((x) => x.textContent),
             n: tabs.length, pad: getComputedStyle(tabs[0]).paddingLeft }; })()`);
-        if (!(r.n === 4 && r.over <= 0 && r.right === 16 && !r.cut.length)) bad.push(w + ': ' + JSON.stringify(r));
+        if (!(r.n === 4 && r.over <= 0 && r.right === 8 && !r.cut.length)) bad.push(w + ': ' + JSON.stringify(r));
         await t.shot('tabrow-' + w);
       }
       t.expect(!bad.length, bad.join(' | '));

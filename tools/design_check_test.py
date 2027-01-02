@@ -65,7 +65,7 @@ class Standard(unittest.TestCase):
     def test_v18(self):
         self.assertEqual(STD.tokens["--scrim"], "rgba(23,26,30,.7)")
         self.assertEqual(STD.breakpoints, {760})  # v1.14: no narrow width; the header goes compact when it doesn't fit
-        self.assertEqual((STD.comp_spacing, STD.comp_sizes, STD.comp_radii), ({6, 10, 14}, {12}, {4, 6}))
+        self.assertEqual((STD.comp_spacing, STD.comp_sizes, STD.comp_radii), ({6, 10, 12, 14}, {12}, {4, 6}))  # v1.22: the search box's 12 px sides
         self.assertNotIn("--moon-alerts", STD.peers_only)  # v1.7: coral means alerts
         self.assertIn("--moon-alerts-gold", STD.peers_only)  # v1.10: the gold is the Alerts moon's only
 

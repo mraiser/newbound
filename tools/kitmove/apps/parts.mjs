@@ -351,11 +351,11 @@ export const partsTasks = [
     title: 'Header: one center line; full while it fits, compact when the full header doesn\'t fit (v1.14: Newbound search its icon, Show details only its switch, the action only its icon, names kept), never by a width; the title is never cut; back to full as soon as it fits; on a phone the action ends the tab row',
     run: async (t) => {
       const at = async (w, h, mobile) => { await t.viewport(w, h, mobile); await open(t, 'part=state&kind=empty'); return t.eval(HEADER); };
-      const full = (x) => x.swWords && x.actWords && x.findW === 220 && !x.compact;
+      const full = (x) => x.swWords && x.actWords && x.findW === 320 && !x.compact;
       const compact = (x) => !x.swWords && x.swName === 'Show details' && x.swW === 40 && !x.actWords && x.actName === 'New automation' && x.findW === 32 && x.compact;
       // KM Parts has the widest header an app has: a title, three tabs and an action
       const wide = await at(1440, 900, false);
-      t.expect(wide.worst <= 0.5 && wide.edge === 16, '1440: ' + JSON.stringify(wide));
+      t.expect(wide.worst <= 0.5 && wide.edge === 24, '1440: ' + JSON.stringify(wide));
       t.expect(full(wide) && !wide.titleCut, '1440 is full, the title whole: ' + JSON.stringify(wide));
       await t.shot('header-1440');
       const mid = await at(1100, 800, false);
@@ -365,7 +365,7 @@ export const partsTasks = [
       t.expect(compact(ten) && !ten.titleCut && !ten.fullFits && ten.worst <= 0.5, '1024 is compact, "Automations" whole: ' + JSON.stringify(ten));
       await t.shot('header-1024');
       const nar = await at(1023, 768, false);
-      t.expect(compact(nar) && !nar.titleCut && nar.worst <= 0.5 && nar.edge === 16, '1023 is compact, "Automations" whole: ' + JSON.stringify(nar));
+      t.expect(compact(nar) && !nar.titleCut && nar.worst <= 0.5 && nar.edge === 24, '1023 is compact, "Automations" whole: ' + JSON.stringify(nar));
       await t.shot('header-1023');
       // a short header (a title, no tabs, no action) stays full in the same
       // window: it goes by its own contents, not by the width. The page's
@@ -381,7 +381,7 @@ export const partsTasks = [
       const short = await t.eval(HEADER);
       const bare = await t.eval("({ tabs: document.querySelectorAll('.nb-hdr-tab').length, action: !!document.querySelector('.nb-hdr-action:not([hidden])') })");
       t.expect(!bare.tabs && !bare.action, 'the short header has tabs or an action: ' + JSON.stringify(bare));
-      t.expect(short.swWords && short.findW === 220 && !short.compact && !short.titleCut && short.worst <= 0.5, '1023, a short header is full: ' + JSON.stringify(short));
+      t.expect(short.swWords && short.findW === 320 && !short.compact && !short.titleCut && short.worst <= 0.5, '1023, a short header is full: ' + JSON.stringify(short));
       await t.shot('header-1023-short');
       // Applications' header is short too: full at 1023 (its own title bar
       // before its move onto the kit, app:header after)
@@ -390,7 +390,7 @@ export const partsTasks = [
       await t.until(() => t.eval(`!!${BAR} && !!${BAR}.querySelector('.nb-find')`), 'Applications\' Newbound search', 15000);
       await t.sleep(300);
       const apps = await t.eval(`({ w: Math.round(${BAR}.querySelector('.nb-find').getBoundingClientRect().width), compact: ${BAR}.classList.contains('nb-compact') || !!${BAR}.closest('.nb-compact') })`);
-      t.expect(apps.w === 220 && !apps.compact, '1023, Applications is full: ' + JSON.stringify(apps));
+      t.expect(apps.w === 320 && !apps.compact, '1023, Applications is full: ' + JSON.stringify(apps));
       // resizing, without a reload: compact only when the full header doesn't
       // fit, back to full as soon as it does, the title never cut
       await at(1440, 900, false);
@@ -405,7 +405,7 @@ export const partsTasks = [
       }
       t.ctx.note = seen.join(', ');
       const ph = await at(390, 844, true);
-      t.expect(ph.actInRow && !ph.swShown && ph.edge === 16 && ph.findW === 32 && ph.compact, '390: ' + JSON.stringify(ph));
+      t.expect(ph.actInRow && !ph.swShown && ph.edge === 8 && ph.findW === 32 && ph.compact, '390: ' + JSON.stringify(ph));
       await t.find('button', 'You: Test Admin');
       await t.shot('header-390');
       await t.viewport(1440, 900, false);
