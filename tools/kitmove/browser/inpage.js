@@ -179,7 +179,10 @@
       const alt = (lab && visibleSelf(lab)) ? lab : (el.nextElementSibling && visibleSelf(el.nextElementSibling) ? el.nextElementSibling : el.closest('label'));
       if (alt) { alt.scrollIntoView({ block: 'center' }); target = alt; }
     }
-    const r = target.getBoundingClientRect();
+    // an inline element that wraps (a link over two lines): the middle of its
+    // box can be the text between its pieces, so aim at its first piece
+    const rs = target.getClientRects();
+    const r = rs.length > 1 ? rs[0] : target.getBoundingClientRect();
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
     const top = document.elementFromPoint(x, y);
     const covered = top && top !== target && !target.contains(top) && !(top.closest && top.closest('label') && top.closest('label').control === el) && !(target.contains && top.contains(target));
