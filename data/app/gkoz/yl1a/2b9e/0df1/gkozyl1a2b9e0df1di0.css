@@ -2256,10 +2256,10 @@
     animation: nba-grow .22s cubic-bezier(.22, .8, .24, 1); /* design-ok: HL-Design's panels open */
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  :root[data-theme="half-light"] .nba-pop {
-    animation: none;
-  }
+/* still while Half-Light holds still (its script's still(): the lamp Still or
+   Off, a slow computer shown it anyway, less motion asked for) */
+:root[data-theme="half-light"]:not([data-nb-moving]) .nba-pop {
+  animation: none;
 }
 /* no lines inside: the title row and the filter row stand on space alone */
 :root[data-theme="half-light"] .nba-pop-h,
@@ -2796,4 +2796,25 @@
   :root[data-theme="half-light"] .nb-tile[data-nb-tile] {
     scale: none !important;
   }
+}
+
+/* ---- 13. The passage: opening an app and going back (HL-Design's passage) ----
+   A page change is a view transition, with Reduce motion off. The page you
+   leave names what leaves with you; the new page's script plays the passage
+   (the light grows from the tile's door, the icon flies, the words slide
+   in). Until it runs, the old picture holds; a page without it gets a short
+   fade after a second. Graphite never opts in */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+:root[data-theme="half-light"]::view-transition-group(*) {
+  animation-delay: 1s;
+}
+/* the icon waits where it lands while its copy flies in: the header's
+   before the app's name, a tile's on Applications */
+:root[data-theme="half-light"][data-nb-passing] .nb-hdr-path::before {
+  visibility: hidden;
+}
+:root[data-theme="half-light"] .nb-tile[data-nb-landing] .nb-tile-face {
+  background-image: none !important; /* over the picture the script puts on the face */
 }

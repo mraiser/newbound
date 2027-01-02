@@ -13,14 +13,19 @@
    The light is one small shader (WebGL) that adds up what each lamp throws
    on the wall behind the page: true distance falloff in linear light, with a
    pinch of noise so nothing bands. It draws only when something changes, and
-   about 30 times a second for the flame. A computer that draws it slowly
+   every frame for the flame (30 a second on a computer that draws it in
+   software). It also plays the passage from one page to the next and the
+   glimmer on arriving (below). A computer that draws it slowly
    (no graphics card: about 10 frames a second in the mockup) shows Graphite
    instead, so it stays quick (kit 12: app.ui checks the graphics driver's
    name; this script measures the first frames and tells fx.weak). The
    person's theme stays Half-Light, on their other devices too. Shown here
    anyway (the person's pick on Applications ▸ Themes, or tried in a tab),
    such a computer gets the still picture, the stylesheet's lamp, which costs
-   nothing. "Reduce motion" stops the flame and every fade. */
+   nothing. What moves follows one rule (still(), below): the passage, the
+   candle, the glimmer, the loading door and a panel growing in all hold
+   still with the lamp Still or Off, on a slow computer shown it anyway, and
+   with Reduce motion. "Reduce motion" also stops every fade. */
 
 var R = document.documentElement;
 var GAIN = .085;              /* what "Brightness 100%" means (the mockup's) */
@@ -36,11 +41,11 @@ var EFFECTS = [
   { id: 'lamp', group: 'Light', name: 'Ceiling lamp', type: 'choice', value: 'auto',
     options: [{ value: 'auto', name: 'Moving where this computer can' }, { value: 'moving', name: 'Moving' },
               { value: 'still', name: 'Still' }, { value: 'off', name: 'Off' }],
-    help: 'The lamp over every page. A computer without a graphics card shows Graphite instead; shown there anyway, the lamp stands still.' },
+    help: 'The lamp over every page. Still or Off, nothing else in Half-Light moves either. A computer without a graphics card shows Graphite instead; shown there anyway, the lamp stands still.' },
   { id: 'brightness', group: 'Light', name: 'Brightness', type: 'range', value: 50, min: 20, max: 70, step: 5, unit: '%' },
   { id: 'flame', group: 'Light', name: 'Flame', type: 'choice', value: 'candle',
     options: [{ value: 'candle', name: 'Candle' }, { value: 'steady', name: 'Steady' }],
-    help: 'A candle moves a little. "Reduce motion" keeps it steady.' },
+    help: 'A candle moves a little. It holds steady when the lamp stands still or motion is off.' },
   { id: 'shape', group: 'Light', name: 'Shape', type: 'choice', value: 'down',
     options: [{ value: 'pool', name: 'Pool' }, { value: 'down', name: 'Downlight' }, { value: 'cove', name: 'Along the ceiling' }] },
   { id: 'reach', group: 'Light', detail: true, name: 'Reach', type: 'range', value: 460, min: 120, max: 800, step: 20, unit: 'px',
@@ -91,7 +96,7 @@ var FS = 'precision highp float;uniform vec2 R;uniform float D,NS,CR,Z1,Z2,SH;un
   'gl_FragColor=vec4(c+n*NS/255.,1.);}';
 
 var L = {
-  cv: null, g: null, u: null, on: false, mode: '', raf: 0, last: 0, lastDraw: 0,
+  cv: null, g: null, u: null, on: false, mode: '', raf: 0, last: 0, lastDraw: 0, soft: false,
   room: { f: [1, 1, 1], t: [1, 1, 1], c: [1, 1, 1], t0: 0, d: 0 },
   I: { f: 0, t: 0, c: 0, t0: 0, d: 0 },          /* the lamp's brightness, fading */
   times: [], checked: false,
@@ -150,7 +155,9 @@ function setMode(m) {
       lampEffect.note = 'This computer shows it still: it has no graphics card for the moving light.';
       m = 'still';
     } else {
-      L.cv = fx.add(cv); L.g = g;
+      L.cv = fx.add(cv); L.g = g; L.soft = softwareGL(g);
+      /* Moving, picked by hand on a computer without a graphics card: say so */
+      if (L.soft && fx.get('lamp') === 'moving') lampEffect.note = 'This computer draws the moving lamp slowly, so it may feel sluggish here. \u201cMoving where this computer can\u201d keeps it still.';
       fx.on(cv, 'webglcontextlost', function(e) { e.preventDefault(); L.g = null; });
       fx.on(cv, 'webglcontextrestored', function() { L.g = glInit(cv); kick(); });
       document.body.appendChild(cv);
@@ -169,10 +176,28 @@ function setMode(m) {
     aim(fx.motion() ? 600 : 0);
   }
   plateSync();
+  stillSync();
+}
+
+/* ---------- still: one rule for everything that moves ----------
+   Half-Light's movement (the passage between pages, the candle, the glimmer,
+   the loading door's breathing, a panel, drawer or menu growing in) plays
+   only while the lamp moves: not with the lamp Still or Off, not on a slow
+   computer shown Half-Light anyway (its lamp stands still), and not when the
+   person asks for less motion (fx.motion(): Reduce motion, and ⚙'s Motion
+   once app.ui has it). The html carries it as data-nb-moving, for the
+   stylesheet's part (the bell's panel grows in there). */
+function still() { return L.mode !== 'moving' || !fx.motion(); }
+function stillSync() {
+  if (still()) R.removeAttribute('data-nb-moving');
+  else R.setAttribute('data-nb-moving', '');
+  if (DR.mo) doorScan();
 }
 
 /* ---------- where the lamp hangs ---------- */
 function roomSize() { return Math.max(.5, Math.min(1, innerWidth / 1000)); }
+/* the room's lamp as it is now: where, how big, how bright, its color, its shape (1: the ceiling's) */
+function ceiling() { var q = spot(); return { x: q[0], y: q[1], s: roomSize(), I: Math.max(0, L.I.c), col: L.room.c, b: 1 }; }
 function spot() {
   var h = fx.get('height');
   if (hall()) return [innerWidth < ui.PHONE ? 110 : 210, -h];
@@ -204,9 +229,13 @@ function recolor(ms) {
 /* ---------- drawing ---------- */
 function ease(t) { return t * t * (3 - 2 * t); }
 function step(o, now) { var t = o.d ? Math.max(0, Math.min(1, (now - o.t0) / o.d)) : 1; return [ease(t), t < 1]; }
+/* the candle (HL-Design core/light.js): every lamp on the wall breathes with
+   it, the ceiling's and the apps' own. Its clock is the wall clock, not the
+   page's, so it goes on in step from one page to the next (a passage hands
+   the light over without a jump) */
 function flame(now) {
-  if (fx.get('flame') !== 'candle' || !fx.motion()) return 1;
-  var s = now / 1000;
+  if (fx.get('flame') !== 'candle' || still()) return 1;
+  var s = (performance.timeOrigin + now - passLag(now)) / 1000;
   return 1 + .10 * (Math.sin(s * 2.1) + Math.sin(s * 3.7 + 1) * .6 + Math.sin(s * 7.3) * .25);
 }
 function kick() { if (!L.raf && L.mode === 'moving') L.raf = fx.frame(frame); }
@@ -217,10 +246,11 @@ function frame(now) {
   L.I.c = L.I.f + (L.I.t - L.I.f) * a[0];
   L.room.c = mix(L.room.f, L.room.t, b[0]);
   GL.dim.c = GL.dim.f + (GL.dim.t - GL.dim.f) * d[0];
-  var busy = a[1] || b[1] || d[1] || (L.tiles && L.tiles.step(now));
-  var candle = fx.get('flame') === 'candle' && fx.motion();
-  /* the flame alone needs no more than 30 frames a second */
-  if (busy || !candle || now - L.lastDraw >= 32) draw(now);
+  var busy = a[1] || b[1] || d[1] || (L.tiles && L.tiles.step(now)) || passStep(now);
+  var candle = fx.get('flame') === 'candle' && !still();
+  /* every frame, as the mockup draws it (at 30 a second the flame moves in
+     steps twice as big); a computer drawing it in software keeps to 30 */
+  if (busy || !candle || !L.soft || now - L.lastDraw >= 32) draw(now);
   if (busy || candle) kick();
 }
 function draw(now) {
@@ -229,10 +259,16 @@ function draw(now) {
   var D = Math.min(2, devicePixelRatio || 1), w = Math.round(innerWidth * D), h = Math.round(innerHeight * D);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   g.viewport(0, 0, w, h);
-  var u = L.u, q = spot(), P = new Float32Array(32), Q = new Float32Array(32);
-  P.set([q[0], q[1], roomSize(), Math.max(0, L.I.c) * flame(now) * GL.dim.c], 0);
-  Q.set([L.room.c[0], L.room.c[1], L.room.c[2], 1], 0);
-  TL.halls().forEach(function(t, i) { P.set([t.x, t.y, t.s, t.I * GL.dim.c], (i + 1) * 4); Q.set([t.col[0], t.col[1], t.col[2], 0], (i + 1) * 4); });
+  var u = L.u, P = new Float32Array(32), Q = new Float32Array(32), cn = flame(now), n = 0;
+  var put = function(l) {
+    if (n >= 8 || !(l.I > 0)) return;
+    P.set([l.x, l.y, l.s, l.I * cn * GL.dim.c], n * 4); Q.set([l.col[0], l.col[1], l.col[2], l.b], n * 4); n++;
+  };
+  /* the room's lamp; during a passage it comes from the tile (or goes to it) */
+  var room = ceiling();
+  put(PS.room ? passRoom(room, now) : room);
+  TL.halls().forEach(function(t) { put({ x: t.x, y: t.y, s: t.s, I: t.I, col: t.col, b: 0 }); });
+  PS.x.forEach(function(l) { if (!l.small) put(l.c); });
   g.uniform2f(u.R, w, h);
   g.uniform1f(u.D, D);
   g.uniform1f(u.NS, fx.get('smoothing') / 10);
@@ -244,7 +280,7 @@ function draw(now) {
   g.uniform3fv(u.G2, hexl(WALL_BOTTOM));
   g.uniform4fv(u.P, P);
   g.uniform4fv(u.Q, Q);
-  var t = L.tiles && L.tiles.lamps();
+  var t = passSmall(L.tiles && L.tiles.lamps());
   g.uniform1f(u.SM, t ? 1 : 0);
   if (t) { for (var k = 3; k < t.p.length; k += 4) t.p[k] *= GL.dim.c; g.uniform4fv(u.T, t.p); g.uniform3fv(u.U, t.q); }
   g.drawArrays(g.TRIANGLES, 0, 3);
@@ -291,7 +327,7 @@ var TL = {
     TL.last = now;
     TL.m.forEach(function(o, el) {
       if (!el.isConnected) { TL.m.delete(el); return; }
-      o.t = el === TL.hot ? 1 : 0;
+      o.t = el === TL.hot ? 1 : GLIM.on && el.getAttribute('data-nb-tile') === 'on' ? .5 : 0;
       var d = o.t - o.v;
       if (!fx.motion()) o.v = o.t;
       else if (Math.abs(d) > .004) { o.v += d * (1 - Math.exp(-dt * 3.2 / ((o.t > o.v ? 180 : 520) / 1000))); run = true; }
@@ -311,7 +347,7 @@ var TL = {
       if (o.v <= .004 || out.length >= 7) return;
       var q = TL.at(el);
       if (q[1] < -300 || q[1] > innerHeight + 300) return;
-      out.push({ x: q[0], y: q[1], s: .40 * q[2], I: GAIN * Math.min(50, fx.get('brightness')) / 100 * o.v, col: o.col });
+      out.push({ x: q[0], y: q[1], s: .40 * q[2], I: GAIN * Math.min(50, fx.get('brightness')) / 100 * o.v, col: o.col, app: el.getAttribute('data-nb-app'), z: 64 * q[2], v: o.v });
     });
     return out;
   },
@@ -518,12 +554,13 @@ function flashStop() {
    from dim to bright and back, 2.2 s each way. The stylesheet draws the door
    (a state's ::before, its glow on the same box); only the doorway's light
    breathes, so the glow's strength is kept as the light dims. "Reduce
-   motion": the door stands still, lit. */
+   motion", and all that keeps Half-Light still (still(), above): the door
+   stands still, lit. */
 var DR = { m: new Map(), mo: null, timer: 0 };
 function doorScan() {
   DR.timer = 0;
   var want = new Set();
-  if (fx.motion()) document.querySelectorAll('.nb-state:not(.nb-state-in-list)').forEach(function(el) {
+  if (!still()) document.querySelectorAll('.nb-state:not(.nb-state-in-list)').forEach(function(el) {
     if (el.querySelector(':scope > .nb-state-ln > .nb-dot.wait')) want.add(el);
   });
   DR.m.forEach(function(a, el) { if (!want.has(el) || !el.isConnected) { a.cancel(); DR.m.delete(el); } });
@@ -542,7 +579,6 @@ function doorSoon() { if (!DR.timer) DR.timer = fx.later(doorScan, 40); }
 function doorStart() {
   DR.mo = new MutationObserver(function() { doorSoon(); });
   DR.mo.observe(document.body || R, { childList: true, subtree: true });
-  fx.on(window.matchMedia('(prefers-reduced-motion: reduce)'), 'change', doorScan);
   doorScan();
 }
 function doorStop() {
@@ -635,7 +671,7 @@ function quietWords() {
    - while a popover, drawer, help, the bell's panel or Newbound search is
      open, every lamp dims 35% (the same), in 220 ms, and comes back in 420;
    - a panel grows in from its corner in 220 ms, a menu in 154; a toast
-     rises 8 px as it comes. "Reduce motion": nothing moves. */
+     rises 8 px as it comes. Kept still as everything else (still(), above). */
 var GL = { on: false, ro: null, mo: null, moved: null, plates: new Map(), dim: { f: 1, t: 1, c: 1, t0: 0, d: 0 } };
 var GLASS = '.nb-pop, .nb-drawer, .nb-info-pop, .nb-tmenu';
 var PLATED = '.nb-pop, .nb-drawer:not(.nb-helppanel), .nb-info-pop, .nb-tmenu';
@@ -702,7 +738,7 @@ function plateAdd(el, fade) {
   GL.plates.set(el, p);
   GL.moved.observe(el, { attributes: true, attributeFilter: ['style', 'class'] });
   plateSync();
-  if (fade && fx.motion() && p.animate) p.animate([{ opacity: 0 }, { opacity: plateOpacity() }], { duration: PANEL_MS, easing: 'ease' });
+  if (fade && p.animate) p.animate([{ opacity: 0 }, { opacity: plateOpacity() }], { duration: PANEL_MS, easing: 'ease' });
 }
 function dimSync() {
   var on = [].some.call(document.querySelectorAll(DIMMED), function(e) { return e.getClientRects().length > 0; });
@@ -736,7 +772,7 @@ function glassStart() {
       if (r.type === 'attributes') { if (r.target.matches && r.target.matches(DIMMED)) look = true; return; }
       r.addedNodes.forEach(function(n) {
         if (n.nodeType !== 1) return;
-        glassCame(n, fx.motion());
+        glassCame(n, !still());
         if (n.matches(DIMMED) || n.querySelector(DIMMED)) look = true;
       });
       r.removedNodes.forEach(function(n) {
@@ -765,6 +801,482 @@ function glassStop() {
   GL.dim.f = GL.dim.t = GL.dim.c = 1;
 }
 
+/* ---------- the passage: an app's light grows into its room, and folds back into its tile ----------
+   HL-Design's passage() and glimmer() (half-light.html, go()). There the
+   whole of Newbound is one page; here every app is a page of its own, so the
+   passage spans two: a cross-document view transition, which the stylesheet
+   opts into (Reduce motion off; Graphite never does). The page you leave
+   (pageswap) names what leaves with you, its content and the app's icon, and
+   writes down where the tile, the icon and the lamps were (sessionStorage,
+   for a few seconds). The browser holds that picture until the page you
+   arrive on has drawn its header (or, going back, the app's tile) and this
+   script runs there; then it plays the mockup's passage, with its timings:
+   - opening an app from Applications: the tiles fade, the app's content
+     opens from the tile's door in a soft circle, the tile's light glides up
+     into the room's lamp while the hall's goes out, the icon flies to the
+     header and the header's words slide in;
+   - going back: the app's content folds into its tile's door, its light
+     glides down into the tile and goes out, the hall's lamp comes up, the
+     tiles fade in and the icon flies home;
+   - any other page: the same as opening, from the header's icon.
+   Then the shapes you can press show themselves once (the glimmer). When
+   Half-Light holds still (still(), above) it all stays out: the page just
+   changes. */
+var PASS_KEY = 'nb-hl-pass', PASS_T = 720, PASS_WAIT = 900;
+var EASE = {
+  out: function(t) { return 1 - Math.pow(1 - t, 3.2); },
+  io: function(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; },
+  soft: ease
+};
+var PS = { room: null, x: [], undo: [], lag: 0, lag0: 0, rv: null, vt: null };
+
+/* the lamps of a passage (the mockup's light()): each goes from what it is
+   to what it's given, only the values given change */
+function passAdd(c, small) {
+  var l = { c: { x: c.x, y: c.y, s: c.s, I: c.I, b: c.b || 0, col: c.col }, small: !!small };
+  l.f = l.c; l.t = l.c; l.t0 = 0; l.d = 0;
+  PS.x.push(l);
+  return l;
+}
+function passLamp(l, to, ms, e) {
+  l.f = Object.assign({}, l.c); l.t = Object.assign({}, l.c, to); l.t0 = performance.now(); l.d = fx.motion() ? ms : 0; l.e = EASE[e] || ease;
+  kick();
+  return l;
+}
+function passStep(now) {
+  var run = passReveal(now) || !!PS.room;
+  PS.x = PS.x.filter(function(l) {
+    var k = l.d ? Math.max(0, Math.min(1, (now - l.t0) / l.d)) : 1, e = l.e ? l.e(k) : 1;
+    if (k < 1) run = true;
+    ['x', 'y', 's', 'I', 'b'].forEach(function(p) { l.c[p] = l.f[p] + (l.t[p] - l.f[p]) * e; });
+    l.c.col = mix(l.f.col, l.t.col, e);
+    return k < 1 || l.c.I > .0005 || l.keep;
+  });
+  return run;
+}
+/* the room's lamp during a passage: from where it came to where it is now */
+function passRoom(to, now) {
+  var r = PS.room, k = r.d ? Math.max(0, Math.min(1, (now - r.t0) / r.d)) : 1, e = r.e(k), o = { col: mix(r.f.col, to.col, e) };
+  ['x', 'y', 's', 'I', 'b'].forEach(function(p) { o[p] = (r.f[p] || 0) + ((to[p] || 0) - (r.f[p] || 0)) * e; });
+  if (k >= 1) PS.room = null;
+  return o;
+}
+/* the small lamps right behind a tile's icon, going out */
+function passSmall(t) {
+  var s = PS.x.filter(function(l) { return l.small && l.c.I > 0; });
+  if (!s.length) return t;
+  if (!t) t = { p: new Float32Array(96), q: new Float32Array(72) };
+  var n = 0;
+  while (n < 24 && t.p[n * 4 + 3] > 0) n++;
+  s.forEach(function(l) { if (n < 24) { t.p.set([l.c.x, l.c.y, l.c.s, l.c.I], n * 4); t.q.set(l.c.col, n * 3); n++; } });
+  return t;
+}
+/* the flame goes on from the old page's picture, and catches up with the clock on the way */
+function passLag(now) {
+  if (!PS.lag) return 0;
+  var k = Math.min(1, (now - PS.lag0) / PASS_T);
+  if (k >= 1) { PS.lag = 0; return 0; }
+  return PS.lag * (1 - ease(k));
+}
+
+function libOf(path) { return (String(path).split('/')[1] || '').toLowerCase(); }
+function tileFor(lib) { return /^[a-z0-9_-]+$/.test(lib || '') ? document.querySelector('.nb-tile[data-nb-app="' + lib + '"]:not(.nb-tile-row)') : null; }
+/* what's under the header: the kit's page frame (its main region) */
+function passBody() {
+  var m = document.querySelector('.nb-frame > main');
+  return m && m.getBoundingClientRect().width ? m : null;
+}
+/* what opens in the circle: the content, or where the header sits inside it
+   (Peers), each part of it beside the header */
+function passParts() {
+  var hd = document.querySelector('.nb-hdr'), out = [];
+  (function walk(el) {
+    if (el === L.cv || el.hasAttribute('data-nb-pass') || /^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(el.tagName) || (hd && (el === hd || hd.contains(el)))) return;
+    var r = el.getBoundingClientRect();
+    if (!(hd && el.contains(hd)) && r.width && r.height) { out.push(el); return; }
+    [].forEach.call(el.children, walk);
+  })(passBody() || document.body);
+  return out;
+}
+/* a background's layer that is a picture, and its size there */
+function layers(v) {
+  var out = [], d = 0, cur = '';
+  String(v).split('').forEach(function(c) { if (c === '(') d++; if (c === ')') d--; if (c === ',' && !d) { out.push(cur.trim()); cur = ''; } else cur += c; });
+  out.push(cur.trim());
+  return out;
+}
+function len(v, of) { v = String(v || ''); return /%$/.test(v) ? parseFloat(v) / 100 * of : parseFloat(v) || of; }
+function picOf(cs, w, h) {
+  var imgs = layers(cs.backgroundImage), i = -1;
+  imgs.forEach(function(x, k) { if (i < 0 && /^url\(/.test(x)) i = k; });
+  if (i < 0) return null;
+  var size = layers(cs.backgroundSize), pos = layers(cs.backgroundPosition);
+  var sz = (size[i] || size[0] || '100%').split(' '), ps = (pos[i] || pos[0] || '50% 50%').split(' ');
+  var sw = len(sz[0], w), sh = sz[1] && sz[1] !== 'auto' ? len(sz[1], h) : sw;
+  var px = /%$/.test(ps[0]) ? (w - sw) * parseFloat(ps[0]) / 100 : parseFloat(ps[0]) || 0;
+  var py = /%$/.test(ps[1] || '50%') ? (h - sh) * parseFloat(ps[1] || '50') / 100 : parseFloat(ps[1]) || 0;
+  return { img: imgs[i], i: i, all: imgs, box: [px, py, sw, sh] };
+}
+/* where the glyph is inside a picture, as fractions of it: a tile's
+   picture and the header's differ in how much room they leave round the
+   glyph, so the icon flies glyph to glyph. The glyph is its ink: the most
+   common color that isn't a backing, so a tile's thin outline or a square
+   as dark as the wall (an app's icon may bring either; neither shows much
+   on Half-Light's wall) doesn't count */
+var GLYPH = {}, GLYPH_ASKED = {};
+function glyphBox(img, cb) {
+  var m = /^url\(\s*"?(.*?)"?\s*\)$/.exec(img || ''), u = m && m[1];
+  if (!u) return cb([0, 0, 1, 1]);
+  if (GLYPH[u]) return cb(GLYPH[u]);
+  var im = new Image(), done = false, fin = function(b) { if (done) return; done = true; GLYPH[u] = b; cb(b); };
+  im.onload = function() {
+    try {
+      var n = 128, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+      c.width = c.height = n;
+      x.drawImage(im, 0, 0, n, n);
+      var d = x.getImageData(0, 0, n, n).data, count = {}, rep = {};
+      for (var p = 0; p < n * n * 4; p += 4) if (d[p + 3] > 140) {
+        var key = (d[p] >> 4) + ',' + (d[p + 1] >> 4) + ',' + (d[p + 2] >> 4);
+        count[key] = (count[key] || 0) + 1;
+        if (!rep[key]) rep[key] = [d[p], d[p + 1], d[p + 2]];
+      }
+      /* the glyph's color: the most common one that isn't a backing (under a third of the picture or more) */
+      var ink = Object.keys(count).filter(function(k) { return count[k] < n * n / 3; }).sort(function(a, b) { return count[b] - count[a]; })[0];
+      var g = ink && rep[ink], x0 = n, y0 = n, x1 = -1, y1 = -1;
+      if (g) for (var y = 0; y < n; y++) for (var i = 0; i < n; i++) {
+        var q = (y * n + i) * 4;
+        if (d[q + 3] <= 140 || Math.abs(d[q] - g[0]) + Math.abs(d[q + 1] - g[1]) + Math.abs(d[q + 2] - g[2]) > 90) continue;
+        if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+      fin(x1 < 0 ? [0, 0, 1, 1] : [x0 / n, y0 / n, (x1 + 1) / n, (y1 + 1) / n]);
+    } catch (e) { fin([0, 0, 1, 1]); }
+  };
+  im.onerror = function() { fin([0, 0, 1, 1]); };
+  fx.later(function() { fin([0, 0, 1, 1]); }, 300);
+  im.src = u;
+}
+function urlOf(img) { var m = /^url\(\s*"?(.*?)"?\s*\)$/.exec(img || ''); return m ? m[1] : ''; }
+/* a picture's box and where its glyph is in it → the glyph's box */
+function glyphIn(r, g) { return [r[0] + g[0] * r[2], r[1] + g[1] * r[3], (g[2] - g[0]) * r[2], (g[3] - g[1]) * r[3]]; }
+/* the app's icon on its tile: the face's picture */
+function faceIcon(tile) {
+  var f = tile && tile.querySelector('.nb-tile-face');
+  if (!f) return null;
+  /* the picture the face draws (this script's glyph of it); while the face
+     holds none, the picture this person sees (Applications' --nb-tile-icon) */
+  var b = f.getBoundingClientRect(), cs = getComputedStyle(f), mine = getComputedStyle(tile).getPropertyValue('--nb-tile-icon').trim();
+  var p = picOf(cs, b.width, b.height) || (/^url\(/.test(mine) ? picOf({ backgroundImage: mine, backgroundSize: cs.backgroundSize, backgroundPosition: cs.backgroundPosition }, b.width, b.height) : null);
+  if (!p || !b.width) return null;
+  return { img: p.img, r: [b.left + p.box[0], b.top + p.box[1], p.box[2], p.box[3]], face: f, p: p };
+}
+/* the app's icon in the header, before its name (kit 14) */
+function hdrIcon() {
+  var p = document.querySelector('.nb-hdr .nb-hdr-path');
+  if (!p || !R.hasAttribute('data-nb-app')) return null;
+  var cs = getComputedStyle(p, '::before'), w = parseFloat(cs.width), h = parseFloat(cs.height);
+  if (cs.display === 'none' || !(w > 0)) return null;
+  var pic = picOf(cs, w, h);
+  if (!pic) return null;
+  var pb = p.getBoundingClientRect(), x = pb.left + (parseFloat(getComputedStyle(p).paddingLeft) || 0) + (parseFloat(cs.marginLeft) || 0), y = pb.top + (pb.height - h) / 2;
+  return { img: pic.img, r: [x + pic.box[0], y + pic.box[1], pic.box[2], pic.box[3]] };
+}
+function doorOf(tile) {
+  var f = tile.querySelector('.nb-tile-face') || tile, b = f.getBoundingClientRect();
+  return [b.left + b.width / 2, b.bottom - 18]; /* the door: 34 px high, on the face's floor */
+}
+/* what the wall shows now: the room's lamp, the tiles' own */
+function wallNow() {
+  var h = TL.halls();
+  return {
+    room: ceiling(), halls: h.map(function(x) { return { app: x.app, x: x.x, y: x.y, s: x.s, I: x.I, col: x.col, b: 0 }; }),
+    small: h.map(function(x) { return { app: x.app, x: x.x, y: x.y, s: x.z, I: 1.15 * x.v * .039 * .75, col: x.col }; })
+  };
+}
+function passName(el, n) {
+  var was = el.style.viewTransitionName;
+  el.style.viewTransitionName = n;
+  PS.undo.push(function() { el.style.viewTransitionName = was; });
+}
+function passUndo() { var u = PS.undo; PS.undo = []; u.forEach(function(f) { try { f(); } catch (e) {} }); }
+/* a copy of an icon's picture, fixed where it is drawn */
+function iconCopy(ic) {
+  var f = fx.add(document.createElement('div'));
+  f.setAttribute('aria-hidden', 'true');
+  f.setAttribute('data-nb-pass', '');
+  f.style.cssText = 'position:fixed;pointer-events:none;z-index:2147483000;margin:0;left:' + ic.r[0] + 'px;top:' + ic.r[1] + 'px;width:' + ic.r[2] + 'px;height:' + ic.r[3] + 'px;background:' + ic.img + ' 0 0 / 100% 100% no-repeat';
+  document.body.appendChild(f);
+  return f;
+}
+/* the icon on its tile hides while its copy flies (the rest of the face stays) */
+function faceHide(ic) {
+  var f = ic.face, was = f.style.backgroundImage, l = ic.p.all.slice();
+  l[ic.p.i] = 'none';
+  f.style.backgroundImage = l.join(', ');
+  return function() { if (f.style.backgroundImage === l.join(', ')) f.style.backgroundImage = was; };
+}
+
+/* leaving: what goes with you, and where everything was */
+function passLeave(e) {
+  var vt = e.viewTransition;
+  if (!vt) return;
+  if (still() || !L.g) { vt.skipTransition(); return; }
+  var to = null;
+  try { to = new URL(e.activation.entry.url, location.href); } catch (x) {}
+  if (!to || to.origin !== location.origin) return;
+  var lib = libOf(to.pathname), here = libOf(location.pathname), tile = hall() && lib !== 'app' ? tileFor(lib) : null;
+  var kind = tile ? 'open' : lib === 'app' && here !== 'app' ? 'home' : 'move';
+  var d = { to: to.pathname, t: performance.timeOrigin + performance.now(), kind: kind, app: kind === 'home' ? here : lib,
+            W: innerWidth, H: innerHeight, wall: wallNow() };
+  var body = passBody();
+  if (body) { var b = body.getBoundingClientRect(); d.body = [b.left, b.top, b.width, b.height]; passName(body, 'nb-body'); }
+  var ic = tile ? faceIcon(tile) : hdrIcon();
+  if (ic) {
+    d.icon = ic.r;
+    d.img = ic.img;
+    if (kind !== 'home') {
+      var f = iconCopy(ic);
+      passName(f, 'nb-icon');
+      PS.undo.push(function() { f.remove(); });
+      if (ic.face) PS.undo.push(faceHide(ic));
+    }
+  }
+  if (tile) d.door = doorOf(tile);
+  try { sessionStorage.setItem(PASS_KEY, JSON.stringify(d)); } catch (x) {}
+}
+
+/* arriving: hold on to the old picture until the page has what the passage needs */
+function passArrive(vt) {
+  vt = vt || document.activeViewTransition;
+  /* already on it: this script started before the browser's pagereveal */
+  if (vt && vt === PS.vt) return true;
+  var d = null;
+  try { d = JSON.parse(sessionStorage.getItem(PASS_KEY)); sessionStorage.removeItem(PASS_KEY); } catch (x) {}
+  if (!vt) return false;
+  PS.vt = vt;
+  var ok = d && d.to === location.pathname && performance.timeOrigin + performance.now() - d.t < 5000 && d.W === innerWidth && d.H === innerHeight;
+  if (!ok || still() || !L.g) { vt.skipTransition(); return false; }
+  var t0 = performance.now(), seen = 0;
+  (function wait() {
+    if (!fx.live() || (document.activeViewTransition && document.activeViewTransition !== vt)) return;
+    var now = performance.now(), ready;
+    if (d.kind === 'home') {
+      ready = !!tileFor(d.app);
+    } else {
+      var p = document.querySelector('.nb-hdr .nb-hdr-path');
+      if (p && !p.getBoundingClientRect().width) p = null; /* in the page, not yet laid out */
+      if (p && !seen) seen = now;
+      ready = p && (!d.icon || hdrIcon() || now - seen > 250);
+    }
+    if (ready) { vt.ready.then(function() { if (fx.live()) passPlay(d); }, function() {}); return; }
+    if (now > PASS_WAIT && now - t0 > 150) { vt.skipTransition(); glimmer(160); return; }
+    fx.frame(wait);
+  })();
+  return true;
+}
+/* the browser's cubic-bezier() easing, for what's drawn frame by frame */
+function bezier(x1, y1, x2, y2) {
+  var f = function(a, b, u) { return 3 * (1 - u) * (1 - u) * u * a + 3 * (1 - u) * u * u * b + u * u * u; };
+  return function(t) {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    var lo = 0, hi = 1, u = t;
+    for (var i = 0; i < 24; i++) { u = (lo + hi) / 2; if (f(x1, x2, u) < t) lo = u; else hi = u; }
+    return f(y1, y2, u);
+  };
+}
+/* one frame of the new content's way in; the styles it set go back at the end */
+var REVEAL = ['opacity', 'mask-image', 'mask-repeat', 'mask-size', 'mask-position'];
+function passReveal(now) {
+  var v = PS.rv;
+  if (!v) return false;
+  var k = Math.max(0, Math.min(1, (now - v.t0 - v.delay) / v.d)), e = v.e(k), done = k >= 1 || !fx.live();
+  var put = function(el, p, x) {
+    if (!v.kept.has(el)) { var o = {}; REVEAL.forEach(function(n) { o[n] = [el.style.getPropertyValue(n), el.style.getPropertyPriority(n)]; }); v.kept.set(el, o); }
+    el.style.setProperty(p, x);
+  };
+  /* where each part is first, then the styles (no layout between them) */
+  if (!done) passParts().map(function(el) { return [el, el.getBoundingClientRect()]; }).forEach(function(q) {
+    var el = q[0], b = q[1];
+    if (v.fade) { put(el, 'opacity', String(e)); return; }
+    var r = v.r0 + (v.r1 - v.r0) * e, x = v.at[0] - b.left, y = v.at[1] - b.top;
+    put(el, 'mask-image', 'radial-gradient(closest-side, #000 42%, rgb(0 0 0 / .55) 72%, transparent)'); // design-ok: a mask's stops (how much shows), not a color: the mockup's soft circle
+    put(el, 'mask-repeat', 'no-repeat');
+    put(el, 'mask-size', 2 * r + 'px ' + 2 * r + 'px');
+    put(el, 'mask-position', (x - r) + 'px ' + (y - r) + 'px');
+  });
+  if (done) {
+    v.kept.forEach(function(o, el) { REVEAL.forEach(function(n) { el.style.setProperty(n, o[n][0], o[n][1]); }); });
+    PS.rv = null;
+    return false;
+  }
+  return true;
+}
+function maskAt(x, y, r, o) {
+  var k = { maskImage: 'radial-gradient(closest-side, #000 42%, rgb(0 0 0 / .55) 72%, transparent)', maskRepeat: 'no-repeat', // design-ok: a mask's stops, not a color
+            maskSize: 2 * r + 'px ' + 2 * r + 'px', maskPosition: (x - r) + 'px ' + (y - r) + 'px' };
+  if (o != null) k.opacity = o;
+  return k;
+}
+function passPlay(d) {
+  var T = PASS_T, W = innerWidth, H = innerHeight, OUT = 'cubic-bezier(.22,.8,.24,1)', now = performance.now();
+  var an = function(pe, k, o) { return R.animate(k, Object.assign({ pseudoElement: pe }, o)); };
+  var far = function(c) { return Math.hypot(Math.max(c[0], W - c[0]), Math.max(c[1], H - c[1])) * 1.9; };
+  /* the stylesheet held the old picture: from here this plays it */
+  document.getAnimations().forEach(function(a) { var p = a.effect && a.effect.pseudoElement; if (p && p.indexOf('::view-transition') === 0) a.cancel(); });
+  /* the old header and wall go at once (the wall's light goes on here, from where it was) */
+  an('::view-transition-old(root)', [{ opacity: 0 }, { opacity: 0 }], { duration: T * 1.25, fill: 'forwards' });
+
+  /* the lamps */
+  var w = d.wall || {}, hot = (w.halls || []).filter(function(h) { return h.app === d.app; })[0], old = w.room;
+  L.I.f = L.I.t = L.I.c = target(); L.I.d = 0;
+  L.room.f = L.room.t = L.room.c = lightOf(lampHex()); L.room.d = 0;
+  if (L.cv) { L.cv.style.transition = 'none'; L.cv.style.opacity = '1'; }
+  PS.lag = Math.max(0, performance.timeOrigin + now - d.t); PS.lag0 = now;
+  var dim = function(l, ms) { passLamp(passAdd(l, l.small), { I: 0 }, ms, 'soft'); };
+  var door = d.door, tile = null;
+  if (d.kind === 'home') {
+    tile = tileFor(d.app);
+    door = tile && tile.getBoundingClientRect().bottom > 0 && tile.getBoundingClientRect().top < H ? doorOf(tile) : null;
+    PS.room = { f: Object.assign(ceiling(), { I: 0 }), t0: now, d: T, e: EASE.soft };
+    if (old) {
+      var g = door || [W / 2, H * .4];
+      var l = passLamp(passAdd(old), { x: g[0], y: g[1], s: .3, b: 0, I: GAIN * 1.5 * fx.get('brightness') / 100 }, T * .72, 'io');
+      fx.later(function() { passLamp(l, { I: 0 }, 520 * 1.6, 'soft'); }, T * .72);
+    }
+  } else {
+    PS.room = { f: hot || Object.assign(ceiling(), { I: 0 }), t0: now, d: T, e: EASE.out };
+    if (old) dim(old, Math.min(T, 360));
+    (w.halls || []).forEach(function(h) { if (h !== hot) dim(h, Math.min(T, 360)); });
+    (w.small || []).forEach(function(s) { s.small = true; dim(s, 200); });
+  }
+  kick();
+  draw(now);
+
+  /* the old content: it fades (going back: folds into the tile's door) */
+  if (d.body) {
+    if (d.kind === 'home' && door) {
+      var c = [door[0] - d.body[0], door[1] - d.body[1]], r = far(door);
+      an('::view-transition-old(nb-body)', [maskAt(c[0], c[1], r * .62, 1), maskAt(c[0], c[1], 40, 0)], { duration: T * .55, easing: 'cubic-bezier(.5,0,.4,1)', fill: 'forwards' });
+    } else {
+      an('::view-transition-old(nb-body)', [{ opacity: 1 }, { opacity: 0 }], { duration: T * .34, easing: 'ease-out', fill: 'forwards' });
+    }
+  }
+  /* the new content: it opens from the door (or the icon) in a soft circle;
+     going back, the tiles fade in. Each frame, so content that arrives on
+     the way (most apps draw after their header) opens with it */
+  if (d.kind === 'home') PS.rv = { t0: now, delay: T * .34, d: T * .6, e: bezier(0, 0, .58, 1), fade: true };
+  else {
+    var at = door || (d.icon ? [d.icon[0] + d.icon[2] / 2, d.icon[1] + d.icon[3] / 2] : [W / 2, H * .4]);
+    PS.rv = { t0: now, delay: T * .1, d: T, e: bezier(.45, .1, .35, 1), at: at, r0: 30, r1: far(at) };
+  }
+  PS.rv.kept = new Map();
+  passReveal(now);
+  if (d.kind !== 'home') {
+    /* the header's words slide in */
+    var pt = document.querySelector('.nb-hdr .nb-hdr-path');
+    if (pt) [].forEach.call(pt.children, function(k) {
+      k.animate([{ opacity: 0, transform: 'translateX(-6px)' }, { opacity: 1, transform: 'none' }], { duration: T * .5, delay: T * .38, easing: OUT, fill: 'backwards' });
+    });
+  }
+  /* the icon flies: from its tile to the header, from the header back to its tile, or header to header */
+  var fly = { duration: T * .72, easing: 'cubic-bezier(.4,.05,.2,1)' };
+  if (d.kind === 'home') {
+    if (d.icon && tile) {
+      /* the glyph the header showed flies to where the tile draws its own.
+         Applications gives a tile its picture a moment after the tile, so
+         where it lands is looked at on every frame; the tile's picture
+         waits meanwhile (the stylesheet, data-nb-landing) */
+      var f = iconCopy({ img: d.img, r: d.icon }), e = bezier(.4, .05, .2, 1), t0 = now, g0 = null;
+      tile.setAttribute('data-nb-landing', '');
+      glyphBox(d.img, function(g) { g0 = g; });
+      var end = function() { f.remove(); tile.removeAttribute('data-nb-landing'); };
+      PS.undo.push(end);
+      (function step() {
+        if (!fx.live() || !f.isConnected) return end();
+        var k = Math.min(1, (performance.now() - t0) / fly.duration), p = e(k), to = faceIcon(tile), g1 = to && GLYPH[urlOf(to.img)];
+        if (to && !g1 && !GLYPH_ASKED[urlOf(to.img)]) { GLYPH_ASKED[urlOf(to.img)] = 1; glyphBox(to.img, function() {}); }
+        /* until the tile says its picture: the middle of its face, as big as a glyph there at rest */
+        var fb = (tile.querySelector('.nb-tile-face') || tile).getBoundingClientRect(), z = fb.width * .26;
+        var a0 = g0 ? glyphIn(d.icon, g0) : d.icon, gg = g0 || [0, 0, 1, 1];
+        var a1 = to && g1 ? glyphIn(to.r, g1) : [fb.left + (fb.width - z) / 2, fb.top + (fb.height - z) / 2, z, z];
+        var r = [0, 1, 2, 3].map(function(i) { return a0[i] + (a1[i] - a0[i]) * p; });
+        var w = r[2] / Math.max(.01, gg[2] - gg[0]), h = r[3] / Math.max(.01, gg[3] - gg[1]);
+        f.style.left = (r[0] - gg[0] * w) + 'px'; f.style.top = (r[1] - gg[1] * h) + 'px';
+        f.style.width = w + 'px'; f.style.height = h + 'px';
+        if (k >= 1) return end();
+        fx.frame(step);
+      })();
+    }
+  } else if (d.icon) {
+    var h = hdrIcon();
+    if (h) {
+      /* the old page's picture, from its glyph to the header's glyph */
+      var b0 = d.icon, t1 = now;
+      R.setAttribute('data-nb-passing', '');
+      an('::view-transition-old(nb-icon)', [{ opacity: 0 }, { opacity: 0 }], { duration: T * .53, delay: fly.duration, fill: 'forwards' });
+      glyphBox(d.img, function(g0) {
+        glyphBox(h.img, function(g1) {
+          if (!fx.live()) return;
+          var h1 = glyphIn(h.r, g1), k = h1[2] / Math.max(1, (g0[2] - g0[0]) * b0[2]);
+          var a = an('::view-transition-group(nb-icon)', [{ transform: 'translate(' + b0[0] + 'px,' + b0[1] + 'px)', transformOrigin: '0 0' },
+            { transform: 'translate(' + (h1[0] - g0[0] * b0[2] * k) + 'px,' + (h1[1] - g0[1] * b0[3] * k) + 'px) scale(' + k + ')', transformOrigin: '0 0' }],
+            Object.assign({ fill: 'forwards' }, fly));
+          a.startTime = document.timeline.currentTime - (performance.now() - t1);
+          a.finished.then(function() { R.removeAttribute('data-nb-passing'); }, function() { R.removeAttribute('data-nb-passing'); });
+        });
+      });
+    } else {
+      an('::view-transition-old(nb-icon)', [{ opacity: 1 }, { opacity: 0 }], { duration: T * .34, easing: 'ease-out', fill: 'forwards' });
+    }
+  }
+  glimmer(T + 120);
+}
+
+/* ---------- the glimmer: arriving on a page, what you can press shows its shape once ----------
+   HL-Design's glimmer(): the shapes that show only when you point at them
+   (a button's glass, a tile's pane, sign and door) show themselves for a
+   moment (1.3 s) when you arrive on a page, the first time in this tab,
+   and the tiles' lamps come on halfway, as in the mockup. They look as they
+   do on a touch screen, which can't point: the stylesheet's own touch rules
+   (its (hover: none) and (any-hover: none) blocks), copied here under
+   data-nb-shown, so one set of rules says what "shown" looks like. Not on a
+   touch screen (it shows them always), nor while Half-Light holds still
+   (still(), above). */
+var GLIM = { on: false, sheet: null, t: 0, key: 'nb-hl-seen' };
+function glimmerSheet() {
+  if (GLIM.sheet) return;
+  var src = document.getElementById('nb-theme-css'), css = [];
+  var rules = [];
+  try { rules = src && src.sheet ? src.sheet.cssRules : []; } catch (e) {}
+  var touchy = /^\(\s*(any-)?hover\s*:\s*none\s*\)$/;
+  [].forEach.call(rules, function(m) {
+    if (!m.media || !touchy.test(String(m.conditionText || m.media.mediaText).trim())) return;
+    [].forEach.call(m.cssRules, function(r) {
+      if (!r.selectorText || !r.style) return;
+      var sel = layers(r.selectorText).map(function(x) { return x.replace(/^(:root\[[^\]]+\])/, '$1[data-nb-shown]'); });
+      if (sel.every(function(x) { return x.indexOf('[data-nb-shown]') > 0; })) css.push(sel.join(', ') + ' { ' + r.style.cssText + ' }');
+    });
+  });
+  var st = fx.add(document.createElement('style'));
+  st.textContent = css.join('\n');
+  (src && src.parentNode ? src.parentNode : document.head).insertBefore(st, src ? src.nextSibling : null);
+  GLIM.sheet = st;
+}
+function glimmer(wait) {
+  if (still() || touch.matches || window.matchMedia('(any-hover: none)').matches) return;
+  var seen = {};
+  try { seen = JSON.parse(sessionStorage.getItem(GLIM.key) || '{}') || {}; } catch (e) {}
+  var k = location.pathname;
+  if (seen[k]) return;
+  seen[k] = 1;
+  try { sessionStorage.setItem(GLIM.key, JSON.stringify(seen)); } catch (e) {}
+  glimmerSheet();
+  fx.later(function() {
+    GLIM.on = true; R.setAttribute('data-nb-shown', ''); kick();
+    fx.later(function() { GLIM.on = false; R.removeAttribute('data-nb-shown'); kick(); }, 1300);
+  }, wait == null ? 160 : wait);
+}
+
 /* ---------- the room changes ---------- */
 function sync() { var m = wanted(); if (m !== L.mode) setMode(m); else { quietWords(); aim(300); kick(); } }
 
@@ -785,7 +1297,9 @@ return {
     fx.on(document, 'nb-ui-ready', function() { kick(); });
     /* the header may draw after this starts: the lamp moves to its corner */
     fx.later(function() { kick(); }, 400);
-    fx.on(window.matchMedia('(prefers-reduced-motion: reduce)'), 'change', function() { aim(0); kick(); });
+    fx.on(window.matchMedia('(prefers-reduced-motion: reduce)'), 'change', function() { stillSync(); aim(0); kick(); });
+    /* ⚙'s Motion (app.ui's ui.look), here or in another tab */
+    fx.on(document, 'nb-look', function() { stillSync(); aim(0); kick(); });
     fx.on(document, 'visibilitychange', function() { if (!document.hidden) { L.lastDraw = 0; kick(); } });
     /* the light under the pointer follows it across a button or the side list's search (HL-Design's glass) */
     fx.on(document, 'pointermove', function(e) {
@@ -795,14 +1309,24 @@ return {
       b.style.setProperty('--nb-px', Math.round(e.clientX - r.left) + 'px');
       b.style.setProperty('--nb-py', Math.round(e.clientY - r.top) + 'px');
     }, { passive: true });
+    /* the passage (above): leaving, arriving, and a page back from the browser's cache */
+    fx.on(window, 'pageswap', passLeave);
+    fx.on(window, 'pagereveal', function(e) { passUndo(); if (e.viewTransition) passArrive(e.viewTransition); });
+    fx.on(window, 'pageshow', function(e) { if (e.persisted) passUndo(); });
+    if (!passArrive()) glimmer(900);
   },
   stop: function() {
     tagOff();
+    passUndo();
+    R.removeAttribute('data-nb-shown'); GLIM.on = false; GLIM.sheet = null;
+    PS.room = null; PS.x = []; PS.lag = 0; PS.vt = null;
+    R.removeAttribute('data-nb-passing');
     tileStop();
     flashStop();
     glassStop();
     doorStop();
     R.removeAttribute('data-nb-lamp');
+    R.removeAttribute('data-nb-moving');
     R.removeAttribute('data-nb-hall');
     R.style.removeProperty('--text-dim');
     L.cv = null; L.g = null; L.raf = 0;
