@@ -62,8 +62,11 @@
      (0 where its edge shows at rest: touch screens, More contrast) */
   --nb-quiet-side: 14px;
   /* HL-Design's tables: 28 px between columns. A column an app sized keeps
-     its words' room: the kit adds the difference to its width */
-  --nb-table-gap: 28px;
+     its words' room: the kit adds the difference to its width. The gap
+     shrinks with the window before the unsized columns would cut their
+     words: 28 px from 1400 px wide (the mockup's 1440), the kit's 16 px at
+     800 px and less */
+  --nb-table-gap: clamp(16px, 2vw, 28px);
   /* depth comes from light, not shadows */
   --shadow-popover: none;
   --shadow-drawer: none;
