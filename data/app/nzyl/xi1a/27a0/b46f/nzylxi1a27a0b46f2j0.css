@@ -27,7 +27,7 @@
   cursor: pointer;
   font: 500 16px/1 var(--sans);
 }
-.nb-hdr-bell img { position: relative; width: 18px; height: 18px; display: block; }
+.nb-hdr-bell img { position: relative; width: 18px; height: 18px; opacity: .6; display: block; }
 .nb-hdr-bell:hover, .nb-hdr-bell[aria-expanded='true'] { background: var(--panel-2); color: var(--text); }
 .nb-hdr-bell:hover img, .nb-hdr-bell:focus-visible img, .nb-hdr-bell[aria-expanded='true'] img { opacity: 1; }
 .nb-hdr-bell:focus:not(:focus-visible) { outline: none; }
