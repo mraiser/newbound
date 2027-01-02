@@ -61,6 +61,9 @@
   /* its quiet button: 14 px sides and no border, so its words are 14 px in
      (0 where its edge shows at rest: touch screens, More contrast) */
   --nb-quiet-side: 14px;
+  /* HL-Design's tables: 28 px between columns. A column an app sized keeps
+     its words' room: the kit adds the difference to its width */
+  --nb-table-gap: 28px;
   /* depth comes from light, not shadows */
   --shadow-popover: none;
   --shadow-drawer: none;

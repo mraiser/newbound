@@ -37,6 +37,7 @@
   --radius-card: 10px; /* cards, panels, popovers, dialogs */
   --radius-tile: 25%; /* app tiles (the icon system) */
   --nb-quiet-side: 15px; /* a quiet button's words from its edge: 14 px padding + 1 px border */
+  --nb-table-gap: 16px; /* between a table's columns */
 }
 
 /* app.ui */

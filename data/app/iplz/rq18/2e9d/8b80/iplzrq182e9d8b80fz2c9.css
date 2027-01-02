@@ -1430,7 +1430,7 @@ body.nb-details .nb-info { display: inline-grid; }
 .nb-table-t { width: 100%; table-layout: fixed; }
 .nb-table-t th {
   height: 32px;
-  padding: 0 var(--space-16) 0 0;
+  padding: 0 var(--nb-table-gap) 0 0;
   border-bottom: 1px solid var(--line);
   color: var(--text-dim);
   font: 400 13px/16px var(--sans);
@@ -1457,7 +1457,7 @@ body.nb-details .nb-info { display: inline-grid; }
 .nb-table-arr { font: 400 11px/1 var(--mono); }
 .nb-table-t td {
   height: 40px;
-  padding: 0 var(--space-16) 0 0;
+  padding: 0 var(--nb-table-gap) 0 0;
   border-bottom: 1px solid var(--line-soft);
   white-space: nowrap;
   overflow: hidden;

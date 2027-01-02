@@ -1894,6 +1894,14 @@ me.confirmDelete = function(btn, o) {
 // draw()}: state(o) shows ui.state under the header instead of the rows
 // (state(null) takes it away).
 var TABLE_PAGE = 200;
+// A column's width is its words plus the kit's 16 px gap (apps sized their
+// columns for it). A look with a wider gap (--nb-table-gap) adds the
+// difference, so the words keep their room and the column without a width
+// gives it up. A width that isn't a plain length stays as the app wrote it.
+function colWidth(w) {
+  w = String(w);
+  return /^\d+(\.\d+)?(px|%|r?em|ch|vw)$/.test(w) ? 'calc(' + w + ' + var(--nb-table-gap, 16px) - 16px)' : w;
+}
 me.table = function(el, o) {
   o = o || {};
   if (typeof el == 'string') el = document.querySelector(el);
@@ -2031,7 +2039,7 @@ me.table = function(el, o) {
     vc.forEach(function(c) {
       var on = sort && sort.id === c.id, s = subOf(c), subOn = sort && sort.id === c.id + ':sub';
       var arr = sort ? '<span class="nb-table-arr" aria-hidden="true">' + (sort.dir === 'asc' ? '↑' : '↓') + '</span>' : '';
-      head += '<th class="' + (c.num ? 'nb-num' : '') + '"' + (c.width ? ' style="width:' + escHTML(c.width) + '"' : '')
+      head += '<th class="' + (c.num ? 'nb-num' : '') + '"' + (c.width ? ' style="width:' + escHTML(colWidth(c.width)) + '"' : '')
         + (on || subOn ? ' aria-sort="' + (sort.dir === 'asc' ? 'ascending' : 'descending') + '"' : '') + '>'
         + (c.sort ? '<button type="button" data-sort="' + escHTML(c.id) + '" data-nb-focus="sort-' + escHTML(c.id) + '">' + escHTML(c.label || '')
           + (on ? arr : '') + '</button>'
